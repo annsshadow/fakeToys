@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Card,
   Button,
@@ -21,11 +21,12 @@ import {
   apiErrorDetail,
   bulkErrorDetail,
   getExportFormats,
-  getDataFiles,
   previewExport,
   batchExport,
 } from '../services/api'
 import type { ExportPreviewResponse } from '../types/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
 
 /** 批量导出表单的字段，与各 `Form.Item` 的 `name` 一一对应 */
 interface BatchExportFormValues {
@@ -43,6 +44,10 @@ interface BatchExportFormValues {
 export default function Export() {
   const [file, setFile] = useState('')
   const [formats, setFormats] = useState<string[]>([])
+  // t326：格式清单的取数走三态（加载中/失败/空态）。改前失败只弹一条 toast：
+  // 页面无痕、不可重试；已取到的清单也不会被失败清掉（与 t235 文件列表同口径）。
+  const [formatsLoading, setFormatsLoading] = useState(true)
+  const [formatsError, setFormatsError] = useState<string | null>(null)
   const [previewFormat, setPreviewFormat] = useState('jsonl')
   const [preview, setPreview] = useState<ExportPreviewResponse | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -51,21 +56,33 @@ export default function Export() {
   const [busy, setBusy] = useState<'preview' | 'batch' | null>(null)
   // 预览的请求序号：换文件/换格式之后，先发后到的旧响应必须作废（否则旧表挂在新选择下）。
   const previewSeq = useRef(0)
-  // 批量导出的候选数据集：此前下拉恒只有「当前选中文件」一项，多选形同虚设
-  const [allFiles, setAllFiles] = useState<string[]>([])
+  // 批量导出的候选数据集：此前下拉恒只有「当前选中文件」一项，多选形同虚设。
+  // t235：三态统一走 useFileOptions（loading/error/空态指引 + 刷新）。
+  // t325：整份结果也传给 DataList，避免同一列表请求两次、提示条出现两处。
+  const fileOptions = useFileOptions()
+  const {
+    names: allFiles,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = fileOptions
   const [batchForm] = Form.useForm()
   const [batchResult, setBatchResult] = useState<Record<string, Record<string, string>> | null>(
     null,
   )
 
-  useEffect(() => {
+  const loadFormats = useCallback(() => {
+    setFormatsLoading(true)
+    setFormatsError(null)
     getExportFormats()
       .then((result) => setFormats(result.formats || []))
-      .catch((err) => message.error(apiErrorDetail(err, '加载导出格式失败')))
-    getDataFiles()
-      .then((result) => setAllFiles(result.files.map((f) => f.name)))
-      .catch((err) => message.error(apiErrorDetail(err, '加载数据集列表失败')))
+      .catch((err) => setFormatsError(apiErrorDetail(err, '加载导出格式失败')))
+      .finally(() => setFormatsLoading(false))
   }, [])
+
+  useEffect(() => {
+    loadFormats()
+  }, [loadFormats])
 
   const handlePreview = async () => {
     if (!file) {
@@ -150,9 +167,44 @@ export default function Export() {
 
   return (
     <div>
-      <DataList value={file} onChange={handleFileChange} previewSize={3} />
+      <DataList
+        value={file}
+        onChange={handleFileChange}
+        previewSize={3}
+        fileOptions={fileOptions}
+      />
 
       <Card title="格式预览" style={{ marginBottom: 16 }}>
+        {/* t326：清单取数失败/为空不再只有 toast，错误面带 detail 与重试，旧清单保留 */}
+        {formatsError ? (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="导出格式清单加载失败"
+            description={
+              <Space wrap>
+                {formatsError}
+                {formats.length > 0 && <span>（下方选项仍为上次成功读数）</span>}
+                <Button size="small" onClick={loadFormats}>
+                  重试
+                </Button>
+              </Space>
+            }
+          />
+        ) : !formatsLoading && formats.length === 0 ? (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="后端未返回可用的导出格式：预览与批量导出暂时没有可选项"
+            description={
+              <Button size="small" onClick={loadFormats}>
+                重试
+              </Button>
+            }
+          />
+        ) : null}
         <Space wrap style={{ marginBottom: 16 }}>
           <Select
             style={{ width: 220 }}
@@ -161,6 +213,9 @@ export default function Export() {
             onChange={handleFormatChange}
             options={formats.map((fmt) => ({ label: fmt, value: fmt }))}
           />
+          <Button size="small" onClick={loadFormats} disabled={formatsLoading}>
+            刷新格式
+          </Button>
           <Button
             type="primary"
             loading={busy === 'preview'}
@@ -216,12 +271,20 @@ export default function Export() {
       </Card>
 
       <Card title="批量导出">
+        <FileOptionsStatus
+          loading={filesLoading}
+          error={filesError}
+          empty={allFiles.length === 0}
+          onReload={reloadFiles}
+          emptyText="还没有可导出的数据集：先到「数据管理」上传"
+        />
         <Form form={batchForm} layout="inline" onFinish={handleBatch}>
           <Form.Item name="files" rules={[{ required: true, message: '请选择数据集' }]}>
             <Select
               mode="multiple"
               style={{ minWidth: 320 }}
               placeholder="选择多个数据集"
+              loading={filesLoading}
               options={(file && !allFiles.includes(file) ? [file, ...allFiles] : allFiles).map(
                 (name) => ({ label: name, value: name }),
               )}

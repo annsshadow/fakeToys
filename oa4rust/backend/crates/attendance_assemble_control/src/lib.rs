@@ -223,8 +223,9 @@ fn owner_scope(owner_cols: &[&str], actor_ph: &str) -> String {
            SELECT 1 FROM auth_person ap \
              JOIN auth_person_role apr ON apr.person_id = ap.id \
              JOIN auth_role ar ON ar.id = apr.role_id \
-            WHERE (ap.unique_id = {actor_ph} OR ap.id = {actor_ph}) \
-              AND ar.name = 'admin' AND ar.deleted_at IS NULL AND ar.disable = false))"
+            WHERE {} \
+              AND ar.name = 'admin' AND ar.deleted_at IS NULL AND ar.disable = false))",
+        shared::identity::caller_id_is("ap", actor_ph)
     )
 }
 
@@ -591,15 +592,16 @@ pub async fn attendanceappealInfo_appeal_id(
 
     let result = client
         .execute(
-            "UPDATE x_attendance_appeal_info SET appeal_status = $1, update_time = NOW() \
+            &format!("UPDATE x_attendance_appeal_info SET appeal_status = $1, update_time = NOW() \
               WHERE id = $2 \
                 AND (NULLIF(BTRIM(person_id), '') = $3 \
                      OR NULLIF(BTRIM(creator), '') = $3 \
                      OR EXISTS(SELECT 1 FROM auth_person p \
                                  JOIN auth_person_role pr ON pr.person_id = p.id \
                                  JOIN auth_role r ON r.id = pr.role_id \
-                                WHERE (p.unique_id = $3 OR p.id = $3) \
+                                WHERE {} \
                                   AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+                shared::identity::caller_id_is("p", "$3")),
             &[&status, &id, &me],
         )
         .await
@@ -2110,13 +2112,20 @@ pub async fn attendancedetail_id(
 /// GET /attendance/assemble/control/attendanceemployeeconfig/list/all
 pub async fn attendanceemployeeconfig_list_all(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t563 F1：员工考勤配置含 person_id/config_data，非 admin 仅见本人创建的行。
+    let actor = require_session(session)?.person_unique;
     let client = shared::db::acquire(&pool).await?;
 
     let rows = client
         .query(
-            "SELECT id, person_id, config_data, creator, create_time FROM x_attendance_employee_config ORDER BY create_time DESC",
-            &[],
+            &format!(
+                "SELECT id, person_id, config_data, creator, create_time FROM x_attendance_employee_config \
+                 WHERE {} ORDER BY create_time DESC",
+                owner_scope(&["creator", "creator_person"], "$1")
+            ),
+            &[&actor],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -6661,11 +6670,13 @@ async fn ddqy_attendance_list_next(
     id: &str,
     count: i64,
     body: Option<Json<Value>>,
+    session: &shared::session::Session,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     if !(1..=500).contains(&count) {
         return Err(AppError::BadRequest("count must be in 1..=500".to_string()));
     }
-    let client = shared::db::acquire(pool).await?;
+    // t595：人员范围与 t563 统计读端同口径（admin=全公司 None，其他人=本人 Some）。
+    let scope = detail_person_scope(pool, session).await;
 
     let filter_user = body
         .as_ref()
@@ -6678,6 +6689,19 @@ async fn ddqy_attendance_list_next(
         })
         .unwrap_or_default();
 
+    // t595：非 admin 只能读本人——显式点名他人直接拒绝；未指定（或指定本人）时
+    // 强制收窄为本人。admin 保持原语义：空串=全公司，否则按指定 user_id 过滤。
+    let user_filter = match scope {
+        None => filter_user,
+        Some(me) => {
+            if !filter_user.is_empty() && filter_user != me {
+                return Err(AppError::Forbidden);
+            }
+            me
+        }
+    };
+    let client = shared::db::acquire(pool).await?;
+
     // id 为空串表示从头开始（ActionListDDAttendanceDetail 语义）
     let sql = format!(
         "SELECT id, user_id, time, checkin_type, location_result, source_type \
@@ -6688,7 +6712,7 @@ async fn ddqy_attendance_list_next(
         tbl = detail_table,
     );
     let rows = client
-        .query(&sql, &[&filter_user, &id, &count])
+        .query(&sql, &[&user_filter, &id, &count])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -6909,20 +6933,23 @@ async fn stat_person_month_query(
     year: &str,
     month: &str,
     unit_filter: Option<&str>,
+    owner_scope: Option<&str>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(pool).await?;
 
     let sql = format!(
         "SELECT id, o2_user, o2_unit, statistic_year, statistic_month, work_day_count, on_duty_times, off_duty_times, \
          result_normal, late_times, serious_late_times, leave_early_times, absenteeism_times, not_signed_count \
-         FROM {st} WHERE ($1 = '' OR o2_user = $1) AND statistic_year = $2 AND statistic_month = $3 AND ($4 = '' OR o2_unit = $4)",
+         FROM {st} WHERE ($1 = '' OR o2_user = $1) AND statistic_year = $2 AND statistic_month = $3 \
+         AND ($4 = '' OR o2_unit = $4) AND ($5 = '' OR o2_user = $5)",
         st = stat_table
     );
     let empty = "";
     let person_v = person.unwrap_or(empty);
     let unit = unit_filter.unwrap_or(empty);
+    let owner = owner_scope.unwrap_or(empty);
     let rows = client
-        .query(&sql, &[&person_v, &year, &month, &unit])
+        .query(&sql, &[&person_v, &year, &month, &unit, &owner])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -7051,17 +7078,32 @@ pub async fn dingding_sync_start(
 /// GET /attendance/assemble/control/dingding/sync/list
 pub async fn dingding_sync_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t595：同步记录表没有归属列，同族 sync/start 与 delete/all 都是管理员档 ⇒ 读端同档
+    // （无会话 401，非管理员 403）。
+    require_admin_opt(&pool, session.as_deref()).await?;
     ddqy_sync_list(&pool, "dingding").await
 }
 
 /// PUT /attendance/assemble/control/dingding/attendance/list/{id}/next/{count}
 pub async fn dingding_attendance_list_next(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    ddqy_attendance_list_next(&pool, "x_attendance_dingding_detail", &id, count, body).await
+    // t595：打卡明细是个人考勤行，先过会话；非管理员只能读本人（范围收窄在 helper 内）。
+    let session = require_session(session)?;
+    ddqy_attendance_list_next(
+        &pool,
+        "x_attendance_dingding_detail",
+        &id,
+        count,
+        body,
+        &session,
+    )
+    .await
 }
 
 /// GET /attendance/assemble/control/dingding/statistic/person/year/{year}/month/{month}
@@ -7103,8 +7145,11 @@ pub async fn dingding_statistic_unit_day_trigger(
 /// GET /attendance/assemble/control/dingdingstatistic/person/{person}/{year}/{month}
 pub async fn dingdingstatistic_person(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((person, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     stat_person_month_query(
         &pool,
         "x_attendance_statistic_dd_person_month",
@@ -7112,6 +7157,7 @@ pub async fn dingdingstatistic_person(
         &year,
         &month,
         None,
+        scope.as_deref(),
     )
     .await
 }
@@ -7119,8 +7165,11 @@ pub async fn dingdingstatistic_person(
 /// GET /attendance/assemble/control/dingdingstatistic/person/unit/{unit}/{year}/{month}
 pub async fn dingdingstatistic_person_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     // 既定语义：查该部门下人员月份统计；本 schema 中 person 维度以 o2_unit 过滤实现
     stat_person_month_query(
         &pool,
@@ -7129,6 +7178,7 @@ pub async fn dingdingstatistic_person_unit(
         &year,
         &month,
         Some(&unit),
+        scope.as_deref(),
     )
     .await
 }
@@ -7136,8 +7186,10 @@ pub async fn dingdingstatistic_person_unit(
 /// GET /attendance/assemble/control/dingdingstatistic/unit/{unit}/{year}/{month}
 pub async fn dingdingstatistic_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let _ = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     // 优先月度统计表；无月度行时回退日粒度聚合行（同表族真实数据）
@@ -7192,17 +7244,33 @@ pub async fn qywx_sync_start(
 }
 
 /// GET /attendance/assemble/control/qywx/sync/list
-pub async fn qywx_sync_list(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn qywx_sync_list(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 与 dingding_sync_list 同档：同步记录表无归属列，读写同收管理员档。
+    require_admin_opt(&pool, session.as_deref()).await?;
     ddqy_sync_list(&pool, "qywx").await
 }
 
 /// PUT /attendance/assemble/control/qywx/attendance/list/{id}/next/{count}
 pub async fn qywx_attendance_list_next(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((id, count)): Path<(String, i64)>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    ddqy_attendance_list_next(&pool, "x_attendance_qywx_detail", &id, count, body).await
+    // 与 dingding_attendance_list_next 同档：无会话 401，非管理员只能读本人。
+    let session = require_session(session)?;
+    ddqy_attendance_list_next(
+        &pool,
+        "x_attendance_qywx_detail",
+        &id,
+        count,
+        body,
+        &session,
+    )
+    .await
 }
 
 /// GET /attendance/assemble/control/qywx/statistic/person/year/{year}/month/{month}
@@ -7244,8 +7312,11 @@ pub async fn qywx_statistic_unit_day_trigger(
 /// GET /attendance/assemble/control/qywxstatistic/person/{person}/{year}/{month}
 pub async fn qywxstatistic_person(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((person, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     stat_person_month_query(
         &pool,
         "x_attendance_statistic_qywx_person_month",
@@ -7253,6 +7324,7 @@ pub async fn qywxstatistic_person(
         &year,
         &month,
         None,
+        scope.as_deref(),
     )
     .await
 }
@@ -7260,8 +7332,11 @@ pub async fn qywxstatistic_person(
 /// GET /attendance/assemble/control/qywxstatistic/person/unit/{unit}/{year}/{month}
 pub async fn qywxstatistic_person_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let scope = detail_person_scope(&pool, &session).await;
     stat_person_month_query(
         &pool,
         "x_attendance_statistic_qywx_person_month",
@@ -7269,6 +7344,7 @@ pub async fn qywxstatistic_person_unit(
         &year,
         &month,
         Some(&unit),
+        scope.as_deref(),
     )
     .await
 }
@@ -7276,8 +7352,10 @@ pub async fn qywxstatistic_person_unit(
 /// GET /attendance/assemble/control/qywxstatistic/unit/{unit}/{year}/{month}
 pub async fn qywxstatistic_unit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path((unit, year, month)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let _ = require_session(session)?;
     stat_unit_month_query(
         &pool,
         "x_attendance_statistic_qywx_unit_month",

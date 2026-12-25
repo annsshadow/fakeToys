@@ -1,5 +1,5 @@
 #!/bin/bash
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D=docs/laiyipao/audits/round42-postdeploy
 AUTH="$D/data/admin-auth-init.js"
 if [ -f "$AUTH" ]; then rm -f "$AUTH"; echo AUTH_DELETED=YES; else echo AUTH_DELETED=ABSENT; fi

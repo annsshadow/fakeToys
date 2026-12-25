@@ -7,7 +7,7 @@
 
 ```text
 
- RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+ RUN  v4.1.12 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
 
  × src/styles/r100ClickableView.contract.test.ts > R100 可点击交互行键盘可达性契约 > battles 战报展开行 须 role=button + tabindex=0 + @keydown.enter 同名 handler 5ms
    → 须补 role="button": expected '<view\n          v-for="it in items"\…' to contain 'role="button"'

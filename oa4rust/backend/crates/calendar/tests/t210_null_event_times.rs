@@ -60,6 +60,15 @@ async fn fresh_scratch() -> Pool {
         .await
         .expect("scratch 库迁移");
     let c = pool.get().await.expect("scratch 连接");
+    // t155：event_update 现在先对事件所属日历做 Write 门，事件必须挂在真实且
+    // 属主匹配的日历上（本用例只关心 NULL 时间解码，不改变其断言强度）。
+    c.execute(
+        "INSERT INTO cal_calendar (id, name, type, createor, is_public, status) \
+         VALUES ('cal', 't210-cal', 'PERSON', $1, false, 'OPEN')",
+        &[&PERSON.to_string()],
+    )
+    .await
+    .expect("seed cal_calendar");
     c.execute(
         "INSERT INTO cal_event \
          (id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor) \

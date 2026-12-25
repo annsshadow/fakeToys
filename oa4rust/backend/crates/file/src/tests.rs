@@ -184,8 +184,12 @@ mod tests {
     #[ignore = "requires a running PostgreSQL server"]
     async fn test_folder_list_with_folder_with_db() {
         let pool = test_pool();
-        let result: Result<Json<ActionResult<Value>>, AppError> =
-            folder_list_with_folder(Extension(pool), axum::extract::Path("test".to_string())).await;
+        let result: Result<Json<ActionResult<Value>>, AppError> = folder_list_with_folder(
+            Extension(pool),
+            Some(Extension(shared::testing::test_session("test"))),
+            axum::extract::Path("test".to_string()),
+        )
+        .await;
 
         assert!(result.is_ok());
     }
@@ -689,15 +693,13 @@ mod tests {
         .await
         .unwrap();
         let app = file_router(pool.clone());
-        let resp = app
-            .oneshot(
-                Request::builder()
-                    .uri("/file/folder/list/top")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
+        let mut req = Request::builder()
+            .uri("/file/folder/list/top")
+            .body(Body::empty())
             .unwrap();
+        req.extensions_mut()
+            .insert(shared::testing::test_session("t219-alice"));
+        let resp = app.oneshot(req).await.unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
         let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
             .await
@@ -748,5 +750,124 @@ mod tests {
         )
         .await
         .unwrap();
+    }
+
+    // t663：/file/folder/list/{id} 旧 handler 无 Session、无 owner 过滤，绕过
+    // file_assemble_control::folder_list_id 的 t116 门枚举他人子目录。
+    #[tokio::test]
+    async fn t663_folder_list_with_folder_session_owner_gate_real_db() {
+        if !shared::testing::is_db_available().await {
+            return;
+        }
+        use axum::body::Body;
+        use axum::http::{Request, StatusCode};
+        use tower::ServiceExt;
+
+        const ROOT: &str = "t663-root";
+        const OWNER: &str = "t663-owner@u2@P";
+        const OTHER: &str = "t663-other@u2@P";
+        const ADMIN: &str = "t663-admin@u2@P";
+        const CANARY: &str = "t663-canary-private-folder";
+        const CANARY_ID: &str = "t663-fd-owner";
+
+        async fn call(app: &axum::Router, uri: &str, actor: Option<&str>) -> (StatusCode, String) {
+            let mut req = Request::builder().uri(uri).body(Body::empty()).unwrap();
+            if let Some(actor) = actor {
+                req.extensions_mut()
+                    .insert(shared::testing::test_session(actor));
+            }
+            let resp = app.clone().oneshot(req).await.unwrap();
+            let status = resp.status();
+            let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            (status, String::from_utf8_lossy(&bytes).to_string())
+        }
+
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM FILE_FOLDER WHERE id LIKE 't663-%'",
+            "DELETE FROM auth_person_role WHERE person_id = 't663-admin-person'",
+            "DELETE FROM auth_person WHERE id = 't663-admin-person'",
+            "DELETE FROM auth_role WHERE id = 't663-role'",
+        ] {
+            let _ = c.execute(sql, &[]).await;
+        }
+        let _ = c
+            .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&ADMIN])
+            .await;
+        c.execute(
+            "INSERT INTO FILE_FOLDER (id, name, person, superior) VALUES \
+             ('t663-fd-root','t663-root','t663-owner@u2@P',NULL), \
+             ($1,$2,$3,$4), \
+             ('t663-fd-other','t663-other-folder','t663-other@u2@P','t663-root')",
+            &[&CANARY_ID, &CANARY, &OWNER, &ROOT],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO auth_role (id, name, disable) VALUES ('t663-role','admin',false) \
+             ON CONFLICT (id) DO UPDATE SET name = 'admin', disable = false",
+            &[],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+             VALUES ('t663-admin-person',$1,'t663 admin','x')",
+            &[&ADMIN],
+        )
+        .await
+        .unwrap();
+        c.execute(
+            "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+             VALUES ('t663-admin-person','t663-role','t663-unit')",
+            &[],
+        )
+        .await
+        .unwrap();
+
+        let app = file_router(pool.clone());
+        let uri = "/file/folder/list/t663-root";
+        let (anon_status, anon_body) = call(&app, uri, None).await;
+        assert_eq!(
+            anon_status,
+            StatusCode::UNAUTHORIZED,
+            "匿名不得枚举子目录: {anon_body}"
+        );
+        assert!(
+            !anon_body.contains(CANARY),
+            "匿名不得读到 canary: {anon_body}"
+        );
+
+        let (b_status, b_body) = call(&app, uri, Some(OTHER)).await;
+        assert_eq!(b_status, StatusCode::OK, "B 应 200 但被过滤: {b_body}");
+        assert!(
+            !b_body.contains(CANARY),
+            "B 不得读到 A 的私有目录: {b_body}"
+        );
+        assert!(
+            b_body.contains("t663-other-folder"),
+            "B 应看到自己的目录: {b_body}"
+        );
+
+        for actor in [OWNER, ADMIN] {
+            let (status, body) = call(&app, uri, Some(actor)).await;
+            assert_eq!(status, StatusCode::OK, "{actor} 应 200: {body}");
+            assert!(body.contains(CANARY), "{actor} 应看到 A 的目录: {body}");
+        }
+
+        for sql in [
+            "DELETE FROM FILE_FOLDER WHERE id LIKE 't663-%'",
+            "DELETE FROM auth_person_role WHERE person_id = 't663-admin-person'",
+            "DELETE FROM auth_person WHERE id = 't663-admin-person'",
+            "DELETE FROM auth_role WHERE id = 't663-role'",
+        ] {
+            let _ = c.execute(sql, &[]).await;
+        }
+        let _ = c
+            .execute("DELETE FROM auth_person WHERE unique_id = $1", &[&ADMIN])
+            .await;
     }
 }

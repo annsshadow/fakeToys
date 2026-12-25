@@ -15,4 +15,5 @@ mod tests {
     // SKIPPED: event_update requires Session parameter
     // SKIPPED: event_remove requires Session parameter
     // SKIPPED: event_list requires tower (not available)
+    // SKIPPED: require_calendar_access not accessible
 }

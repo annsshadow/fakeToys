@@ -45,6 +45,21 @@ runs:
         PG_DATABASE_NAME: ${{ inputs.database_name }}
       run: |
         set -euo pipefail
+        container_started=0
+        logs_dumped=0
+        cleanup_on_exit() {
+          rc=$?
+          trap - EXIT
+          if [ "$rc" -ne 0 ] && [ "$container_started" -eq 1 ]; then
+            if [ "$logs_dumped" -eq 0 ]; then
+              echo "PostgreSQL service container failed; logs before cleanup:" >&2
+              docker logs "$container_name" >&2 || true
+            fi
+            docker rm -f "$container_name" >/dev/null 2>&1 || true
+          fi
+          exit "$rc"
+        }
+        trap cleanup_on_exit EXIT
         container_name="ci-postgres-${GITHUB_RUN_ID}-${GITHUB_JOB}"
         container_env=()
         if [ -n "$PG_HOST_AUTH_METHOD" ]; then
@@ -58,6 +73,7 @@ runs:
           --env "POSTGRES_DB=${PG_DATABASE}" \
           --publish "127.0.0.1:$PG_PORT:$PG_PORT" \
           "$PG_IMAGE" >/dev/null
+        container_started=1
         for attempt in $(seq 1 30); do
           if docker exec "$container_name" pg_isready -U "$PG_USER" -d "$PG_DATABASE" >/dev/null 2>&1; then
             break
@@ -65,7 +81,8 @@ runs:
           sleep 2
         done
         if [ "$attempt" -eq 30 ]; then
-          docker logs "$container_name"
+          docker logs "$container_name" || true
+          logs_dumped=1
           exit 1
         fi
         if [ -n "$PG_DATABASE_NAME" ]; then

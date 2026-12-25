@@ -1479,7 +1479,13 @@ func (s *Server) redeem(c fiber.Ctx) error {
 	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	reward, err := s.Svc.Redeem(c.RequestCtx(), userIDFrom(c), body.Code)
+	// F3（t167）：入口规范化（去首尾空白、拒绝空码/超长码），
+	// 库里的兑换码是精确匹配，空白会让有效码变成无效。
+	code, err := normalizeRedeemCode(body.Code)
+	if err != nil {
+		return err
+	}
+	reward, err := s.Svc.Redeem(c.RequestCtx(), userIDFrom(c), code)
 	if err != nil {
 		return err
 	}

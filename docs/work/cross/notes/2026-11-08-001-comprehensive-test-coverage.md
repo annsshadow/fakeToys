@@ -379,7 +379,7 @@ runner 的 skip/异常收敛/锁守卫（`runner-branches.test.ts` 用 PLAYWRIGH
 - **2026-10-27 实测：本机无法满足前置，B1 挂起。** 三条路都被堵：
   1. Docker Desktop 引擎未运行，`Start-Process Docker Desktop.exe` 拉起失败——它依赖 `wsl.exe`，而 `wsl.exe` 在沙箱的**程序黑名单**里（不可绕过）；
   2. `com.docker.service` 可以启动，但引擎仍起不来（同一 WSL 依赖）；
-  3. 本机装有 PostgreSQL 15，但 `postgresql-x64-15` 服务启动报「无法启动服务」（需管理员权限），且 `C://Program Files\PostgreSQL\15\data` **从未初始化**；手动 `initdb.exe` 被沙箱拦截，无法创建临时集群。
+  3. 本机装有 PostgreSQL 15，但 `postgresql-x64-15` 服务启动报「无法启动服务」（需管理员权限），且 `<PROGRAM_FILES>\PostgreSQL\15\data` **从未初始化**；手动 `initdb.exe` 被沙箱拦截，无法创建临时集群。
   - **解锁条件**（任一即可）：以管理员身份启动 `postgresql-x64-15` 并完成 `initdb`；或从 Security Center 移除 `wsl.exe` / `initdb.exe` 的程序黑名单；或提供一个可连的 PG（设 `TEST_DATABASE_URL`）。
 - **2026-10-28 解除并复验**：Docker 恢复后起 `lyp-pg`（PostgreSQL 17，宿主 5432），19 个迁移 + seed 落到 `laiyipao` 库；`go test ./... -timeout 1200s -coverprofile=... -covermode=atomic` 全绿（14 包 `ok` / 0 FAIL / 2 条带理由的 Skip），总语句 **85.8%**。退出判据里的「无 SKIP」按审计口径执行：禁止「连不上库就整包 Skip」，允许显式 opt-in 探针与数据前置不满足的个案；基线、包级表与 Skip 说明见 `docs/laiyipao/audits/2026-11-08-002-coverage-2026-10-28.md`。
 

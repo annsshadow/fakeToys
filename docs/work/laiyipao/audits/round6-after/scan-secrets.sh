@@ -1,5 +1,5 @@
 #!/bin/bash
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DIR="docs/laiyipao/audits/round6-after"
 leak=0
 if [ -f "$KEYS" ]; then

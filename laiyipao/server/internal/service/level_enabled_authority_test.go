@@ -35,9 +35,13 @@ func TestDisabledLevelIsClosedToPlayers(t *testing.T) {
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 	// 前置：启用态下玩家能开战。
-	if _, err := ts.StartBattle(ctx, uid, 1); err != nil {
+	tp, err := ts.StartBattle(ctx, uid, 1)
+	if err != nil {
 		t.Fatalf("启用态下第 1 关应能开战：%v", err)
 	}
+	// t170 F1：同一玩家同时只能有一场进行中的战斗。这一局的凭证模拟已打完，
+	// 否则下面「恢复启用后立刻可进入」会被它挡住。
+	ts.exec(t, `UPDATE battle_tokens SET used_at = now() WHERE id = $1`, tp.TokenID)
 
 	ts.exec(t, `UPDATE levels SET enabled = FALSE WHERE id = 1`)
 	ts.InvalidatePlayerLevels()

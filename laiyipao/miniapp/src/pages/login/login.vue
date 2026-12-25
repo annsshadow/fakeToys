@@ -64,7 +64,13 @@
             class="pw-toggle"
             :class="{ on: showPassword }"
             style="flex-shrink: 0"
+            role="button"
+            tabindex="0"
+            :aria-pressed="showPassword"
+            :aria-label="showPassword ? '隐藏口令' : '显示口令'"
             @click="showPassword = !showPassword"
+            @keydown.enter="showPassword = !showPassword"
+            @keydown.space.prevent="showPassword = !showPassword"
           >
             <Icon :name="showPassword ? 'eye-off' : 'eye'" :size="36" />
             <text class="pw-toggle-label">{{ showPassword ? '隐藏' : '显示' }}</text>
@@ -85,7 +91,13 @@
         <view
           class="btn btn-primary"
           :class="{ 'btn-dim': submitting || !username || !password }"
+          role="button"
+          tabindex="0"
+          :aria-disabled="submitting || !username || !password"
+          :aria-label="submitting ? '登录中' : '登录'"
           @click="submit"
+          @keydown.enter="submit"
+          @keydown.space.prevent="submit"
         >
           <view v-if="submitting" class="spinner" />
           {{ submitting ? '登录中…' : '登录' }}

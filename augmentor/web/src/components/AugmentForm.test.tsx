@@ -14,7 +14,7 @@
  * 证伪方式：旧实现是空依赖的 `setInterval`，推进几拍之后调用次数持续增长（红）。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -158,5 +158,52 @@ describe('AugmentForm 终态进度不再冒充进行中（T144）', () => {
 
     await waitFor(() => expect(document.body.textContent).toContain('当前进度 50.0%'))
     expect(document.body.textContent).not.toContain('上次任务已完成')
+  })
+})
+
+describe('AugmentForm 轮询失败过期标记与重试（t467）', () => {
+  it('连续失败只提示一次，保留上次读数、显示错误面并可重试恢复', async () => {
+    vi.useFakeTimers()
+    const errorSpy = vi.spyOn(message, 'error')
+    const RUNNING = { ...DONE, progress: 0.5, progress_percent: '50.0%' }
+    spies.getProgress
+      .mockResolvedValueOnce(RUNNING)
+      .mockRejectedValueOnce({ response: { status: 500, data: { detail: '进度服务炸了' } } })
+      .mockRejectedValueOnce({ response: { status: 500, data: { detail: '进度服务炸了' } } })
+      .mockResolvedValue(DONE)
+    render(<AugmentForm />)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5100)
+    })
+    expect(spies.getProgress).toHaveBeenCalledTimes(1)
+    expect(document.body.textContent).toContain('当前进度 50.0%')
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(document.body.textContent).toContain('当前进度 50.0%')
+    expect(document.body.textContent).toContain('进度轮询失败')
+    expect(document.body.textContent).toContain('显示的是上次读数')
+    expect(document.body.textContent).toContain('进度服务炸了')
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+
+    const retry = Array.from(document.querySelectorAll('button')).find(
+      (b) => b.textContent?.replace(/\s/g, '') === '重试',
+    )
+    expect(retry).toBeTruthy()
+    await act(async () => {
+      retry!.click()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(document.body.textContent).not.toContain('进度轮询失败')
+    expect(document.body.textContent).not.toContain('显示的是上次读数')
+    expect(document.body.textContent).toContain('上次任务已完成')
+    vi.useRealTimers()
   })
 })

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 重截 admin 截图：隐藏 .api-tag 真域名后截图覆盖（脱敏）
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN=$(grep -E '^DOMAIN=' "$KEYS"|head -1|sed 's/^DOMAIN=//;s/[[:space:]]*$//'|tr -d '\r')
 PASS=$(grep -E '^ADMIN_PASS=' "$KEYS"|head -1|sed 's/^ADMIN_PASS=//;s/[[:space:]]*$//'|tr -d '\r')
 S="lyp-postadmin"

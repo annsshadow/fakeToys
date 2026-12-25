@@ -35,7 +35,7 @@
 ## 测试闸门与守卫
 - R41 契约（t34 已跑，实施模块真实导入）：10/10；admin 全套：888/888；type-check / build / diff-check 全绿。本次复查未改业务源码。
 - Go 守卫：`go test ./internal/domain -run "TestNoRealSecretsInRepo|TestNoInfraIdentifiersInRepo" -count=1 -v` exit=0；`TestNoInfraIdentifiersInRepo` PASS；`TestNoRealSecretsInRepo` **SKIP**（缺 `laiyipao/deploy/.local.keys`，原文：`读不到 … —— 真值扫描这条守卫**没有执行**，不是「通过了」`）。不把 SKIP 写成 PASS。
-- 零真值：临时 admin-auth-init 从已有审计 token 工件生成，写入被 `.gitignore:450` 命中的 `docs/laiyipao/audits/round41-wiki-chapters/data/`，结束前删除；报告与脚本不含 token/口令/Authorization/C:\Users 字面量。
+- 零真值：临时 admin-auth-init 从已有审计 token 工件生成，写入被 `.gitignore:450` 命中的 `docs/laiyipao/audits/round41-wiki-chapters/data/`，结束前删除；报告与脚本不含 token/口令/Authorization/C/用户目录 字面量。
 
 ## 收尾
 - QA 库：`battle_records count=104 max(id)=477`。

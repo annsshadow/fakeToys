@@ -16,8 +16,10 @@
         <text class="r3-ai-basis">{{ r4AiEnemy.basis }}</text>
         <view class="r3-ai-cta" @click="r4FocusEnemy()" role="button" tabindex="0" @keydown.enter="r4FocusEnemy()">切换对应元素 →</view>
       </view>
+      <!-- t470：/config 失败可见且可重试，不把失败伪装成空表 -->
+      <LoadErrorCard v-if="loadError" title="敌人配置加载失败：" :message="loadError" @retry="loadPage()" />
       <!-- 加载中 / 空态（与反应图鉴同款，2026-10-21 P6-1）-->
-      <view v-if="store.configLoading" class="card">
+      <view v-else-if="store.configLoading" class="card">
         <text class="muted">加载中…</text>
       </view>
       <view v-else-if="enemies.length === 0" class="r3-empty r4-empty" aria-live="polite" role="status">
@@ -157,7 +159,7 @@
           </view>
         </view>
         </view>
-        <text v-if="!enemies.length" class="muted">敌人表为空（配置未加载？）</text>
+        <text v-if="!loadError && !enemies.length" class="muted">敌人表为空（配置未加载？）</text>
         <!-- R23 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && enemies.length && filteredEnemies.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的敌人</text>
@@ -174,8 +176,10 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import { ELEMENT_NAME, ELEMENT_ORDER, ELEMENT_COLOR, type Element } from '@/game/elements'
 import DefIcon from '@/components/DefIcon.vue'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 
 const store = useGameStore()
+const loadError = ref('')
 
 /**
  * 敌人图鉴（2026-10-31 新一轮第 24 轮）。
@@ -325,6 +329,7 @@ let pageLoaded = false
 let loadInflight: Promise<void> | null = null
 
 async function doLoadPage(): Promise<void> {
+  loadError.value = ''
   if (!store.config) {
     // 此前本页没有任何加载调用，把「尚未加载」谎报成「敌人表为空（配置未加载？）」。
     if (!store.loggedIn) {
@@ -333,8 +338,8 @@ async function doLoadPage(): Promise<void> {
     }
     try {
       await store.loadConfig()
-    } catch {
-      // 此前静默 return：页面停在「配置未加载」的空表上，玩家无从知道是网络失败。
+    } catch (e) {
+      loadError.value = (e as Error)?.message || '配置加载失败，请稍后重试'
       uni.showToast({ title: '配置加载失败，请稍后重试', icon: 'none' })
       return
     }

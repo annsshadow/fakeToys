@@ -81,12 +81,17 @@ pub fn require_session_opt(
 
 /// 读归属谓词：`creator` 为本人 OR 调用者管理员。**写进 SQL WHERE**，不做先查后判；
 /// `creator` 为 NULL 时不命中（fail-closed）。
-pub const CREATOR_OWNER_PREDICATE: &str = "id = $1 AND (creator = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+pub fn creator_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "id = $1 AND (creator = {actor_ph} OR EXISTS(\
+         SELECT 1 FROM auth_person p \
+           JOIN auth_person_role pr ON pr.person_id = p.id \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// 归属读命中 0 行时返回「该 id 是否存在」，由调用方决定 403 还是维持原「not found」信封。
 /// 此查询只用于选错误码，授权判定已在主查询的 WHERE 内。

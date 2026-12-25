@@ -1,5 +1,5 @@
 #!/bin/bash
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D="docs/laiyipao/audits/round42-wiki-level-chapter"; DATA=$D/data; AB=agent-browser; S=lyp-r42-scroll
 $AB close --all >/dev/null 2>&1
 for vp in 390:844 768:1024 1280:800; do

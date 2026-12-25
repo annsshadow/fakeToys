@@ -71,7 +71,7 @@
 ## 七、零真值与测试守卫诚实标注
 - finalize `bash-1a0e198fb5514583`：删除 data/admin-auth-init.js、data/login.json、admin-auth-init.js（AUTH_DELETED=YES；glob 复核 AUTH_LEFT=[]）；`git check-ignore -v` 命中 .gitignore:442 `docs/laiyipao/audits/round40-wiki-rating-weights/data/`。
 - QA 库：finalize 脚本先 TRUNCATE 后 pg_restore（文本 dump 与 pg_restore 不兼容，脚本自报 DB_CHECK=0_0），本轮随后用 `psql` 直接导入 `battle_records` COPY 段（COPY 104）修复为 **count=104, max(id)=477**，与基线一致；未改业务源码/未执行 git。
-- `go test ./internal/domain -run TestNoRealSecretsInRepo -v`（在 laiyipao/server 模块目录执行）：**--- SKIP: TestNoRealSecretsInRepo（缺 .local.keys，真值扫描未执行）**，整体包 PASS；SKIP 不冒充 PASS。本轮以 ops_grep 独立扫描审计 data 目录，未见 eyJ…/PRIVATE KEY/postgres 带密码/C:\Users\ 真值命中。
+- `go test ./internal/domain -run TestNoRealSecretsInRepo -v`（在 laiyipao/server 模块目录执行）：**--- SKIP: TestNoRealSecretsInRepo（缺 .local.keys，真值扫描未执行）**，整体包 PASS；SKIP 不冒充 PASS。本轮以 ops_grep 独立扫描审计 data 目录，未见 eyJ…/PRIVATE KEY/postgres 带密码/<HOME> 真值命中。
 - reconcile.py 输出 `ALL_RECONCILE_OK=False`，PROBLEMS=[reg:basicsMissingRatingSection, reg:composite=36]。经查 bascis 的 reg-probe 在 `#/wiki` 下 sections 含「构筑评分（I-7）」标题与 5 行权重表，是探针分类口径差异；composite 的 36=24+12（合成技能与配方两段被合并计数），均属**已知假阳性、非应用缺陷**，与 t27 REPORT.md 记录一致。权重核对以第三节的 rows/mismatches=0 为准。
 
 ## 八、总判定

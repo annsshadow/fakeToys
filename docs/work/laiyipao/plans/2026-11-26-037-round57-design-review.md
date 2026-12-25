@@ -1,7 +1,7 @@
 # R57 独立终审：视觉截断修复（公告页 768 溢出 + 敌人图鉴 768 占位截断）
 
 > 终审任务 t95（attempt=1，attempt_id=9563c8bf-5a7f-4829-b4f7-6ae2d702aeb2），审阅 t93 实施 + t94 真浏览器 QA 全链。
-> 终审角色：same-route-reviewer（独立终审）。工作根：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248。
+> 终审角色：same-route-reviewer（独立终审）。工作根：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248。
 > 唯一落盘：本文件；全程只读取证，未改业务源码、未执行 git 写操作、未写入任何真值。
 
 ## 结论

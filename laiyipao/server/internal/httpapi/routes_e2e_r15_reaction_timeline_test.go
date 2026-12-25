@@ -14,16 +14,30 @@ import (
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
+
+	"github.com/laiyipao/server/internal/domain"
+	"github.com/laiyipao/server/internal/service"
 )
 
 const r15TimelineJSON = `{"schema_version":"reaction-timeline-v1","events":[{"wave":1,"tick":2,"reaction":"overheat","enemy_uid":7,"damage":12}],"truncated":false,"total":1}`
 
 func r15SettleWithTimeline(t *testing.T, e *e2e, tok string, tokenID int64, events []map[string]any, tag string) int64 {
 	t.Helper()
+	// timeline 是展示字段，与引擎统计的 reactions 不同口径；本用例验证
+	// timeline 落库/截断/读回，战绩精确比对由 service 包覆盖，故走 shadow。
+	if err := e.svc.SetRecomputeMode(service.RecomputeShadow); err != nil {
+		t.Fatalf("切 shadow 档失败：%v", err)
+	}
 	settle := e.settleBody(t, tokenID)
-	// reactions_used 必须与 timeline 的合法事件同口径（不参与裁决，但保持既有集合校验通过）。
-	settle["reactions"] = len(events)
-	settle["reactions_used"] = map[string]int{"overheat": len(events)}
+	// ValidateSettle 限制 reactions <= shots*MaxReactionsPerHit，
+	// timeline 事件条数可以远超该上限，故上报值取合法上限而不改事件数组。
+	maxReactions := num(settle, "shots") * domain.MaxReactionsPerHit
+	if len(events) > int(maxReactions) {
+		settle["reactions"] = maxReactions
+	} else {
+		settle["reactions"] = len(events)
+	}
+	settle["reactions_used"] = map[string]int{"overheat": int(num(settle, "reactions"))}
 	// 生产 wire 契约：reaction_timeline 直接发事件数组（domain/battle.go 的
 	// []ReactionTimelineEvent；miniapp battle.vue 发 eng.reactionTimeline()），
 	// 不是包装对象；服务端归一化后才落成带 schema_version/events/truncated/total 的 JSONB。

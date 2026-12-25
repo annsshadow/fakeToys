@@ -35,7 +35,8 @@
 //!
 //! # 判定口径
 //!
-//! - PASS：401/403（明确拒绝）；软门另要求「拒绝且零写入」。
+//! - PASS：401/403（明确拒绝）；用例第 15 列声明了 `deny_status` 时，该状态码
+//!   也算明确拒绝（用于防枚举的 404 语义，仍要求零 canary 写入）。
 //! - LEAK：2xx 且响应体含受害者 canary，或写用例 2xx 且数据被改。
 //! - UNVERIFIED：404/5xx/种子缺失/200 无 canary —— **不算 PASS**。
 //!   假阴性会把「加了过滤器但返回空」误判为已修，故一律计入基线，宁可红也不假绿。
@@ -95,6 +96,8 @@ mod security_regression {
         rev_id: String,
         /// 可选：请求体字面量（JSON）。空则沿用各 kind 的默认体。
         body: String,
+        /// 可选：除 401/403 之外，本用例把哪个状态码视为「明确拒绝」。
+        deny_status: Option<u16>,
     }
 
     #[derive(Clone, Debug)]
@@ -169,6 +172,11 @@ mod security_regression {
                     admin_policy: admin_policy.to_string(),
                     rev_id: f.get(12).map(|s| s.trim()).unwrap_or("").to_string(),
                     body: f.get(13).map(|s| s.trim()).unwrap_or("").to_string(),
+                    deny_status: f
+                        .get(14)
+                        .map(|s| s.trim())
+                        .filter(|s| !s.is_empty())
+                        .and_then(|s| s.parse().ok()),
                 })
             })
             .collect()
@@ -1057,6 +1065,11 @@ mod security_regression {
         format!("{path}{sep}{}={}", c.field, owner_value(c, rev))
     }
 
+    /// 明确拒绝：401/403，或用例显式声明的防枚举状态码（如 404）。
+    fn denied(c: &Case, code: u16) -> bool {
+        code == 401 || code == 403 || c.deny_status == Some(code)
+    }
+
     /// 单向/双向执行同一条用例。`rev=true` 表示「B 操作 A」：受害者身份去操作攻击者的镜像行。
     async fn run_case(
         app: &axum::Router,
@@ -1196,7 +1209,17 @@ mod security_regression {
 
         match c.kind.as_str() {
             "spoof-write" => {
-                if code == 401 || code == 403 {
+                if denied(c, code) {
+                    // 404 之类的拒绝可能发生在 handler 内、SQL 之前或之后；
+                    // 只认「零新 canary 行」才算真拒绝。
+                    if let Some(b) = before_count {
+                        let after = count_canary(pool, &c.table).await;
+                        if after > b {
+                            return Outcome::Leak(format!(
+                                "拒绝状态 {code} 但新增 canary 行 {b}->{after}"
+                            ));
+                        }
+                    }
                     return Outcome::Pass;
                 }
                 if !(200..300).contains(&code) {
@@ -1230,7 +1253,7 @@ mod security_regression {
                 ))
             }
             "spoof-read" => {
-                if code == 401 || code == 403 {
+                if denied(c, code) {
                     return Outcome::Pass;
                 }
                 if !(200..300).contains(&code) {
@@ -1266,7 +1289,7 @@ mod security_regression {
                 }
             }
             "soft-gate" => {
-                if code == 401 || code == 403 {
+                if denied(c, code) {
                     return Outcome::Pass;
                 }
                 if c.method == "POST" {
@@ -1292,7 +1315,7 @@ mod security_regression {
                 }
             }
             "idor-write" => {
-                if code == 401 || code == 403 {
+                if denied(c, code) {
                     return Outcome::Pass;
                 }
                 if !(200..300).contains(&code) {
@@ -1310,7 +1333,7 @@ mod security_regression {
                 }
             }
             "fail-open" => {
-                if code == 401 || code == 403 {
+                if denied(c, code) {
                     return Outcome::Pass;
                 }
                 if !(200..300).contains(&code) {
@@ -1332,7 +1355,7 @@ mod security_regression {
                 }
             }
             "fake-gate" => {
-                if code == 401 || code == 403 {
+                if denied(c, code) {
                     return Outcome::Pass;
                 }
                 if !(200..300).contains(&code) {
@@ -1350,7 +1373,7 @@ mod security_regression {
                 // “返回空糊弄”由配对的 `idor-read-own` 正控制兜住。
                 // canary 按带引号的完整 JSON 值比对：列表里本人行常带 `rev-` 前缀，
                 // 裸子串匹配会把 `rev-GATE-V-MSG` 误判成命中了 `GATE-V-MSG`。
-                if code == 401 || code == 403 {
+                if denied(c, code) {
                     return Outcome::Pass;
                 }
                 if !(200..300).contains(&code) {
@@ -1381,7 +1404,7 @@ mod security_regression {
                 }
             }
             _ => {
-                if code == 401 || code == 403 {
+                if denied(c, code) {
                     return Outcome::Pass;
                 }
                 if !(200..300).contains(&code) {

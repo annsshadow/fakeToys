@@ -1,5 +1,5 @@
 #!/bin/bash
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D=docs/laiyipao/audits/round41-wiki-chapters; DATA=$D/data; SHOTS=$D/screenshots; AB=agent-browser; S=lyp-r41-qa
 mkdir -p "$SHOTS"
 init="$PWD/$DATA/admin-auth-init.js"

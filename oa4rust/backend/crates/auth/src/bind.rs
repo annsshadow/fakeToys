@@ -119,6 +119,26 @@ fn bind_store() -> &'static BindStore {
     STORE.get_or_init(BindStore::new)
 }
 
+/// t188 B2：bind 会话签发前把身份规范化为 `auth_person.unique_id`，并拒绝
+/// 禁用/软删者。
+/// - 未配置连接池（纯内存/单测）：保留原串，与 `person_is_disabled` 的
+///   「未配置不是数据库错误」语义一致；
+/// - 已配置池但取连接/查询失败、无此人、歧义（id 与 unique_id 指向不同人）、
+///   禁用或已删除：返回 None（fail-closed）。
+async fn canonical_bind_identity(session_manager: &SessionManager, raw: &str) -> Option<String> {
+    let Some(pool) = &session_manager.pool else {
+        return Some(raw.to_string());
+    };
+    let client = pool.get().await.ok()?;
+    let sql = format!(
+        "SELECT unique_id FROM auth_person WHERE id = {} \
+         AND locked IS NOT TRUE AND deleted_at IS NULL",
+        shared::identity::resolve_expr("$1")
+    );
+    let row = client.query_opt(&sql, &[&raw]).await.ok()??;
+    row.try_get::<_, String>("unique_id").ok()
+}
+
 /// GET /authentication/bind —— 生成扫码登录二维码内容
 pub async fn bind() -> Result<Json<ActionResult<Value>>, AppError> {
     let meta = bind_store().create();
@@ -156,6 +176,12 @@ pub async fn bind_poll(
 ) -> Result<Response, AppError> {
     match bind_store().poll(&meta) {
         Some(person_unique) => {
+            // t188 B2：只以解析后的 unique_id 建会话，禁用/删除/歧义者拒绝。
+            let Some(person_unique) =
+                canonical_bind_identity(&session_manager, &person_unique).await
+            else {
+                return Err(AppError::Unauthorized);
+            };
             let token = Uuid::new_v4().to_string();
             session_manager
                 .create_session(person_unique.clone(), token.clone())
@@ -208,5 +234,15 @@ mod tests {
         let meta = store.create();
         assert_eq!(store.poll(&meta), None);
         assert_eq!(store.poll(&meta), None);
+    }
+
+    #[tokio::test]
+    async fn canonical_bind_identity_without_pool_keeps_raw() {
+        // 纯内存模式（无池）：不做解析，保留原串；生产环境由池分支解析。
+        let manager = SessionManager::new();
+        assert_eq!(
+            canonical_bind_identity(&manager, "person-1").await,
+            Some("person-1".to_string())
+        );
     }
 }

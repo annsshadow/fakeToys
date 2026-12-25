@@ -57,6 +57,6 @@
 ## 八、零真值与环境还原
 
 - 含真 token 的 `auth-init.js` 已删除（`ops_stat` 确认 exists=false）；模板仅留 `__LYP_TOKEN__` 占位符。`data/` 与 `auth-init.js` 已入 `.gitignore`。
-- 精确模式扫描（`C:\Users` / `Bearer eyJ` / 长 lyp_token 字面量 / password 字面量）审计目录 **0 命中**。
+- 精确模式扫描（用户目录路径 / `Bearer eyJ` / 长 lyp_token 字面量 / password 字面量）审计目录 **0 命中**。
 - QA 库快照 `data/qa-before.dump`（sha256=c0ce5ef16c68a641ca45cd9baf2125d31760e06a5dcd49a9ce81731879e1babc）已 `pg_restore --clean --if-exists` 还原，战报数回到 103。
 - 未改业务源码、未执行 git 提交。

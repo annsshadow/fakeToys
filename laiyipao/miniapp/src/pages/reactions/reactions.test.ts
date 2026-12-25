@@ -18,6 +18,7 @@ import Reactions from './reactions.vue'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import { installUniMock } from '../../test/uni-mock'
+import { triggerUniHook } from '../../test/uni-app-stub'
 import { makeConfig } from '../../test/fixtures'
 import { fetchRecommendations } from '@/pages/_shared/r6Recommendation'
 
@@ -35,6 +36,7 @@ vi.mock('@/api/client', () => ({
   saveProfile: vi.fn(),
   login: vi.fn(),
   saveLastUsername: vi.fn(),
+  fetchMyReactionDamageImpact: vi.fn(),
 }))
 
 vi.mock('@/pages/_shared/r6Recommendation', async (importOriginal) => {
@@ -305,6 +307,85 @@ describe('reactions.vue 反应图鉴', () => {
     const steamCells = steam!.findAll('.mech-cell')
     expect(steamCells[6]?.classes()).toContain('on')
     expect(steamCells[7]?.classes()).not.toContain('on')
+    wrapper.unmount()
+  })
+})
+
+describe('H1 失败态不得冒充空态/结论（t226 审计 / t231）', () => {
+  it('配置加载失败：显示错误卡与重试，不得断言「凑不出任何反应链」', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    mockApi.fetchConfigIfVersion.mockRejectedValue(new Error('网络断了'))
+    mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [1, 2] })
+    const wrapper = mount(Reactions, { global: { plugins: [pinia] } })
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('反应数据加载失败')
+    expect(text).toContain('重试')
+    expect(text).not.toContain('凑不出任何反应链')
+
+    // 重试能真正恢复，而不是只换个文案。
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: makeConfig({ reactions: reactionFixtures() as never }),
+      serverTimeMs: 0,
+    })
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('反应数据加载失败')
+    expect(wrapper.text()).toContain('蒸汽爆发')
+    wrapper.unmount()
+  })
+
+  it('构筑加载失败：说「无法判断」，不得断言「凑不出任何反应链」', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: makeConfig({ reactions: reactionFixtures() as never }),
+      serverTimeMs: 0,
+    })
+    mockApi.fetchLoadout.mockRejectedValue(new Error('loadout 500'))
+    const wrapper = mount(Reactions, { global: { plugins: [pinia] } })
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('构筑加载失败')
+    expect(text).not.toContain('凑不出任何反应链')
+    wrapper.unmount()
+  })
+
+  it('t624 首屏 onLoad+onMounted 双入口单飞：三接口各只发 1 次', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: makeConfig({ reactions: reactionFixtures() as never }),
+      serverTimeMs: 0,
+    })
+    mockApi.fetchWallet.mockResolvedValue({ coin: 0, gem: 0, energy: 0, keys: 0, tokens: {} })
+    mockApi.fetchMe.mockResolvedValue({
+      user_id: 7,
+      build: { skills: {}, equipment: [], mastery_nodes: [] },
+      build_rating: {},
+      power: 0,
+      max_stage: 1,
+      account: { created_at: '2026-01-01T00:00:00Z', last_login_at: '2026-01-02T00:00:00Z', is_guest: false, nickname: '测试' },
+    })
+    mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [1, 2] })
+    mockApi.fetchMyReactionDamageImpact.mockResolvedValue({
+      window_days: 30,
+      window_from: '2026-01-01',
+      window_to: '2026-01-30',
+      excluded_old_battles: 0,
+      items: [],
+    })
+    const wrapper = mount(Reactions, { global: { plugins: [pinia] } })
+    // H5 上 onLoad 与 onMounted 都会触发；stub 不自动触发 onLoad，这里手动补上双入口。
+    triggerUniHook(wrapper.vm, 'onLoad')
+    await flushPromises()
+    expect(mockApi.fetchConfigIfVersion).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchLoadout).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchMyReactionDamageImpact).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 })

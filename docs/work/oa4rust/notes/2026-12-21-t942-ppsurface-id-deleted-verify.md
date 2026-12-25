@@ -10,7 +10,7 @@
 |---|---|
 | 容器 | `oa4rust-t115-rust`（**Up 2 days**，仍可用） |
 | 镜像 | `rust:1.100-bookworm` |
-| 挂载 | `D:/WORKSPACE/fakeToys` → `/workspace`（RW，bind） |
+| 挂载 | `<WORKSPACE>` → `/workspace`（RW，bind） |
 | cargo | `/usr/local/cargo/bin/cargo` → `cargo 1.100.1 (3acc79c0c 2026-11-05)` |
 | 离线 | `CARGO_NET_OFFLINE=true`，`bash -c`（非 login；`bash -lc` 会重置 PATH 报 cargo not found） |
 | 命令前缀 | `docker exec oa4rust-t115-rust bash -c 'cd /workspace/oa4rust/backend && CARGO_NET_OFFLINE=true /usr/local/cargo/bin/cargo test -p processplatform_assemble_surface --lib id_deleted'` |

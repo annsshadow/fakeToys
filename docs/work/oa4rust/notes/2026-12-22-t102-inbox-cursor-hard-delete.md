@@ -11,7 +11,7 @@
 ## 验证（RED→GREEN）
 - 后端定向测试 `oa4rust/backend/crates/message_assemble_communicate/src/tests_u2.rs`：`t102_inbox_cursor_survives_hard_delete_of_cursor_row`、`t102_inbox_cursor_codec_and_ordering_consistency`；先 RED 后 GREEN，`2 passed; 0 failed`（95 filtered out）。
 - 移动端 `message.cursor.test.ts` RED 2 failed → GREEN 6 passed，`message.pagination.test.ts` 回归修复；`pnpm --dir oa4rust/mobile test` 144 files / 1016 tests passed；`pnpm --dir oa4rust/mobile typecheck` passed。
-- 全 workspace 带库测试（容器 `oa4rust-t115-rust`，独立 scratch DB `oa4rust_t102`，`DATABASE_URL=postgres://postgres:postgres@172.17.0.7:5432/oa4rust_t102`，`CARGO_TARGET_DIR=target-linux`，`cargo test --workspace --no-fail-fast`）：234 test binaries，7295 passed / 4 failed / 299 ignored。
+- 全 workspace 带库测试（容器 `oa4rust-t115-rust`，独立 scratch DB `oa4rust_t102`，`DATABASE_URL=postgres://postgres:postgres@192.0.2.1:5432/oa4rust_t102`，`CARGO_TARGET_DIR=target-linux`，`cargo test --workspace --no-fail-fast`）：234 test binaries，7295 passed / 4 failed / 299 ignored。
 
 ## 4 条基线失败（均与本改动无关，已定位到既有提交）
 1. `general_assemble_control/tests/r594_worktime_weekday_contract.rs:192` 与 `r595_forwarddays_days_contract.rs:177`：源码字面量守卫期望 4 处 `let weekday = worktime_fallback_weekday(&date);`，实际 0 处；因 `4bfe58d8c`（WorktimeFlagRow 收敛重构）删除字面量，与 t88/t134 源码断言清单同类陈旧断言。

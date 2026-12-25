@@ -21,9 +21,9 @@ func TestAdminListAuditLogsFilter(t *testing.T) {
 	adminA := newAdminUser(t, ts)
 	adminB := newAdminUser(t, ts)
 	now := time.Now()
-	seedAuditLog(t, ts, adminA, "alice", "update_redeem", "code#7", "10.0.0.1", now.Add(-3*time.Hour))
-	seedAuditLog(t, ts, adminA, "alice", "ban_user", "user#12", "10.0.0.2", now.Add(-2*time.Hour))
-	seedAuditLog(t, ts, adminB, "bob", "update_redeem", "code#70", "10.0.0.3", now.Add(-1*time.Hour))
+	seedAuditLog(t, ts, adminA, "alice", "update_redeem", "code#7", "192.0.2.1", now.Add(-3*time.Hour))
+	seedAuditLog(t, ts, adminA, "alice", "ban_user", "user#12", "192.0.2.2", now.Add(-2*time.Hour))
+	seedAuditLog(t, ts, adminB, "bob", "update_redeem", "code#70", "192.0.2.3", now.Add(-1*time.Hour))
 
 	// 按 action 过滤
 	items, total, err := ts.AdminListAuditLogs(ctx, 50, 0, "update_redeem", 0, nil, nil, "", "", "")
@@ -99,31 +99,31 @@ func TestAdminListAuditLogsFilter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("按管理员取 IP 失败：%v", err)
 	}
-	if len(items) != 1 || items[0].IP != "10.0.0.3" {
-		t.Errorf("adminB 的审计 IP 应为 10.0.0.3，实际 %+v", items)
+	if len(items) != 1 || items[0].IP != "192.0.2.3" {
+		t.Errorf("adminB 的审计 IP 应为 192.0.2.3，实际 %+v", items)
 	}
 
-	// IP 过滤（t27）：精确匹配；前缀不命中（避免 10.0.0.1 误伤 10.0.0.10）。
-	items, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "", "10.0.0.2")
+	// IP 过滤（t27）：精确匹配；前缀不命中（避免 192.0.2.1 误伤 192.0.2.4）。
+	items, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "", "192.0.2.2")
 	if err != nil {
 		t.Fatalf("IP 过滤失败：%v", err)
 	}
-	if total != 1 || len(items) != 1 || items[0].IP != "10.0.0.2" {
-		t.Errorf("ip=10.0.0.2 应 1 条，实际 total=%d len=%d", total, len(items))
+	if total != 1 || len(items) != 1 || items[0].IP != "192.0.2.2" {
+		t.Errorf("ip=192.0.2.2 应 1 条，实际 total=%d len=%d", total, len(items))
 	}
-	_, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "", "10.0.0.")
+	_, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "", "192.0.2.")
 	if err != nil {
 		t.Fatalf("IP 前缀过滤失败：%v", err)
 	}
 	if total != 0 {
-		t.Errorf("ip 为精确匹配，前缀 10.0.0. 应 0 条，实际 %d", total)
+		t.Errorf("ip 为精确匹配，前缀 192.0.2. 应 0 条，实际 %d", total)
 	}
-	_, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "", "10.9.9.9")
+	_, total, err = ts.AdminListAuditLogs(ctx, 50, 0, "", 0, nil, nil, "", "", "192.0.2.5")
 	if err != nil {
 		t.Fatalf("IP 不命中过滤失败：%v", err)
 	}
 	if total != 0 {
-		t.Errorf("ip=10.9.9.9 不应命中，实际 %d", total)
+		t.Errorf("ip=192.0.2.5 不应命中，实际 %d", total)
 	}
 }
 

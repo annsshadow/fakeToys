@@ -489,6 +489,71 @@ async fn list_from_table_filtered_legacy(
     )))
 }
 
+/// t664：文档列表安全投影列白名单（不回传 content/deleted_at 等整行内容）。
+const CMS_DOCUMENT_LIST_COLUMNS: &str = "id, app_id, category_id, title, author_id, status, publish_time, creator, create_time, is_top, batch_name, form_id";
+/// t664：文档密文列表安全投影列（不回传 cipher_text）。
+const CMS_DOCUMENT_CIPHER_LIST_COLUMNS: &str = "id, doc_id, person_id, create_time";
+
+/// t664：显式列投影的列表查询（与 list_from_table_filtered_legacy 同信封、同 count 语义）。
+async fn list_from_table_columns_legacy(
+    pool: &Pool,
+    table: &str,
+    columns: &str,
+    where_clause: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let upper = where_clause.to_ascii_uppercase();
+    let cut = ["ORDER BY", "LIMIT"]
+        .iter()
+        .filter_map(|kw| upper.find(kw))
+        .min()
+        .unwrap_or(where_clause.len());
+    let filter_only = where_clause[..cut].trim_end();
+    let tail = where_clause[cut..].trim();
+
+    let count_sql = format!(
+        "SELECT COUNT(*) FROM {}{}",
+        table,
+        if filter_only.is_empty() {
+            String::new()
+        } else {
+            format!(" WHERE {}", filter_only)
+        }
+    );
+    let count_row = client
+        .query_one(&count_sql, params)
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let count: i64 = count_row.get("count");
+
+    let data_sql = format!(
+        "SELECT {} FROM {}{}{}",
+        columns,
+        table,
+        if filter_only.is_empty() {
+            String::new()
+        } else {
+            format!(" WHERE {}", filter_only)
+        },
+        if tail.is_empty() {
+            String::new()
+        } else {
+            format!(" {}", tail)
+        }
+    );
+    let rows = client
+        .query(&data_sql, params)
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
+}
+
 #[allow(dead_code)]
 async fn delete_by_id(pool: &Pool, table: &str, id: &str) -> Result<Json<DeletedRow>, AppError> {
     let client = shared::db::acquire(pool).await?;
@@ -733,8 +798,11 @@ pub async fn anonymous_document_id_view(
 #[allow(non_snake_case)]
 pub async fn anonymous_fileinfo_list_document_documentId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(document_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_fileinfo", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    fileinfo_list_readable(&pool, &session, Some(&document_id)).await
 }
 
 // ─── appinfo_* stubs ────────────────────────────────────────────────────────
@@ -870,23 +938,67 @@ pub async fn appinfo_list_all(
 #[allow(non_snake_case)]
 pub async fn cms_control_dict_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_surface_appdict", "deleted_at IS NULL", &[]).await
+    // 与同族 CRUD 写面（dict_create 等 u2_require_admin）对齐：先会话，再按 creator/admin 过滤。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_info_flag, app_dict_flag, path_levels, data_value, creator, create_time::text \
+             FROM x_cms_surface_appdict WHERE deleted_at IS NULL AND (creator = $1 OR $2) \
+             ORDER BY create_time DESC",
+            &[&session.person_unique, &admin],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn cms_control_form_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form", "deleted_at IS NULL", &[]).await
+    // 与同族 CRUD 写面（form_create 等 u2_require_admin）对齐：先会话，再按 creator/admin 过滤。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_id, name, definition, status, creator, create_time::text \
+             FROM x_cms_form WHERE deleted_at IS NULL AND (creator = $1 OR $2) \
+             ORDER BY create_time DESC",
+            &[&session.person_unique, &admin],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn cms_control_view_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 读面与同族 CRUD 写面一致：先会话，再管理员；配置（view_config）不对普通用户导出。
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_view", "deleted_at IS NULL", &[]).await
 }
 
@@ -894,7 +1006,10 @@ pub async fn cms_control_view_list(
 #[allow(non_snake_case)]
 pub async fn cms_control_xform_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_form", "deleted_at IS NULL", &[]).await
 }
 
@@ -2044,8 +2159,19 @@ pub async fn categoryinfo_id_permission(
 #[allow(non_snake_case)]
 pub async fn commend_list_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_commend", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    list_from_table_filtered_legacy(
+        &pool,
+        "x_cms_commend",
+        CMS_COMMEND_LIST_VISIBLE_SQL,
+        &params,
+    )
+    .await
 }
 
 #[axum::debug_handler]
@@ -2091,48 +2217,54 @@ pub async fn commend_id(
 #[allow(non_snake_case)]
 pub async fn comment_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_id_next_count_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_id_prev_count_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn comment_list_page_size_size_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_comment", "deleted_at IS NULL", &[]).await
+    comment_list_legacy(&pool, session).await
 }
 
 #[axum::debug_handler]
@@ -2330,16 +2462,44 @@ pub async fn correlation_doc_docId_delete(
 #[allow(non_snake_case)]
 pub async fn correlation_list_doc_docId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_correlation", "deleted_at IS NULL", &[]).await
+    let actor = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&actor), &doc_id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    list_from_table_filtered_legacy(
+        &pool,
+        "x_cms_correlation",
+        "deleted_at IS NULL AND doc_id = $1",
+        &[&doc_id],
+    )
+    .await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn correlation_list_doc_docId_site_site(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((doc_id, _site)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_correlation", "deleted_at IS NULL", &[]).await
+    let actor = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&actor), &doc_id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    list_from_table_filtered_legacy(
+        &pool,
+        "x_cms_correlation",
+        "deleted_at IS NULL AND doc_id = $1",
+        &[&doc_id],
+    )
+    .await
 }
 
 #[axum::debug_handler]
@@ -3467,16 +3627,40 @@ pub async fn designer_search(
 #[allow(non_snake_case)]
 pub async fn document_cipher_filter_list_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_document_cipher", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    list_from_table_columns_legacy(
+        &pool,
+        "x_cms_document_cipher",
+        CMS_DOCUMENT_CIPHER_LIST_COLUMNS,
+        CMS_DOCUMENT_CIPHER_LIST_VISIBLE_SQL,
+        &params,
+    )
+    .await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn document_cipher_filter_list_page_size_size_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_document_cipher", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    list_from_table_columns_legacy(
+        &pool,
+        "x_cms_document_cipher",
+        CMS_DOCUMENT_CIPHER_LIST_COLUMNS,
+        CMS_DOCUMENT_CIPHER_LIST_VISIBLE_SQL,
+        &params,
+    )
+    .await
 }
 
 #[axum::debug_handler]
@@ -3641,34 +3825,71 @@ pub async fn document_cipher_id_persist_view_record(
 
 // ─── file* / fileinfo_* stubs ───────────────────────────────────────────────
 
+/// /file 读面共用的元数据列表：先有会话；只回本人文件或管理员，且投影不含
+/// content_base64（正文走 file_id_content / file_id_download 的属主门）。
+async fn file_metadata_list(
+    pool: &Pool,
+    session: &shared::session::Session,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_id, name, size, content_type, creator, create_time::text FROM x_cms_file \
+             WHERE deleted_at IS NULL AND (creator = $1 OR $2) ORDER BY create_time DESC",
+            &[&session.person_unique, &admin],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
+}
+
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn file_list_appInfo_appInfoFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_file", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    file_metadata_list(&pool, &session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn file_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_file", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    file_metadata_list(&pool, &session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn file_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_file", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    file_metadata_list(&pool, &session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn file_flag(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_file", "deleted_at IS NULL", &[]).await
+pub async fn file_flag(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // 读面：先取有效会话（无会话 401）；列表只回本人文件或管理员的元数据，
+    // 且不返回 content_base64（正文走 file_id_content / file_id_download 的属主门）。
+    let session = require_session(session)?;
+    file_metadata_list(&pool, &session).await
 }
 
 #[axum::debug_handler]
@@ -3683,6 +3904,7 @@ pub async fn file_flag_appInfo_appInfoFlag(
 #[allow(non_snake_case)]
 pub async fn file_flag_appInfo_appInfoFlag_content(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((app_info_flag, _app_info_flag2)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -3695,6 +3917,20 @@ pub async fn file_flag_appInfo_appInfoFlag_content(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
+            let file_id: String = row.get("id");
+            match cms_gate_owned_read(
+                &pool,
+                "x_cms_file",
+                "creator",
+                &file_id,
+                opt_session(&session),
+            )
+            .await?
+            {
+                U2Gate::NotFound => return Ok(Json(ActionResult::error("file not found"))),
+                U2Gate::Forbidden => return Err(AppError::Forbidden),
+                U2Gate::Allowed => {}
+            }
             let result = Value::Object(serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(row.get("id"))),
                 (
@@ -4045,8 +4281,15 @@ pub async fn file_id_upload(
 #[allow(non_snake_case)]
 pub async fn anonymous_fileinfo_download_document_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4073,8 +4316,15 @@ pub async fn anonymous_fileinfo_download_document_id(
 #[allow(non_snake_case)]
 pub async fn anonymous_fileinfo_download_document_id_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4101,8 +4351,15 @@ pub async fn anonymous_fileinfo_download_document_id_stream(
 #[allow(non_snake_case)]
 pub async fn fileinfo_batch_download_doc_docId_site_site(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((doc_id, _site)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4166,8 +4423,15 @@ pub async fn fileinfo_copy_to_doc_docId(
 #[allow(non_snake_case)]
 pub async fn fileinfo_download_document_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4194,8 +4458,15 @@ pub async fn fileinfo_download_document_id(
 #[allow(non_snake_case)]
 pub async fn fileinfo_download_document_id_stream(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4223,8 +4494,15 @@ pub async fn fileinfo_download_document_id_stream(
 #[allow(non_snake_case)]
 pub async fn fileinfo_download_transfer_flag_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(flag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_fileinfo_read(&pool, Some(&session), &flag).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4332,24 +4610,31 @@ pub async fn fileinfo_edit_id_doc_docId_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn fileinfo_list_all(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_fileinfo", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    fileinfo_list_readable(&pool, &session, None).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn fileinfo_list_document_documentId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(document_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_fileinfo", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    fileinfo_list_readable(&pool, &session, Some(&document_id)).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn fileinfo_list_filter(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_fileinfo", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    fileinfo_list_readable(&pool, &session, None).await
 }
 
 #[axum::debug_handler]
@@ -4731,8 +5016,15 @@ pub async fn fileinfo_id(
 #[allow(non_snake_case)]
 pub async fn fileinfo_id_binary_base64_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_fileinfo_read(&pool, Some(&session), &id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -4811,8 +5103,15 @@ pub async fn fileinfo_id_doc_docId_change_seqnumber_seqNumber(
 #[allow(non_snake_case)]
 pub async fn fileinfo_id_document_documentId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((file_id, doc_id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -5025,9 +5324,16 @@ fn form_runtime_envelope(
 
 async fn form_runtime_by_id(
     pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
     id: &str,
     mobile: bool,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_published_read(pool, "x_cms_form", id, Some(&session)).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("form not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(pool).await?;
     let row = client
         .query_opt(
@@ -5047,16 +5353,37 @@ async fn form_runtime_by_id(
 
 async fn form_runtime_by_document(
     pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
     doc_id: &str,
     mobile: bool,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let form_id = {
+        let client = shared::db::acquire(pool).await?;
+        let row = client
+            .query_opt(
+                "SELECT form_id FROM x_cms_data_document \
+                 WHERE id = $1 AND deleted_at IS NULL",
+                &[&doc_id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        row.and_then(|row| row.get::<_, Option<String>>("form_id"))
+    };
+    let Some(form_id) = form_id else {
+        return Ok(Json(ActionResult::error("form not found")));
+    };
+    match cms_gate_published_read(pool, "x_cms_form", &form_id, Some(&session)).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("form not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(pool).await?;
     let row = client
         .query_opt(
             "SELECT id, app_id, name, definition FROM x_cms_form \
-             WHERE id = (SELECT form_id FROM x_cms_data_document \
-             WHERE id = $1 AND deleted_at IS NULL) AND deleted_at IS NULL",
-            &[&doc_id],
+             WHERE id = $1 AND deleted_at IS NULL",
+            &[&form_id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -5072,17 +5399,20 @@ async fn form_runtime_by_document(
 
 async fn form_filter_list(
     pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
     app_id: &str,
     count: &str,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
     let limit = count.parse::<i64>().unwrap_or(20).clamp(1, 1000);
     let client = shared::db::acquire(pool).await?;
     let rows = client
         .query(
             "SELECT id, app_id, name, definition, status, creator, create_time::text \
-             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL \
-             ORDER BY create_time DESC LIMIT $2",
-            &[&app_id, &limit],
+             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL AND (creator = $2 OR $3) \
+             ORDER BY create_time DESC LIMIT $4",
+            &[&app_id, &session.person_unique, &admin, &limit],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -5102,47 +5432,59 @@ async fn form_filter_list(
 #[allow(non_snake_case)]
 pub async fn form_filter_list_id_next_count_app_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, count, app_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_filter_list(&pool, &app_id, &count).await
+    form_filter_list(&pool, session, &app_id, &count).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_filter_list_id_next_count_app_appId_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, count, app_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_filter_list(&pool, &app_id, &count).await
+    form_filter_list(&pool, session, &app_id, &count).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_filter_list_id_prev_count_app_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, count, app_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_filter_list(&pool, &app_id, &count).await
+    form_filter_list(&pool, session, &app_id, &count).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_filter_list_id_prev_count_app_appId_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, count, app_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_filter_list(&pool, &app_id, &count).await
+    form_filter_list(&pool, session, &app_id, &count).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn form_list_all(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn form_list_all(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t558 同族收口：form/list/all 须先取会话，再按 creator/admin 过滤（匿名 401，非管理员仅本人表单）。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&session.person_unique, &admin];
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, app_id, name, definition, status, creator, create_time::text \
-             FROM x_cms_form WHERE deleted_at IS NULL ORDER BY create_time DESC",
-            &[],
+             FROM x_cms_form WHERE deleted_at IS NULL AND (creator = $1 OR $2) \
+             ORDER BY create_time DESC",
+            &params,
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -5162,14 +5504,19 @@ pub async fn form_list_all(pool: Extension<Pool>) -> Result<Json<ActionResult<Va
 #[allow(non_snake_case)]
 pub async fn form_list_app_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(app_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t573: 与 form_list_all / form_filter_list 同口径收口。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
             "SELECT id, app_id, name, definition, status, creator, create_time::text \
-             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL ORDER BY create_time DESC LIMIT 100",
-            &[&app_id],
+             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL AND (creator = $2 OR $3) \
+             ORDER BY create_time DESC LIMIT 100",
+            &[&app_id, &session.person_unique, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -5189,52 +5536,86 @@ pub async fn form_list_app_appId(
 #[allow(non_snake_case)]
 pub async fn form_list_formfield_appInfo_appId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_field", "deleted_at IS NULL", &[]).await
+    form_field_list_scoped(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_list_id_formfield(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_field", "deleted_at IS NULL", &[]).await
+    form_field_list_scoped(&pool, session).await
+}
+
+// t573: form_field 无 creator 列，按所属 x_cms_form.creator / admin 收口并显式投影。
+async fn form_field_list_scoped(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&session.person_unique, &admin];
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT f.id, f.form_id, f.field_name, f.field_type, f.config, f.sort_order, f.create_time \
+             FROM x_cms_form_field f JOIN x_cms_form xf ON xf.id = f.form_id AND xf.deleted_at IS NULL \
+             WHERE f.deleted_at IS NULL AND (xf.creator = $1 OR $2) \
+             ORDER BY f.sort_order, f.create_time",
+            &params,
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_form_v2_lookup_document_docId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_document(&pool, &doc_id, false).await
+    form_runtime_by_document(&pool, session, &doc_id, false).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_form_v2_lookup_document_docId_mobile(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_document(&pool, &doc_id, true).await
+    form_runtime_by_document(&pool, session, &doc_id, true).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_form_v2_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_id(&pool, &id, false).await
+    form_runtime_by_id(&pool, session, &id, false).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_form_v2_id_mobile(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_id(&pool, &id, true).await
+    form_runtime_by_id(&pool, session, &id, true).await
 }
 
 #[axum::debug_handler]
@@ -5267,13 +5648,19 @@ pub async fn anonymous_form_id(
 #[allow(non_snake_case)]
 pub async fn form_formFlag_appinfo_appFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(app_flag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t573: 当前无路由（tests_generated.rs:7445 SKIPPED），防御性按同族口径收口。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
-            "SELECT id, app_id, name, definition, status, creator, create_time::text FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL",
-            &[&app_flag],
+            "SELECT id, app_id, name, definition, status, creator, create_time::text \
+             FROM x_cms_form WHERE app_id = $1 AND deleted_at IS NULL AND (creator = $2 OR $3) \
+             ORDER BY create_time DESC",
+            &[&app_flag, &session.person_unique, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -5366,51 +5753,70 @@ pub async fn form_id_mockputtopost(
 #[allow(non_snake_case)]
 pub async fn form_v2_lookup_document_docId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_document(&pool, &doc_id, false).await
+    form_runtime_by_document(&pool, session, &doc_id, false).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_v2_lookup_document_docId_mobile(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(doc_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_document(&pool, &doc_id, true).await
+    form_runtime_by_document(&pool, session, &doc_id, true).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_v2_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_id(&pool, &id, false).await
+    form_runtime_by_id(&pool, session, &id, false).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn form_v2_id_mobile(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    form_runtime_by_id(&pool, &id, true).await
+    form_runtime_by_id(&pool, session, &id, true).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn formversion_list_form_formId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(form_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
-        &pool,
-        "x_cms_form_v2",
-        "deleted_at IS NULL AND id = $1",
-        &[&form_id],
-    )
-    .await
+    let session = require_session(session)?;
+    match cms_gate_published_read(&pool, "x_cms_form_v2", &form_id, Some(&session)).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("form version not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_id, name, definition, status, creator, create_time FROM x_cms_form_v2 WHERE deleted_at IS NULL AND id = $1",
+            &[&form_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
@@ -5920,7 +6326,10 @@ pub async fn review_v2_search(
 #[allow(non_snake_case)]
 pub async fn script_list_app_appId_name_name(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -5928,7 +6337,10 @@ pub async fn script_list_app_appId_name_name(
 #[allow(non_snake_case)]
 pub async fn script_list_app_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -5936,7 +6348,10 @@ pub async fn script_list_app_flag(
 #[allow(non_snake_case)]
 pub async fn script_list_manager(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -5944,7 +6359,10 @@ pub async fn script_list_manager(
 #[allow(non_snake_case)]
 pub async fn script_list_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -5952,7 +6370,10 @@ pub async fn script_list_paging_page_size_size(
 #[allow(non_snake_case)]
 pub async fn script_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -5960,7 +6381,10 @@ pub async fn script_list_id_next_count(
 #[allow(non_snake_case)]
 pub async fn script_list_id_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -5968,7 +6392,10 @@ pub async fn script_list_id_prev_count(
 #[allow(non_snake_case)]
 pub async fn script_flag_appInfo_appInfoFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     list_from_table_filtered_legacy(&pool, "x_cms_script", "deleted_at IS NULL", &[]).await
 }
 
@@ -6169,18 +6596,34 @@ pub async fn script_uniqueName_app_flag(
 #[allow(non_snake_case)]
 pub async fn script_uniqueName_app_flag_imported(
     pool: Extension<Pool>,
-    axum::extract::Path((app_flag, unique_name)): axum::extract::Path<(String, String)>,
+    session: Option<Extension<shared::session::Session>>,
+    // t286：路由声明是 {uniqueName}/app/{flag}，取参顺序必须与之一致。
+    axum::extract::Path((unique_name, app_flag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT id, app_id, name, unique_name, script_content, imported FROM x_cms_script WHERE app_id = $1 AND unique_name = $2 AND imported = true AND deleted_at IS NULL",
+            "SELECT id, app_id, name, unique_name, script_content, imported, creator FROM x_cms_script WHERE app_id = $1 AND unique_name = $2 AND imported = true AND deleted_at IS NULL",
             &[&app_flag, &unique_name],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match row {
         Some(row) => {
+            let script_id: String = row.get("id");
+            match cms_gate_owned_read(
+                &pool,
+                "x_cms_script",
+                "creator",
+                &script_id,
+                opt_session(&session),
+            )
+            .await?
+            {
+                U2Gate::NotFound => return Ok(Json(ActionResult::error("script not found"))),
+                U2Gate::Forbidden => return Err(AppError::Forbidden),
+                U2Gate::Allowed => {}
+            }
             let result = Value::Object(serde_json::Map::from_iter([
                 ("id".to_string(), Value::String(row.get("id"))),
                 ("appId".to_string(), Value::String(row.get("app_id"))),
@@ -6808,24 +7251,54 @@ appdict_depth_family!(10;
 #[allow(non_snake_case)]
 pub async fn templateform_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_v2", "deleted_at IS NULL", &[]).await
+    templateform_list_scoped(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn templateform_list_category(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_v2", "deleted_at IS NULL", &[]).await
+    templateform_list_scoped(&pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn templateform_list_category_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_form_v2", "deleted_at IS NULL", &[]).await
+    templateform_list_scoped(&pool, session).await
+}
+
+// t573: templateform_list* 收口到 Session + creator/admin，并显式投影 x_cms_form_v2。
+async fn templateform_list_scoped(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&session.person_unique, &admin];
+    let client = shared::db::acquire(pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, app_id, name, definition, status, creator, create_time \
+             FROM x_cms_form_v2 WHERE deleted_at IS NULL AND (creator = $1 OR $2) \
+             ORDER BY create_time DESC",
+            &params,
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]
@@ -7768,12 +8241,19 @@ impl ViewCountBuffer {
 #[allow(non_snake_case)]
 pub async fn commend_list_paging(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let doc_id = params
         .get("doc_id")
         .ok_or_else(|| AppError::BadRequest("doc_id is required".to_string()))?
         .clone();
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
 
     let page: i64 = params.get("page").and_then(|v| v.parse().ok()).unwrap_or(1);
     let size: i64 = params
@@ -7821,8 +8301,11 @@ pub async fn commend_list_paging(
 #[allow(non_snake_case)]
 pub async fn document_search(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let query = params
         .get("q")
         .ok_or_else(|| AppError::BadRequest("q is required".to_string()))?
@@ -7833,7 +8316,8 @@ pub async fn document_search(
         .and_then(|v| v.parse().ok())
         .unwrap_or(20);
 
-    let results = search::search_documents_smart(&pool, &query, limit).await;
+    let results =
+        search::search_documents_smart(&pool, &query, limit, &session.person_unique, admin).await;
 
     let data: Vec<Value> = results
         .iter()
@@ -8254,6 +8738,29 @@ const CMS_COMMENT_READ_ALLOWED_SQL: &str = "SELECT 1 AS hit FROM x_cms_comment c
 const CMS_COMMENT_READ_EXISTS_SQL: &str =
     "SELECT 1 AS hit FROM x_cms_comment WHERE id = $1 AND deleted_at IS NULL";
 
+/// 评论列表行过滤：与单条读门 `CMS_COMMENT_READ_ALLOWED_SQL` 同口径
+/// （评论作者 / 可读文档 / 管理员）。参数：$1 会话人，$2 是否管理员；
+/// 外层表必须是 `x_cms_comment`。
+const CMS_COMMENT_LIST_VISIBLE_SQL: &str = "x_cms_comment.deleted_at IS NULL \
+     AND (x_cms_comment.person_id = $1::text OR $2::boolean \
+     OR EXISTS (SELECT 1 FROM x_cms_data_document d \
+     WHERE d.id = x_cms_comment.doc_id AND d.deleted_at IS NULL \
+     AND (d.status = 'published' OR d.creator = $1::text OR d.author_id = $1::text)))";
+
+/// 文档列表行过滤（t664）：与 `CMS_DOCUMENT_READ_ALLOWED_SQL` 同口径
+/// （published / creator / author 本人 / 管理员）。参数：$1 会话人，$2 是否管理员；
+/// 外层表必须是 `x_cms_data_document`。
+const CMS_DOCUMENT_LIST_VISIBLE_SQL: &str = "deleted_at IS NULL AND (status = 'published' OR ($1::text IS NOT NULL AND (creator = $1::text OR author_id = $1::text)) OR $2::boolean)";
+
+/// 文档密文列表行过滤（t664）：经所属文档的文档读门（published / creator / author / 管理员）。
+/// 参数：$1 会话人，$2 是否管理员；外层表必须是 `x_cms_document_cipher`。
+const CMS_DOCUMENT_CIPHER_LIST_VISIBLE_SQL: &str = "x_cms_document_cipher.deleted_at IS NULL AND EXISTS (SELECT 1 FROM x_cms_data_document d WHERE d.id = x_cms_document_cipher.doc_id AND d.deleted_at IS NULL AND (d.status = 'published' OR ($1::text IS NOT NULL AND (d.creator = $1::text OR d.author_id = $1::text)) OR $2::boolean))";
+
+/// 推荐列表行过滤：与 `CMS_COMMENT_LIST_VISIBLE_SQL` 同口径
+/// （本人推荐 / 可读文档 / 管理员）。参数：$1 会话人，$2 是否管理员；
+/// 外层表必须是 `x_cms_commend`。
+const CMS_COMMEND_LIST_VISIBLE_SQL: &str = "x_cms_commend.deleted_at IS NULL AND (x_cms_commend.person_id = $1::text OR $2::boolean OR EXISTS (SELECT 1 FROM x_cms_data_document d WHERE d.id = x_cms_commend.doc_id AND d.deleted_at IS NULL AND (d.status = 'published' OR d.creator = $1::text OR d.author_id = $1::text)))";
+
 /// 读门公共骨架：先按含归属谓词的 `allowed_sql` 查；未命中时再用 `exists_sql` 只判存在，
 /// 区分「不存在」（调用方保留 not found 语义）与「存在但无权」（403）。
 async fn cms_read_gate(
@@ -8300,6 +8807,72 @@ async fn cms_gate_document_read(
         session,
     )
     .await
+}
+
+/// fileinfo 读门：可读文档（published / creator / author）、上传人本人、文件 creator
+/// 本人或管理员。参数同 `cms_read_gate`（$1 id, $2 会话人, $3 是否管理员）。
+const CMS_FILEINFO_READ_ALLOWED_SQL: &str = "SELECT 1 AS hit FROM x_cms_fileinfo f \
+     LEFT JOIN x_cms_file fl ON fl.id = f.file_id AND fl.deleted_at IS NULL \
+     LEFT JOIN x_cms_data_document d ON d.id = f.doc_id AND d.deleted_at IS NULL \
+     WHERE f.id = $1 AND f.deleted_at IS NULL \
+     AND ($3::boolean \
+     OR ($2::text IS NOT NULL AND f.upload_person = $2::text) \
+     OR ($2::text IS NOT NULL AND fl.creator = $2::text) \
+     OR (d.id IS NOT NULL AND (d.status = 'published' \
+     OR ($2::text IS NOT NULL AND (d.creator = $2::text OR d.author_id = $2::text)))))";
+const CMS_FILEINFO_READ_EXISTS_SQL: &str =
+    "SELECT 1 AS hit FROM x_cms_fileinfo WHERE id = $1 AND deleted_at IS NULL";
+
+async fn cms_gate_fileinfo_read(
+    pool: &Pool,
+    session: Option<&shared::session::Session>,
+    id: &str,
+) -> Result<U2Gate, AppError> {
+    cms_read_gate(
+        pool,
+        CMS_FILEINFO_READ_ALLOWED_SQL,
+        CMS_FILEINFO_READ_EXISTS_SQL,
+        id,
+        session,
+    )
+    .await
+}
+
+/// fileinfo 列表读过滤：与 `cms_gate_fileinfo_read` 同谓词，仅返回可读行；
+/// `doc_id` 为 `Some` 时按文档过滤（documentId 路径参数）。
+const CMS_FILEINFO_LIST_SQL: &str = "SELECT f.* FROM x_cms_fileinfo f \
+     LEFT JOIN x_cms_file fl ON fl.id = f.file_id AND fl.deleted_at IS NULL \
+     LEFT JOIN x_cms_data_document d ON d.id = f.doc_id AND d.deleted_at IS NULL \
+     WHERE f.deleted_at IS NULL \
+     AND ($1::text IS NULL OR f.doc_id = $1::text) \
+     AND ($3::boolean \
+     OR ($2::text IS NOT NULL AND f.upload_person = $2::text) \
+     OR ($2::text IS NOT NULL AND fl.creator = $2::text) \
+     OR (d.id IS NOT NULL AND (d.status = 'published' \
+     OR ($2::text IS NOT NULL AND (d.creator = $2::text OR d.author_id = $2::text))))) \
+     ORDER BY f.create_time DESC";
+
+async fn fileinfo_list_readable(
+    pool: &Pool,
+    session: &shared::session::Session,
+    doc_id: Option<&str>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let client = shared::db::acquire(pool).await?;
+    let admin = shared::middleware::is_admin(pool, &session.person_unique).await;
+    let rows = client
+        .query(
+            CMS_FILEINFO_LIST_SQL,
+            &[&doc_id, &session.person_unique, &admin],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 /// 单主体列读门（file 等）：归属列直接写进 `WHERE`。
@@ -8350,6 +8923,19 @@ async fn cms_gate_comment_read(
         session,
     )
     .await
+}
+
+/// 评论列表（legacy 六变体共用）：会话必填，行过滤与单条读门同口径。
+async fn comment_list_legacy(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    list_from_table_filtered_legacy(pool, "x_cms_comment", CMS_COMMENT_LIST_VISIBLE_SQL, &params)
+        .await
 }
 
 fn u2_body_str(body: &Value, key: &str) -> Option<String> {
@@ -9194,8 +9780,14 @@ pub async fn document_u2_category_change(
 #[allow(non_snake_case)]
 pub async fn document_u2_document_data(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    match cms_gate_document_read(&pool, opt_session(&session), &id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -9305,17 +9897,13 @@ pub async fn comment_u2_create(
         Some(d) if !d.is_empty() => d,
         _ => return Err(AppError::BadRequest("docId required".to_string())),
     };
-    let client = shared::db::acquire(&pool).await?;
-    let doc = client
-        .query_opt(
-            "SELECT 1 FROM x_cms_data_document WHERE id = $1 AND deleted_at IS NULL",
-            &[&doc_id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if doc.is_none() {
-        return Ok(Json(ActionResult::error("document not found")));
+    // t479: 仅校验文档存在不足以防止越权评论草稿；复用 cms §3 文档读门。
+    match cms_gate_document_read(&pool, Some(&sess), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
     }
+    let client = shared::db::acquire(&pool).await?;
     let id = uuid::Uuid::new_v4().to_string();
     let content = u2_body_str(&body, "content").unwrap_or_default();
     let parent_id = u2_body_str(&body, "parentCommentId");
@@ -9367,24 +9955,32 @@ pub async fn comment_u2_delete(
 #[allow(non_snake_case)]
 pub async fn comment_u2_list_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let page = page.max(1);
     let (size, offset) = shared::response::page_window(page, size)?;
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
     let client = shared::db::acquire(&pool).await?;
     let count_row = client
         .query_one(
-            "SELECT COUNT(*) AS total FROM x_cms_comment WHERE deleted_at IS NULL",
-            &[],
+            &format!(
+                "SELECT COUNT(*) AS total FROM x_cms_comment WHERE {CMS_COMMENT_LIST_VISIBLE_SQL}"
+            ),
+            &[&caller, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let total: i64 = count_row.get("total");
     let rows = client
         .query(
-            "SELECT * FROM x_cms_comment WHERE deleted_at IS NULL \
-             ORDER BY create_time DESC LIMIT $1 OFFSET $2",
-            &[&size, &offset],
+            &format!(
+                "SELECT * FROM x_cms_comment WHERE {CMS_COMMENT_LIST_VISIBLE_SQL} \
+                 ORDER BY create_time DESC LIMIT $3 OFFSET $4"
+            ),
+            &[&caller, &admin, &size, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -9734,8 +10330,10 @@ pub async fn form_u2_create(
 #[allow(non_snake_case)]
 pub async fn form_submit(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let form_id = body
         .get("formId")
         .or_else(|| body.get("formFlag"))
@@ -9757,12 +10355,21 @@ pub async fn form_submit(
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT definition FROM x_cms_form WHERE id = $1 AND deleted_at IS NULL",
+            "SELECT definition, status, creator FROM x_cms_form WHERE id = $1 AND deleted_at IS NULL",
             &[&form_id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or_else(|| AppError::BadRequest("form not found".to_string()))?;
+    // 管理员可校验任意表单；越权与不存在统一 400 form not found，避免 ID 存在性 oracle。
+    let status = row.get::<_, Option<String>>("status");
+    let creator = row.get::<_, Option<String>>("creator");
+    let allowed = status.as_deref() == Some("published")
+        || creator.as_deref() == Some(session.person_unique.as_str())
+        || shared::middleware::is_admin(&pool, &session.person_unique).await;
+    if !allowed {
+        return Err(AppError::BadRequest("form not found".to_string()));
+    }
     let definition = FormDefinition::from_db(row.get("definition"))?;
 
     let mut errors = serde_json::Map::new();
@@ -10574,8 +11181,12 @@ pub async fn appconfig_u2_update(
 #[allow(non_snake_case)]
 pub async fn appconfig_u2_get(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t397：应用配置含安全相关开关，按无属主系统级数据收口为 admin 读。
+    let session = require_session(session)?;
+    u2_require_admin(&pool, &session).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -10921,6 +11532,12 @@ pub async fn comment_commend_u3(
         Some(r) => r.get::<_, Option<String>>("doc_id").unwrap_or_default(),
         None => return Ok(Json(ActionResult::error("comment not found"))),
     };
+    // t479: 推荐评论前先校验目标文档读权限（NotFound→404、Forbidden→403）。
+    match cms_gate_document_read(&pool, Some(&sess), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     client
         .execute(
             "INSERT INTO x_cms_commend (id, doc_id, person_id) VALUES (gen_random_uuid()::text, $1, $2)",
@@ -10952,6 +11569,12 @@ pub async fn comment_uncommend_u3(
         Some(r) => r.get::<_, Option<String>>("doc_id").unwrap_or_default(),
         None => return Ok(Json(ActionResult::error("comment not found"))),
     };
+    // t479: 取消推荐评论前先校验目标文档读权限（NotFound→404、Forbidden→403）。
+    match cms_gate_document_read(&pool, Some(&session), &doc_id).await? {
+        U2Gate::NotFound => return Err(AppError::NotFound),
+        U2Gate::Forbidden => return Err(AppError::Forbidden),
+        U2Gate::Allowed => {}
+    }
     let affected = client
         .execute(
             "DELETE FROM x_cms_commend WHERE doc_id = $1 AND person_id = $2",
@@ -11625,12 +12248,19 @@ pub async fn document_cipher_permission_read_u3(
 #[allow(non_snake_case)]
 pub async fn document_draft_next_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    let where_clause = format!("{} AND status = 'draft'", CMS_DOCUMENT_LIST_VISIBLE_SQL);
+    list_from_table_columns_legacy(
         &pool,
         "x_cms_data_document",
-        "deleted_at IS NULL AND status = 'draft'",
-        &[],
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &where_clause,
+        &params,
     )
     .await
 }
@@ -11639,12 +12269,22 @@ pub async fn document_draft_next_u3(
 #[allow(non_snake_case)]
 pub async fn document_filter_next_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    let where_clause = format!(
+        "{} ORDER BY id DESC LIMIT 200",
+        CMS_DOCUMENT_LIST_VISIBLE_SQL
+    );
+    list_from_table_columns_legacy(
         &pool,
         "x_cms_data_document",
-        "deleted_at IS NULL ORDER BY id DESC LIMIT 200",
-        &[],
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &where_clause,
+        &params,
     )
     .await
 }
@@ -11653,12 +12293,22 @@ pub async fn document_filter_next_u3(
 #[allow(non_snake_case)]
 pub async fn document_filter_prev_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    let params: [&(dyn ToSql + Sync); 2] = [&caller, &admin];
+    let where_clause = format!(
+        "{} ORDER BY id ASC LIMIT 200",
+        CMS_DOCUMENT_LIST_VISIBLE_SQL
+    );
+    list_from_table_columns_legacy(
         &pool,
         "x_cms_data_document",
-        "deleted_at IS NULL ORDER BY id ASC LIMIT 200",
-        &[],
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &where_clause,
+        &params,
     )
     .await
 }
@@ -11695,11 +12345,35 @@ fn document_filter_where(body: Option<Json<Value>>) -> (String, Vec<String>) {
 #[allow(non_snake_case)]
 pub async fn document_filter_paging_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
     let (where_clause, params) = document_filter_where(body);
-    let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", &where_clause, &refs).await
+    let pos = where_clause
+        .find(" ORDER BY ")
+        .expect("document_filter_where 必含 ORDER BY");
+    let p1 = params.len() + 1;
+    let p2 = p1 + 1;
+    let scoped = format!(
+        "{} AND (status = 'published' OR (${p1}::text IS NOT NULL AND (creator = ${p1}::text OR author_id = ${p1}::text)) OR ${p2}::boolean){}",
+        where_clause[..pos].trim_end(),
+        &where_clause[pos..],
+    );
+    let mut refs: Vec<&(dyn ToSql + Sync)> =
+        params.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
+    refs.push(&caller);
+    refs.push(&admin);
+    list_from_table_columns_legacy(
+        &pool,
+        "x_cms_data_document",
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &scoped,
+        &refs,
+    )
+    .await
 }
 
 #[axum::debug_handler]
@@ -11970,26 +12644,45 @@ pub async fn document_publish_html_u3(
 #[allow(non_snake_case)]
 pub async fn document_list_document_data_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let ids = u2_body_strs(&body, "docIds");
     let client = shared::db::acquire(&pool).await?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let person = &session.person_unique;
     let docs = if ids.is_empty() {
         client
             .query(
-                "SELECT * FROM x_cms_data_document WHERE deleted_at IS NULL ORDER BY create_time DESC LIMIT 50",
-                &[],
+                "SELECT * FROM x_cms_data_document WHERE deleted_at IS NULL \
+                 AND (status = 'published' OR creator = $1 OR author_id = $1 OR $2::boolean) \
+                 ORDER BY create_time DESC LIMIT 50",
+                &[person, &admin],
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
     } else {
-        client
+        let readable = client
             .query(
-                "SELECT * FROM x_cms_data_document WHERE deleted_at IS NULL AND id = ANY($1)",
+                "SELECT * FROM x_cms_data_document WHERE deleted_at IS NULL AND id = ANY($1) \
+                 AND (status = 'published' OR creator = $2 OR author_id = $2 OR $3::boolean)",
+                &[&ids, person, &admin],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        let existing = client
+            .query_one(
+                "SELECT COUNT(*) AS n FROM x_cms_data_document WHERE deleted_at IS NULL AND id = ANY($1)",
                 &[&ids],
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+            .get::<_, i64>("n");
+        if existing > readable.len() as i64 {
+            return Err(AppError::Forbidden);
+        }
+        readable
     };
     // 字段批量取回（原逐 doc N+1 → 1 次 ANY 查询），按 doc_id 分组后按文档序装配。
     let doc_ids: Vec<String> = docs.iter().map(|d| d.get::<_, String>("id")).collect();
@@ -12172,8 +12865,15 @@ pub async fn file_download_with_app_u3(
 #[allow(non_snake_case)]
 pub async fn fileinfo_binary_base64_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, size)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
+    match cms_gate_fileinfo_read(&pool, Some(&session), &id).await? {
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("fileinfo not found"))),
+        U2Gate::Forbidden => return Err(AppError::NotFound),
+        U2Gate::Allowed => {}
+    }
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -12260,13 +12960,18 @@ pub async fn fileinfo_upload_with_url_u3(
 #[allow(non_snake_case)]
 pub async fn form_get_with_appinfo_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((form_flag, app_flag)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t586: 与 t561/t573 同口径收口，避免匿名/跨属主导出表单 definition。
+    let session = require_session(session)?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
-            "SELECT * FROM x_cms_form WHERE id = $1 AND app_id = $2 AND deleted_at IS NULL",
-            &[&form_flag, &app_flag],
+            "SELECT id, app_id, name, definition, status, creator, create_time::text \
+             FROM x_cms_form WHERE id = $1 AND app_id = $2 AND deleted_at IS NULL AND (creator = $3 OR $4)",
+            &[&form_flag, &app_flag, &session.person_unique, &admin],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -12374,9 +13079,11 @@ pub async fn script_post_nested_u3(
 #[allow(non_snake_case)]
 pub async fn script_load_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((unique_name, app_flag)): axum::extract::Path<(String, String)>,
     body: axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let imported_only = body
         .get("imported")
         .and_then(|v| v.as_bool())
@@ -12397,6 +13104,32 @@ pub async fn script_load_u3(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let owners = client
+        .query(
+            &format!("SELECT creator FROM x_cms_script WHERE {}", where_clause),
+            &[&unique_name, &app_flag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 应用 manager 也属脚本的合法管理者：脚本 creator 之外允许 app 属主读。
+    let app_manager = client
+        .query_opt(
+            "SELECT 1 AS hit FROM x_cms_appinfo \
+             WHERE id = $1 AND deleted_at IS NULL AND manager = $2",
+            &[&app_flag, &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .is_some();
+    if !admin
+        && !app_manager
+        && owners.iter().any(|r| {
+            r.get::<_, Option<String>>("creator").as_deref() != Some(session.person_unique.as_str())
+        })
+    {
+        return Err(AppError::Forbidden);
+    }
     let scripts: Vec<Value> = rows.iter().map(row_to_json).collect();
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
@@ -12415,15 +13148,30 @@ pub async fn script_load_u3(
 #[allow(non_snake_case)]
 pub async fn viewrecord_by_person_u3(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(person): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(
-        &pool,
-        "x_cms_viewrecord",
-        "deleted_at IS NULL AND person_id = $1",
-        &[&person],
-    )
-    .await
+    let session = require_session(session)?;
+    if session.person_unique != person
+        && !shared::middleware::is_admin(&pool, &session.person_unique).await
+    {
+        return Err(AppError::Forbidden);
+    }
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, doc_id, view_id, record_data, person_id, create_time FROM x_cms_viewrecord WHERE deleted_at IS NULL AND person_id = $1",
+            &[&person],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data: Vec<Value> = rows.iter().map(row_to_json).collect();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        count,
+        0,
+    )))
 }
 
 #[axum::debug_handler]

@@ -1,6 +1,6 @@
 #!/bin/bash
 # t67 R7 H5 真浏览器复查（本地回环，非物理真机 390x844）
-AB="C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd"
+AB="${AGENT_BROWSER:-agent-browser}"
 S=lyp-r7-h5; BASE="http://127.0.0.1:5174/#"; D="."
 run(){ $AB --session "$S" "$@" 2>&1; }
 j(){ $AB --session "$S" eval --stdin < "$D/$1" 2>&1; }

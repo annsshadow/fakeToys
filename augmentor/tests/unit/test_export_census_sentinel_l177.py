@@ -257,8 +257,14 @@ def test_scanned_corpus_scale():
     # `test_cli_io_jsonl_t90.py` / `integration/test_cli_jsonl_input_t90.py`，t98 两支
     # `test_augment_dedup_t98.py` / `test_upload_jsonl_stream_t98.py`，t114 一支
     # `test_cli_io_jsonl_domain_error_t114.py`；同期无删除 ⇒ 518 = 510 + 8。产品面 137 未动）。
-    assert (n_products, n_tests) == (137, 518), \
-        f"语料规模现量 (137, 518)，实得 {(n_products, n_tests)}（t122：510 → 518）"
+    # **t164 鉴权加固**：518 → **519**（新增 `tests/integration/test_security_config.py`
+    # ⇒ 测试面 +1；产品面 137 一格未动 —— 本轮只改既有产品文件的**内容**）。
+    # **t279/t292 秘密守卫**：519 → **521**（新增 `tests/test_secrets_leak.py` 与
+    # `tests/unit/test_repo_secrets_guard.py` ⇒ 测试面 +2；产品面仍 137，两轮只加测试）。
+    # **t637 推理档位透传**：本轮前现量 521 → 工作树现量 **528**（含本轮新增的
+    # `tests/unit/test_reasoning_effort_l637.py` 及并行同伴新增的六支守卫；产品面仍 137）。
+    assert (n_products, n_tests) == (137, 528), \
+            f"语料规模现量 (137, 528)，实得 {(n_products, n_tests)}（t637 按现量重钉）"
 
 
 def test_every_all_symbol_has_a_consumer():

@@ -27,6 +27,7 @@ import {
   dependencyDatasetListResponseSchema,
   dependencyGraphResponseSchema,
   dependencyDeleteResponseSchema,
+  dependencyEdgeDeleteResponseSchema,
   dependencyEdgeResponseSchema,
   evaluateResponseSchema,
   exportFormatsResponseSchema,
@@ -101,6 +102,7 @@ import type {
   BackupCleanupResponse,
   DependencyDeleteResponse,
   DependencyEdgeResponse, // L338/A309
+  DependencyEdgeDeleteResponse, // L338 删边回执
   BatchExportResponse,
   BenchmarkResponse,
   CheckpointListResponse,
@@ -263,8 +265,11 @@ export const BULK_REQUEST_TIMEOUT_MS = 30 * 60 * 1000
  * 让用户去对一台自己没填过的输入框是错的方向。
  */
 export const apiErrorDetail = (error: unknown, fallback: string): string => {
-  const response = (error as { response?: { status?: number; data?: { detail?: unknown } } })
-    ?.response
+  const response = (
+    error as {
+      response?: { status?: number; data?: { detail?: unknown }; headers?: Record<string, unknown> }
+    }
+  )?.response
   const detail = response?.data?.detail
   let text = fallback
   if (typeof detail === 'string') {
@@ -276,6 +281,15 @@ export const apiErrorDetail = (error: unknown, fallback: string): string => {
     if (msgs.length > 0) {
       text = msgs.join('；')
     }
+  }
+  // 429：限流中间件在 Retry-After 里给了等待秒数（t128）。只说「稍后再试」等于
+  // 让用户猜；头在就说清楚大概多久，头缺失（别的网关）就保持原句。
+  if (response?.status === 429) {
+    const seconds = Number(response.headers?.['retry-after'])
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return `${text}（约 ${Math.ceil(seconds)} 秒后可重试）`
+    }
+    return text
   }
   if (response?.status !== 401) {
     return text
@@ -388,6 +402,21 @@ const checkedData = <T>(name: string, schema: z.ZodType, data: unknown): T => {
     throw new Error(zodErrorMessage(name, parsed.error.issues))
   }
   return data as T
+}
+
+/**
+ * 业务失败：HTTP 200 但响应体 `success:false`（例如回滚不存在的版本）。
+ *
+ * 继承 Error 让调用方与测试拿到可读 message；同时带 axios 错误同形的
+ * `response.data.detail`，页面既有的 `apiErrorDetail(err, fallback)` 无需分叉即可原样展示。
+ */
+class MutationRejectedError extends Error {
+  readonly response: { data: { detail: string } }
+  constructor(detail: string) {
+    super(detail)
+    this.name = 'MutationRejectedError'
+    this.response = { data: { detail } }
+  }
 }
 
 // 数据管理
@@ -598,7 +627,7 @@ export const analyzeData = async (filename: string): Promise<AnalyzeResponse> =>
 
 export const visualizeData = async (filename: string): Promise<VisualizeResponse> => {
   return checkedResponse<VisualizeResponse>('visualizeData', visualizeResponseSchema, () =>
-    api.get(`/visualize/${filename}`),
+    api.post(`/visualize/${filename}`),
   )
 }
 
@@ -648,7 +677,17 @@ export const diffVersions = async (
 
 export const rollbackVersion = async (versionId: string): Promise<MutationResponse> => {
   const response = await api.post(`/versions/${versionId}/rollback`)
-  return checkedData<MutationResponse>('rollbackVersion', successResponseSchema, response.data)
+  const result = checkedData<MutationResponse>(
+    'rollbackVersion',
+    successResponseSchema,
+    response.data,
+  )
+  if (result.success !== true) {
+    // 后端对不存在的版本回 200 {success:false}（test_api.py::test_rollback_nonexistent_returns_false），
+    // 不是 HTTP 错误；不转成 rejection 的话，调用页 await 一落地就会提示「回滚成功」。
+    throw new MutationRejectedError('回滚失败：版本不存在或已被删除')
+  }
+  return result
 }
 
 export const deleteVersion = async (versionId: string): Promise<MutationResponse> => {
@@ -1859,6 +1898,26 @@ export const addDependencyEdge = async (opts: {
   return checkedData<DependencyEdgeResponse>(
     'addDependencyEdge',
     dependencyEdgeResponseSchema,
+    response.data,
+  )
+}
+
+/**
+ * `DELETE /api/system/dependency/edges`
+ *
+ * 删除一对数据集之间的依赖边（后端会移除该数据集对的全部边，不限类型）；`deleted=false` 幂等。
+ * 与建边同档挂鉴权门禁；只读列表不受影响。
+ */
+export const deleteDependencyEdge = async (opts: {
+  sourceDataset: string
+  targetDataset: string
+}): Promise<DependencyEdgeDeleteResponse> => {
+  const response = await api.delete('/system/dependency/edges', {
+    params: { source_dataset: opts.sourceDataset, target_dataset: opts.targetDataset },
+  })
+  return checkedData<DependencyEdgeDeleteResponse>(
+    'deleteDependencyEdge',
+    dependencyEdgeDeleteResponseSchema,
     response.data,
   )
 }

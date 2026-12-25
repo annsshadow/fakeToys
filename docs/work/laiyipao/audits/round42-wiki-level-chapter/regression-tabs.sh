@@ -1,5 +1,5 @@
 #!/bin/bash
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D="docs/laiyipao/audits/round42-wiki-level-chapter"; DATA=$D/data; AB=agent-browser; S=lyp-r42-reg
 $AB close --all >/dev/null 2>&1
 $AB --session "$S" open --init-script "$PWD/$DATA/admin-auth-init.js" > "$DATA/reg-open.txt" 2>&1

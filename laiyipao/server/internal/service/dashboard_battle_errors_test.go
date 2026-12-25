@@ -65,6 +65,10 @@ func TestStartBattleMidwayFailures(t *testing.T) {
 		}
 		// 事务已提交（token 落库、体力已扣）—— 恢复表后重试必须成功，
 		// 证明失败点确实在快照而不是扣费。
+		//
+		// t170 F1：同一玩家同时只能有一场进行中的战斗，先把上一步留下的
+		// 未使用凭证标记为已用完（模拟玩家把这局打掉了），否则重试会被拒。
+		ts.exec(t, `UPDATE battle_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL`, uid)
 		if _, err := ts.StartBattle(ctx, uid, 1); err != nil {
 			t.Fatalf("恢复后开局应成功：%v", err)
 		}

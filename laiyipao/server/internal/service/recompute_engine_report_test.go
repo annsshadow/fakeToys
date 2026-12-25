@@ -186,6 +186,9 @@ func TestSummaryExposesEngineReadings(t *testing.T) {
 // 防护静默关闭，而界面上显示的是一个看起来合法的档位名。
 func TestSetRecomputeModeRejectsGarbage(t *testing.T) {
 	ts := openTestService(t)
+	// 测试默认是 shadow（openTestService），先切到一个非默认档，
+	// 「非法调用不改变当前档位」才有判别力。
+	useRecomputeMode(t, ts, RecomputeEnforce)
 
 	if err := ts.SetRecomputeMode("enforse"); err == nil {
 		t.Error("拼错的档位应报错")

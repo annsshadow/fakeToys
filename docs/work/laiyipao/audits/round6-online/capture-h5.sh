@@ -1,6 +1,6 @@
 #!/bin/bash
 # t61 R6 线上独立回归 H5 三页（真值内存注入+输出全脱敏，非物理真机 390x844）
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN="$(grep -E "^DOMAIN=" "$KEYS" | head -1 | sed "s/^DOMAIN=//;s/[[:space:]]*$//" | tr -d "\r")"
 ADMIN_PASS="$(grep -E "^ADMIN_PASS=" "$KEYS" | head -1 | sed "s/^ADMIN_PASS=//;s/[[:space:]]*$//" | tr -d "\r")"
 if [ -z "$DOMAIN" ]; then echo DOMAIN_MISSING; exit 2; fi

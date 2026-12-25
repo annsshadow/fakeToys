@@ -15,7 +15,7 @@
       <text class="mail-body">{{ m.body }}</text>
       <text class="mail-reward">{{ rewardLabel(m.reward_json) }}</text>
       <text v-if="claimErrors[m.id]" class="mail-error" role="alert">{{ claimErrors[m.id] }}</text>
-      <button class="btn-primary" :disabled="m.claimed || claimingIds.has(m.id)" @click="claim(m.id)">
+      <button class="btn-primary" role="button" tabindex="0" :aria-label="m.claimed ? '已领取' : claimingIds.has(m.id) ? '领取中' : '领取奖励'" :aria-disabled="m.claimed || claimingIds.has(m.id)" :disabled="m.claimed || claimingIds.has(m.id)" @click="claim(m.id)" @keydown.enter="claim(m.id)" @keydown.space.prevent="claim(m.id)">
         {{ m.claimed ? '已领取' : claimingIds.has(m.id) ? '领取中…' : '领取' }}
       </button>
     </view>
@@ -29,7 +29,9 @@ import type { MailItem } from '@/api/client'
 import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { rewardLabel, periodName } from '@/utils/labels'
 import { track } from '@/utils/telemetry'
+import { useGameStore } from '@/store/game'
 
+const store = useGameStore()
 const items = ref<MailItem[]>([])
 const loading = ref(false)
 const loadFailed = ref(false)
@@ -49,6 +51,9 @@ async function claim(id: number): Promise<void> {
   try {
     const res = await api.claimMail(id)
     item.claimed = true
+    // 服务端已按 reward_json 原子入账（coin/gem/energy/keys），同步客户端钱包，
+    // 否则结算「再来一局」等体力门禁仍读旧余额而误报体力不足。
+    await store.refreshWallet()
     const reward = res.reward ?? {}
     // C15 参与率观测复用白名单 signin 事件；不修改 C13 事件表或属性白名单。
     track('signin', { day_index: Number(Object.values(reward)[0] ?? 0) || 1 })

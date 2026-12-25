@@ -355,6 +355,7 @@ class ConfigValidator:
         "top_p": {"type": float},
         "max_output_tokens": {"type": int},
         "request_timeout": {"type": float, "nullable": True},
+        "reasoning_effort": {"type": str, "nullable": True},
     }
     
     # 环境变量模式

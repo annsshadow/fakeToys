@@ -1,6 +1,6 @@
 #!/bin/bash
-AB='C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd'
-D='D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round12-after'
+AB="${AGENT_BROWSER:-agent-browser}"
+D="${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round12-after"
 S=lyp-r12-nr
 # 游客态新会话：清token后重进首页，验首屏引导卡
 "$AB" --session $S open 'about:blank' >/dev/null 2>&1; sleep 2

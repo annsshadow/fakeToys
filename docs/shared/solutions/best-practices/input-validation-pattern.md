@@ -133,5 +133,5 @@ impl ApplicationCreateRequest {
 - [IDOR Vulnerability in Write Handlers](../security-issues/idor-vulnerability-write-handlers.md)
 - [CRUD Write Operations Pattern](crud-write-operations-pattern.md)
 - [ActionResult<T> 9-Field Contract](../architecture-patterns/actionresult-9-field-contract.md)
-- **Fix commits:** `869188d9`, `0f66c101`
+- **Fix commits:** `869188d9`, `0f66c101` (legacy hash, not resolvable in the current repository)
 - **Plan:** `docs/work/cross/archive/2026-11-08-012-prod-readiness-plan.md` (U2, R4, R5)

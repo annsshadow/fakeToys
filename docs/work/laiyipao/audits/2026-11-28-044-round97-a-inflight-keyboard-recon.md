@@ -4,7 +4,7 @@
 - 任务：t233（attempt_id=779aa365-af34-4954-9a5d-f9326b3570ae）
 - 角色：design-reviewer-wb（独立终审/只读侦察）
 - 基线 HEAD：`586f77c227642bce4f69385d1f9ec7be64053e06`（收尾一致）
-- 工作根：`D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248`
+- 工作根：`<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248`
 - 结论：**无推荐修复候选**。键盘可达的在途态按钮全部已有 handler 首行 in-flight guard，重复提交已被挡住，四条件不成立；不硬凑候选。
 
 ## §0 任务与范围

@@ -16,7 +16,7 @@ npx vitest run src/styles/r104LoadingA11y.contract.test.ts --reporter=verbose
 
 ```text
 
- RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+ RUN  v4.1.12 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
 
  × src/styles/r104LoadingA11y.contract.test.ts > R104 骨架屏加载态 a11y 语义契约 > A announcements/announcements.vue 加载根补 status/busy/label 三属性 7ms
    → announcements/announcements.vue 加载根须含 role="status": expected '<view v-if="loading" class="card">' to contain 'role="status"'

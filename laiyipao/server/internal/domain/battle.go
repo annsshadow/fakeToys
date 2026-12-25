@@ -335,6 +335,57 @@ func validateHPLeft(gl GeneratedLevel, hpLeft int) error {
 	return nil
 }
 
+// leakDamageNoArmor 复刻引擎「一只怪漏进防线」的未减甲伤害。
+//
+// 公式与 engine_enemy.go:164-173 的 leakDamageFor 一致，护甲参数取 0：
+//   - 有攻击力的远程怪：baseHpMax × attack / LeakAttackerDivisor；
+//   - 无攻击力的杂兵：baseHpMax / LeakDamageDivisor。
+//
+// ⚠️ 这是结算侧的唯一副本，两处不一致时校验只会变松或变紧、不会报错。
+// 守卫：settle_hpleft_leak_test.go 用引擎自己的常量钉住数值。
+func leakDamageNoArmor(baseHP, attack int64) int64 {
+	if attack <= 0 {
+		if baseHP > 0 {
+			return baseHP / LeakDamageDivisor
+		}
+		return BreachDamageFallback
+	}
+	return baseHP * attack / LeakAttackerDivisor
+}
+
+// minLeakDamageFor 返回该关一只怪漏进防线时可能造成的**最小**伤害。
+//
+// 漏怪伤害不是常数（engine_enemy.go:164-173）：它随敌人攻击力变化，
+// 还要再过防线护甲 applyArmor（damage.go:475-494）。护甲来自玩家装备与
+// 局内卡牌（engine_enemy.go:207-209），而结算请求里没有构筑，
+// 所以这里只能取「该关最弱敌人 + 护甲拉满」这个与玩家无关的下界。
+//
+// 未知敌人 ID 返回 0（不收紧）：宁可少校验，也不误杀真实玩家。
+func minLeakDamageFor(gl GeneratedLevel) int64 {
+	min := int64(-1)
+	byID := EnemiesByID()
+	for _, w := range gl.Waves {
+		for _, sp := range w.Spawns {
+			if sp.Count <= 0 {
+				continue
+			}
+			en, ok := byID[sp.EnemyID]
+			if !ok {
+				return 0
+			}
+			d := applyArmor(leakDamageNoArmor(gl.BaseHP, en.Attack), MaxArmorPermille)
+			if min < 0 || d < min {
+				min = d
+			}
+		}
+	}
+	if min < 0 {
+		// 空关卡：按无攻击力杂兵算（结算侧本来也没有更好的信息）。
+		min = applyArmor(leakDamageNoArmor(gl.BaseHP, 0), MaxArmorPermille)
+	}
+	return min
+}
+
 // scoreCapFor 返回给定秒数下的得分上界。
 //
 // 规则：线性插值到**理论满分**，满分需 `speedAnchorSec(gl)` 秒。
@@ -519,6 +570,14 @@ func ValidateSettle(
 	if in.Hits > in.Shots {
 		return SettleResult{}, fmt.Errorf("%w：命中 %d > 发射 %d", ErrInvalidHitRate, in.Hits, in.Shots)
 	}
+	// 有击杀却一次都没发射过 = 上报不可能来自真实战斗。
+	//
+	// ⚠️ 这里挡的是「约束了被保护量却没有约束控制量」的同族变体：
+	// kills 是掉落的输入，shots 是它唯一的物理来源。shots=0 时
+	// 上面的反应上界恒为 0，而 kills 仍可报满、掉落照拿。
+	if in.Kills > 0 && in.Shots == 0 {
+		return SettleResult{}, fmt.Errorf("%w：击杀 %d 但发射数为 0", ErrInvalidHitRate, in.Kills)
+	}
 	if in.Reactions < 0 {
 		// ⚠️ 第 68 轮：这条原本是**匿名** errors.New，而
 		// `isSettleRejection` 遍历的是一份硬编码的哨兵清单 ——
@@ -563,6 +622,16 @@ func ValidateSettle(
 	if in.Leaked < 0 || in.Leaked > maxKills {
 		return SettleResult{}, fmt.Errorf("%w：漏怪 %d > %d", ErrTooManyLeaked, in.Leaked, maxKills)
 	}
+	// 2b) 守恒：一只怪只能被结算一次（击杀或漏怪）。
+	//
+	// ⚠️ 两个各自的上界**不等于**守恒：kills=maxKills 且 leaked=maxKills
+	// 同时满足上面的检查，而引擎里每只怪只会落进其中一个计数。
+	// 双计会让 enemiesResolved 无条件成立、掉落按满击杀发放。
+	// 下面第 8 步注释里曾声称「守恒由上界保证」——那是不成立的推论。
+	if int64(in.Kills)+int64(in.Leaked) > int64(maxKills) {
+		return SettleResult{}, fmt.Errorf("%w：击杀 %d + 漏怪 %d 超过该关总怪数 %d",
+			ErrTooManyLeaked, in.Kills, in.Leaked, maxKills)
+	}
 	// 复活局的开局当前血量 = base_hp + ReviveExtraBaseHP(gl)，
 	// 因此 hp_left 合法上界要相应抬高。用关卡副本抬高，而不是改
 	// validateHPLeft 的签名 —— 后者是普通局的紧上界守卫，保持它不动
@@ -573,6 +642,29 @@ func ValidateSettle(
 	}
 	if err := validateHPLeft(checkGL, in.HPLeft); err != nil {
 		return SettleResult{}, err
+	}
+	// 2c) hp_left 与漏怪伤害的交叉校验。
+	//
+	// 每一只漏进防线的怪都会扣血（engine_enemy.go:68、:95），扣多少见
+	// leakDamageNoArmor / minLeakDamageFor。这里只能校验**上界**：
+	// 护甲是玩家侧未知量，所以用「最弱敌人、护甲拉满」的最保守下界。
+	// 精确的等式校验在重放比对里（recompute_engine.go 对 hp_left 精确比较），
+	// 那条路径才有引擎的真值。
+	//
+	// 利用方式：漏怪 L 只却报满血，让「胜利且防线还活着」的血量判据
+	// （:665-667）与「全部漏怪」判据（:670-673）同时失去意义。
+	if in.Leaked > 0 {
+		if minDmg := minLeakDamageFor(gl); minDmg > 0 {
+			maxHP := checkGL.BaseHP - int64(in.Leaked)*minDmg
+			if maxHP < 0 {
+				maxHP = 0
+			}
+			if int64(in.HPLeft) > maxHP {
+				return SettleResult{}, fmt.Errorf(
+					"2c) 漏怪 %d 只，剩余血量 %d 超过可能上界 %d（每只至少扣 %d）: %w",
+					in.Leaked, in.HPLeft, maxHP, minDmg, ErrInvalidField)
+			}
+		}
 	}
 	// 集合类字段（元素/反应/地形/选牌/哈希）的边界。
 	//
@@ -639,9 +731,20 @@ func ValidateSettle(
 	// 两端必须一致，否则客户端播通关动画而服务端回失败。
 	//
 	// 之所以仍要服务端裁决而不是纯信客户端：kills + leaked 的守恒
-	// 由上面的 upper bound 校验保证（两者各自 <= maxKills 且都非负），
+	// 由第 2b 步的显式校验保证（两者非负、各自 ≤ maxKills 且和 ≤ maxKills），
 	// 上报不实的部分会在第 2/7 步被拒。
 	res.Win = win && enemiesResolved(gl, in.Kills, in.Leaked)
+	// 胜利时防线必须还活着：引擎在 BaseHP 归零的那一刻只会 Finish(false)。
+	// hp_left=0 的「胜利」在真实战斗里不存在，只可能是伪造。
+	if res.Win && in.HPLeft <= 0 {
+		return SettleResult{}, fmt.Errorf("%w：胜利局剩余血量 %d 必须为正", ErrInvalidField, in.HPLeft)
+	}
+	// 胜利也不可能「全部漏怪」：守恒下 leaked=maxKills 等价于零击杀，
+	// 而每只怪都破防的局只能判负。空关卡（maxKills=0）除外。
+	if res.Win && maxKills > 0 && in.Leaked >= maxKills {
+		return SettleResult{}, fmt.Errorf("%w：胜利局不可能全部漏怪（漏怪 %d = 总怪数 %d）",
+			ErrTooManyLeaked, in.Leaked, maxKills)
+	}
 
 	// 9) 星级由服务端按门槛重算，不信任客户端上报
 	res.StarsRecomputed = computeStars(res.Score, gl.StarTargets)

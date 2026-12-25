@@ -18,7 +18,7 @@
 * **三份清单各有各的权威，且都不是「后端有一份常量」那种好办形状**：采样方法三项住在
   `DatasetOperations.sample()` 的 if/elif 分发里（`augmentor/dataset_ops.py:325`、`:327`、`:330`），
   聚合策略四项住在 `DataAggregator.aggregate()` 的同形分发里（`augmentor/aggregator.py:262` 起），
-  RAG 格式三项才是真常量（`augmentor/rag.py:17`，并被 `augmentor/config.py:120` 的 `RAG_FORMATS`
+  RAG 格式三项才是真常量（`augmentor/rag.py:17`，并被 `augmentor/config.py:123` 的 `RAG_FORMATS`
   引走）。前两处没有常量可引 ⇒ 本文件用 AST 把分发里逐个 `== "字面量"` 抓回来与页面逐项相等，
   而不是在测试里再抄一份名单（抄一份就等于把「加一支方法要动两处」这件事藏起来）。
   **L277 起上面这几个行号整体平移**（`sample()` 里为 `require_ratio` 与 `is not None` 各插了注释行）：

@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
+
+	"github.com/laiyipao/server/internal/service"
 )
 
 // TestE2EHighPierceSettleAccepted 把「一发穿多敌」的真实上报口径打穿到 HTTP 边界。
@@ -29,6 +31,11 @@ func TestE2EHighPierceSettleAccepted(t *testing.T) {
 	}
 	tokenID := num(body, "token_id")
 
+	// 高穿透口径由 ValidateSettle 的 hits<=shots 校验守住；H-1 战绩精确比对
+	// 由 service 包覆盖，本用例覆写 kills/reactions 故切 shadow 档。
+	if err := e.svc.SetRecomputeMode(service.RecomputeShadow); err != nil {
+		t.Fatalf("切 shadow 档失败：%v", err)
+	}
 	settle := e.settleBody(t, tokenID)
 	// 一发穿 4 只：shots=1，hits=1（旧口径会报 hits=4 被 422 拒绝）。
 	// reactions 必须同步收紧：ValidateSettle 限制 reactions <= shots*MaxReactionsPerHit。

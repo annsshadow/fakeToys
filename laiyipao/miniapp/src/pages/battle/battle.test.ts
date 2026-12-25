@@ -26,6 +26,7 @@ import { triggerUniHook } from '../../test/uni-app-stub'
 import { mountPage } from '../../test/page'
 import { makeConfig, makeLevel } from '../../test/fixtures'
 import { __resetSfxForTest } from '@/audio/sfx'
+import { energyGateFeedback } from '@/pages/stage/energyGateFeed'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),
@@ -56,6 +57,8 @@ const TICK = 50
 
 class FakeEngine {
   static instances: FakeEngine[] = []
+  /** t311：下一次构造抛错（模拟引擎初始化异常路径），用完自动复位 */
+  static throwOnConstruct = false
   options: any
   phase = 'running'
   stepCount = 0
@@ -103,6 +106,10 @@ class FakeEngine {
   reactionTimelineTruncated() { return this.truncatedFlag }
 
   constructor(options: any) {
+    if (FakeEngine.throwOnConstruct) {
+      FakeEngine.throwOnConstruct = false
+      throw new Error('引擎初始化失败')
+    }
     this.options = options
     FakeEngine.instances.push(this)
   }
@@ -218,20 +225,41 @@ const startBattleResp = {
 /** fields 回调收到的 node（页面会就地设置 width/height，供 dpr 断言） */
 let lastNode: any = null
 
-/** createSelectorQuery 链式 mock：fields 回调给 node（或 null） */
+/**
+ * createSelectorQuery 链式 mock，按真实平台形状搭：
+ * SelectorQuery 只有 in()/select()/exec()，fields()/boundingClientRect() 在 select() 返回的 NodesRef 上。
+ * （旧 mock 把 fields 直接挂在 query 上，掩盖了「在 SelectorQuery 上校验 fields」的真机回归。）
+ */
+function mockQueryChain(opts: {
+  node?: any
+  size?: { width?: number; height?: number }
+  onFields?: (cb: (res: any) => void) => void
+  boundingRect?: Record<string, any>
+}) {
+  um.mock.createSelectorQuery.mockImplementation(() => {
+    const query: any = {
+      in: () => query,
+      select: (selector: string) => ({
+        fields: (_o: unknown, cb: (res: any) => void) => {
+          if (opts.onFields) opts.onFields(cb)
+          else cb(opts.node ? { node: opts.node, ...(opts.size || {}) } : null)
+          return query
+        },
+        boundingClientRect: (cb: (res: any) => void) => {
+          cb(opts.boundingRect?.[selector] ?? null)
+          return query
+        },
+      }),
+      exec: () => {},
+    }
+    return query
+  })
+}
+
+/** createSelectorQuery 链式 mock：fields 回调给 node（或 null），尺寸由页面 syncCanvasSize 决定 */
 function mockQueryNode(node: any) {
   lastNode = node
-  um.mock.createSelectorQuery.mockImplementation(() => {
-    const q: any = {}
-    q.in = () => q
-    q.select = () => q
-    q.fields = (_opts: unknown, cb: (res: any) => void) => {
-      cb(node ? { node, width: 375, height: 667 } : null)
-      return q
-    }
-    q.exec = () => {}
-    return q
-  })
+  mockQueryChain({ node })
 }
 
 /** 每个用例动态导入页面：battle.vue 的 settled 是模块级状态，必须隔离 */
@@ -247,6 +275,7 @@ beforeEach(() => {
   ;(um.mock as any).redirectTo = vi.fn()
   __resetSfxForTest() // 音效解锁态是模块级单例
   FakeEngine.instances.length = 0
+  FakeEngine.throwOnConstruct = false
   FakeRenderer.instances.length = 0
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
@@ -285,6 +314,16 @@ async function setupDone(wrapper: any) {
   await flushPromises()
 }
 
+/** t361：焦点归属测试需把挂载根节点放进 document.body，否则 jsdom 的 focus() 不生效。 */
+function attachForFocus(wrapper: any): () => void {
+  const root = wrapper.element as HTMLElement
+  document.body.appendChild(root)
+  return () => {
+    wrapper.unmount()
+    root.remove()
+  }
+}
+
 describe('battle.vue 战斗页', () => {
   it('开局成功：先登录再申请凭证，引擎参数全部来自服务端，渲染器走帧循环', async () => {
     const Battle = await loadPage()
@@ -308,10 +347,11 @@ describe('battle.vue 战斗页', () => {
 
     const renderer = FakeRenderer.instances[0]!
     expect(renderer.started).toBe(true)
-    expect(renderer.viewport).toEqual([375, 667]) // 视口用 CSS 像素
+    // jsdom 量不到舞台，走 fallbackStageBox：667 - min(240, 36vh) - 8 = 419
+    expect(renderer.viewport).toEqual([375, 419]) // 视口用 CSS 像素
     // canvas 按 dpr 放大（pixelRatio 2 × 375）
     expect(lastNode.width).toBe(750)
-    expect(lastNode.height).toBe(1334)
+    expect(lastNode.height).toBe(838)
     expect(wrapper.text()).toContain('波次 1 / 3')
     expect(wrapper.text()).toContain('800 / 1000')
   })
@@ -325,23 +365,29 @@ describe('battle.vue 战斗页', () => {
     expect(FakeRenderer.instances.length).toBe(1)
   })
 
+  it('SelectorQuery 只有 select()（真实 H5 形状）：不得因缺少 fields 而退回无渲染模式', async () => {
+    const node: any = { getContext: () => ({}) }
+    mockQueryChain({ node })
+    const query = um.mock.createSelectorQuery()
+    // 真实 uni-h5：SelectorQuery 没有 fields/boundingClientRect，它们属于 select() 返回的 NodesRef。
+    expect(typeof (query as any).select).toBe('function')
+    expect((query as any).fields).toBeUndefined()
+    expect((query as any).boundingClientRect).toBeUndefined()
+
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(FakeRenderer.instances.length).toBe(1)
+    expect(wrapper.text()).not.toContain('画布暂不可用')
+  })
+
   it('第 137 轮：onUnload 之后 getCanvas 才 resolve，渲染器不在已卸载页面启动（防泄漏）', async () => {
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
 
     // 可控的 canvas 查询：fields 回调先挂起，直到测试手动 resolve。
     let resolveNode: (res: any) => void = () => {}
-    um.mock.createSelectorQuery.mockImplementation(() => {
-      const q: any = {}
-      q.in = () => q
-      q.select = () => q
-      q.fields = (_o: unknown, cb: (res: any) => void) => {
-        resolveNode = cb
-        return q
-      }
-      q.exec = () => {}
-      return q
-    })
+    mockQueryChain({ onFields: (cb) => { resolveNode = cb } })
 
     // 触发 onLoad → setup() 跑过 login/startBattle，停在 await getCanvas()
     triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
@@ -390,6 +436,22 @@ describe('battle.vue 战斗页', () => {
     triggerUniHook(w2.vm, 'onLoad', { level: '3' })
     await flushPromises()
     expect(w2.text()).toContain('登录失败')
+  })
+
+  it('M2 启动失败给重试：点击后重新申请开局，而不是只能退出', async () => {
+    mockApi.startBattle.mockRejectedValueOnce(new Error('体力不足'))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(wrapper.text()).toContain('无法开始战斗')
+    const before = mockApi.startBattle.mock.calls.length
+    mockApi.startBattle.mockResolvedValueOnce(startBattleResp as any)
+    const retry = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+    expect(retry, '启动失败弹层必须有「重试」按钮').toBeTruthy()
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(mockApi.startBattle.mock.calls.length).toBe(before + 1)
+    wrapper.unmount()
   })
 
   it('拿不到 canvas → 定时器降级推进，won 后自动结算并清理', async () => {
@@ -455,7 +517,8 @@ describe('battle.vue 战斗页', () => {
     await flushPromises()
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(1)
 
-    // 返回关卡按钮
+    // 返回关卡按钮（t553：栈里确有上一页时仍走 navigateBack）
+    vi.stubGlobal('getCurrentPages', vi.fn(() => [{}, {}]))
     await wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))!.trigger('click')
     expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
   })
@@ -627,6 +690,44 @@ describe('battle.vue 战斗页', () => {
     // 放弃成功 ⇒ 退出入口消失，兜底窗口内无可再点的按钮
     expect(wrapper.findAll('.abandon-btn')).toHaveLength(0)
     await vi.advanceTimersByTimeAsync(850)
+  })
+
+  it('t533 键盘放弃：打开确认框的那次 Enter 不得在 keyup 时直接确认', async () => {
+    // 平台弹层默认把 Enter 映射到确认按钮：keydown 打开确认框后，
+    // 同一次按键的 keyup 若不被吞掉，等于「一按就放弃」。
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    let pendingConfirm: ((ok: boolean) => void) | null = null
+    um.mock.showModal.mockImplementation((opts: any) => {
+      pendingConfirm = (ok: boolean) => opts.success?.({ confirm: ok, cancel: !ok })
+    })
+    const confirmOnKeyup = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && pendingConfirm) {
+        const fn = pendingConfirm
+        pendingConfirm = null
+        fn(true)
+      }
+    }
+    document.addEventListener('keyup', confirmOnKeyup)
+    try {
+      await wrapper.find('.abandon-btn').trigger('keydown.enter')
+      await flushPromises()
+      expect(pendingConfirm, '确认框应已打开').not.toBeNull()
+      expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+      // 同一次按键的 keyup 冒泡到弹层全局确认（真实浏览器行为）
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.abandonBattle, '同一次按键的 keyup 不得直接放弃').not.toHaveBeenCalled()
+      expect(pendingConfirm, '确认框应保持打开，等待用户再次确认').not.toBeNull()
+      // 用户再次按 Enter：这次才是真正的确认
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+      await vi.advanceTimersByTimeAsync(850)
+    } finally {
+      document.removeEventListener('keyup', confirmOnKeyup)
+    }
   })
 
   it('0 星且分数未达 1 星门槛时，下一步应指向 1 星而不是空喊冲 3 星', async () => {
@@ -851,7 +952,7 @@ describe('battle.vue 战斗页', () => {
     ).toBe(true)
   })
 
-  it('R151 令牌行丢失：结算 404 → 重取一次凭证并重报，奖励只发一次', async () => {
+  it('t384 结算首次 404：同 token 原地重报成功，不重取凭证、不重复扣体力', async () => {
     mockApi.settleBattle
       .mockRejectedValueOnce(
         Object.assign(new Error('not found'), { status: 404, code: 'not_found' }),
@@ -863,9 +964,6 @@ describe('battle.vue 战斗页', () => {
         loot: { coin: 12 },
         clamped: false,
       } as any)
-    mockApi.startBattle
-      .mockResolvedValueOnce(startBattleResp as any)
-      .mockResolvedValueOnce({ ...startBattleResp, token_id: 88 } as any)
 
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
@@ -873,20 +971,22 @@ describe('battle.vue 战斗页', () => {
     const eng = FakeEngine.instances[0]!
     eng.winAtStep = 1
     FakeRenderer.instances[0]!.loop!(TICK)
+    await vi.advanceTimersByTimeAsync(60) // 等 404 后的同 token 重报
     await flushPromises()
 
-    // 开局 + 重取 = 2 次；结算 404 + 重报 = 2 次
-    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    // t384：404 绝不重取凭证 → startBattle 只有开局那 1 次（体力只扣一次）
+    expect(mockApi.startBattle, '404 不得重取凭证（startBattle 会二次扣体力）').toHaveBeenCalledTimes(1)
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
-    // 重报必须带新 token，而不是沿用丢失的那个
-    expect(mockApi.settleBattle.mock.calls[1]![0]).toMatchObject({ token_id: 88 })
-    // 结果卡正常展示（这一局没有被判掉），奖励按服务端返回展示一次
+    // 重报沿用同一 token / 同一 payload
+    expect(mockApi.settleBattle.mock.calls[1]![0]).toEqual(mockApi.settleBattle.mock.calls[0]![0])
+    // 结果卡正常展示（这一局入账），奖励只发一次，不落「战绩未入账」
     expect(wrapper.text()).toContain('通关')
     expect(wrapper.text()).toContain('金币 +12')
-    expect(wrapper.text()).not.toContain('not found')
+    expect(wrapper.text()).not.toContain('战绩未入账')
+    expect(um.storage.has('lyp_battle_token_snapshot'), '结算成功后清快照').toBe(false)
   })
 
-  it('R151 重试仍 404 → 不再重取（最多一次），落兜底战报', async () => {
+  it('t384 重报仍 404 → 不重取凭证、无新扣费可退，落兜底战报', async () => {
     mockApi.settleBattle.mockRejectedValue(
       Object.assign(new Error('not found'), { status: 404, code: 'not_found' }),
     )
@@ -895,10 +995,16 @@ describe('battle.vue 战斗页', () => {
     await setupDone(wrapper)
     FakeEngine.instances[0]!.winAtStep = 1
     FakeRenderer.instances[0]!.loop!(TICK)
+    await vi.advanceTimersByTimeAsync(60)
     await flushPromises()
 
-    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    // 只有开局 1 次；404 后原地重报 1 次，合计 2 次，绝不重取凭证
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
     expect(mockApi.settleBattle).toHaveBeenCalledTimes(2)
+    // 快照仍是原 token 的「战斗中」：没有被改成新 token 的 pending（无二次扣费）
+    const snap = JSON.parse(um.storage.get('lyp_battle_token_snapshot')!)
+    expect(snap.token_id).toBe(77)
+    expect(snap.pending).toBe(false)
     expect(wrapper.text()).toContain('not found')
   })
 
@@ -1001,10 +1107,46 @@ describe('battle.vue 战斗页', () => {
 
     // 等导航单飞窗口过后，再测另一个按钮（避免被上一次的 navBusy 连坐）
     await vi.advanceTimersByTimeAsync(650)
+    vi.stubGlobal('getCurrentPages', vi.fn(() => [{}, {}]))
     const backBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))
     await backBtn!.trigger('click')
     await backBtn!.trigger('click')
     expect(um.mock.navigateBack).toHaveBeenCalledTimes(1)
+  })
+
+  // ===== t553：无上一页（H5 刷新/深链）时「返回关卡」不得是死按钮 =====
+  it('t553 栈长 1 时「返回关卡」改为 reLaunch 到关卡页', async () => {
+    // H5 的 navigateBack 就是 router.go(-1)：栈长 1 时没有目标，点击毫无反应。
+    vi.stubGlobal('getCurrentPages', vi.fn(() => [{}]))
+    mockApi.settleBattle.mockResolvedValue({
+      win: true, stars: 3, score: 555, battle_id: 99, loot: {}, clamped: false,
+    } as any)
+    const { wrapper } = await settleOnceWithEngine()
+    const backBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('返回关卡'))
+    expect(backBtn, '成功结算应有返回关卡入口').toBeTruthy()
+    await backBtn!.trigger('click')
+    expect(um.mock.navigateBack, '无上一页时不得调用无目标的 navigateBack').not.toHaveBeenCalled()
+    expect(um.mock.reLaunch).toHaveBeenCalledWith({ url: '/pages/stage/stage' })
+  })
+
+  it('t553 栈长 1 时放弃成功后的跳转同样回关卡页', async () => {
+    vi.stubGlobal('getCurrentPages', vi.fn(() => [{}]))
+    mockApi.settleBattle.mockRejectedValue(new Error('服务器忙'))
+    um.mock.showModal.mockImplementation((opts: any) => opts.success?.({ confirm: true }))
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    vi.spyOn(store, 'refreshWallet').mockResolvedValue(undefined)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    const abandonBtn = wrapper.findAll('.btn').find((b: any) => b.text().includes('放弃并退回体力'))
+    await abandonBtn!.trigger('click')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(850)
+    expect(um.mock.navigateBack, '无上一页时放弃成功也不得 navigateBack').not.toHaveBeenCalled()
+    expect(um.mock.reLaunch).toHaveBeenCalledWith({ url: '/pages/stage/stage' })
   })
 
   // ===== t504 结算 429：Retry-After 倒计时禁用重试（note 047）=====
@@ -1294,24 +1436,32 @@ describe('battle.vue 战斗页', () => {
       windowHeight: 667,
     })) as any)
     const node: any = { getContext: () => ({}) }
-    um.mock.createSelectorQuery.mockImplementation(() => {
-      const q: any = {}
-      q.in = () => q
-      q.select = () => q
-      // fields 回调不带 width/height → 页面回退 canvasW/canvasH
-      q.fields = (_opts: unknown, cb: (res: any) => void) => {
-        cb({ node })
-        return q
-      }
-      q.exec = () => {}
-      return q
-    })
+    // fields 回调不带 width/height → 页面回退 fallbackStageBox 后设置 canvasW/canvasH
+    mockQueryChain({ node })
     const Battle = await loadPage()
     const { wrapper } = mountPage(Battle)
     await setupDone(wrapper)
     expect(node.width).toBe(375) // 375 * dpr 1
-    expect(node.height).toBe(667)
-    expect(FakeRenderer.instances[0]!.viewport).toEqual([375, 667])
+    expect(node.height).toBe(419)
+    expect(FakeRenderer.instances[0]!.viewport).toEqual([375, 419])
+  })
+
+  it('矮视口量不到舞台时：画布按 44vh/200px 信息条上限回退，不被顶栏吃光', async () => {
+    um.mock.getSystemInfoSync.mockImplementation((() => ({
+      platform: 'devtools',
+      pixelRatio: 2,
+      windowWidth: 844,
+      windowHeight: 390,
+    })) as any)
+    const node: any = { getContext: () => ({}) }
+    mockQueryChain({ node })
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    // 390 - min(200, 0.44*390=171.6) - 8 = 210.4 → 210；宽限到内容列 560
+    expect(FakeRenderer.instances[0]!.viewport).toEqual([560, 210])
+    expect(node.width).toBe(1120)
+    expect(node.height).toBe(420)
   })
 
   it('登录失败信息为空 → startError 回退固定文案（|| 右侧分支）', async () => {
@@ -1489,6 +1639,70 @@ describe('battle.vue 暂停（2026-10-23）', () => {
     await flushPromises()
     expect(renderer.paused).toBe(false)
     expect(wrapper.find('.pause-overlay').exists()).toBe(false)
+  })
+
+  it('t361 暂停遮罩焦点闭环与状态播报：暂停移入继续战斗，恢复归还暂停按钮', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    try {
+      await setupDone(wrapper)
+      const pauseBtn = wrapper.find('.pause-btn').element as HTMLElement
+      pauseBtn.focus()
+      expect(document.activeElement).toBe(pauseBtn)
+
+      await wrapper.find('.pause-btn').trigger('click')
+      await flushPromises()
+      const overlay = wrapper.find('.pause-overlay')
+      expect(overlay.attributes('role'), '暂停状态须可被读屏播报').toBe('status')
+      expect(overlay.attributes('aria-live')).toBe('polite')
+      expect(document.activeElement, '暂停后焦点须移入继续战斗，不能掉到 body')
+        .toBe(wrapper.find('.pause-go').element)
+
+      await wrapper.find('.pause-go').trigger('click')
+      await flushPromises()
+      expect(document.activeElement, '恢复后焦点须归还暂停按钮')
+        .toBe(wrapper.find('.pause-btn').element)
+    } finally {
+      detach()
+    }
+  })
+
+  it('t361 暂停遮罩支持 ESC 恢复战斗', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const renderer = FakeRenderer.instances[0]!
+
+    await wrapper.find('.pause-btn').trigger('click')
+    expect(wrapper.find('.pause-overlay').exists()).toBe(true)
+    expect(renderer.paused).toBe(true)
+
+    await wrapper.find('.pause-overlay').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('.pause-overlay').exists()).toBe(false)
+    expect(renderer.paused).toBe(false)
+  })
+
+  it('t361 图例代暂停不抢焦点，关闭图例仍归还 help-chip', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    try {
+      await setupDone(wrapper)
+      ;(wrapper.find('.help-chip').element as HTMLElement).focus()
+      await wrapper.find('.help-chip').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.pause-overlay').exists()).toBe(true)
+      expect(document.activeElement, '图例打开时暂停遮罩不得抢走焦点')
+        .toBe(wrapper.find('.legend-close').element)
+
+      await wrapper.find('.legend-close').trigger('click')
+      await flushPromises()
+      expect(document.activeElement, '图例关闭仍须归还 help-chip')
+        .toBe(wrapper.find('.help-chip').element)
+    } finally {
+      detach()
+    }
   })
 })
 
@@ -2144,5 +2358,607 @@ describe('battle.vue 战斗中断 token 自动兜底（C14）', () => {
     triggerUniHook(wrapper.vm, 'onUnload')
     await flushPromises()
     expect(um.storage.has(SNAPSHOT_KEY), '未结算卸载必须保留快照').toBe(true)
+  })
+})
+
+// t311（H1）：扣费之后、战斗真正开始之前的体力退款。
+// 口径来自 t313 验收卡：P1/P2/P3 主路径 + I1-I5 不变量 + 存储不可用。
+describe('battle.vue 扣费后未开局退款（t311）', () => {
+  const SNAPSHOT_KEY = 'lyp_battle_token_snapshot'
+  const snapshot = (): any => {
+    const raw = um.storage.get(SNAPSHOT_KEY)
+    return raw ? JSON.parse(raw) : null
+  }
+  const defer = <T,>() => {
+    let resolve!: (v: T) => void
+    let reject!: (e: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  it('P1 扣费后立即卸载：按 pending 快照退体力一次并刷新钱包', async () => {
+    const start = defer<any>()
+    mockApi.startBattle.mockReturnValueOnce(start.promise as any)
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+    await flushPromises() // 登录完成，setup 停在 startBattle
+    store.wallet.energy = 6 // 扣费后的旧读数
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle, 'token 还没到手，不应已经退款').not.toHaveBeenCalled()
+    start.resolve(startBattleResp)
+    await flushPromises()
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchWallet).toHaveBeenCalled()
+    expect(store.wallet.energy, '退款后钱包必须是服务端新值，不是扣费后的旧值').toBe(30)
+    expect(um.storage.has(SNAPSHOT_KEY), '退款成功后不得留下快照').toBe(false)
+  })
+
+  it('P2 扣费后初始化抛错：退款一次、错误提示仍在', async () => {
+    FakeEngine.throwOnConstruct = true
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchWallet).toHaveBeenCalled()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+    expect(wrapper.text()).toContain('引擎初始化失败')
+  })
+
+  it('P3 未装备技能：退款一次，提示仍上屏', async () => {
+    equippedFromSnapshotMock.mockReturnValueOnce([] as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledWith(77)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchWallet).toHaveBeenCalled()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+    expect(wrapper.text()).toContain('未装备任何技能')
+  })
+
+  it('I1 重复卸载：并发退款只发一次请求', async () => {
+    const start = defer<any>()
+    const abandon = defer<any>()
+    mockApi.startBattle.mockReturnValueOnce(start.promise as any)
+    mockApi.abandonBattle.mockReturnValueOnce(abandon.promise as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onUnload')
+    start.resolve(startBattleResp)
+    await flushPromises() // 退款请求已发出但未完成
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    abandon.resolve({ refunded_energy: 6, abandoned: true })
+    await flushPromises()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('I2 退款后再进页面：不恢复已退款 token，新局重新申请', async () => {
+    equippedFromSnapshotMock.mockReturnValueOnce([] as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    // 同一模块实例再挂载一次：快照已清 → 必须重新 startBattle，不能复用已退款 token
+    const { wrapper: again } = mountPage(Battle)
+    await setupDone(again)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+  })
+
+  it('I3 退款失败不丢 token：保留快照，下次卸载重试成功', async () => {
+    mockApi.abandonBattle.mockRejectedValueOnce(new Error('network'))
+    equippedFromSnapshotMock.mockReturnValueOnce([] as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    expect(um.storage.has(SNAPSHOT_KEY), '退款失败必须保留快照').toBe(true)
+    expect(snapshot().pending).toBe(true)
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(2)
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('I4 retryStart 净扣费不超过一次：先退款再重新扣费', async () => {
+    equippedFromSnapshotMock.mockReturnValueOnce([] as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).toHaveBeenCalledTimes(1)
+    const retry = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+    expect(retry, '失败后应有重试按钮').toBeTruthy()
+    await retry!.trigger('click')
+    await flushPromises()
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    const abandonOrder = mockApi.abandonBattle.mock.invocationCallOrder[0]
+    const secondStartOrder = mockApi.startBattle.mock.invocationCallOrder[1]
+    expect(abandonOrder).toBeLessThan(secondStartOrder)
+  })
+
+  it('I5 恢复路径不退不扣（既有行为不变）', async () => {
+    const seeded = {
+      schema_version: 1,
+      token_id: 55,
+      seed: '999',
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+      level_id: 3,
+      level: makeLevel(),
+      build: { skills: [], active_slots: 5 },
+    }
+    um.storage.set(SNAPSHOT_KEY, JSON.stringify(seeded))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(mockApi.startBattle).not.toHaveBeenCalled()
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+    expect(um.storage.has(SNAPSHOT_KEY)).toBe(false)
+  })
+
+  it('存储不可用不阻断开局（快照写失败只是没有退款兜底）', async () => {
+    const orig = um.mock.setStorageSync.getMockImplementation()!
+    um.mock.setStorageSync.mockImplementation((key: string, value: string) => {
+      if (key === SNAPSHOT_KEY) throw new Error('quota exceeded')
+      orig(key, value)
+    })
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(FakeEngine.instances.length).toBe(1)
+    expect(wrapper.text()).not.toContain('引擎初始化失败')
+  })
+})
+
+// t324：retryStart 先同步置位 starting 保证单飞；setup 在登录失败分支
+// 早退（发生在 try/finally 之前）时必须复位，否则重试按钮永久卡死。
+describe('battle.vue retryStart 早退复位（t324）', () => {
+  it('登录失败早退后 starting 复位、按钮可再点，且不重复扣体力', async () => {
+    mockApi.guestLogin.mockRejectedValue(new Error('登录失败'))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const findRetry = () => wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+    expect(findRetry(), '失败后应有重试按钮').toBeTruthy()
+
+    const loginCallsBefore = mockApi.guestLogin.mock.calls.length
+    // 连点两下：同步置位让第二下被单飞挡掉，只跑一轮 setup
+    ;(wrapper.vm as any).retryStart()
+    ;(wrapper.vm as any).retryStart()
+    await flushPromises()
+    expect(mockApi.guestLogin.mock.calls.length - loginCallsBefore).toBe(1)
+    expect(mockApi.startBattle).not.toHaveBeenCalled()
+    // RED：登录失败早退没有复位 starting → aria-disabled 卡在 true、再点也无反应
+    expect(findRetry()!.attributes('aria-disabled'), '登录失败早退后必须复位 starting').toBe('false')
+
+    // 复位后再点一次（这次登录成功）→ 正常开局，只申请一次凭证
+    mockApi.guestLogin.mockResolvedValue({
+      access_token: 'a',
+      refresh_token: 'r',
+      expires_at: '',
+      user: { id: 7, nickname: '我', avatar_url: '', is_guest: true, status: 1 },
+    } as any)
+    mockApi.startBattle.mockResolvedValue(startBattleResp as any)
+    ;(wrapper.vm as any).retryStart()
+    await flushPromises()
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(FakeEngine.instances.length).toBe(1)
+  })
+})
+
+// t341：onLoad 入口直接 await setup()；setup 在 try 之前抛错时同样不能
+// 留下未处理的 rejection，错误要上屏、重试按钮可用。
+describe('battle.vue onLoad 入口 pre-try 拒绝兜底（t341）', () => {
+  it('初始加载同步抛错：错误上屏、重试可用、无 unhandled rejection', async () => {
+    const origInfo = um.mock.getSystemInfoSync.getMockImplementation()
+    um.mock.getSystemInfoSync.mockImplementation(() => {
+      throw new Error('系统信息不可用')
+    })
+    const unhandled: unknown[] = []
+    const onUnhandled = (e: unknown) => {
+      unhandled.push(e)
+    }
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      const Battle = await loadPage()
+      const { wrapper } = mountPage(Battle)
+      triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+      await flushPromises()
+      await new Promise((r) => setImmediate(r))
+      expect(wrapper.text()).toContain('系统信息不可用')
+      const retry = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+      expect(retry, '失败后应有重试按钮').toBeTruthy()
+      expect(retry!.attributes('aria-disabled')).toBe('false')
+      expect(unhandled, '不得留下未处理的 rejection').toHaveLength(0)
+
+      // 重试确实可用：系统信息恢复后再点一次 → 正常开局
+      um.mock.getSystemInfoSync.mockImplementation(origInfo!)
+      await retry!.trigger('click')
+      await flushPromises()
+      expect(FakeEngine.instances.length).toBe(1)
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
+  })
+})
+
+// t337：setup 在自身 try 之前抛错（如同步取系统信息直接抛）时，retryStart 不能
+// 留下未处理的 rejection，且错误必须上屏、starting 复位。
+describe('battle.vue retryStart 同步抛错兜底（t337）', () => {
+  it('setup 同步抛错：错误上屏、starting 复位、无 unhandled rejection', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const unhandled: unknown[] = []
+    const onUnhandled = (e: unknown) => {
+      unhandled.push(e)
+    }
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      // setup 第一行就同步取系统信息；这里让它抛，模拟平台异常
+      um.mock.getSystemInfoSync.mockImplementation(() => {
+        throw new Error('系统信息不可用')
+      })
+      ;(wrapper.vm as any).retryStart()
+      await flushPromises()
+      await new Promise((r) => setImmediate(r))
+      expect(wrapper.text()).toContain('系统信息不可用')
+      const retry = wrapper.findAll('.btn').find((b: any) => b.text().includes('重试'))
+      expect(retry!.attributes('aria-disabled')).toBe('false')
+      expect(unhandled, '不得留下未处理的 rejection').toHaveLength(0)
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
+  })
+})
+
+// t317 曾要求「结算 404 重取凭证」落 pending 快照以便退款兜底；
+// t384 起 404 不再重取凭证（重取会二次扣体力并必然 422），
+// 改为同 token 原地重报，相关 S1-S3 用例已随行为一并移除。
+
+// t319：引擎已建成并开始运行后，快照必须已转「战斗中」（非 pending）。
+// 此窗口（getCanvas 未就位）卸载不能再走未开局退款，否则与「战斗已开始、
+// 卸载应保留快照以便恢复」的语义相反。
+describe('battle.vue 引擎建成后的快照语义（t319）', () => {
+  const SNAPSHOT_KEY = 'lyp_battle_token_snapshot'
+  const snapshot = (): any => {
+    const raw = um.storage.get(SNAPSHOT_KEY)
+    return raw ? JSON.parse(raw) : null
+  }
+
+  it('引擎建成但画布未就位时卸载：不退款、快照保留为战斗中', async () => {
+    let fieldsCb: ((res: any) => void) | null = null
+    mockQueryChain({
+      onFields: (cb: (res: any) => void) => {
+        fieldsCb = cb
+      },
+    })
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+    await flushPromises()
+    // 引擎已构造并 start()，setup 停在 getCanvas 的查询回调上
+    expect(FakeEngine.instances.length).toBe(1)
+    expect(fieldsCb, '应已发出画布查询').toBeTruthy()
+    triggerUniHook(wrapper.vm, 'onUnload')
+    await flushPromises()
+    expect(mockApi.abandonBattle, '战斗已开始，卸载不得按未开局退款').not.toHaveBeenCalled()
+    expect(snapshot()?.token_id).toBe(77)
+    expect(snapshot()?.pending, '引擎建成后快照必须是「战斗中」').toBe(false)
+    // 让挂起的画布查询收尾，避免未完成的 await 影响后续用例
+    fieldsCb!({ node: { getContext: () => ({}) }, width: 375, height: 419 })
+    await flushPromises()
+  })
+})
+
+// t312：H2 键盘可达 / H3 加载反馈 / H4 暂停层叠 / H5 重试渲染。
+describe('battle.vue t312 键盘可达与加载反馈', () => {
+  const pressEnter = (el: any) => el.trigger('keydown', { key: 'Enter' })
+  const defer = <T,>() => {
+    let resolve!: (v: T) => void
+    let reject!: (e: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  it('H2 倍速档位可用键盘切换', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const chip = wrapper.findAll('.speed-chip')[1]!
+    expect(chip.attributes('tabindex')).toBe('0')
+    await pressEnter(chip)
+    expect(FakeRenderer.instances[0]!.speed).toBe(2)
+  })
+
+  it('H2 暂停与继续可用键盘操作', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const pause = wrapper.find('.pause-btn')
+    expect(pause.attributes('tabindex')).toBe('0')
+    await pressEnter(pause)
+    expect(wrapper.find('.pause-overlay').exists()).toBe(true)
+    await wrapper.find('.pause-go').trigger('keydown', { key: ' ' })
+    expect(wrapper.find('.pause-overlay').exists()).toBe(false)
+  })
+
+  it('H2 手牌与弃牌可用键盘操作（弃牌不冒泡成装备）', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const eng = FakeEngine.instances[0]!
+    eng.cardAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    const card = wrapper.find('.hand-card')
+    expect(card.attributes('tabindex')).toBe('0')
+    await pressEnter(card)
+    expect(eng.taken).toEqual(['c1'])
+    await pressEnter(wrapper.find('.hand-card .dim'))
+    expect(eng.discarded).toEqual(['c1'])
+    expect(eng.taken, '弃牌不得冒泡成装备').toEqual(['c1'])
+  })
+
+  it('H2 音效开关与放弃按钮可用键盘触发', async () => {
+    um.mock.showModal.mockImplementation((opts: any) => opts.success?.({ confirm: false }))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await pressEnter(wrapper.find('.mute-chip'))
+    expect(wrapper.find('.mute-chip').attributes('aria-label')).toBe('取消静音')
+    await pressEnter(wrapper.find('.abandon-btn'))
+    expect(um.mock.showModal).toHaveBeenCalledTimes(1)
+  })
+
+  it('H2 结算面板按钮可用键盘触发跳转', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    const again = wrapper.findAll('.btn').find((b) => b.text().includes('再来一局'))!
+    expect(again, '结算成功后应有「再来一局」').toBeTruthy()
+    expect(again.attributes('tabindex')).toBe('0')
+    await pressEnter(again)
+    expect(um.mock.redirectTo).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/pages/battle/battle?level=3' }),
+    )
+  })
+
+  it('t471 结算「再来一局」体力不足时留在结算页并提示差额，不跳去重复扣体力', async () => {
+    const Battle = await loadPage()
+    const { wrapper, store } = mountPage(Battle)
+    await setupDone(wrapper)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    const again = wrapper.findAll('.btn').find((b) => b.text().includes('再来一局'))!
+    expect(again, '结算成功后应有「再来一局」').toBeTruthy()
+    // 结算后真实钱包只剩 2 体力，低于本关 energy_cost 6
+    store.wallet.energy = 2
+    um.mock.showToast.mockClear()
+    await pressEnter(again)
+    expect(um.mock.showToast).toHaveBeenCalledWith({
+      title: energyGateFeedback(6, 2).text,
+      icon: 'none',
+    })
+    expect(um.mock.redirectTo, '体力不足不得跳到新战斗页重复扣体力').not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('再来一局')
+  })
+
+  it('H3 开局请求在途显示加载态，完成后消失', async () => {
+    const start = defer<any>()
+    mockApi.startBattle.mockReturnValueOnce(start.promise as any)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    triggerUniHook(wrapper.vm, 'onLoad', { level: '3' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('正在进入战斗')
+    start.resolve(startBattleResp)
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('正在进入战斗')
+  })
+
+  it('H3 重试按钮单飞：连点只发起一次 setup', async () => {
+    mockApi.startBattle.mockRejectedValueOnce(new Error('网络错误'))
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(wrapper.text()).toContain('网络错误')
+    const start = defer<any>()
+    mockApi.startBattle.mockReturnValueOnce(start.promise as any)
+    const retry = wrapper.findAll('.btn').find((b) => b.text().includes('重试'))!
+    retry.trigger('click')
+    retry.trigger('click')
+    await flushPromises()
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(2)
+    start.resolve(startBattleResp)
+    await flushPromises()
+  })
+
+  it('H3 结算期间显示结算状态，完成后消失', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const settle = defer<any>()
+    mockApi.settleBattle.mockReturnValueOnce(settle.promise as any)
+    FakeEngine.instances[0]!.winAtStep = 1
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    expect(wrapper.text()).toContain('正在结算')
+    settle.resolve({ win: true, stars: 3, score: 555, loot: {} })
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('正在结算')
+  })
+
+  it('H4 暂停遮罩只盖战场，HUD 信息条不被遮挡', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await wrapper.find('.pause-btn').trigger('click')
+    expect(wrapper.find('.pause-overlay').exists()).toBe(true)
+    expect(wrapper.find('.canvas-stage .pause-overlay').exists(), '遮罩应限制在战场区域').toBe(true)
+    expect(wrapper.find('.overlay-top .pause-overlay').exists()).toBe(false)
+    expect(wrapper.find('.overlay-top').exists()).toBe(true)
+    await wrapper.find('.pause-go').trigger('click')
+    expect(wrapper.find('.pause-overlay').exists()).toBe(false)
+  })
+
+  it('H5 重试渲染成功：恢复画布，不重新申请凭证/不重复扣体力', async () => {
+    mockQueryNode(null)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    expect(wrapper.text()).toContain('画布暂不可用')
+    mockQueryNode({ getContext: () => ({}) })
+    await wrapper.find('.mode-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('画布暂不可用')
+    expect(FakeRenderer.instances.length).toBe(1)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+  })
+
+  it('H5 重试仍失败：降级时钟只有一条，且不重新扣体力', async () => {
+    mockQueryNode(null)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    const eng = FakeEngine.instances[0]!
+    eng.winAtStep = Infinity
+    await wrapper.find('.mode-retry').trigger('click')
+    await flushPromises()
+    const before = eng.stepCount
+    vi.advanceTimersByTime(TICK)
+    expect(eng.stepCount - before, '失败重试后只能有一条降级定时器').toBe(1)
+    expect(mockApi.startBattle).toHaveBeenCalledTimes(1)
+    expect(mockApi.abandonBattle).not.toHaveBeenCalled()
+  })
+
+  it('H5 连点重试渲染只重建一次', async () => {
+    mockQueryNode(null)
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    mockQueryNode({ getContext: () => ({}) })
+    const retry = wrapper.find('.mode-retry')
+    retry.trigger('click')
+    retry.trigger('click')
+    await flushPromises()
+    expect(FakeRenderer.instances.length).toBe(1)
+  })
+})
+
+// t380：选牌 sheet 是预期模态（t312 H6 结论不变）——补 dialog 语义、焦点闭环与反馈播报。
+describe('battle.vue t380 选牌模态焦点与播报', () => {
+  /** 进入选牌界面：第 1 次 step 发牌（FakeEngine.cardAtStep=1，winAtStep 设为不终局）。 */
+  async function enterCardSelect() {
+    const eng = FakeEngine.instances[0]!
+    eng.winAtStep = Infinity
+    FakeRenderer.instances[0]!.loop!(TICK)
+    await flushPromises()
+    return eng
+  }
+
+  it('选牌 sheet 具 dialog 语义，打开时焦点移入首张手牌', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    try {
+      await setupDone(wrapper)
+      await enterCardSelect()
+      const sheet = wrapper.find('.sheet')
+      expect(sheet.exists()).toBe(true)
+      expect(sheet.attributes('role'), '选牌 sheet 是模态对话框').toBe('dialog')
+      expect(sheet.attributes('aria-modal')).toBe('true')
+      expect(sheet.attributes('aria-label'), '选牌 sheet 标签须精确').toBe('选牌：这一波给你 3 张卡')
+      expect(sheet.text(), 't404 F1：选牌 sheet 不得多渲染可见 > 文本').not.toContain('>')
+      expect(document.activeElement, '打开选牌后焦点须移入首张手牌，不能留在背景')
+        .toBe(wrapper.findAll('.hand-card')[0]!.element)
+    } finally {
+      detach()
+    }
+  })
+
+  it('选牌反馈是 polite 状态实时区', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    await setupDone(wrapper)
+    await enterCardSelect()
+    const fb = wrapper.find('.card-choice-feedback')
+    expect(fb.exists()).toBe(true)
+    expect(fb.attributes('role'), '选牌反馈须可被读屏播报').toBe('status')
+    expect(fb.attributes('aria-live')).toBe('polite')
+  })
+
+  it('选牌关闭后焦点归还打开前的元素', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    try {
+      await setupDone(wrapper)
+      const pauseBtn = wrapper.find('.pause-btn').element as HTMLElement
+      pauseBtn.focus()
+      expect(document.activeElement).toBe(pauseBtn)
+      const eng = await enterCardSelect()
+      expect(document.activeElement).toBe(wrapper.findAll('.hand-card')[0]!.element)
+      // 模拟取牌后引擎离开选牌相位（真实引擎在 takeCard 里推进波次）
+      eng.cardAtStep = Infinity
+      eng.phase = 'running'
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await flushPromises()
+      expect(wrapper.find('.sheet').exists()).toBe(false)
+      expect(document.activeElement, '选牌关闭后焦点须归还打开前的元素').toBe(pauseBtn)
+    } finally {
+      detach()
+    }
+  })
+
+  it('t404 F2 打开前元素已脱离文档时，选牌关闭退回暂停按钮', async () => {
+    const Battle = await loadPage()
+    const { wrapper } = mountPage(Battle)
+    const detach = attachForFocus(wrapper)
+    const stale = document.createElement('div')
+    stale.tabIndex = 0
+    document.body.appendChild(stale)
+    try {
+      await setupDone(wrapper)
+      stale.focus()
+      expect(document.activeElement).toBe(stale)
+      const eng = await enterCardSelect()
+      expect(document.activeElement).toBe(wrapper.findAll('.hand-card')[0]!.element)
+      // 打开选牌期间原焦点元素被卸载（如 HUD 重渲染）
+      stale.remove()
+      expect(stale.isConnected).toBe(false)
+      eng.cardAtStep = Infinity
+      eng.phase = 'running'
+      FakeRenderer.instances[0]!.loop!(TICK)
+      await flushPromises()
+      expect(wrapper.find('.sheet').exists()).toBe(false)
+      expect(document.activeElement, '失效焦点须退回暂停按钮，不能掉到 body')
+        .toBe(wrapper.find('.pause-btn').element)
+    } finally {
+      stale.remove()
+      detach()
+    }
   })
 })

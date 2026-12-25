@@ -1,6 +1,6 @@
 #!/bin/bash
 # 测试环境 admin 复查（真值从 .local.keys 读入内存，输出全部脱敏）
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN="$(grep -E '^DOMAIN=' "$KEYS" | head -1 | sed 's/^DOMAIN=//;s/[[:space:]]*$//' | tr -d '\r')"
 ADMIN_PASS="$(grep -E '^ADMIN_PASS=' "$KEYS" | head -1 | sed 's/^ADMIN_PASS=//;s/[[:space:]]*$//' | tr -d '\r')"
 ADMIN_USER="admin"

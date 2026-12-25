@@ -36,6 +36,13 @@
       <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
       </view>
+      <!-- M3（t231）：主数据拉取失败是失败态，不是「还没有可用技能」。 -->
+      <LoadErrorCard
+        v-else-if="mainLoadError"
+        title="背包数据加载失败："
+        :message="mainLoadError"
+        @retry="loadMainData"
+      />
       <view v-else-if="allSkills.length === 0" class="r3-empty r4-empty" aria-live="polite" role="status">
         <text class="r3-empty-slot">AI</text>
         <text class="r3-empty-title">还没有可用技能</text>
@@ -73,19 +80,26 @@
             :class="{ empty: !selected[i - 1] }"
           >
             <!-- 槽位图标：元素图形（与战斗画布/图鉴同语言），替代纯文字 tag -->
+            <!-- 旧存档/已下架 id 查不到技能定义：v-if 必须先查表，不能对 undefined 用 ! 断言。 -->
             <view
-              v-if="selected[i - 1]"
+              v-if="skillOf(i - 1)"
               class="slot-icon"
-              :class="'badge-' + skillOf(i - 1)?.element"
+              :class="'badge-' + skillOf(i - 1)!.element"
             >
               <DefIcon :name="'elem:' + skillOf(i - 1)!.element" :size="34" />
             </view>
-            <text v-if="selected[i - 1]" class="slot-name">{{ skillOf(i - 1)!.name }}</text>
+            <text v-if="skillOf(i - 1)" class="slot-name">{{ skillOf(i - 1)!.name }}</text>
+            <text v-else-if="selected[i - 1]" class="dim slot-unknown">未知技能</text>
             <text v-else class="dim">空槽</text>
             <text
               v-if="selected[i - 1]"
               class="dim"
+              role="button"
+              tabindex="0"
+              aria-label="移除该出战技能"
               @click="clearSlot(i - 1)"
+              @keydown.enter="clearSlot(i - 1)"
+              @keydown.space.prevent="clearSlot(i - 1)"
             >移除</text>
           </view>
         </view>
@@ -291,7 +305,13 @@
               class="btn btn-primary"
               :class="{ 'btn-disabled': equipping }"
               style="padding: 8rpx 20rpx; font-size: 24rpx"
+              role="button"
+              tabindex="0"
+              :aria-disabled="equipping"
+              :aria-label="'装备 ' + e.name"
               @click="equip(e.id)"
+              @keydown.enter="equip(e.id)"
+              @keydown.space.prevent="equip(e.id)"
             >
               装备
             </view>
@@ -300,7 +320,13 @@
               class="btn"
               :class="{ 'btn-disabled': equipping }"
               style="padding: 8rpx 20rpx; font-size: 24rpx"
+              role="button"
+              tabindex="0"
+              :aria-disabled="equipping"
+              :aria-label="'卸下 ' + e.name"
               @click="unequip(e.id)"
+              @keydown.enter="unequip(e.id)"
+              @keydown.space.prevent="unequip(e.id)"
             >
               卸下
             </view>
@@ -520,6 +546,7 @@
 import { computeGrowthPriority, resolveR12Cta } from '@/pages/_shared/r12GrowthPriority'
 import { qualityName, affixName, gemAttrBadge, gemQualityBadge, slotName } from '@/utils/labels'
 import { ref, computed, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import { skillBaseDamageAtLevel } from '@/game/skill'
@@ -529,9 +556,12 @@ import type { OwnedGem } from '@/api/client'
 import { captureGemGain, r10GemGainCacheKey } from '@/pages/_shared/r10GemGain'
 import type { SkillDef } from '@/game/types'
 import DefIcon from '@/components/DefIcon.vue'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 
 /** 加载中（2026-10-21 P6-1）。 */
 const loading = ref(false)
+/** M3（t231）：主加载失败要上屏并可重试，不能装成空态。 */
+const mainLoadError = ref('')
 const store = useGameStore()
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板
 const selfRoute = '/pages/bag/bag'
@@ -686,11 +716,17 @@ const gearSuggestions = computed<GearSuggestion[]>(() => {
 /** 装配请求在途标志：防止连点发出多个 PUT。 */
 const equipping = ref(false)
 
+/** t673：与 loadGems 同理，避免返回时并发重拉的旧装备覆盖新值。 */
+let equipmentSeq = 0
+
 async function loadEquipment() {
+  const seq = ++equipmentSeq
   try {
     const res = await api.fetchMyEquipment()
+    if (seq !== equipmentSeq) return
     myEquipments.value = res.items ?? []
   } catch (e) {
+    if (seq !== equipmentSeq) return
     equipError.value = `装备读取失败：${(e as Error).message}`
   }
 }
@@ -839,12 +875,18 @@ const gemsLoadError = ref('')
 /** 正在洗练的宝石 id；非 0 时该行禁用，防连点连扣券。 */
 const washingId = ref(0)
 
+/** t673：返回背包可能连续触发 onShow，只让最新一轮写回宝石。 */
+let gemsSeq = 0
+
 async function loadGems() {
+  const seq = ++gemsSeq
   gemsLoadError.value = ''
   try {
     const r = await api.fetchGems()
+    if (seq !== gemsSeq) return
     ownedGems.value = r.gems ?? []
   } catch (e) {
+    if (seq !== gemsSeq) return
     // 拉不到 ≠ 没有：保留已有列表（失败不该抹掉上次成功的结果），
     // 把真实原因上屏并可重试；不清空成「没有宝石」。
     gemsLoadError.value = (e as Error)?.message || '请稍后重试'
@@ -857,6 +899,20 @@ async function loadGems() {
  * 失败不静默：券是玩家花钱买的，扣了却没生效是最容易被当成 bug 报上来的状态，
  * 所以要么 toast 原因、要么明确成功。
  */
+/** 不可逆消耗的二次确认（t446）：取消/失败一律按 false 处理。 */
+function confirmConsume(title: string, content: string, confirmText: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    uni.showModal({
+      title,
+      content,
+      confirmText,
+      cancelText: '取消',
+      success: (res) => resolve(!!res.confirm),
+      fail: () => resolve(false),
+    })
+  })
+}
+
 async function doWash(g: OwnedGem) {
   // R287：洗练写 user_gems.affixes 并用局部旧快照回填，接入共享写守卫，
   // 与应用预设/穿戴/穿戴宝石等写同批宝石的入口双向互锁。
@@ -865,9 +921,17 @@ async function doWash(g: OwnedGem) {
     uni.showToast({ title: '没有洗练券', icon: 'none' })
     return
   }
+  // t446：洗练券不可逆，先确认。守卫必须在弹窗前置位（同 shop.vue doBuy）：
+  // 弹窗 await 期间若不置位，连点会弹出多个确认框、吞掉多张券。
   washingId.value = g.id
   presetWriteBusy.value = true
   try {
+    const ok = await confirmConsume(
+      '确认洗练',
+      `洗练「${g.name}」？将消耗 1 张洗练券，词条会重新随机。`,
+      '洗练',
+    )
+    if (!ok) return
     const r = await api.washGem(g.id)
     const i = ownedGems.value.findIndex((x) => x.id === g.id)
     if (i >= 0 && r.gem) ownedGems.value.splice(i, 1, r.gem)
@@ -1095,7 +1159,7 @@ function nextDamageAt(s: SkillDef): number {
 }
 
 async function doUpgrade(skillId: number): Promise<void> {
-  if (upgrading.value !== null) return // 防连点
+  if (upgrading.value !== null || presetWriteBusy.value) return // 防连点 + 同批资源共享写守卫（t630）
   if (!isOwned(skillId)) {
     // 未解锁的技能服务端必拒（UpgradeSkill → 「技能 N 未拥有」），
     // 本地先拦下：白跑一趟网络还只换来一句「升级失败」。
@@ -1103,6 +1167,7 @@ async function doUpgrade(skillId: number): Promise<void> {
     return
   }
   upgrading.value = skillId
+  presetWriteBusy.value = true
   try {
     const r = await api.upgradeSkill(skillId)
     // 响应里带 wallet，直接更新，不必再拉一次
@@ -1114,6 +1179,7 @@ async function doUpgrade(skillId: number): Promise<void> {
     uni.showToast({ title: e?.message ?? '升级失败', icon: 'none' })
   } finally {
     upgrading.value = null
+    presetWriteBusy.value = false
   }
 }
 
@@ -1136,13 +1202,22 @@ function missingFor(r: { a: number; b: number }): number[] {
  * （`SynthesizeSkills`，材料会被消耗）。
  */
 async function doSynthesize(r: { a: number; b: number; output: number }): Promise<void> {
-  if (synthesizing.value !== null) return // 防连点
+  if (synthesizing.value !== null || presetWriteBusy.value) return // 防连点 + 同批资源共享写守卫（t630）
   if (missingFor(r).length) {
     uni.showToast({ title: '材料未集齐', icon: 'none' })
     return
   }
+  // t446：熔炼会吞掉两个已拥有的材料技能，先确认。守卫在弹窗前（同 shop.vue doBuy）：
+  // 弹窗待决期间 synthesizing 与 presetWriteBusy 已置位，连点/交叉写都不会发生。
   synthesizing.value = r.output
+  presetWriteBusy.value = true
   try {
+    const ok = await confirmConsume(
+      '确认熔炼',
+      `熔炼「${skillNameOf(r.a)}」+「${skillNameOf(r.b)}」→「${skillNameOf(r.output)}」？两个材料技能会被消耗。`,
+      '熔炼',
+    )
+    if (!ok) return
     const res = await api.synthesizeSkills(r.a, r.b)
     // 材料已删、产物已发放、槽位可能被清空 —— build 快照必须重拉。
     // 熔炼服务端会清掉指向材料的出战槽位（synthesis.go 第 6 步），
@@ -1154,6 +1229,7 @@ async function doSynthesize(r: { a: number; b: number; output: number }): Promis
     uni.showToast({ title: e?.message ?? '熔炼失败', icon: 'none' })
   } finally {
     synthesizing.value = null
+    presetWriteBusy.value = false
   }
 }
 
@@ -1303,12 +1379,18 @@ const presetSaving = ref(false)
 const presetWriteBusy = ref(false)
 const SAVING_PRESET_TEXT = '保存中…'
 
+/** t673：预设列表同样按请求序号丢弃陈旧响应。 */
+let presetsSeq = 0
+
 async function loadPresets() {
+  const seq = ++presetsSeq
   presetsLoadError.value = ''
   try {
     const r = await api.fetchPresets()
+    if (seq !== presetsSeq) return
     presets.value = r.presets ?? []
   } catch (e) {
+    if (seq !== presetsSeq) return
     // 拉不到 ≠ 没有：保留上次成功的列表，把原因上屏并可重试。
     presetsLoadError.value = (e as Error)?.message || '请稍后重试'
   }
@@ -1340,8 +1422,11 @@ async function doSavePreset() {
 
 async function doDeletePreset(p: api.PresetView) {
   if (presetWriteBusy.value) return
+  // t469：删除预设不可恢复，先确认；守卫必须在弹窗前置位（同 doWash / doSynthesize）。
   presetWriteBusy.value = true
   try {
+    const ok = await confirmConsume('确认删除预设', `删除预设「${p.name}」？删除后无法恢复。`, '删除')
+    if (!ok) return
     await api.deletePreset(p.id)
     await loadPresets()
     uni.showToast({ title: '已删除', icon: 'none' })
@@ -1371,10 +1456,22 @@ async function doApplyPreset(p: api.PresetView) {
   if (presetBusyId.value !== 0 || presetWriteBusy.value) return
   presetWriteBusy.value = true
   presetBusyId.value = p.id
+  // t445：这是多步非原子写入（技能→装备→卸宝石→逐颗佩戴），中途失败会留下
+  // 半截状态。记录应用前快照与已完成的步骤，失败时按它尽力回滚。
+  const prevSkills = [...store.loadout]
+  // t457：只快照「已装备」件。myEquipments 含同部位多件已拥有装备，
+  // 整组 PUT 会给同部位传多个 id，服务端 400 拒绝，回滚被 catch{} 吞掉。
+  const prevEquipment = myEquipments.value.filter((e) => e.equipped).map((e) => e.id)
+  const removedGems: number[] = []
+  const appliedGems: number[] = []
+  let skillsWritten = false
+  let equipmentWritten = false
+  let allWritesDone = false
   try {
     // 1. 出战技能（槽位参与回放哈希，必须走服务端）
     const ok = await store.persistLoadout(p.slots.skills)
     if (!ok) throw new Error('出战技能保存失败')
+    skillsWritten = true
     // 第 94 轮：槽位 UI 用的是页内 selected，不是 store.loadout ——
     // 不同步的话应用成功后槽位/热量预算还显示挂载时的旧快照
     // （toggleEquip/clearSlot 成功后同样有这一步）。
@@ -1382,22 +1479,54 @@ async function doApplyPreset(p: api.PresetView) {
     // 2. 装备整组替换。响应带整组新 items，写回 myEquipments，
     // 否则装备行的已装备标记/穿戴贡献/换装建议全停在旧状态（equip/unequip 同款写法）。
     const eqres = await api.saveEquippedEquipment(p.slots.equipment)
+    equipmentWritten = true
     myEquipments.value = eqres.items ?? myEquipments.value
     // 3. 宝石：先卸当前全部已佩戴，再按预设逐个佩戴（上限 6 颗由服务端判）
     const gresp = await api.fetchGems()
     for (const g of gresp.gems ?? []) {
-      if (g.equipped_slot) await api.unequipGem(g.id)
+      if (g.equipped_slot) {
+        await api.unequipGem(g.id)
+        removedGems.push(g.id)
+      }
     }
-    for (const id of p.slots.gems) await api.equipGem(id)
+    for (const id of p.slots.gems) {
+      await api.equipGem(id)
+      appliedGems.push(id)
+    }
+    allWritesDone = true
     // 刷新全部状态
     await Promise.all([loadPresets(), loadGems()])
     await store.refreshProfile()
     uni.showToast({ title: '已应用预设', icon: 'none' })
   } catch (e) {
     uni.showToast({ title: (e as Error).message, icon: 'none' })
+    // t445：best-effort 回滚到应用前。先卸掉本次已戴上的，再按原顺序戴回原来的，
+    // 最后写回技能与装备；单步失败不中断，界面以 finally 的重拉为准。
+    // 只在写入未全部完成时回滚：全部写完后仅刷新失败，预设其实已生效，不应撤销。
+    if (!allWritesDone) {
+      for (const id of [...appliedGems].reverse()) {
+        try { await api.unequipGem(id) } catch { /* 尽力而为 */ }
+      }
+      for (const id of removedGems) {
+        try { await api.equipGem(id) } catch { /* 尽力而为 */ }
+      }
+      if (skillsWritten) {
+        try { await store.persistLoadout(prevSkills) } catch { /* 尽力而为 */ }
+        selected.value = [...store.loadout]
+      }
+      if (equipmentWritten) {
+        try { await api.saveEquippedEquipment(prevEquipment) } catch { /* 尽力而为 */ }
+      }
+      // t457：回滚本身也可能失败，按服务端真值重拉装备，
+      // 不能让装备行停在半截预设状态。
+      await loadEquipment()
+    }
   } finally {
     presetBusyId.value = 0
     presetWriteBusy.value = false
+    // t445：无论成败都重拉宝石列表（loadGems 内部把错误上屏，不抛出）：
+    // 回滚也是 best-effort，界面不能停在半截佩戴态。
+    await loadGems()
   }
 }
 
@@ -1426,6 +1555,50 @@ function r4GoBag() {
   uni.pageScrollTo({ selector: '.bag-tabs', duration: 200 })
 }
 
+/**
+ * M3（t231）：主数据加载（出战槽位 / 档案 / 宝石 / 装备）。
+ *
+ * 失败必须落在 mainLoadError 上：此前 Promise.all 抛错只会留下未处理
+ * rejection，页面随后显示「还没有可用技能」的假空态，且没有重试入口。
+ */
+/**
+ * t673：返回背包时 onShow 会再次调用；只允许最新一轮写 loading /
+ * mainLoadError / selected。否则旧请求后到会把刚刷新的槽位盖回旧值。
+ */
+let mainDataSeq = 0
+
+async function loadMainData(): Promise<void> {
+  const seq = ++mainDataSeq
+  loading.value = true
+  mainLoadError.value = ''
+  try {
+    const [loadoutOk] = await Promise.all([
+      store.loadLoadout(),
+      store.refreshProfile(),
+      // t673：refreshProfile 内部已并行拉 /wallet，所以返回背包时洗练券
+      // 等余额也会刷新；这里不再单独调 refreshWallet，避免重复请求。
+      loadGems(),
+      loadEquipment(),
+    ])
+    if (seq !== mainDataSeq) return
+    // loadLoadout 内部吞掉异常并回退本地值，只能靠返回值判断失败。
+    if (!loadoutOk) mainLoadError.value = '出战配置加载失败'
+  } catch (e) {
+    if (seq !== mainDataSeq) return
+    mainLoadError.value = (e as Error)?.message || '数据加载失败'
+  } finally {
+    // ⚠️ 用 finally：没有它，一次抛错就把 loading 永久留在 true，
+    // 页面从此一直显示「加载中」。
+    if (seq === mainDataSeq) loading.value = false
+  }
+  if (seq !== mainDataSeq) return
+  selected.value = [...store.loadout]
+  while (selected.value.length < 4) selected.value.push(0)
+}
+
+/** t673：首屏由 onMounted 负责，onShow 只在返回复用时刷新（仿 shop/rank）。 */
+let initialLoadDone = false
+
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   // 第 145 轮：修前只 loadLoadout 不 refreshProfile —— 已登录态直接进背包时
@@ -1434,18 +1607,15 @@ onMounted(async () => {
   // 宝石（第 150 轮）与它们并发：它只影响下面那块「我的宝石」，不参与槽位逻辑。
   // 2026-10-21（P4-1）：装备也要一起拉 ——
   // 此前背包页的装备区是纯目录，玩家看不到自己有哪些、也装不了。
-  loading.value = true
-  try {
-    await Promise.all([store.loadLoadout(), store.refreshProfile(), loadGems(), loadEquipment()])
-  } finally {
-    // ⚠️ 用 finally：没有它，一次抛错就把 loading 永久留在 true，
-    // 页面从此一直显示「加载中」。
-    loading.value = false
-  }
-  selected.value = [...store.loadout]
-  while (selected.value.length < 4) selected.value.push(0)
+  await loadMainData()
   await loadPresets()
+  initialLoadDone = true
+})
 
+onShow(() => {
+  if (!initialLoadDone || !store.loggedIn) return
+  void loadMainData()
+  void loadPresets()
 })
 </script>
 

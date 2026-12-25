@@ -5,7 +5,7 @@
 - 任务：t367 / R120-A 聚焦侦察
 - attempt：64abd7e4-59b7-47ab-82c5-c038b88d6b4e
 - 基线 HEAD：5c0475b3de5a8194a0ddaae8ca9251d33d21cb6a（全程未变）
-- 工作根：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+- 工作根：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248
 - 环境：agent-browser 0.41.1；H5 静态 dist server 127.0.0.1:5201；init-script r120-init.js 合成 config/token 占位（零真值）
 - 授权：全局完全侦察自由，四条件全中即立候选，不因与既有轮次同维度自我设限。
 

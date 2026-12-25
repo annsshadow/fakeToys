@@ -213,7 +213,7 @@ class TestPreviouslyUndocumentedGroupsHaveNotes:
         """
         assert len(paths_of_tag("dataset")) == 18           # 18 路径 = 18 操作（L217 +2）
         assert len(paths_of_tag("system")) == 15  # **L338**：13 → 15            # 13 路径（L243 +2）
-        assert len(operations_of_tag("system")) == 17  # **L338**：15 → 17       # 15 操作（L243 +2）
+        assert len(operations_of_tag("system")) == 18  # DELETE /api/system/dependency/edges 复用同路径 -> 15 路径 / 18 操作
 
 
 class TestTheRulerSeesSomething:

@@ -23,7 +23,7 @@ from .config import (REQUEST_TIMEOUT_RANGE, AppConfig, load_config,
 from .validation import require_count, require_ratio, require_seconds, require_within_dir
 from .retry import MAX_RETRY_AFTER
 from .models import create_model_backend, extract_json_array
-from .exceptions import DataFormatError, ModelNotConfiguredError
+from .exceptions import DataFormatError, DataLoadError, ModelNotConfiguredError
 from .quality import QualityScorer
 from .dedup import Deduplicator
 from .export import Exporter, ExportFormat, NATIVE_FORMATS
@@ -1012,8 +1012,16 @@ class AugmentorPipeline:
         Returns:
             分析报告
         """
-        with open(input_file, 'r', encoding='utf-8') as f:
-            items = json.load(f)
+        try:
+            with open(input_file, 'r', encoding='utf-8') as f:
+                items = json.load(f)
+        except UnicodeDecodeError as e:
+            # t548 / t538-F2：不是 UTF-8 是调用方那份文件的问题 ⇒ 点名叫它，
+            # 不让 codecs 的英文内部措辞冒充服务端故障。
+            raise DataLoadError(
+                f"数据文件不是 UTF-8 编码：{Path(input_file).name}"
+                f"（第 {e.start} 字节起无法解码）"
+            ) from e
         
         # 覆盖分析
         coverage = self.sampler.analyze_coverage(items) if self.config.sampler.enabled else {}  # L346/A271

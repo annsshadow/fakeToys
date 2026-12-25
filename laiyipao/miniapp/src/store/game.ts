@@ -588,18 +588,20 @@ export const useGameStore = defineStore('game', () => {
    * 前端本地那份（equippedSkillIds）只是 UI 乐观值，
    * 真正决定战斗用的是这里的 loadout。
    */
-  async function loadLoadout(): Promise<void> {
+  async function loadLoadout(): Promise<boolean> {
     const seq = ++loadoutReqSeq
     try {
       const res = await api.fetchLoadout()
       // 序号守卫：丢弃陈旧响应，避免并发刷新时旧槽位覆盖新槽位。
-      if (seq !== loadoutReqSeq) return
+      if (seq !== loadoutReqSeq) return true
       const ids = (res.skill_ids ?? []).slice(0, 4)
       while (ids.length < 4) ids.push(0)
       loadout.value = ids
       equippedSkillIds.value = ids.filter((x) => x > 0)
+      return true
     } catch (e) {
       console.warn('[来一炮] 加载出战配置失败，回退到本地值', (e as Error).message)
+      return false
     }
   }
 

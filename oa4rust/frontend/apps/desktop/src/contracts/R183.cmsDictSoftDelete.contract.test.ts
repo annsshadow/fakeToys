@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R183 CMS 字典软删除过滤契约（test-first）。
- * cms_control_dict_list 用 list_from_table_filtered_legacy(&pool, "x_cms_surface_appdict", "1=1", &[])
+ * cms_control_dict_list 曾用 list_from_table_filtered_legacy(&pool, "x_cms_surface_appdict", "1=1", &[])
  * 恒真式未过滤 deleted_at，已软删字典项在列表重现；同表 design_appdict_list_* 正确传
- * "deleted_at IS NULL"（lib.rs:3376/3384）。本契约行为级读源码精确定位 cms_control_dict_list
- * 函数体，断言其 where_clause 为 deleted_at IS NULL。strict() 仅供双向反证软化。
+ * "deleted_at IS NULL"（lib.rs:3376/3384）。t555 起 cms_control_dict_list 改为会话 + 属主/管理员
+ * 过滤的直写 SQL，仍保留 WHERE deleted_at IS NULL。本契约行为级读源码精确定位
+ * cms_control_dict_list 函数体，断言其软删过滤仍在（兼容 legacy helper 与直写 SQL 两种形态）。
+ * strict() 仅供双向反证软化。
  */
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
@@ -36,10 +38,19 @@ const whereClause = (body: string) => {
   return m ? { table: m![1], where: m![2] } : null
 }
 
-/** 检测器：cms_control_dict_list 必须对 x_cms_surface_appdict 传 deleted_at IS NULL */
+/** 检测器：cms_control_dict_list 必须对 x_cms_surface_appdict 过滤 deleted_at IS NULL */
 const softDeleteOk = (src: string) => {
-  const parsed = whereClause(dictListBody(src))
-  return !!parsed && parsed.table === TABLE && compact(parsed.where) === compact(EXPECTED_FILTER)
+  const body = dictListBody(src)
+  const parsed = whereClause(body)
+  if (parsed) {
+    return parsed.table === TABLE && compact(parsed.where) === compact(EXPECTED_FILTER)
+  }
+  const flat = body.replace(/\s+/g, ' ')
+  const marker = `FROM ${TABLE} WHERE `
+  const at = flat.indexOf(marker)
+  if (at < 0) return false
+  const clause = flat.slice(at + marker.length).split(/ ORDER BY |"/)[0].trim()
+  return /^deleted_at IS NULL(?:\s+AND\b.*)?$/i.test(clause) && !/\bOR\s+1\s*=\s*1\b/i.test(clause)
 }
 
 describe('R183 CMS 字典软删除：cms_control_dict_list 必须过滤 deleted_at', () => {
@@ -73,14 +84,24 @@ describe('R183 CMS 字典软删除：cms_control_dict_list 必须过滤 deleted_
     if (!strict()) return
     const call = (where: string, table = TABLE) =>
       `list_from_table_filtered_legacy(&pool, "${table}", "${where}", &[]).await`
+    const sql = (table: string, where: string) =>
+      `let rows = client.query("SELECT id FROM ${table} WHERE ${where} ORDER BY create_time DESC", &[]).await?;`
     const good = 'pub async fn cms_control_dict_list(pool: Extension<Pool>) { ' + call(EXPECTED_FILTER) + ' }'
+    const goodSql = 'pub async fn cms_control_dict_list(pool: Extension<Pool>) { ' + sql(TABLE, 'deleted_at IS NULL AND (creator = $1 OR $2)') + ' }'
     const oldTautology = 'pub async fn cms_control_dict_list(pool: Extension<Pool>) { ' + call('1=1') + ' }'
+    const oldTautologySql = 'pub async fn cms_control_dict_list(pool: Extension<Pool>) { ' + sql(TABLE, '1=1') + ' }'
     const wrongTable = 'pub async fn cms_control_dict_list(pool: Extension<Pool>) { ' + call(EXPECTED_FILTER, 'x_cms_form') + ' }'
+    const wrongTableSql = 'pub async fn cms_control_dict_list(pool: Extension<Pool>) { ' + sql('x_cms_form', 'deleted_at IS NULL') + ' }'
     const partial = 'pub async fn cms_control_dict_list(pool: Extension<Pool>) { ' + call('deleted_at IS NULL OR 1=1') + ' }'
+    const partialSql = 'pub async fn cms_control_dict_list(pool: Extension<Pool>) { ' + sql(TABLE, 'deleted_at IS NULL OR 1=1') + ' }'
     expect(softDeleteOk(good)).toBe(true)
+    expect(softDeleteOk(goodSql), '直写 SQL 形态的 deleted_at IS NULL 也应判通过').toBe(true)
     expect(softDeleteOk(oldTautology), 'CAS1: 旧恒真式 1=1 须判失败').toBe(false)
+    expect(softDeleteOk(oldTautologySql), 'CAS1b: 直写 SQL 恒真式 1=1 须判失败').toBe(false)
     expect(softDeleteOk(wrongTable), 'CAS2: 错表 x_cms_form 须判失败').toBe(false)
+    expect(softDeleteOk(wrongTableSql), 'CAS2b: 直写 SQL 错表须判失败').toBe(false)
     expect(softDeleteOk(partial), 'CAS3: 恒真绕过 deleted_at IS NULL OR 1=1 须判失败').toBe(false)
+    expect(softDeleteOk(partialSql), 'CAS3b: 直写 SQL 恒真绕过须判失败').toBe(false)
   })
 
   it('④ 软化开关自洽：R183_STRICT=false 时全部断言跳过', () => {

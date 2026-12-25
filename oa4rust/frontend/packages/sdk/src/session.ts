@@ -1,10 +1,10 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { OAUser, SessionState } from '@oa4rust/core'
+import { AuthenticationError, api, extractErrorMessage } from '@oa4rust/core'
 import { defineStore } from 'pinia'
 import { computed, readonly, ref } from 'vue'
-import { AuthenticationError, api } from '@oa4rust/core'
-import type { OAUser, SessionState } from '@oa4rust/core'
 
 const LEGACY_STORAGE_KEYS = ['oa4rust_session']
 let initPromise: Promise<void> | null = null
@@ -101,15 +101,16 @@ export const useSessionStore = defineStore('session', () => {
     captchaId?: string,
     captchaAnswer?: string,
   ): Promise<OAUser> {
-    // 错误信封可能是顶层 error（后端 200+{error}）或 data.error，故用宽松类型读。
     const resp = await api.post<any>(
       '/authentication/login',
       { credential, password, captchaId, captchaAnswer },
       { requireAuth: false },
     )
-    // t660：登录失败现在是 HTTP 200 + {"error":"invalid credentials"}（防枚举）。
-    // 不能把 200 当成功，也不能先去 who 再报「Login did not create a session」。
-    const serverError = String((resp as any)?.error ?? resp?.data?.error ?? '').trim()
+    // 错误信封可能是 ActionResult 错误信封（type:'error' + message，无 error 字段）
+    // 或旧后端的顶层 error/data.error，故两者都读；message 优先。
+    const envelopeError = extractErrorMessage(resp) || extractErrorMessage(resp?.data)
+    const legacyError = String((resp as any)?.error ?? resp?.data?.error ?? '').trim()
+    const serverError = envelopeError || legacyError
     if (serverError) throw new AuthenticationError(loginErrorMessage(serverError))
     await init(true)
     if (!state.value.user) throw new AuthenticationError('Login did not create a session')

@@ -96,14 +96,20 @@ describe('R100 可点击交互行键盘可达性契约', () => {
     for (const f of Object.keys(SRC)) expect(SRC[f], f).not.toMatch(/--r100-/)
   })
 
-  it('排除项不被误改：mastery .node 锁定态 + enemies .rxn-name 防双入口（不变量）', () => {
+  it('排除项不被误改：mastery .node 已解除本轮排除补键盘可达；enemies .rxn-name 防双入口（不变量）', () => {
     const mastery = read('subPackages/extra/pages/mastery/mastery.vue')
     const nodeBlocks = blocksFor(mastery, { name: '', file: '', cls: 'node', handler: 'toggle(n)', tag: '<view' })
     expect(nodeBlocks.length, '须能定位 mastery .node').toBeGreaterThan(0)
+    // R100 当时「三态视觉排除」仅为本轮范围声明；t379 在视觉三态与 toggle 业务 handler 零改前提下
+    // 就地补 role/tabindex/动态 aria-label/aria-disabled + Enter/Space 复用 toggle(n)。
     for (const b of nodeBlocks) {
-      expect(b, 'mastery .node 含 isLocked 视觉态，本轮排除，不得补 role').not.toContain('role="button"')
-      expect(b, 'mastery .node 本轮排除，不得补 tabindex').not.toContain('tabindex="0"')
-      expect(b, 'mastery .node 本轮排除，不得补 @keydown.enter').not.toContain('@keydown.enter')
+      expect(b, 'mastery .node 须补 role="button"').toContain('role="button"')
+      expect(b, 'mastery .node 须补 tabindex="0"').toContain('tabindex="0"')
+      expect(b, 'mastery .node 须动态 aria-label 表达三态').toContain(':aria-label="')
+      expect(b, 'mastery .node 须动态 aria-disabled 表达禁用态').toContain(':aria-disabled="')
+      expect(b, 'mastery .node 须 @keydown.enter 复用 toggle(n)').toContain('@keydown.enter="toggle(n)"')
+      expect(b, 'mastery .node 须 @keydown.space.prevent 复用 toggle(n)').toContain('@keydown.space.prevent="toggle(n)"')
+      expect(b, 'mastery .node 原 @click 须保留').toContain('@click="toggle(n)"')
     }
     // 抗性图二选一：契约锁定 .resist-toggle，.rxn-name 不得同步补键以免双 Tab 停靠
     const enemies = read('subPackages/extra/pages/enemies/enemies.vue')

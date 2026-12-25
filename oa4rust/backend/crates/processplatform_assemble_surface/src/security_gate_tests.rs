@@ -3136,4 +3136,208 @@ mod work_action_shim_db_tests {
             c.execute(sql, &[]).await.expect("cleanup");
         }
     }
+
+    /// t397 B：GET 写别名必须收口为 POST（csrf/requires_admin 只认写方法）。
+    /// 这些 handler 体内都有全表或按 id 的 UPDATE；继续挂在 GET 上会让两道
+    /// 中间件同时隐形。routes.rs 是唯一注册处，用源码文本钉死方法。
+    #[test]
+    fn get_write_aliases_are_registered_as_post() {
+        let src = include_str!("routes.rs");
+        for handler in [
+            "touch_expire",
+            "touch_passexpired",
+            "touch_touchdetained",
+            "work_list_count_application_applicationFlag_process",
+            "crate::work_list_count_application_applicationFlag_process_p2",
+        ] {
+            assert!(
+                !src.contains(&format!("get({handler})")),
+                "{handler} 仍在 GET 上注册（GET 写绕过 CSRF/admin 中间件）"
+            );
+            assert!(
+                src.contains(&format!("post({handler})")),
+                "{handler} 必须注册为 POST"
+            );
+        }
+    }
+
+    fn t459_app() -> axum::Router {
+        crate::router(shared::testing::test_pool())
+    }
+
+    async fn t459_call(method: Method, uri: &str) -> StatusCode {
+        t459_app()
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap()
+            .status()
+    }
+
+    /// t459：surface `/data/work/{id}` 只保留 GET。PUT/POST 过去绑只读
+    /// `data_work_id`，会 200 假成功；现在未注册的方法必须由 axum 直接 405。
+    #[tokio::test]
+    async fn t459_data_work_write_methods_are_not_fake_success() {
+        for method in [Method::PUT, Method::POST] {
+            let status = t459_call(
+                method.clone(),
+                "/processplatform/assemble/surface/data/work/t459-work",
+            )
+            .await;
+            assert_eq!(
+                status,
+                StatusCode::METHOD_NOT_ALLOWED,
+                "{method} /data/work/{{id}} 不应再绑定只读 data_work_id"
+            );
+        }
+    }
+
+    /// t459 M2（t535 返工）：旧断言只证明「无会话 401」，**无区分力**——父版把
+    /// `DELETE /data/work/{id}` 绑只读 `data_work_id` 时，该 handler 自身先过
+    /// `u4_session`，父版同样 401，所以旧用例在父版/子版都 1 passed。
+    /// 现改为真库内容锚点：
+    ///  - 无会话 → 401；
+    ///  - 非属主会话 → 403，且行未被删；
+    ///  - 属主会话 → 200 success，行仍在但 `deleted_at` 非空（软删真写）。
+    /// 父版（只读 handler）在属主分支返回 success 却不写库 → `deleted_at` 断言 RED；
+    /// 若 DELETE 误绑 mockdelete 核心（双删）→ 响应 error 且行被物理删，同样 RED。
+    /// 无库时显式跳过。
+    #[tokio::test]
+    async fn t459_data_work_delete_reaches_owner_gate() {
+        if !shared::testing::is_db_available().await {
+            eprintln!(
+                "skipping t459_data_work_delete_reaches_owner_gate: DATABASE_URL not reachable"
+            );
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.unwrap();
+        let id = "t535-data-work-delete";
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&id])
+            .await
+            .expect("cleanup before");
+        c.execute(
+            "INSERT INTO x_work (id, title, process, work_status, creator) VALUES ($1,'t535','p','pending','t535-owner')",
+            &[&id],
+        )
+        .await
+        .expect("seed work");
+        let uri = format!("/processplatform/assemble/surface/data/work/{id}");
+        let deleted_sql =
+            "SELECT deleted_at IS NOT NULL FROM x_work WHERE id = 't535-data-work-delete'";
+
+        let (status, _) = call(Method::DELETE, &uri, None).await;
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "无会话必须先于任何 SQL 401"
+        );
+        let (status, body) = call(Method::DELETE, &uri, Some("t535-stranger")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "非属主必须 403：{body}");
+        assert!(
+            !c.query_one(deleted_sql, &[])
+                .await
+                .expect("read deleted_at")
+                .get::<_, bool>(0),
+            "403 路径不得删除"
+        );
+
+        let (status, body) = call(Method::DELETE, &uri, Some("t535-owner")).await;
+        assert_eq!(status, StatusCode::OK, "属主应成功：{body}");
+        assert!(
+            body.contains("\"type\":\"success\""),
+            "属主响应应为 success 信封：{body}"
+        );
+        assert!(
+            c.query_one(deleted_sql, &[])
+                .await
+                .expect("read deleted_at")
+                .get::<_, bool>(0),
+            "属主删除必须真的写 deleted_at（父版只读 handler 在此 RED）"
+        );
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&id])
+            .await
+            .expect("cleanup");
+    }
+
+    /// t442 C4：surface 上 `PUT /data/job/{job}` 曾绑定只读 `data_job_job`，
+    /// 构成 200 假成功；只读 handler 只应保留 GET，PUT 必须由 axum 返回 405。
+    #[tokio::test]
+    async fn t442_data_job_put_is_not_fake_success() {
+        let status = t459_call(
+            Method::PUT,
+            "/processplatform/assemble/surface/data/job/t442-job",
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::METHOD_NOT_ALLOWED,
+            "PUT /data/job/{{job}} 不应再绑定只读 data_job_job"
+        );
+    }
+}
+
+#[cfg(test)]
+mod t442_sign_tests {
+    use axum::extract::{Extension, Path};
+
+    /// t442 C6：sign 的 mockdeletetoget 双删导致即使首次删除成功也返回 error。
+    /// 真库下先放行属主会话，断言成功信封、返回 id 且行已被删除；无库时显式跳过。
+    #[tokio::test]
+    async fn t442_sign_mockdeletetoget_deletes_once_and_returns_success() {
+        if !shared::testing::is_db_available().await {
+            eprintln!(
+                "skipping t442_sign_mockdeletetoget_deletes_once_and_returns_success: DATABASE_URL not reachable"
+            );
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let c = pool.get().await.unwrap();
+        for (handler, id) in [("task", "t442-sign-task"), ("id", "t442-sign-id")] {
+            c.execute(
+                "INSERT INTO pp_c_doc_sign (id, xid, xperson, \"xcreateTime\", \"xupdateTime\") VALUES ($1, $1, 't442-owner', '2026-01-01 00:00:00', '2026-01-01 00:00:00') ON CONFLICT (id) DO UPDATE SET xperson = EXCLUDED.xperson",
+                &[&id.to_string()],
+            )
+            .await
+            .unwrap();
+            let session = Some(Extension(shared::testing::test_session("t442-owner")));
+            let resp = if handler == "task" {
+                crate::sign_task_taskId_mockdeletetoget(
+                    Extension(pool.clone()),
+                    Path(id.to_string()),
+                    session,
+                )
+                .await
+            } else {
+                crate::sign_id_mockdeletetoget(
+                    Extension(pool.clone()),
+                    Path(id.to_string()),
+                    session,
+                )
+                .await
+            }
+            .unwrap();
+            assert_eq!(
+                resp.r#type.as_deref(),
+                Some("success"),
+                "{handler} 属主删除成功必须返回 success 信封，实际 {:?}",
+                resp.message
+            );
+            let data = resp.data.as_ref().expect("成功信封必须带返回行");
+            assert_eq!(data.id, id, "{handler} 返回行 id 应与删除目标一致");
+            let left = c
+                .query_opt(
+                    "SELECT id FROM pp_c_doc_sign WHERE id = $1",
+                    &[&id.to_string()],
+                )
+                .await
+                .unwrap();
+            assert!(left.is_none(), "{handler} 删除后不应残留行");
+        }
+    }
 }

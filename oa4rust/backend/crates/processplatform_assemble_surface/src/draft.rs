@@ -93,15 +93,6 @@ pub async fn draft_list_my_paging_page_size_size(
 }
 
 #[allow(non_snake_case)]
-pub async fn draft_list_my_paging_page_size_size_p3(
-    pool: Extension<Pool>,
-    axum::extract::Path((page, size, _s2)): axum::extract::Path<(i64, i64, String)>,
-    session: Option<Extension<shared::session::Session>>,
-) -> Result<Json<ActionResult<Value>>, AppError> {
-    draft_list_my_paging_page_size_size_core(pool, session, page, size).await
-}
-
-#[allow(non_snake_case)]
 pub async fn draft_list_id_next_count(
     pool: Extension<Pool>,
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,

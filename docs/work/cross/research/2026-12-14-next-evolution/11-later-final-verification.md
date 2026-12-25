@@ -199,7 +199,7 @@
 
 ### V-4 · C3 每批快照缺失，逐批 revert 不可复现
 - **severity**: low
-- **problem**: t2 报告称保留 `/tmp/libsplit/snap2..snap7b` 供独立 revert；本机 `/tmp/libsplit`（bash 临时目录与 `D:\tmp` 均查）只有 `head_lib.rs`、`items.json`、`move.py`、`parse.py`、`parse2.py`、`s2_app.txt`、`s2_rows.txt`。终态独立性已由本终验独立证明，但「每批独立回退」这一条只剩文字声明。
+- **problem**: t2 报告称保留 `/tmp/libsplit/snap2..snap7b` 供独立 revert；本机 `/tmp/libsplit`（bash 临时目录与 `<TEMP>` 均查）只有 `head_lib.rs`、`items.json`、`move.py`、`parse.py`、`parse2.py`、`s2_app.txt`、`s2_rows.txt`。终态独立性已由本终验独立证明，但「每批独立回退」这一条只剩文字声明。
 - **requiredFix**: 要么重新生成并保存每批快照（含生成脚本与校验和），要么在报告中把该声明降级为「仅终态整体可回退」。
 - **file**: `oa4rust/backend/crates/processplatform_assemble_surface/src/`
 - **line**: —

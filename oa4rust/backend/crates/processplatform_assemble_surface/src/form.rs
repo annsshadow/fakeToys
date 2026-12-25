@@ -53,8 +53,12 @@ pub async fn form_v2_lookup_taskcompleted_taskcompleted_mobile(
 #[allow(non_snake_case)]
 pub async fn form_v2_lookup_workorworkcompleted_workOrWorkCompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(workOrWorkCompleted): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t648 / t643-2：work id → process → form definition 链路暴露绑定表单定义，
+    // 必须先按 PP_C_WORK 归属收口（匿名 401、非属主/非管理员 403、属主与管理员 200）。
+    u4_require_work_actor(&pool.0, session, &workOrWorkCompleted).await?;
     let client = shared::db::acquire(&pool).await?;
 
     // W4/E2E：新栈契约优先——work id → 流程定义 → begin/manual 绑定的表单 →

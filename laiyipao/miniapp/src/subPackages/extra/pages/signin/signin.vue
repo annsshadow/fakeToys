@@ -43,6 +43,13 @@
       <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
       </view>
+      <!-- M4（t231）：任务拉取失败是失败态，不是「暂无任务 / 今日任务已领完」。 -->
+      <LoadErrorCard
+        v-else-if="tasksError"
+        title="任务加载失败"
+        :message="tasksError"
+        @retry="load"
+      />
       <view v-else-if="tasks.length === 0" class="card">
         <text class="muted">暂无任务</text>
       </view>
@@ -105,17 +112,21 @@
         领完签到还要跨页去找挂机收益。这里把它们并到同一页，
         领完今日签到顺手就能领挂机金币。
       -->
-      <view v-if="offlineReward" class="card offline-card">
+      <view v-if="offlineReward || offlineLoadError" class="card offline-card">
         <text class="card-title">离线收益</text>
         <view class="row" style="justify-content: space-between; align-items: center">
           <view class="flex-1">
-            <view class="row" style="gap: 12rpx; align-items: baseline">
-              <text class="res-v mono">{{ offlineReward.coin }}</text>
-              <text class="res-k">金币可领</text>
+            <view v-if="offlineReward">
+              <view class="row" style="gap: 12rpx; align-items: baseline">
+                <text class="res-v mono">{{ offlineReward.coin }}</text>
+                <text class="res-k">金币可领</text>
+              </view>
+              <text class="dim" style="display: block">
+                已挂机 {{ offlineElapsed }}（上限 {{ offlineReward.cap_hours }} 小时）
+              </text>
             </view>
-            <text class="dim" style="display: block">
-              已挂机 {{ offlineElapsed }}（上限 {{ offlineReward.cap_hours }} 小时）
-            </text>
+            <!-- t226 L6：加载失败不能静默消失；同一按钮就地变成重试 -->
+            <text v-else class="offline-msg" role="status">{{ offlineLoadError }}</text>
             <text
               v-if="offlineMsg"
               :key="offlineMsg"
@@ -127,15 +138,15 @@
           </view>
           <view
             class="btn btn-mini btn-primary offline-claim"
-            :class="{ disabled: offlineReward.coin <= 0 || offlineClaiming }"
+            :class="{ disabled: (offlineReward?.coin ?? 1) <= 0 || offlineClaiming }"
             @click="claimOffline"
             role="button"
             tabindex="0"
-            :aria-label="offlineClaiming ? '领取中' : offlineReward.coin > 0 ? '领取离线收益' : '离线收益已领完'"
+            :aria-label="offlineReward ? (offlineClaiming ? '领取中' : offlineReward.coin > 0 ? '领取离线收益' : '离线收益已领完') : '重试加载离线收益'"
             @keydown.enter="claimOffline"
             @keydown.space.prevent="claimOffline"
           >
-            {{ offlineClaiming ? '领取中' : offlineReward.coin > 0 ? '领取' : '已领完' }}
+            {{ offlineReward ? (offlineClaiming ? '领取中' : offlineReward.coin > 0 ? '领取' : '已领完') : '重试' }}
           </view>
         </view>
       </view>
@@ -236,8 +247,8 @@
             {{ t.claimed ? '已领' : t.done ? '领取' : '未完成' }}
           </view>
         </view>
-        <view v-if="tasks.length === 0" class="muted">暂无任务</view>
-        <view v-if="tasks.length === 0 && !loading" class="r3-empty" aria-live="polite" role="status">
+        <view v-if="tasks.length === 0 && !tasksError" class="muted">暂无任务</view>
+        <view v-if="tasks.length === 0 && !loading && !tasksError" class="r3-empty" aria-live="polite" role="status">
           <view class="r3-empty-slot">AI</view>
           <text class="r3-empty-title">今日任务已领完，明天再来</text>
           <text class="r3-empty-reason">当前筛选周期内没有待办任务；离线收益仍可能待领取。</text>
@@ -272,7 +283,9 @@
 
 <script setup lang="ts">
 import { currencyName } from '@/utils/labels'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { ref, computed, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 
@@ -281,6 +294,8 @@ import * as api from '@/api/client'
 const loading = ref(false)
 const store = useGameStore()
 const tasks = ref<any[]>([])
+// M4（t231）：任务拉取失败必须可见可重试，不能被渲染成「暂无任务 / 今日任务已领完」。
+const tasksError = ref('')
 const claimedCount = ref(0)
 const canSign = ref(true)
 const signedToday = ref(false)
@@ -332,9 +347,12 @@ async function loadCalendar() {
 
 // 第 141 轮：签到初始态以服务端为准。修前 claimedCount=0 / canSign=true 写死，
 // 当天已签到（或周期签完）后重进页面仍显示「可领取」，点了才报错。
+let statusLoadSeq = 0
 async function loadStatus() {
+  const seq = ++statusLoadSeq
   try {
     const res = await api.fetchSignInStatus()
+    if (seq !== statusLoadSeq) return
     claimedCount.value = res.claimed_count
     signedToday.value = res.signed_today
     canSign.value = res.can_sign
@@ -371,6 +389,8 @@ const streakPct = computed(() => Math.min(100, Math.round((claimedCount.value / 
 const offlineReward = ref<api.OfflineRewardStatus | null>(null)
 const offlineClaiming = ref(false)
 const offlineMsg = ref('')
+// t226 L6：加载失败此前完全静默（卡片直接消失）；失败原因要上屏并可重试。
+const offlineLoadError = ref('')
 
 /** 挂机时长转可读文本（与旧「我的」页实现一致）。 */
 function fmtElapsed(hours: number): string {
@@ -381,17 +401,32 @@ function fmtElapsed(hours: number): string {
 
 const offlineElapsed = computed(() => fmtElapsed(offlineReward.value?.elapsed_hours ?? 0))
 
+let offlineLoadSeq = 0
 async function loadOfflineReward() {
+  const seq = ++offlineLoadSeq
   try {
-    offlineReward.value = await api.offlineRewardStatus()
+    const res = await api.offlineRewardStatus()
+    if (seq !== offlineLoadSeq) return
+    offlineReward.value = res
+    offlineLoadError.value = ''
   } catch {
-    /* 离线收益是辅助信息，加载失败不打扰签到主流程 */
+    // 离线收益是辅助信息，不打扰签到主流程；但也不能静默消失（t226 L6）。
+    if (seq !== offlineLoadSeq) return
+    // 清空旧金币读数，避免失败时卡片仍显示上次余额并盖住 offlineLoadError。
+    offlineReward.value = null
+    offlineLoadError.value = '离线收益加载失败，请稍后重试'
   }
 }
 
 /** 领取离线收益：成功则刷新收益状态与钱包；失败保留按钮可重试。 */
 async function claimOffline() {
-  if (offlineClaiming.value || !offlineReward.value || offlineReward.value.coin <= 0) return
+  if (offlineClaiming.value) return
+  // t226 L6：加载失败时同一按钮承担「重试加载」，不再让错误静默消失。
+  if (!offlineReward.value) {
+    if (offlineLoadError.value) await loadOfflineReward()
+    return
+  }
+  if (offlineReward.value.coin <= 0) return
   offlineClaiming.value = true
   try {
     const res = await api.claimOfflineReward()
@@ -451,6 +486,7 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
+  tasksError.value = ''
   try {
     // ⚠️ 传当前 scope，而不是写死 'daily'。
     const res = await api.fetchTasks(scope.value)
@@ -458,6 +494,7 @@ async function load() {
     tasks.value = res.items ?? []
   } catch (e) {
     if (seq !== loadSeq) return
+    tasksError.value = (e as Error).message || '任务拉取失败'
     uni.showToast({ title: (e as Error).message, icon: 'none' })
   } finally {
     if (seq === loadSeq) loading.value = false
@@ -571,12 +608,23 @@ function r5GoTask(): void {
   uni.pageScrollTo({ selector: '#r5-task-card', duration: 240 })
 }
 
+let initialLoadDone = false
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   // 第 135 轮：拉服务端权威签到日历（与 load 并发，互不阻塞）
   // 第 141 轮：并发回读签到状态（点亮已签天 / 决定按钮可否点）
   // 第六批 R1：并发拉离线收益（与签到同页展示）
   await Promise.all([loadCalendar(), loadStatus(), load(), loadOfflineReward()])
+  initialLoadDone = true
+})
+
+// t578：从首页/任务 navigateBack 或前台切回时 onMounted 不会重跑，离线收益与
+// 签到状态会停留在旧值（或旧错误）。首次 onShow 由 onMounted 负责首拉，
+// 之后每次 show 只重拉这两项，不重复拉日历/任务、不弹额外 toast。
+onShow(() => {
+  if (!initialLoadDone || !store.loggedIn) return
+  void loadOfflineReward()
+  void loadStatus()
 })
 </script>
 

@@ -83,8 +83,10 @@ async fn null_process_definition_does_not_panic_form_lookup() {
     .expect("seed process_definition IS NULL 行");
     drop(c);
 
+    // t648：目标 handler 已补 PP_C_WORK 归属门，传入管理员会话以保留 NULL 回退路径断言。
     let res = form_v2_lookup_workorworkcompleted_workOrWorkCompleted(
         Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session("admin"))),
         Path("t194-work".to_string()),
     )
     .await

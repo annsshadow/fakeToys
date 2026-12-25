@@ -1,6 +1,6 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -15,14 +15,12 @@ import {
   Table,
   Tabs,
   Tag,
-  message,
 } from 'antd'
 import DataList from '../components/DataList'
 import {
   apiErrorDetail,
   auditDataset,
   checkLeakage,
-  getDataFiles,
   getPiiPatterns,
   sanitizeData,
 } from '../services/api'
@@ -32,6 +30,9 @@ import type {
   PiiPatternsResponse,
   SanitizeResponse,
 } from '../types/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 
 /**
  * 数据安全中心
@@ -43,7 +44,15 @@ import type {
  * 就绪审计把这两类信号合成一个 go / no-go 判定。
  */
 export default function Security() {
-  const [files, setFiles] = useState<string[]>([])
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新）
+  // t325：整份结果也传给 DataList，避免同一列表请求两次、提示条出现两处。
+  const fileOptionsState = useFileOptions()
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = fileOptionsState
   const [file, setFile] = useState('')
   const [trainFile, setTrainFile] = useState('')
   const [testFile, setTestFile] = useState('')
@@ -51,6 +60,10 @@ export default function Security() {
   const [fuzzyThreshold, setFuzzyThreshold] = useState(0.8)
   const [includeExtra, setIncludeExtra] = useState(false)
   const [patterns, setPatterns] = useState<PiiPatternsResponse | null>(null)
+  // t326：PII 模式清单同走三态。改前失败只弹 toast；现在错误留在页面上可重试，
+  // 已取到的清单不会被失败清掉（与 t235 文件列表同口径）。
+  const [patternsLoading, setPatternsLoading] = useState(true)
+  const [patternsError, setPatternsError] = useState<string | null>(null)
   const [sanitized, setSanitized] = useState<SanitizeResponse | null>(null)
   const [leakage, setLeakage] = useState<LeakageResponse | null>(null)
   const [audit, setAudit] = useState<AuditResponse | null>(null)
@@ -60,6 +73,13 @@ export default function Security() {
   const busyRef = useRef<Set<string>>(new Set())
   const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
   const syncBusy = () => setBusyActions(new Set(busyRef.current))
+  // t369：动作失败不再只弹 toast：错误持久可见（带重试），旧结果保留但标「上次读数」，
+  // 免得用户把上一次的成功结果当成本次失败动作的新结果。
+  const [actionErrors, setActionErrors] = useState<Record<string, string>>({})
+  const [actionDoneAt, setActionDoneAt] = useState<Record<string, number>>({})
+  // 文件代际：换数据集就把在飞请求全部作废，避免旧任务的成功/错误回填到新文件上。
+  // （t610 / t604 同族：handleFileChange 只清 sanitized/audit，没作废已发出的请求。）
+  const fileGenRef = useRef(0)
 
   /**
    * 换数据集时清掉上一份的结论
@@ -70,20 +90,39 @@ export default function Security() {
    */
   const handleFileChange = (next: string) => {
     if (next === file) return
+    fileGenRef.current += 1
     setFile(next)
     setSanitized(null)
     setAudit(null)
+    // 上一份数据集的失败面与完成时间随结果一起作废；泄漏检测绑定训练/测试集，不随 file 清。
+    setActionErrors((prev) => {
+      if (!('sanitize' in prev) && !('audit' in prev)) return prev
+      const nextErrors = { ...prev }
+      delete nextErrors.sanitize
+      delete nextErrors.audit
+      return nextErrors
+    })
+    setActionDoneAt((prev) => {
+      if (!('sanitize' in prev) && !('audit' in prev)) return prev
+      const nextDone = { ...prev }
+      delete nextDone.sanitize
+      delete nextDone.audit
+      return nextDone
+    })
   }
 
-  useEffect(() => {
+  const loadPatterns = useCallback(() => {
+    setPatternsLoading(true)
+    setPatternsError(null)
     getPiiPatterns()
       .then(setPatterns)
-      .catch((err) => message.error(apiErrorDetail(err, '加载 PII 模式清单失败')))
-    // 泄漏检测要选两个文件，DataList 只解决「单文件 + 预览」，所以这里另拉一份文件名列表
-    getDataFiles()
-      .then((result) => setFiles(result.files.map((item) => item.name)))
-      .catch((err) => message.error(apiErrorDetail(err, '加载数据文件列表失败')))
+      .catch((err) => setPatternsError(apiErrorDetail(err, '加载 PII 模式清单失败')))
+      .finally(() => setPatternsLoading(false))
   }, [])
+
+  useEffect(() => {
+    loadPatterns()
+  }, [loadPatterns])
 
   /**
    * 统一的任务包装：置 loading → 分发结果 / 报错
@@ -98,18 +137,45 @@ export default function Security() {
     token: string,
   ) => {
     if (busyRef.current.has(token)) return
+    const generation = fileGenRef.current
     busyRef.current.add(token)
     syncBusy()
+    // 重跑同一动作时先撤掉上一轮的错误面；失败面只在本次失败后重新出现。
+    setActionErrors((prev) => {
+      if (!(token in prev)) return prev
+      const next = { ...prev }
+      delete next[token]
+      return next
+    })
     try {
-      onDone(await task())
+      const result = await task()
+      // 过期成功丢弃：不写结果、不写完成时间，更不能覆盖新文件的数据
+      if (fileGenRef.current !== generation) return
+      onDone(result)
+      setActionDoneAt((prev) => ({ ...prev, [token]: Date.now() }))
     } catch (err) {
-      message.error(apiErrorDetail(err, failText))
+      // 过期错误同样丢弃：不写错误面、不弹提示，也不能清掉新文件的结果
+      if (fileGenRef.current !== generation) return
+      setActionErrors((prev) => ({ ...prev, [token]: apiErrorDetail(err, failText) }))
     } finally {
       // 只摘自己那一格：先完成的那只不许清掉仍在飞的动作。
       busyRef.current.delete(token)
       syncBusy()
     }
   }
+
+  // t369：按钮与错误面重试共用同一份动作定义，两处不会漂移。
+  const runSanitize = () =>
+    run(() => sanitizeData(file, undefined, includeExtra), setSanitized, 'PII 脱敏失败', 'sanitize')
+  const runAudit = () =>
+    run(() => auditDataset(file, referenceFile || undefined), setAudit, '就绪审计失败', 'audit')
+  const runLeakage = () =>
+    run(
+      () => checkLeakage(trainFile, testFile, fuzzyThreshold),
+      setLeakage,
+      '泄漏检测失败',
+      'leakage',
+    )
 
   const fileOptions = files.map((name) => ({ label: name, value: name }))
 
@@ -124,7 +190,20 @@ export default function Security() {
 
   return (
     <div>
-      <DataList value={file} onChange={handleFileChange} previewSize={3} />
+      <DataList
+        value={file}
+        onChange={handleFileChange}
+        previewSize={3}
+        fileOptions={fileOptionsState}
+      />
+      {/* t235：文件列表的三态提示（三个 Select 共用这一份取数） */}
+      <FileOptionsStatus
+        loading={filesLoading}
+        error={filesError}
+        empty={files.length === 0}
+        onReload={reloadFiles}
+        emptyText="还没有数据集：先到「数据管理」上传，再回来做脱敏 / 泄漏检测 / 审计"
+      />
 
       <Card style={{ marginBottom: 16 }}>
         <Space wrap>
@@ -149,31 +228,20 @@ export default function Security() {
             <Button
               type="primary"
               loading={busyActions.has('sanitize')}
-              onClick={() =>
-                run(
-                  () => sanitizeData(file, undefined, includeExtra),
-                  setSanitized,
-                  'PII 脱敏失败',
-                  'sanitize',
-                )
-              }
+              disabled={!file}
+              onClick={() => void runSanitize()}
             >
               隐私脱敏
             </Button>
             <Button
               loading={busyActions.has('audit')}
-              onClick={() =>
-                run(
-                  () => auditDataset(file, referenceFile || undefined),
-                  setAudit,
-                  '就绪审计失败',
-                  'audit',
-                )
-              }
+              disabled={!file}
+              onClick={() => void runAudit()}
             >
               就绪审计
             </Button>
           </Space>
+          {!file && <div style={{ marginTop: 8 }}>先在顶部选择数据集，脱敏 / 审计按钮才可用。</div>}
         </div>
       </Card>
 
@@ -188,12 +256,56 @@ export default function Security() {
                   title="可用的 PII 模式"
                   style={{ marginBottom: 16 }}
                   extra={
-                    <Tag color="blue">
-                      默认 {patterns?.default.length ?? 0} 项 · 增强 {patterns?.extra.length ?? 0}{' '}
-                      项
-                    </Tag>
+                    <Space>
+                      <Tag color="blue">
+                        默认 {patterns?.default.length ?? 0} 项 · 增强 {patterns?.extra.length ?? 0}{' '}
+                        项
+                      </Tag>
+                      <Button size="small" onClick={loadPatterns} disabled={patternsLoading}>
+                        刷新
+                      </Button>
+                    </Space>
                   }
                 >
+                  {/* t326：清单取数失败/为空不再只有 toast，错误面带 detail 与重试，旧清单保留 */}
+                  {patternsError ? (
+                    <Alert
+                      type="error"
+                      showIcon
+                      style={{ marginBottom: 12 }}
+                      title="PII 模式清单加载失败"
+                      description={
+                        <Space wrap>
+                          {patternsError}
+                          {patterns && <span>（下方标签仍为上次成功读数）</span>}
+                          <Button size="small" onClick={loadPatterns}>
+                            重试
+                          </Button>
+                        </Space>
+                      }
+                    />
+                  ) : !patternsLoading && patterns === null ? (
+                    <Alert
+                      type="info"
+                      showIcon
+                      style={{ marginBottom: 12 }}
+                      title="后端未返回 PII 模式清单"
+                      description={
+                        <Button size="small" onClick={loadPatterns}>
+                          重试
+                        </Button>
+                      }
+                    />
+                  ) : !patternsLoading &&
+                    patterns &&
+                    patterns.default.length + patterns.extra.length === 0 ? (
+                    <Alert
+                      type="info"
+                      showIcon
+                      style={{ marginBottom: 12 }}
+                      title="当前没有可用的 PII 模式"
+                    />
+                  ) : null}
                   <Space wrap>
                     {(patterns?.default || []).map((name) => (
                       <Tag key={name} color="geekblue">
@@ -213,6 +325,15 @@ export default function Security() {
                   </div>
                 </Card>
 
+                {actionErrors.sanitize && (
+                  <ResultError
+                    title="PII 脱敏失败"
+                    detail={actionErrors.sanitize}
+                    onRetry={runSanitize}
+                    staleAt={sanitized ? actionDoneAt.sanitize : null}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
                 {sanitized ? (
                   <>
                     <Row gutter={16} style={{ marginBottom: 16 }}>
@@ -283,6 +404,7 @@ export default function Security() {
                       value={trainFile || undefined}
                       onChange={setTrainFile}
                       placeholder="请选择训练集"
+                      loading={filesLoading}
                       options={fileOptions}
                     />
                     <span>测试集</span>
@@ -291,25 +413,34 @@ export default function Security() {
                       value={testFile || undefined}
                       onChange={setTestFile}
                       placeholder="请选择测试集"
+                      loading={filesLoading}
                       options={fileOptions}
                     />
                     <Button
                       type="primary"
                       loading={busyActions.has('leakage')}
-                      onClick={() =>
-                        run(
-                          () => checkLeakage(trainFile, testFile, fuzzyThreshold),
-                          setLeakage,
-                          '泄漏检测失败，请确认已选择两个数据集',
-                          'leakage',
-                        )
-                      }
+                      disabled={!trainFile || !testFile}
+                      onClick={() => void runLeakage()}
                     >
                       检测泄漏
                     </Button>
                   </Space>
+                  {(!trainFile || !testFile) && (
+                    <div style={{ marginTop: 8 }}>
+                      先选择训练集与测试集两个数据集，检测按钮才可用。
+                    </div>
+                  )}
                 </Card>
 
+                {actionErrors.leakage && (
+                  <ResultError
+                    title="泄漏检测失败"
+                    detail={actionErrors.leakage}
+                    onRetry={runLeakage}
+                    staleAt={leakage ? actionDoneAt.leakage : null}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
                 {leakage ? (
                   <>
                     <Alert
@@ -389,12 +520,22 @@ export default function Security() {
                       onChange={setReferenceFile}
                       placeholder="不选则不对比参照集"
                       allowClear
+                      loading={filesLoading}
                       options={fileOptions}
                     />
                     <span style={{ color: '#888' }}>当前数据集：{file || '未选择'}</span>
                   </Space>
                 </Card>
 
+                {actionErrors.audit && (
+                  <ResultError
+                    title="就绪审计失败"
+                    detail={actionErrors.audit}
+                    onRetry={runAudit}
+                    staleAt={audit ? actionDoneAt.audit : null}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
                 {audit ? (
                   <>
                     <Alert

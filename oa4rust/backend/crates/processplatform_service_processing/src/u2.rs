@@ -57,7 +57,7 @@ fn biz_err(msg: impl Into<String>) -> H {
 /// 运维维护作业门禁（admin）：touch/* 批量维护作业原先只要求「任意登录会话」
 /// 且挂在 GET 上，等于任意登录用户可用 GET 触发批量物理删除（2026-11 授权缺陷）。
 /// 本轮统一收紧为 admin：无会话 401，非 admin 403；路由同时改为 POST，GET 不再写。
-async fn require_admin_opt(
+pub(crate) async fn require_admin_opt(
     pool: &Pool,
     session: Option<&shared::session::Session>,
 ) -> Result<(), AppError> {
@@ -473,13 +473,19 @@ async fn data_create_whole(
         return biz_err("data already exist");
     }
     let data = if body.is_null() { json!({}) } else { body };
-    client
+    // t140 ⑤：预检与 INSERT 之间的并发窗口会让同键第二个请求撞 23505 → 500。
+    // ON CONFLICT 把唯一键冲突收敛成「0 行受影响」，与预检失败走同一业务错误。
+    let inserted = client
         .execute(
-            "INSERT INTO x_data (scope, bundle, data) VALUES ($1, $2, ($3::text)::jsonb)",
+            "INSERT INTO x_data (scope, bundle, data) VALUES ($1, $2, ($3::text)::jsonb) \
+             ON CONFLICT (scope, bundle) DO NOTHING",
             &[&scope.to_string(), &bundle.to_string(), &data.to_string()],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if inserted == 0 {
+        return biz_err("data already exist");
+    }
     ok(json!({ "scope": scope, "bundle": bundle, "value": data }))
 }
 
@@ -515,27 +521,29 @@ async fn data_set_key(
     if bundle.trim().is_empty() || key.trim().is_empty() {
         return biz_err("bundle and path are required");
     }
-    let client = shared::db::acquire(pool).await?;
-    if !data_row_exists(&client, scope, bundle).await? {
-        return biz_err("data not exist");
-    }
-    let present: bool = client
-        .query_one(
+    let mut client = shared::db::acquire(pool).await?;
+    // t140 ④：present 检查与 jsonb_set 更新必须在同一事务、同一行锁下完成，
+    // 否则并发建/删同一键时检查结果过期，后写覆盖前写（lost update）。
+    let tx = client.transaction().await?;
+    let present: bool = match tx
+        .query_opt(
             "SELECT (COALESCE(data,'{}'::jsonb) #> ARRAY[$3::text]) IS NOT NULL AS present \
-             FROM x_data WHERE scope = $1 AND bundle = $2",
+             FROM x_data WHERE scope = $1 AND bundle = $2 FOR UPDATE",
             &[&scope.to_string(), &bundle.to_string(), &key.to_string()],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get("present");
+    {
+        Some(row) => row.get("present"),
+        None => return biz_err("data not exist"),
+    };
     if create_mode && present {
         return biz_err("data path already exist");
     }
     if !create_mode && !present {
         return biz_err("parent not exist");
     }
-    client
-        .execute(
+    tx.execute(
             "UPDATE x_data \
              SET data = jsonb_set(COALESCE(data,'{}'::jsonb), ARRAY[$4::text], ($3::text)::jsonb, true), \
                  update_time = NOW() \
@@ -544,7 +552,7 @@ async fn data_set_key(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let raw: String = client
+    let raw: String = tx
         .query_one(
             "SELECT COALESCE(data::text, '{}') AS data FROM x_data WHERE scope = $1 AND bundle = $2",
             &[&scope.to_string(), &bundle.to_string()],
@@ -552,6 +560,7 @@ async fn data_set_key(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get("data");
+    tx.commit().await?;
     let data: Value = serde_json::from_str(&raw).unwrap_or(json!({}));
     ok(json!({ "scope": scope, "bundle": bundle, "value": data }))
 }
@@ -1506,6 +1515,85 @@ async fn review_exists(client: &Client, work_id: &str, reviewer: &str) -> Result
     Ok(n > 0)
 }
 
+/// t286 ②：work 参与者 = 该 work 下任一任务的负责人（`x_task.person`）。
+async fn review_participant(
+    client: &Client,
+    work_id: &str,
+    person: &str,
+) -> Result<bool, AppError> {
+    if work_id.trim().is_empty() {
+        return Ok(false);
+    }
+    let hit = client
+        .query_opt(
+            "SELECT 1 FROM x_task WHERE work = $1 AND NULLIF(BTRIM(person), '') = $2 LIMIT 1",
+            &[&work_id, &person],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(hit.is_some())
+}
+
+/// t286 ②：建评审的归属门（不再只收 admin）。
+///
+/// 放行：work 发起人（`x_work.creator`）、work 下任一任务负责人（参与者）、或 admin。
+/// 无会话 401；行不存在 / 归属列全空 → 仅 admin（沿用 `u4_require_*` 口径）。
+/// 无库时与 `is_admin` / `require_owner` 同口径 fail-closed 为 403，绝不放行。
+async fn require_review_work_creator(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+    work_id: &str,
+) -> Result<(), AppError> {
+    let sess = crate::u4_session(session)?;
+    let client = match shared::db::acquire(pool).await {
+        Ok(client) => client,
+        Err(_) => return Err(AppError::Forbidden),
+    };
+    let participant = review_participant(&client, work_id, &sess.person_unique).await?;
+    drop(client);
+    if participant {
+        return Ok(());
+    }
+    crate::u4_require_work_owner(pool, Some(Extension(sess)), work_id).await
+}
+
+/// t286 ②：同上，目标为 workcompleted：workcompleted / work 发起人、该 work
+/// 参与者、或 admin。
+async fn require_review_workcompleted_creator(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+    workcompleted_id: &str,
+) -> Result<(), AppError> {
+    let sess = crate::u4_session(session)?;
+    let client = match shared::db::acquire(pool).await {
+        Ok(client) => client,
+        Err(_) => return Err(AppError::Forbidden),
+    };
+    let work = client
+        .query_opt(
+            "SELECT work_id FROM x_workcompleted WHERE id = $1",
+            &[&workcompleted_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("work_id"));
+    let participant = match work.as_deref() {
+        Some(work) => review_participant(&client, work, &sess.person_unique).await?,
+        None => false,
+    };
+    drop(client);
+    if participant {
+        return Ok(());
+    }
+    crate::u4_require_actors(
+        pool,
+        &sess,
+        crate::U4ActorKey::WorkCompleted,
+        workcompleted_id,
+    )
+    .await
+}
+
 async fn review_create_batch(pool: &Pool, work_id: &str, body: Value, gate_table: &str) -> H {
     let persons = {
         let mut p = body_str_list(&body, &["personList", "persons"]);
@@ -1554,14 +1642,15 @@ async fn review_create_batch(pool: &Pool, work_id: &str, body: Value, gate_table
 /// 四轮审计 N-01 活口：`x_review` 是审批链行，reviewer 由请求体任意指定且 creator 不落真人，
 /// 此前整族不取会话——任一匿名/登录用户都能给任意 work 挂评审人（伪造审批人、抢先占位后
 /// 该 (work,person) 永久去重拒绝真人入列）。按「审批链 = 系统级数据」档收 admin。
+/// t286 ②：改为 admin 或 work 发起人/参与者，详见 `require_review_work_creator`。
 #[allow(non_snake_case)]
 pub async fn review_create_work(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     Json(body): Json<Value>,
 ) -> H {
-    require_admin_opt(&pool.0, session.as_ref().map(|e| &e.0)).await?;
     let work = body_str(&body, &["work", "workId"]);
+    require_review_work_creator(&pool.0, session, &work).await?;
     review_create_batch(&pool, &work, body, "x_work").await
 }
 
@@ -1572,8 +1661,8 @@ pub async fn review_create_workcompleted(
     session: Option<Extension<shared::session::Session>>,
     Json(body): Json<Value>,
 ) -> H {
-    require_admin_opt(&pool.0, session.as_ref().map(|e| &e.0)).await?;
     let work = body_str(&body, &["workCompleted", "workCompletedId", "work"]);
+    require_review_workcompleted_creator(&pool.0, session, &work).await?;
     review_create_batch(&pool, &work, body, "x_workcompleted").await
 }
 

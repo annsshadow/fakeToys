@@ -1,7 +1,7 @@
 #!/bin/bash
 # t78 阶段B/C：授予拥有权后 skills/equipment 写入闭环四态截图
-D="D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round7-bug2fix"
-AB="C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd"
+D="${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round7-bug2fix"
+AB="${AGENT_BROWSER:-agent-browser}"
 BASE="http://127.0.0.1:5174/#"
 run(){ $AB --session "$1" "${@:2}" 2>&1 | head -1; }
 j(){ $AB --session "$1" eval --stdin < "$D/$2" 2>&1 | head -1 | sed 's/^"//;s/"$//'; }

@@ -99,6 +99,10 @@ describe('商城确认弹窗期的在途守卫', () => {
 
     resolveModal()
     await flushPromises()
+    // t432：第一次确认只是打开第二次确认，不得成交
+    expect(mockApi.buyItem).not.toHaveBeenCalled()
+    resolveModal()
+    await flushPromises()
     expect(mockApi.buyItem).toHaveBeenCalledTimes(1)
     expect(mockApi.buyItem).toHaveBeenCalledWith(9)
     resolveBuy({})

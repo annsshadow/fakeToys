@@ -14,7 +14,7 @@
 ## 逐字关键日志（超长 Received 行已截断，完整见 RED-raw.log）
 
 ```
- RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+ RUN  v4.1.12 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
  × src/styles/r103TimelineKeyboard.contract.test.ts > R103 时间线抽屉键盘闭环契约 > it1 R28 feed CTA 补键盘三件套且保留 @click.stop 5ms
    → CTA1 须有 role="button": expected '<text class="r28-feed-cta" @click.sto…' to contain 'role="button"'
  × src/styles/r103TimelineKeyboard.contract.test.ts > R103 时间线抽屉键盘闭环契约 > it2 结算页 timeline CTA 补键盘三件套且保留 @click.stop 1ms

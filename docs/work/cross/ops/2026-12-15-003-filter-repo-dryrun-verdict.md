@@ -27,10 +27,10 @@
 - 当前 HEAD 的内容层清理已由提交 `bfa615b85` 完成（2168 张图片从 HEAD 树移除），历史 blob 仍留在 `.git` 中只影响本地体积约 24 MB；
 - 用户本轮"全都做"的授权针对 C26 的可见清理项；历史重写对协作面的破坏属于独立决策，遵循 002 裁决文档的审慎原则，先在临时副本完成取证即可。
 
-若后续仍决定执行：从外置备份 `pre-rewrite.bundle`（git clone --mirror 形式）恢复/重打 tag、按 commit-map 重钉 solutions SHA、通知全体协作者后 force push；本目录备份 `D:\WORKSPACE\_backups\c26-cleanup-20261215\` 与 dry-run 副本保留作回滚依据。
+若后续仍决定执行：从外置备份 `pre-rewrite.bundle`（git clone --mirror 形式）恢复/重打 tag、按 commit-map 重钉 solutions SHA、通知全体协作者后 force push；本目录备份 `<WORKSPACE_ROOT>\_backups\c26-cleanup-20261215\` 与 dry-run 副本保留作回滚依据。
 
 ## 4. 备份位置
 
-- 完整镜像：`D:\WORKSPACE\_backups\fakeToys-mirror-20261215-113142.git`（23 refs）；
-- 专项备份：`D:\WORKSPACE\_backups\c26-cleanup-20261215\`（gh-pages SHA、21 tag 清单、2168 图片清单、档案 SHA 基线、callback、commit-map、dry-run verdict）；
-- dry-run 副本：`D:\WORKSPACE\_backups\c26-filterrepo-dryrun`。
+- 完整镜像：`<WORKSPACE_ROOT>\_backups\fakeToys-mirror-20261215-113142.git`（23 refs）；
+- 专项备份：`<WORKSPACE_ROOT>\_backups\c26-cleanup-20261215\`（gh-pages SHA、21 tag 清单、2168 图片清单、档案 SHA 基线、callback、commit-map、dry-run verdict）；
+- dry-run 副本：`<WORKSPACE_ROOT>\_backups\c26-filterrepo-dryrun`。

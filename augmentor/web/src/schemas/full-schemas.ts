@@ -93,7 +93,7 @@ export const backupVerifyResponseSchema = z.object({
   results: z.array(backupVerifyEntryResponseSchema),
 })
 
-/** `api/routes/export.py:58` → BatchExportResponse */
+/** `api/routes/export.py:76` → BatchExportResponse */
 export const batchExportResponseSchema = z.object({
   success: z.boolean(),
   results: z.record(z.string(), z.record(z.string(), z.string())),
@@ -138,9 +138,11 @@ export const configResponseSchema = z.object({
   visualization: z.record(z.string(), z.unknown()),
   /** 只读节（L327 / A272）：不在 `POST /api/config` 的写入清单里，可见但不可改 */
   multilingual: z.record(z.string(), z.unknown()),
+  /** 只读节（t128）：上传上限用于前端预检；内层只固化这一只键 */
+  web: z.object({ max_upload_bytes: z.number() }),
 })
 
-/** `api/routes/config.py:88` → ConfigUpdateResponse */
+/** `api/routes/config.py:92` → ConfigUpdateResponse */
 export const configUpdateResponseSchema = z.object({
   success: z.boolean(),
   message: z.string(),
@@ -222,12 +224,12 @@ export const evaluateResponseSchema = z.object({
   details: z.array(z.record(z.string(), z.unknown())),
 })
 
-/** `api/routes/export.py:73` → ExportFormatsResponse */
+/** `api/routes/export.py:91` → ExportFormatsResponse */
 export const exportFormatsResponseSchema = z.object({
   formats: z.array(z.string()),
 })
 
-/** `api/routes/export.py:52` → ExportResponse */
+/** `api/routes/export.py:70` → ExportResponse */
 export const exportResponseSchema = z.object({
   success: z.boolean(),
   files: z.record(z.string(), z.string()),
@@ -284,7 +286,7 @@ export const healthGateResponseSchema = z.object({
   skipped_rules: z.array(z.string()),
 })
 
-/** `api/routes/status.py:60` → HealthResponse */
+/** `api/routes/status.py:67` → HealthResponse */
 export const healthResponseSchema = z.object({
   status: z.string(),
   version: z.string(),
@@ -343,7 +345,7 @@ export const migrationResponseSchema = z.object({
   timestamp: z.string(),
 })
 
-/** `api/routes/config.py:59` → ModelsResponse */
+/** `api/routes/config.py:63` → ModelsResponse */
 export const modelsResponseSchema = z.object({
   models: z.array(z.string()),
   default: z.string(),
@@ -397,7 +399,7 @@ export const piiPatternsResponseSchema = z.object({
   extra: z.array(z.string()),
 })
 
-/** `api/routes/export.py:64` → PreviewResponse */
+/** `api/routes/export.py:82` → PreviewResponse */
 export const previewResponseSchema = z.object({
   format: z.string(),
   original_data: z.array(z.record(z.string(), z.unknown())),
@@ -537,7 +539,8 @@ export const statisticsResponseSchema = z.object({
 
 /** `api/routes/status.py:37` → StatusResponse */
 export const statusResponseSchema = z.object({
-  status: z.string(),
+  // t128：后端收窄成 Literal["ok", "degraded"]（503 降级时是 degraded），这里同值域。
+  status: z.enum(['ok', 'degraded']),
   version: z.string(),
   model_default: z.string(),
   model_available: z.boolean(),
@@ -556,9 +559,11 @@ export const statusResponseSchema = z.object({
     })
     .nullable(),
   dependencies: z.record(z.string(), z.unknown()),
+  // t108：unconfigured / unreachable / timeout 分类；健康时为 null。
+  model_state: z.string().nullable().optional(),
 })
 
-/** `api/routes/status.py:70` → ClearResponseCacheResponse */
+/** `api/routes/status.py:77` → ClearResponseCacheResponse */
 export const clearResponseCacheResponseSchema = z.object({
   success: z.boolean(),
   cleared: z.number(),
@@ -642,7 +647,7 @@ export const vectorStatusResponseSchema = z.object({
   storage_dir: z.string(),
 })
 
-/** `api/routes/version.py:35` → VersionDetailResponse */
+/** `api/routes/version.py:37` → VersionDetailResponse */
 export const versionDetailResponseSchema = z.object({
   version_id: z.string(),
   label: z.string().nullable(),
@@ -651,6 +656,8 @@ export const versionDetailResponseSchema = z.object({
   item_count: z.number(),
   // 与 versionInfoSchema 同步：新后端才有，过渡期可缺席
   current: z.boolean().optional(),
+  // t108：血缘父指针（第一版为 null）
+  parent_version: z.string().nullable().optional(),
   metadata: z.record(z.string(), z.unknown()),
 })
 
@@ -659,7 +666,7 @@ const versionDiffItemSchema = z.object({
   output: z.string(),
 })
 
-/** `api/routes/version.py:57` → VersionDiffResponse */
+/** `api/routes/version.py:59` → VersionDiffResponse */
 export const versionDiffResponseSchema = z.object({
   version1: z.string(),
   version2: z.string(),
@@ -672,7 +679,7 @@ export const versionDiffResponseSchema = z.object({
   modified_items: z.array(versionDiffItemSchema).optional(),
 })
 
-/** `api/routes/version.py:97` → VersionHistoryResponse */
+/** `api/routes/version.py:99` → VersionHistoryResponse */
 export const versionHistoryResponseSchema = z.object({
   history: z.array(z.record(z.string(), z.unknown())),
 })
@@ -686,4 +693,11 @@ export const dependencyDeleteResponseSchema = z.object({
 /** `api/routes/system_ops.py:923` → DependencyEdgeResponse */
 export const dependencyEdgeResponseSchema = z.object({
   edge: z.record(z.string(), z.unknown()),
+})
+
+/** `api/routes/system_ops.py:979` → DependencyEdgeDeleteResponse */
+export const dependencyEdgeDeleteResponseSchema = z.object({
+  deleted: z.boolean(),
+  source_dataset: z.string(),
+  target_dataset: z.string(),
 })

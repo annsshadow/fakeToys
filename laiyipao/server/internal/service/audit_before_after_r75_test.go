@@ -38,7 +38,7 @@ func TestUpdateLevelAuditBeforeIsPatchKeyed(t *testing.T) {
 		t.Fatalf("读关卡失败：%v", err)
 	}
 	if _, err := ts.AdminUpdateLevel(ctx, 1, map[string]any{"name": oldName + "-改"},
-		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"}); err != nil {
+		AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}); err != nil {
 		t.Fatalf("改关卡失败：%v", err)
 	}
 	t.Cleanup(func() {
@@ -75,7 +75,7 @@ func TestUpdateSkillAuditBefore(t *testing.T) {
 		t.Fatalf("读技能失败：%v", err)
 	}
 	if _, err := ts.AdminUpdateSkill(ctx, 1, map[string]any{"name": oldName + "-改"},
-		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"}); err != nil {
+		AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}); err != nil {
 		t.Fatalf("改技能失败：%v", err)
 	}
 	t.Cleanup(func() {
@@ -103,7 +103,7 @@ func TestUpdateShopItemAuditBefore(t *testing.T) {
 		t.Fatalf("无商品：%v", err)
 	}
 	if _, err := ts.AdminUpdateShopItem(ctx, itemID, map[string]any{"limit_per_day": oldLimit + 9},
-		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"}); err != nil {
+		AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}); err != nil {
 		t.Fatalf("改商品失败：%v", err)
 	}
 	t.Cleanup(func() {
@@ -127,7 +127,7 @@ func TestAnnouncementAuditBeforeAfter(t *testing.T) {
 	ts := openScratchService(t)
 	ctx := context.Background()
 	adminID := newAdminUser(t, ts)
-	actx := AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"}
+	actx := AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}
 
 	created, err := ts.AdminCreateAnnouncement(ctx, "R75原题", "R75原文", false, actx)
 	if err != nil {
@@ -176,7 +176,7 @@ func TestDeleteDefenseAuditBefore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("建防线失败：%v", err)
 	}
-	if err := ts.AdminDeleteDefense(ctx, dv.ID, AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"}); err != nil {
+	if err := ts.AdminDeleteDefense(ctx, dv.ID, AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}); err != nil {
 		t.Fatalf("删防线失败：%v", err)
 	}
 	t.Cleanup(func() {
@@ -212,7 +212,7 @@ func TestAuditRowVolumeBounded(t *testing.T) {
 			map[string]any{"kind": "lava", "col": 3, "row": 4},
 		},
 	}
-	if _, err := ts.AdminUpdateLevel(ctx, 1, patch, AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"}); err != nil {
+	if _, err := ts.AdminUpdateLevel(ctx, 1, patch, AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}); err != nil {
 		t.Fatalf("改关卡失败：%v", err)
 	}
 	var size int
@@ -243,7 +243,7 @@ func TestUpdateLevelNotFoundIsFailLoud(t *testing.T) {
 	// ⚠️ 种子有 100 关（id 1..100），99 是真实存在的 —— 第一版误用 99，
 	// 结果「改名成功」而不是报错。用一个真不存在的 id 才测得到语义。
 	_, err := ts.AdminUpdateLevel(ctx, 424242, map[string]any{"name": "不存在"},
-		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.7"})
+		AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"})
 	if err == nil || !strings.Contains(err.Error(), "不存在") {
 		t.Fatalf("改不存在关卡应报「不存在」，实际 %v", err)
 	}

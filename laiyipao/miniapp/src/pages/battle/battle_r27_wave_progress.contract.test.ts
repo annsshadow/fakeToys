@@ -236,10 +236,13 @@ describe('R27 AI 解读折叠（t494：不遮挡战场）', () => {
 
   it('可点开/收起，且可关闭、带无障碍状态', () => {
     expect(battleSrc).toContain('@click.stop="r27AiOpen = !r27AiOpen"')
-    // r101 不变量：battle.vue 不用 aria-expanded；展开态由可见文案与 data 属性表达。
+    // r101 收窄为「图例 dialog 不用 aria-expanded」；HUD 展开开关与仓库惯例一致。
+    expect(battleSrc).toContain(':aria-expanded="String(r27AiOpen)"')
     expect(battleSrc).toContain(':aria-label="r27AiOpen ? \'收起 AI 波次推进解读\' : \'展开 AI 波次推进解读\'"')
     expect(battleSrc).toContain('@keydown.enter="r27AiOpen = !r27AiOpen"')
+    expect(battleSrc).toContain('@keydown.space.prevent="r27AiOpen = !r27AiOpen"')
     expect(battleSrc).toContain('@click.stop="r27AiOpen = false"')
+    expect(battleSrc).toContain('@keydown.space.prevent="r27AiOpen = false"')
     expect(battleSrc).toContain(':data-r27-ai-open="r27AiOpen ? \'1\' : \'0\'"')
   })
 

@@ -45,6 +45,8 @@ func validChallengeWithSkills(replaySkills string) ChallengeInput {
 // TestChallengeRejectsForgedReplaySkills 谎报构筑必须被拒（422 哨兵）。
 func TestChallengeRejectsForgedReplaySkills(t *testing.T) {
 	ts := openTestService(t)
+	// S 段不符只在 enforce 档拒发（测试默认 shadow，见 openTestService）。
+	useRecomputeMode(t, ts, RecomputeEnforce)
 	ctx := context.Background()
 	_, defID := mkDefense(t, ts, ctx)
 	foe := ts.newUser(t, ctx)

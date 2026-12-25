@@ -35,7 +35,11 @@
         <text class="card-title">无法连接服务器</text>
         <text class="muted">{{ store.loginError }}</text>
         <text class="dim" style="display: block; margin-top: 12rpx">
-          请先启动后端：cd server && go run ./cmd/api
+          请检查网络后重试；若持续失败，稍后再试。
+        </text>
+        <!-- 开发者命令只在开发构建展示，生产包里静态剔除（t226 L4） -->
+        <text v-if="isDev" class="dim" style="display: block; margin-top: 4rpx">
+          调试：cd server && go run ./cmd/api
         </text>
         <view class="btn btn-primary" style="margin-top: 20rpx" role="button" tabindex="0" aria-label="重试" @click="retry" @keydown.enter="retry" @keydown.space.prevent="retry">重试</view>
       </view>
@@ -365,6 +369,8 @@ import { ELEMENT_ORDER, ELEMENT_NAME, ELEMENT_COLOR } from '@/game/elements'
 import Icon from '@/components/Icon.vue'
 
 const store = useGameStore()
+// 开发者提示只在开发构建可见（t226 L4）；生产构建里 import.meta.env.DEV 为常量 false，整段被剔除。
+const isDev = import.meta.env.DEV
 
 /** R42 资源数值变化高亮：钱包变动的胶囊短促放大，玩家能确认「奖励到账了」。 */
 const bump = ref<Record<string, boolean>>({ coin: false, gem: false, energy: false })

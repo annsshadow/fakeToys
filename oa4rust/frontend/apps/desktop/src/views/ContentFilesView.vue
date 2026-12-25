@@ -9,6 +9,8 @@ import { downloadBlob } from '../utils/download'
 import { formatBusinessDateTime } from '../utils/date'
 import { formatFileSize } from '../utils/formatSize'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedFolderId = ref('0'); const uploadStatus = ref(''); const uploadError = ref('')
+// t105 M3：上传在途防重 + 失败重试保留原文件（重试按钮不能再把 MouseEvent 当文件）。
+const uploadBusy = ref(false); const uploadInput = ref<HTMLInputElement | null>(null); const lastUploadFile = ref<File | null>(null)
 const page = ref(1); const pageSize = ref(20)
 function asRows(value: unknown): Record<string, unknown>[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
 const folderQuery = useQuery({ queryKey: ['r8', 'content', 'folders'], queryFn: async () => requireSuccess(await contentCenterService.listFolders()) as unknown })
@@ -37,16 +39,32 @@ function closePreview(): void { selectedFile.value = null }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim(); page.value = 1 }
 function clearKeyword(): void { keyword.value = ''; appliedKeyword.value = ''; page.value = 1 }
 function selectFolder(folder: Record<string, unknown>): void { selectedFolderId.value = String(folder.id ?? folder.folderId ?? '0'); appliedKeyword.value = ''; page.value = 1 }
-async function onUpload(event?: Event): Promise<void> {
-  const input = event?.target as HTMLInputElement | undefined; const file = input?.files?.[0]
-  if (!file) { uploadStatus.value = '请选择文件'; return }
+async function uploadFile(file: File): Promise<void> {
+  if (uploadBusy.value) return
   // 后端 upload_file（file_assemble_control）已支持 multipart 的 folderId：缺省/root 落根目录，
   // 非 root 会校验目录存在与归属（无行 404、他人目录 403、admin 放行），x_file.folder_id 落真实目录 id。
   // 选中的是根目录时不传，保持后端缺省语义。
   const formData = new FormData(); formData.append('file', file)
   if (selectedFolderId.value !== '0') formData.append('folderId', selectedFolderId.value)
+  uploadBusy.value = true
   try { uploadStatus.value = '上传中...'; uploadError.value = ''; requireSuccess(await contentCenterService.uploadFile(formData)); uploadStatus.value = '已上传到' + uploadTargetLabel.value + '：' + file.name; void folderQuery.refetch(); void filesQuery.refetch() }
   catch (error) { if (isForbiddenError(error)) forbidden.value = true; uploadError.value = describeFailure('上传失败', error); uploadStatus.value = '' }
+  finally { uploadBusy.value = false }
+}
+async function onUpload(event?: Event): Promise<void> {
+  const input = event?.target instanceof HTMLInputElement ? event.target : undefined
+  const file = input?.files?.[0]
+  if (!file) { uploadStatus.value = '请选择文件'; return }
+  if (uploadBusy.value) return
+  lastUploadFile.value = file
+  await uploadFile(file)
+  // 清空选择，允许再次选择同一个文件；重试用 lastUploadFile，不依赖 input。
+  if (input) input.value = ''
+}
+function retryUpload(): void {
+  if (uploadBusy.value) return
+  if (lastUploadFile.value) { void uploadFile(lastUploadFile.value); return }
+  uploadInput.value?.click()
 }
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
 // ── 下载：带鉴权的同源请求取字节，再交给 downloadBlob 落盘 ──
@@ -268,8 +286,8 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
               <span class="dropzone-title">点击选择文件</span>
               <span class="dropzone-hint">选择后自动上传到{{ uploadTargetLabel }}</span>
             </label>
-            <input id="content-upload-input" class="dropzone-input" type="file" aria-label="选择要上传的文件" :disabled="forbidden" @change="onUpload" />
-            <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="onUpload">重试</button></p>
+            <input id="content-upload-input" ref="uploadInput" class="dropzone-input" type="file" aria-label="选择要上传的文件" :disabled="forbidden || uploadBusy" @change="onUpload" />
+            <p v-if="uploadError" class="state error-state" role="alert">{{ uploadError }} <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="uploadBusy" @click="retryUpload">重试</button></p>
             <p v-else-if="uploadStatus" class="state" role="status">{{ uploadStatus }}</p>
             <p v-else class="state upload-hint">未选择文件时不发起请求。</p>
           </section>

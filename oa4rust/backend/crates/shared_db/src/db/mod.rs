@@ -935,7 +935,7 @@ mod pool_construction_tests {
         let cases = [
             // `postgres://user:pass@/db` 在 url 解析阶段就报 empty host。
             ("postgres://user:pass@/db", "不是合法 URL"),
-            ("file:///path", "scheme"),
+            ("file://path", "scheme"),
             ("not-a-postgres-url", "不是合法 URL"),
             ("postgres://user:pass@localhost:5432", "数据库名"),
             ("postgres://localhost:5432/db", "缺少用户"),

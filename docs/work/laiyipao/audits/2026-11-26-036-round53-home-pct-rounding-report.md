@@ -3,7 +3,7 @@
 - 任务：t80 R53 QA：首页AI结论整数百分比三视口真浏览器复核
 - attempt_id：37e352b8-4267-4416-9975-44c3a25fc326
 - 结论：**PASS（带诚实边界）**
-- 工作树：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248（HEAD=6d0c54c81）
+- 工作树：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248（HEAD=6d0c54c81）
 - 范围：只写本审计目录；未改业务源码、未做 git 写操作。
 
 ## 1. 门禁逐条结论

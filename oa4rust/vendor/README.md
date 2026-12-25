@@ -22,14 +22,14 @@ cc-rs 编译 C 依赖需要 `gcc`）。
      gcc 驱动按相对路径找 cc1）。
    - gcc 包只提供 `cc.exe`，需 `copy cc.exe gcc.exe`（cc-rs 按名找 `gcc.exe`）。
    - **运行时 DLL 必须版本匹配**：`libgcc_s_seh-1.dll`/`libwinpthread-1.dll` 用
-     Git for Windows 自带（`D:\software\Git\mingw64\bin\`，MSYS2 代际）的版本放入
+     Git for Windows 自带（`<GIT_INSTALL>\mingw64\bin\`，MSYS2 代际）的版本放入
      `mingw-gcc/mingw64/bin/`；混用 rustup 旧 GNU 工具链的 DLL 会触发
      0xC0000139（STATUS_ENTRYPOINT_NOT_FOUND）静默失败。
 3. 调用方式（Git Bash 会篡改 MSYS 风格 PATH，必须用原生 cmd 批处理）：
 
    ```bat
    @echo off
-   set PATH=C:\Users\<user>\.cargo\bin;D:\...\oa4rust\vendor\mingw-gcc\mingw64\bin;D:\...\oa4rust\vendor\mingw-bin;D:\...\oa4rust\vendor\mingw-bin\mingw64\bin;%PATH%
+   set PATH=%USERPROFILE%\.cargo\bin;<REPO>\oa4rust\vendor\mingw-gcc\mingw64\bin;<REPO>\oa4rust\vendor\mingw-bin;<REPO>\oa4rust\vendor\mingw-bin\mingw64\bin;%PATH%
    set RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu
    cd /d D:\...\oa4rust\backend
    cargo check -p <crate>

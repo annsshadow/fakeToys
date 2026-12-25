@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-cd /d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
-AB=/c/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/node_modules/agent-browser/bin/agent-browser-win32-x64.exe
+cd ${WORKSPACE:-$(git rev-parse --show-toplevel)}
+AB="${AGENT_BROWSER:-agent-browser}"
 S=lyp-r11cors
 D=docs/laiyipao/audits/round11-number-format/screenshots
 ev() { "$AB" --session "$S" eval "$1" 2>/dev/null; }

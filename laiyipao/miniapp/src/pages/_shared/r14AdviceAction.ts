@@ -134,7 +134,9 @@ export async function fetchAdviceAction(query: R14AdviceQuery): Promise<R14Advic
 export interface R14ApplyStore {
   loadout: number[]
   equipment: Array<{ id: number; slot: string; equipped: boolean }>
-  loadLoadout(): Promise<void>
+  // 只 await 完成，不用返回值：store.loadLoadout 现在的签名是 Promise<boolean>（M3/H1 起），
+  // 这里用 unknown 兼容两种实现，不把「是否成功」的语义偷偷丢给调用方。
+  loadLoadout(): Promise<unknown>
   persistLoadout(ids: number[]): Promise<boolean>
   loadEquipment(rethrow?: boolean): Promise<void>
 }

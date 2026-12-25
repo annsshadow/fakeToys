@@ -3,7 +3,7 @@
 > 本文件是 oa4rust 子项目「千轮实质优化」Track-B 线的唯一进度台账。
 > Track-A 线（laiyipao + oa4rust 主线）台账在 `docs/plans/optimization-1000-oa4rust-laiyipao.md`（另一会话所有，本线不写）。
 >
-> 隔离约定：本线在独立 worktree `D:\WORKSPACE\fakeToys-oa4rust-oa4rust`（分支 `opt1000/oa4rust`）工作，
+> 隔离约定：本线在独立 worktree `<WORKSPACE>\fakeToys-oa4rust-oa4rust`（分支 `opt1000/oa4rust`）工作，
 > 只改 `oa4rust/` 下内容；构建产物落 `CARGO_TARGET_DIR=E:\cargo-target\oa4rust-par`（仅命令环境变量，不入库）；
 > 临时库一律 `oa_par_` 前缀，用完 DROP。
 >
@@ -634,9 +634,9 @@ O15 第 3 项把 102 条 `/api/bbs/assemble/...` 判为「已删残留」是**�
 **首次运行结果（2026-11-05，46 条入基线）**：种子 **383 表成功 / 0 失败**；全量路由扫描得 **46 条 handler500**：**35 条带 `error retrieving column ... / error deserializing column N`**（23×`create_time`、3×`xversion`、2×`file_version`、2×`asDefault`、1×`start_time`、1×`total`、1×`max_forum_count`、1×`order_number`、1×`deleted_at`），**11 条 handler 未输出任何 ERROR 日志**（O21 待定性，其中「出错却无记录」本身是观测缺陷）。**这直接证明「28 不是真数」**：静态扫描器没报的 `asDefault` / `max_forum_count` / `total` / `file_version` / `order_number` / `deleted_at` 都被抓到了。
 
 **CI job 已接入并完成三步验收（`seeded-route-scan`，与 `integration-scenarios` 并列）**：不等清零，改棘轮基线，今天就有保护。**PR #162 三步记录（2026-11-05）**：
-1. 绿：run `41878588203`（commit `be2ab0560`），`seeded-route-scan` 与 `integration-scenarios` 均 success，扫描 **10/10**；
-2. 人为塞一条新 500（`x_meeting.start_time` 去掉 `::text`，commit `d63b575a9`）：run `41881217384` 的 `seeded-route-scan` **failure**，原文 `新增 / 未登记 handler500：1 条` / `column:start_time`；`GET /api/meeting/{id}` → 500，`errs=... panic=error retrieving column start_time: error deserializing column 4`；
-3. 还原（commit `879913be8`）：run `41883003626` 全绿，扫描 **10/10**。
+1. 绿：run `41878588203`（commit `be2ab0560`，旧分支 hash），`seeded-route-scan` 与 `integration-scenarios` 均 success，扫描 **10/10**；
+2. 人为塞一条新 500（`x_meeting.start_time` 去掉 `::text`，commit `d63b575a9`，旧分支 hash）：run `41881217384` 的 `seeded-route-scan` **failure**，原文 `新增 / 未登记 handler500：1 条` / `column:start_time`；`GET /api/meeting/{id}` → 500，`errs=... panic=error retrieving column start_time: error deserializing column 4`；
+3. 还原（commit `879913be8`，旧分支 hash）：run `41883003626` 全绿，扫描 **10/10**。
 三次记录齐，状态改为**已接入 / 门禁验收通过**。
 
 **规矩（每批引用）**：**同一条 SQL 字符串在不同 handler 里可能有不同读法，批量替换前必须逐 handler 核对读取类型，并以该 handler 的行为级回归验证。** 依据批次 3 实测：`get_process_instance` 与 `process_id_complex` 的 `x_task` SELECT 文本完全相同，但前者按 `NaiveDateTime` 读、后者按 `String` 读；批量把整段 SQL 改成 `::text` 后，前者在 `lib.rs:91` 直接红（`error deserializing column 5`）。
@@ -743,16 +743,16 @@ O15 第 3 项把 102 条 `/api/bbs/assemble/...` 判为「已删残留」是**�
 
 | # | 路由 | handler（证据） | 行为依据 | 初步归类 |
 |---|---|---|---|---|
-| 1 | GET `/api/ai_assemble_control/chat/list/completion/{clueId}/paging/{page}/size/{size}` | [routes.rs:85](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/ai_assemble_control/src/routes.rs) → `lib.rs` 同名 handler | 查询列表，DB 错误 `map_err(|_| AppError::Internal)` | **C 疑似实体/列类型错配被吞**（空表不触发，种子行才有） |
-| 2 | GET `/api/cms/view/list/all` | [lib.rs:83-91](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/cms_express/src/lib.rs) `cms_view::Entity::find().all()` | SeaORM 全列解码，错误被 `map_err` 吞 | **C 疑似实体/列类型错配被吞**（与 O10 同族） |
-| 3 | GET `/api/mpweixin/bind/code/{code}` | [mpweixin.rs:283](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/mpweixin.rs) | 校验 session 后 `UPDATE auth_person ... WHERE unique_id`，错误被吞 | **C 疑似 DB 错配/缺行被吞**（非外部调用，需现场确认） |
-| 4 | GET `/api/mpweixin/login/code/{code}` | [mpweixin.rs:265-280](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/mpweixin.rs) | `mpweixin_openid(&code)` 调外部微信接口，`code="1"` 必失败 | **A 外部连接器/配置缺失** |
-| 5 | GET `/api/qiyeweixin/code/{code}` | [qiyeweixin.rs:132-150](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/qiyeweixin.rs) | `exchange_code_for_userid` 外部调用 + 查 `auth_person` | **A 外部连接器** |
-| 6 | GET `/api/qiyeweixin/update/person/detail/{code}` | [qiyeweixin.rs:189-241](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/qiyeweixin.rs) | `get_user_detail` 外部调用 + 写 `auth_person` | **A 外部连接器** |
-| 7 | GET `/api/welink/code/{code}` | [welink.rs:121-140](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/welink.rs) | 外部 WeLink 登录 + 读 `auth_person` | **A 外部连接器** |
-| 8 | GET `/api/zhengwudingding/code/{code}` | [zhengwudingding.rs:33-93](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/zhengwudingding.rs) | 外部政务钉钉 API + 查 `auth_person` | **A 外部连接器** |
-| 9 | GET `/api/andfx/moa/sso/token/{token}/enter/{enterId}` | [andfx.rs:41-68](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/auth/src/andfx.rs) | 解析/校验 SSO token，失败直接返回 `AppError` | **A 外部连接器** |
-| 10 | GET `/api/organization/core/express/config` | [lib.rs:83-92](file:///d:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/organization_core_express/src/lib.rs) `query_one(config_key='sync_enabled')` | 种子行 `config_key='seed'` → **RowNotFound** → `Internal`；若有该行还会 `get::<bool>("config_value")`（TEXT→bool 二次错配） | **B 缺行未降级（+ 潜在列错配）** |
+| 1 | GET `/api/ai_assemble_control/chat/list/completion/{clueId}/paging/{page}/size/{size}` | routes.rs:85 → `lib.rs` 同名 handler | 查询列表，DB 错误 `map_err(|_| AppError::Internal)` | **C 疑似实体/列类型错配被吞**（空表不触发，种子行才有） |
+| 2 | GET `/api/cms/view/list/all` | [lib.rs:83-91](../../backend/crates/cms_express/src/lib.rs) `cms_view::Entity::find().all()` | SeaORM 全列解码，错误被 `map_err` 吞 | **C 疑似实体/列类型错配被吞**（与 O10 同族） |
+| 3 | GET `/api/mpweixin/bind/code/{code}` | [mpweixin.rs:283](../../backend/crates/auth/src/mpweixin.rs) | 校验 session 后 `UPDATE auth_person ... WHERE unique_id`，错误被吞 | **C 疑似 DB 错配/缺行被吞**（非外部调用，需现场确认） |
+| 4 | GET `/api/mpweixin/login/code/{code}` | [mpweixin.rs:265-280](../../backend/crates/auth/src/mpweixin.rs) | `mpweixin_openid(&code)` 调外部微信接口，`code="1"` 必失败 | **A 外部连接器/配置缺失** |
+| 5 | GET `/api/qiyeweixin/code/{code}` | [qiyeweixin.rs:132-150](../../backend/crates/auth/src/qiyeweixin.rs) | `exchange_code_for_userid` 外部调用 + 查 `auth_person` | **A 外部连接器** |
+| 6 | GET `/api/qiyeweixin/update/person/detail/{code}` | [qiyeweixin.rs:189-241](../../backend/crates/auth/src/qiyeweixin.rs) | `get_user_detail` 外部调用 + 写 `auth_person` | **A 外部连接器** |
+| 7 | GET `/api/welink/code/{code}` | [welink.rs:121-140](../../backend/crates/auth/src/welink.rs) | 外部 WeLink 登录 + 读 `auth_person` | **A 外部连接器** |
+| 8 | GET `/api/zhengwudingding/code/{code}` | [zhengwudingding.rs:33-93](../../backend/crates/auth/src/zhengwudingding.rs) | 外部政务钉钉 API + 查 `auth_person` | **A 外部连接器** |
+| 9 | GET `/api/andfx/moa/sso/token/{token}/enter/{enterId}` | [andfx.rs:41-68](../../backend/crates/auth/src/andfx.rs) | 解析/校验 SSO token，失败直接返回 `AppError` | **A 外部连接器** |
+| 10 | GET `/api/organization/core/express/config` | [lib.rs:83-92](../../backend/crates/organization_core_express/src/lib.rs) `query_one(config_key='sync_enabled')` | 种子行 `config_key='seed'` → **RowNotFound** → `Internal`；若有该行还会 `get::<bool>("config_value")`（TEXT→bool 二次错配） | **B 缺行未降级（+ 潜在列错配）** |
 | 11 | GET `/api/organization/core/express/status` | 同上 crate `get_status` 同款 `query_one` | 同 #10 | **B 缺行未降级（+ 潜在列错配）** |
 
 **分轮结论**：A 类 6 条（外部连接器）需先确认“无配置时应该 200 空态还是 500”，不属批处理；B 类 2 条按「缺行返回默认/404 + 加 error 日志」修；C 类 3 条按 O19 的六步流程现场确认（很可能是被吞掉的列错配，修完记得同时删基线条目）。**上述三类都不在本轮动手。**
@@ -1543,7 +1543,7 @@ hotpic 5 条（`application`/`infoId`）+ portal page 2 条（`portalId`），�
 
 **①-b portal page 2 条（保持 400，本族唯一残留）**
 依赖关系：**先有门户创建流程与至少一条真实门户行，才谈页面创建**。`x_portal` 零行、迁移无
-`INSERT INTO x_portal` = 门户功能没有数据底座。前端 [`PortalApp.vue:437`](../../frontend/apps/desktop/src/views/PortalApp.vue#L437)
+`INSERT INTO x_portal` = 门户功能没有数据底座。前端 `PortalApp.vue:437`
 写死的 `portal/default` 单独登记为**错误常量**（不是待办默认值），不得据此补数据或补默认门户 id。
 
 **② 语义降级：状态值以具名常量落库**
@@ -1653,7 +1653,7 @@ hotpic 5 条（`application`/`infoId`）+ portal page 2 条（`portalId`），�
 |---|---|---|
 | 新增可用端点 | **1** | `POST /api/processplatform/service/processing/timer/start`（once）。真实 POST → 200 + 回库行存在、`fire_at/created_at` 类型与值正确。 |
 | 修复真缺陷 | **3** | ① 写入口 TIMESTAMP 按 String 绑定 → 真实 500；② ticker 每 30s 重复 fire 且覆盖 `fired_at`；③ `restore` 从未接线，重启后未到期/已到期 job 全部失联。 |
-| 仍不可用项 | **1（本模块）** | 前端 [`ProcessManagerApp.vue:682`](../../frontend/apps/desktop/src/views/ProcessManagerApp.vue#L682)「定时器」按钮发空 body `{}` → `workId/fireAt` 缺失 → 400，已登记到 `o24-3-feature-still-unavailable.md`。**O27 已修复**（前端补两字段 + 北京时间→UTC 换算，见 O27 节）。 |
+| 仍不可用项 | **1（本模块）** | 前端 `ProcessManagerApp.vue:682`「定时器」按钮发空 body `{}` → `workId/fireAt` 缺失 → 400，已登记到 `o24-3-feature-still-unavailable.md`。**O27 已修复**（前端补两字段 + 北京时间→UTC 换算，见 O27 节）。 |
 
 ### 结论口径
 
@@ -2155,7 +2155,7 @@ thread 'null_is_public_row_does_not_panic_read_handlers' panicked at crates\cale
 error retrieving column is_public: error deserializing column 8
 ```
 
-### 改法（提交 `c390f6d05`，PR #170）
+### 改法（提交 `c390f6d05`，PR #170；旧分支 hash）
 
 四处解码统一为 `row.get::<_, Option<bool>>("is_public").unwrap_or(false)`：
 
@@ -2204,7 +2204,7 @@ O26 #10「decode panic 族」残部（扫描器 `FAIL=18` 中的时间戳子族�
 代码却用 `row.get::<_, Option<String>>("create_time")` + `row.get::<_, i64>("size")`
 解码——前者 FromSql 不接受 timestamptz，后者遇 NULL 直接 panic。
 
-### 缺口（改前证据，提交 `f4c1e95b5` / PR #171）
+### 缺口（改前证据，提交 `f4c1e95b5` / PR #171；旧分支 hash）
 
 scratch 库 `oa_par_general_ts` 种一行（`create_time=NOW()`、`size=NULL`）直调 handler：
 
@@ -2258,7 +2258,7 @@ O26 #10「decode panic 族」残部。实库 `oa4rust_test` 确认
 `component_list_all` / `component_get` 用 `row.get::<_, Option<i32>>` 解码；
 tokio-postgres 的 `FromSql for i32` 不接受 text，命中一行带值记录即 panic。
 
-### 缺口（改前证据，提交 `fe11977ee` / PR #172）
+### 缺口（改前证据，提交 `fe11977ee` / PR #172；旧分支 hash）
 
 scratch 库 `oa_par_component_ord` 种一行 `order_number='10'` 直调 handler：
 
@@ -2447,7 +2447,7 @@ error retrieving column order_number: error deserializing column 5
   - 踩坑记录：首版对 `create_time`（TIMESTAMP）也写 `COALESCE(create_time,'')`，
     seeded-route-scan 全线 500（`invalid input syntax for type timestamp: ""`，18 个
     org/meeting 端点）。同型哨兵 + 组织域时间戳回归
-    [keyset_pagination.rs](file:///D:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/organization_assemble_control/tests/keyset_pagination.rs)
+    [keyset_pagination.rs](../../backend/crates/organization_assemble_control/tests/keyset_pagination.rs)
     已补。
 - **首页分支也必须用同一组排序键**。org/meeting/u2_person 的 `flag == "0"` 分支原本
   仍写 `ORDER BY create_time DESC`（无 id 并列裁决），首屏与后续页的并列值次序不一致，
@@ -2458,7 +2458,7 @@ error retrieving column order_number: error deserializing column 5
 - 首屏哨兵 `(0)`/`0`/空串短路为无条件首页（`shared::db::keyset::next_where`）；
   `prev` 不短路，保持原「`(0)` 返回空」的行为。真实游标行被删除时子查询为 NULL
   → 该页为空（不重行、不越界）。
-- 公共实现：[keyset.rs](file:///D:/WORKSPACE/fakeToys-oa4rust/oa4rust/backend/crates/shared/src/db/keyset.rs)
+- 公共实现：[keyset.rs](../../backend/crates/shared_db/src/db/keyset.rs)
   的 `KeySet::{predicate,order_by}` + `next_where`。
 
 ### 破坏实验

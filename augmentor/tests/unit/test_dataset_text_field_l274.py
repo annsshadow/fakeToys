@@ -128,7 +128,7 @@ FACE = {
     "quality_dedup": ("post", "/api/quality/dedup", "400", "200", "instruction"),
     "dataset_compare": ("post", "/api/dataset/compare", "400", "200", "original"),
     "dataset_merge": ("post", "/api/dataset/merge", "400", "200", "instruction"),
-    "visualize": ("get", "/api/visualize/{fn}", "200", "200", None),
+    "visualize": ("post", "/api/visualize/{fn}", "200", "200", None),
     "dataset_sample": ("post", "/api/dataset/sample", "200", "200", None),
     "sample_stratified": ("post", "/api/dataset/sample", "200", "200", None),
     "dataset_filter": ("post", "/api/dataset/filter", PHANTOM_CODE, PHANTOM_CODE, None),

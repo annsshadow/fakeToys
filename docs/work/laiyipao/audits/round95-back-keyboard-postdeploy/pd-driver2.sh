@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-cd /d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round95-back-keyboard-postdeploy
+cd ${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round95-back-keyboard-postdeploy
 AB(){ agent-browser --session "$1" "${@:2}"; }
 BASE='http://127.0.0.1:5201/'
 run_view(){

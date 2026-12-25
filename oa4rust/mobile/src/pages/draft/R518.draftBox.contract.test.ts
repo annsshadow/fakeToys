@@ -35,7 +35,7 @@ const DETAIL_PATH = '/processplatform/assemble/surface/draft/${encodeURIComponen
 
 function hasDraftEndpoints(src: string): boolean {
   return (
-    src.includes(`mapi.post<DraftRow[]>(\`${LIST_PATH}\``) &&
+    src.includes(`mapi.get<DraftRow[]>(\`${LIST_PATH}\``) &&
     src.includes(`mapi.get<Record<string, unknown>>(\`${DETAIL_PATH}\`)`) &&
     src.includes(`mapi.delete<never>(\`${DETAIL_PATH}\``)
   )

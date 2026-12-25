@@ -35,7 +35,7 @@ t651 要求：给 DataManagement 主表加大渲染窗口或分页，mock 10 万
 
 ```
 FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
-Error: Worker exited unexpectedly with exit code 134 during started state while running test file D:/WORKSPACE/fakeToys/augmentor/web/src/T651.largeListWindowScale.test.tsx
+Error: Worker exited unexpectedly with exit code 134 during started state while running test file <WORKSPACE>/augmentor/web/src/T651.largeListWindowScale.test.tsx
  Test Files   (1)      Tests   (1)      Errors  1 error
 EXIT=1
 ```

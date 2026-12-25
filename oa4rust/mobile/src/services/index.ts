@@ -29,8 +29,10 @@ function list<T>(p: Promise<ApiResponse<T[]>>): Promise<EnvelopeList<T>> {
 // 认证（移动端登录/会话）
 // ─────────────────────────────────────────────────────────────
 export const authApi = {
+  // 不丢弃响应：登录失败是 HTTP 200 + ActionResult 错误信封（type:'error'+message），
+  // 由 http.ts parseEnvelope 拦截抛出，store 才能提示真实原因。
   login: (data: { credential: string; password: string; captchaId?: string; captchaAnswer?: string }) =>
-    mapi.post<never>('/authentication/login', data, { requireAuth: false, discardResponse: true }),
+    mapi.post<never>('/authentication/login', data, { requireAuth: false }),
   logout: () => mapi.post<never>('/authentication/logout', null, { requireAuth: false, discardResponse: true }),
   who: () => mapi.get<OAUser>('/authentication/who', { requireAuth: false }),
   refresh: () => mapi.post<never>('/authentication/refresh', null, { requireAuth: false, discardResponse: true }),
@@ -87,10 +89,10 @@ export const processApi = {
         `/processplatform/assemble/surface/taskcompleted/list/my/paging/${page}/size/${size}`,
       ),
     ),
-  /** 我发起的（x_work）。注意后端此路由仅注册 POST。 */
+  /** 我发起的（x_work）。GET 为规范读形状（t282），POST 兼容保留。 */
   startedList: (page: number, size: number) =>
     list(
-      mapi.post<ProcessWorkRow[]>(`/processplatform/assemble/surface/work/list/my/paging/${page}/size/${size}`, {}),
+      mapi.get<ProcessWorkRow[]>(`/processplatform/assemble/surface/work/list/my/paging/${page}/size/${size}`),
     ),
   /**
    * 抄送我的（x_read 真源，按登录人过滤）。信封 legacy_success：
@@ -648,14 +650,14 @@ export interface DraftRow {
 
 /**
  * 草稿箱门面（与桌面 draftService 同端点）。
- * listMine 为 POST .../draft/list/my/paging/{page}/size/{size}：后端按会话人过滤，
+ * listMine 为 GET .../draft/list/my/paging/{page}/size/{size}（POST 兼容保留）：后端按会话人过滤，
  * legacy_success 的 count 是总数（不是页长），page 从 1 开始（page_window 语义）。
  * get 返回 { id, createTime, updateTime, data }，data 供后续「继续编辑」回填。
  */
 export const draftApi = {
   listMine: (page: number, size: number) =>
     list(
-      mapi.post<DraftRow[]>(`/processplatform/assemble/surface/draft/list/my/paging/${page}/size/${size}`, {}),
+      mapi.get<DraftRow[]>(`/processplatform/assemble/surface/draft/list/my/paging/${page}/size/${size}`),
     ),
   get: (id: string) =>
     mapi.get<Record<string, unknown>>(`/processplatform/assemble/surface/draft/${encodeURIComponent(id)}`),

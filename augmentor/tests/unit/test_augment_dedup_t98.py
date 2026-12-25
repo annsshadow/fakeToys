@@ -195,3 +195,62 @@ def test_missing_leader_output_makes_waiter_run(tmp_path):
     assert fake.calls == 2
     assert results and results[0]["output_file"] == str(second)
     assert second.exists()
+
+
+def test_hung_leader_does_not_block_waiter_forever(tmp_path, monkeypatch):
+    """t108：先到者卡死时后到者不陪葬：等满 `_INFLIGHT_WAIT_SECONDS` 后自己跑"""
+    import api.routes.augment as augment_module
+
+    monkeypatch.setattr(augment_module, "_INFLIGHT_WAIT_SECONDS", 0.2)
+    release = threading.Event()
+
+    def hung_run():  # 先到者：在 release 之前永不返回
+        release.wait(5)
+        return {"task_id": "tid", "output_file": "", "failed_items": 0}
+
+    target = tmp_path / "second.json"
+    results = []
+
+    def waiter_run():
+        target.write_text("{}", encoding="utf-8")
+        results.append({"task_id": "tid", "output_file": str(target), "failed_items": 0})
+        return results[-1]
+
+    leader = _start(lambda: _run_deduped("tid", ("q",), str(tmp_path / "first.json"), hung_run))
+    time.sleep(0.02)
+    waiter = _start(lambda: _run_deduped("tid", ("q",), str(target), waiter_run))
+    waiter.join(2)
+    blocked = waiter.is_alive()
+    release.set()
+    leader.join(5)
+    waiter.join(5)
+
+    assert not blocked, "先到者卡死时后到者必须超时自跑，而不是无限等待"
+    assert results and results[0]["output_file"] == str(target)
+
+
+def test_copy_failure_falls_back_to_own_run_and_leaves_no_partial(tmp_path, monkeypatch):
+    """t108：复用产物的拷贝失败 ⇒ 回退到自己跑，且目标路径不得留下半份文件"""
+    import api.routes.augment as augment_module
+
+    first, second = tmp_path / "first.json", tmp_path / "second.json"
+    fake = FakeModelRun(delay=0.1)
+    results = []
+
+    def broken_copyfile(src, dst):
+        Path(dst).write_text("半份", encoding="utf-8")  # 模拟拷到一半失败
+        raise OSError("磁盘满")
+
+    def waiter_run():
+        results.append(_run_deduped("tid", ("q",), str(second), lambda: fake(second)))
+
+    leader = _start(lambda: _run_deduped("tid", ("q",), str(first), lambda: fake(first)))
+    time.sleep(0.02)
+    monkeypatch.setattr(augment_module.shutil, "copyfile", broken_copyfile)
+    waiter = _start(waiter_run)
+    leader.join(5)
+    waiter.join(5)
+
+    assert results, "拷贝失败后必须回退到自己跑，而不是把异常丢给调用方"
+    assert results[0]["output_file"] == str(second)
+    assert second.read_text(encoding="utf-8") == '{"run": 2}', "目标路径不得留下半份拷贝"

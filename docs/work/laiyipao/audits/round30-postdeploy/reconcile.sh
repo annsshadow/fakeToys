@@ -1,5 +1,5 @@
 #!/bin/bash
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D=docs/laiyipao/audits/round30-postdeploy
 BID=$(node -e 'var fs=require("fs");var o=JSON.parse(fs.readFileSync(process.argv[1],"utf8").trim());if(typeof o==="string")o=JSON.parse(o);var f=(o.settle||[]).slice(-1)[0]||{};process.stdout.write(String(f.battle_id||0))' "$D/data/final.json")
 echo "BATTLE_ID=$BID"

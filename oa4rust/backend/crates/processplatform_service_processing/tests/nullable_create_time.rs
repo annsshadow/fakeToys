@@ -75,6 +75,7 @@ async fn work_list_decodes_null_create_time() {
 
     let res = processplatform_service_processing::work_list(
         Extension(pool.clone()),
+        Some(Extension(shared::testing::test_session("p1"))),
         Query(HashMap::new()),
     )
     .await

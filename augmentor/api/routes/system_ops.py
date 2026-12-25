@@ -954,16 +954,55 @@ async def dependency_add_edge(
     request: AddDependencyRequest,
     registry_path: Optional[str] = Query(None, description=REGISTRY_PATH_DESC),
 ):
-    """在两个数据集之间建一条依赖边：edges 不再只能由 SDK 的 add_dependency 产生"""
+    """在两个数据集之间建一条依赖边：edges 不再只能由 SDK 的 add_dependency 产生
+
+    t108：三类脏边挡在 400——自环、未登记端点、同向重复边；t370 / F5 起这些判决
+    在 `DependencyManager.add_dependency(validate_graph=True)` 的同一把目录锁内复检，
+    不再依赖锁外快照。重复按 (source, target) 对判，与 DELETE 按对删全部类型对齐。
+    """
     try:
         manager = _dependency_manager(registry_path)
 
         def run():
             return manager.add_dependency(
                 request.source_dataset, request.target_dataset,
-                request.dependency_type, request.description).to_dict()
+                request.dependency_type, request.description,
+                validate_graph=True).to_dict()
 
         return {"edge": await run_in_thread(run)}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise to_http_error(e) from e
+
+
+class DependencyEdgeDeleteResponse(BaseModel):
+    """删边回执：deleted=False 表示这对之间本来就没有边（DELETE 幂等）"""
+    deleted: bool
+    source_dataset: str
+    target_dataset: str
+
+
+@router.delete(
+    "/api/system/dependency/edges",
+    response_model=DependencyEdgeDeleteResponse, summary="删除数据集依赖边",
+    dependencies=[Depends(verify_api_key)],
+)
+async def dependency_delete_edge(
+    source_dataset: str = Query(..., description="源数据集 id"),
+    target_dataset: str = Query(..., description="目标数据集 id"),
+    registry_path: Optional[str] = Query(None, description=REGISTRY_PATH_DESC),
+):
+    """删除一对数据集之间的全部依赖边（不限类型）；不存在时 deleted=False"""
+    try:
+        manager = _dependency_manager(registry_path)
+        deleted = await run_in_thread(
+            manager.remove_dependency, source_dataset, target_dataset)
+        return {
+            "deleted": deleted,
+            "source_dataset": source_dataset,
+            "target_dataset": target_dataset,
+        }
     except HTTPException:
         raise
     except Exception as e:

@@ -1,4 +1,4 @@
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 E=docs/laiyipao/audits/round26-next-wave-brief
 rm -f "$E/auth-init.js"
 echo "AUTH_DELETED=$(test ! -f "$E/auth-init.js" && echo YES || echo NO)"

@@ -2,7 +2,7 @@
 
 - 轮次：R99（承接 t247 侦察 / t248 规范 / t249 实施；本任务 t250 实施的独立 QA）
 - 任务：same-route-qa（t251），attempt_id=a352906e-8ee7-4d7a-b237-c89c876bc977
-- 工作目录：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+- 工作目录：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248
 - HEAD：05f2acf30950a377b681c09ae05d988f25eac866（未变）
 - 验证对象：t250 在 4 页 vue 的 19 处可点 `text.link` 补 `role="button"` / `tabindex="0"` / `@keydown.enter=同名handler`（diff 19+/19-），契约 `laiyipao/miniapp/src/styles/r99LinkKeyboard.contract.test.ts`（24 it，readFileSync 真实读源码）。
 - 唯一写域：docs/laiyipao/audits/round99-link-keyboard/（data/ 命中 .gitignore，screenshots/ UNTRACKED 证据不入库）。

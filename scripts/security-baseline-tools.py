@@ -445,8 +445,9 @@ def pnpm_sbom_components() -> list[dict[str, Any]]:
 
     遍历 PNPM_LOCKS（发现式）：根、oa4rust、laiyipao/admin、laiyipao/miniapp 都算。
 
-    用 PyYAML 解析（lock 本身就是 YAML）。若 packages 不是映射（旧/新格式漂移），
-    退化为正则提取 `/name@version` 形键并打印提示——这是退化口径，宁可少收也不猜。
+    用 PyYAML 解析（lock 本身就是 YAML）。若 YAML 损坏（例如上游合入冲突标记）或
+    packages 不是映射（旧/新格式漂移），退化为正则提取 `/name@version` 形键并打印
+    提示——这是退化口径，宁可少收也不猜。
     """
     try:
         import yaml
@@ -457,17 +458,29 @@ def pnpm_sbom_components() -> list[dict[str, Any]]:
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8")
-        payload = yaml.safe_load(text) or {}
+        try:
+            payload = yaml.safe_load(text) or {}
+        except yaml.YAMLError as exc:
+            print(
+                f"WARN: {path.relative_to(ROOT)} YAML 解析失败，退化为正则提取：{exc}",
+                file=sys.stderr,
+            )
+            payload = {}
         packages = payload.get("packages") if isinstance(payload, dict) else None
         keys: list[str] = []
         if isinstance(packages, dict):
             keys = [str(key) for key in packages]
         else:
-            print(f"WARN: {path.relative_to(ROOT)} 的 packages 不是映射，退化为正则提取")
+            print(
+                f"WARN: {path.relative_to(ROOT)} 的 packages 不是映射，退化为正则提取",
+                file=sys.stderr,
+            )
             keys = [
                 f"/{m.group(1)}@{m.group(2)}"
                 for m in re.finditer(
-                    r"(?m)^\s+'?/(@?[^@\s']+)@([^:\s']+)'?:\s*$", text)
+                    r"(?m)^\s+'?/?((?:@[^/\s'@]+/)?[^@\s'/]+)@([^:\s']+?)'?:\s*$",
+                    text,
+                )
             ]
         for key in keys:
             entry = key.lstrip("/").split("(", 1)[0]  # 去 peer 后缀

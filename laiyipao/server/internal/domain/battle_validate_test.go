@@ -345,7 +345,10 @@ func TestSettleRejectsNegativeReactions(t *testing.T) {
 	gl := testLevel()
 	in := baseInput(gl)
 	in.Reactions = -1
-	settleErr(t, gl, in, nil)
+	// t224：这里原来只要求「被拒，错误随意」—— 而负数反应走的是
+	// battle.go 的 ErrTooManyReactions 分支（:581）。若以后有人把它改成
+	// 匿名错误或别的哨兵，旧断言照样绿，客户端却会从 422 变成 500。
+	settleErr(t, gl, in, ErrTooManyReactions)
 }
 
 // TestZeroShotsMeansZeroReactions 固化「没开火不可能有反应」这条不变量。
@@ -553,7 +556,18 @@ func TestKillsPlusLeakedConserved(t *testing.T) {
 		in.Leaked = tc.leaked
 		in.WaveReached = gl.WaveCount
 		in.Hits = 0
-		in.Shots = 0
+		// t166：hp_left 必须与漏怪数一致（每只至少扣「最弱敌人、护甲拉满」的血，
+		// 见 battle.go 第 2c 步）。这里取无护甲的规范值，落在合法区间内。
+		in.HPLeft = int(gl.BaseHP) - tc.leaked*(int(gl.BaseHP)/LeakDamageDivisor)
+		if in.HPLeft < 0 {
+			in.HPLeft = 0
+		}
+		// t126：有击杀就必须有发射（守恒），否则上报不可能来自真实战斗。
+		if tc.kills > 0 {
+			in.Shots = legalShots(gl, in.DurationMs)
+		} else {
+			in.Shots = 0
+		}
 		in.Reactions = 0
 		settleOK(t, gl, in)
 	}
@@ -634,6 +648,8 @@ func TestLoseFastAllowed(t *testing.T) {
 	in.Reactions = 0
 	in.Kills = 0
 	in.Leaked = 1
+	// 漏 1 只就有对应的扣血（t166 第 2c 步），不能报满血。
+	in.HPLeft = int(gl.BaseHP) - int(gl.BaseHP)/LeakDamageDivisor
 	res := settleOK(t, gl, in)
 	if res.Win {
 		t.Fatal("失败局不应判为胜利")
@@ -725,16 +741,31 @@ func TestSettleLimitsAreConservative(t *testing.T) {
 // 上界校验最常见的错误是写成 > 而不是 >=，把合法上报也拒了。
 func TestBoundaryExactValuesAccepted(t *testing.T) {
 	gl := testLevel()
-	in := baseInput(gl)
-	in.DurationMs = 30_000
-	in.Shots = legalShots(gl, in.DurationMs)
-	in.Hits = in.Shots
-	in.Reactions = legalReactions(gl, in.Shots) // 恰好等于两个上界的较小者
-	in.HeatMax = MaxReportedHeat                // 恰好等于上界
-	in.Leaked = MaxKillsFor(gl)                 // 恰好等于上界
-	in.Kills = MaxKillsFor(gl)
-	res := settleOK(t, gl, in)
-	_ = res
+	// kills 与 leaked 各自取上界，但**不能同时**取：守恒要求
+	// kills+leaked <= maxKills（见 battle.go 的守恒校验）。
+	// 两个方向都测，避免只覆盖其中一侧。
+	for _, c := range []struct {
+		name          string
+		kills, leaked int
+		hpLeft        int
+	}{
+		{name: "kills 上界", kills: MaxKillsFor(gl), leaked: 0, hpLeft: int(gl.BaseHP)},
+		// 全部漏怪时防线必然被打穿：hp_left 取 0（第 2c 步的上界会随漏怪数收紧）。
+		{name: "leaked 上界", kills: 0, leaked: MaxKillsFor(gl), hpLeft: 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			in := baseInput(gl)
+			in.DurationMs = 30_000
+			in.Shots = legalShots(gl, in.DurationMs)
+			in.Hits = in.Shots
+			in.Reactions = legalReactions(gl, in.Shots) // 恰好等于两个上界的较小者
+			in.HeatMax = MaxReportedHeat                // 恰好等于上界
+			in.Kills = c.kills
+			in.Leaked = c.leaked
+			in.HPLeft = c.hpLeft
+			settleOK(t, gl, in)
+		})
+	}
 }
 
 // TestRandomFuzzNeverPanics 用固定序列的伪随机输入跑一遍，

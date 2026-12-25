@@ -125,7 +125,8 @@ pub async fn list_correlations(
     let client = shared::db::acquire(&pool).await?;
     let sql = format!(
         r#"SELECT id, person_id, target_id, "type", creator, create_time FROM x_correlation
-             WHERE person_id = $1 AND {CORRELATION_READ_OWNER_PREDICATE} ORDER BY create_time DESC"#
+             WHERE person_id = $1 AND {} ORDER BY create_time DESC"#,
+        CORRELATION_READ_OWNER_PREDICATE("$2")
     );
     let rows = client
         .query(&sql, &[&person_id, &sess.person_unique])
@@ -140,14 +141,20 @@ pub async fn list_correlations(
 
 /// 读面归属谓词（批次 7）：关联记录以 `person_id`（主体人）为准，兼容
 /// 早期 `creator` 落库；命中本人或管理员。归属列为空 → 仅管理员（fail-closed）。
-/// `$2` = 会话 person_unique。
-const CORRELATION_READ_OWNER_PREDICATE: &str = "(NULLIF(BTRIM(person_id), '') = $2 \
-      OR NULLIF(BTRIM(creator), '') = $2 \
-      OR EXISTS(SELECT 1 FROM auth_person p \
-                  JOIN auth_person_role pr ON pr.person_id = p.id \
-                  JOIN auth_role r ON r.id = pr.role_id \
-                 WHERE (p.unique_id = $2 OR p.id = $2) \
-                   AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+/// `actor_ph` = 会话 person_unique 占位符。
+#[allow(non_snake_case)]
+fn CORRELATION_READ_OWNER_PREDICATE(actor_ph: &str) -> String {
+    format!(
+        "(NULLIF(BTRIM(person_id), '') = {actor_ph} \
+          OR NULLIF(BTRIM(creator), '') = {actor_ph} \
+          OR EXISTS(SELECT 1 FROM auth_person p \
+                      JOIN auth_person_role pr ON pr.person_id = p.id \
+                      JOIN auth_role r ON r.id = pr.role_id \
+                     WHERE {} \
+                       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 #[allow(non_snake_case)]
 pub async fn get_correlation(
@@ -163,7 +170,8 @@ pub async fn get_correlation(
     let client = shared::db::acquire(&pool).await?;
     let sql = format!(
         r#"SELECT id, person_id, target_id, "type", creator, create_time FROM x_correlation
-             WHERE id = $1 AND {CORRELATION_READ_OWNER_PREDICATE}"#
+             WHERE id = $1 AND {}"#,
+        CORRELATION_READ_OWNER_PREDICATE("$2")
     );
     let row = client
         .query_opt(&sql, &[&id, &sess.person_unique])

@@ -303,13 +303,17 @@ describe('数据增强', () => {
 describe('数据分析', () => {
   it('analyzeData / visualizeData 把文件名拼进路径', async () => {
     // 后端三个分析字段都是 Dict[str, Any]，内层不做严格断言
-    respondWithSequence({ coverage_analysis: {}, statistics: {}, dedup_report: {} }, { charts: {} })
+    // visualize 已改为 POST（t108）⇒ 两个 verb 各自排队，不能共用 respondWithSequence 的槽位
+    instance.get.mockResolvedValueOnce({
+      data: { coverage_analysis: {}, statistics: {}, dedup_report: {} },
+    })
+    instance.post.mockResolvedValueOnce({ data: { charts: {} } })
 
     await api.analyzeData('a.json')
     await api.visualizeData('b.json')
 
     expect(instance.get).toHaveBeenNthCalledWith(1, '/analyze/a.json')
-    expect(instance.get).toHaveBeenNthCalledWith(2, '/visualize/b.json')
+    expect(instance.post).toHaveBeenNthCalledWith(1, '/visualize/b.json')
   })
 })
 
@@ -368,11 +372,28 @@ describe('版本管理', () => {
   })
 
   it('rollbackVersion 用 POST 到 rollback 子路径', async () => {
-    respondWithOk()
+    respondWith({ success: true })
 
     await api.rollbackVersion('v1')
 
     expect(instance.post).toHaveBeenCalledWith('/versions/v1/rollback')
+  })
+
+  it('rollbackVersion 对 success:false 抛出可读业务错误，而不是假装成功', async () => {
+    // 后端契约（tests/integration/test_api.py::test_rollback_nonexistent_returns_false）：
+    // 回滚不存在的版本是 HTTP 200 + {success:false}。服务层必须把它变成 rejection，
+    // 否则两个调用页都会在 await 落地后提示「回滚成功」。
+    respondWith({ success: false })
+
+    await expect(api.rollbackVersion('v_ghost')).rejects.toThrow('回滚失败：版本不存在或已被删除')
+  })
+
+  it('rollbackVersion 的业务错误带 detail，apiErrorDetail 原样交给页面展示', async () => {
+    respondWith({ success: false })
+
+    const err = await api.rollbackVersion('v_ghost').catch((e: unknown) => e)
+
+    expect(api.apiErrorDetail(err, '回滚失败')).toBe('回滚失败：版本不存在或已被删除')
   })
 
   it('deleteVersion 用 DELETE', async () => {
@@ -744,6 +765,33 @@ describe('apiErrorDetail', () => {
     expect(api.apiErrorDetail(httpError('<html>502 Bad Gateway</html>'), '导出失败')).toBe(
       '导出失败',
     )
+  })
+
+  it('429 带 Retry-After 时把等待秒数拼进文案（t128）', () => {
+    const err = {
+      response: { status: 429, headers: { 'retry-after': '7' }, data: { detail: '请求过于频繁' } },
+    }
+
+    expect(api.apiErrorDetail(err, '失败')).toBe('请求过于频繁（约 7 秒后可重试）')
+  })
+
+  it('429 没有 Retry-After 或头不是数字：不编造等待时间', () => {
+    expect(api.apiErrorDetail({ response: { status: 429, data: {} } }, '操作失败')).toBe('操作失败')
+    expect(
+      api.apiErrorDetail(
+        { response: { status: 429, headers: { 'retry-after': 'soon' }, data: {} } },
+        '操作失败',
+      ),
+    ).toBe('操作失败')
+  })
+
+  it('非 429 不看 Retry-After（那只属于限流语义）', () => {
+    expect(
+      api.apiErrorDetail(
+        { response: { status: 503, headers: { 'retry-after': '5' }, data: { detail: '忙' } } },
+        '失败',
+      ),
+    ).toBe('忙')
   })
 })
 

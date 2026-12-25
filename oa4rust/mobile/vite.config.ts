@@ -17,7 +17,7 @@ const uni = (
 ).default
 
 // OA4Rust 移动端（uni-app）构建配置。
-// H5 目标经本地 dev server 代理 /oa4rust-api（网关前缀，转发时剥离）与 /ws 到后端（默认 :3000）。
+// H5 目标经本地 dev server 代理 /oa4rust-api（网关前缀，转发时剥离）、/oa4rust-ws（网关前缀，转发时剥离）与 /ws 到后端（默认 :3000）。
 // 原生 App / 小程序目标通过 setApiBase 指向后端绝对地址（见 src/main.ts）。
 export default defineConfig({
   // 测试服与其它项目统一挂在 testmall 域名的子路径下（/oa4rust-h5/）。
@@ -54,6 +54,9 @@ export default defineConfig({
     host: true,
     proxy: {
       '/oa4rust-api': { target: 'http://localhost:3000', changeOrigin: true, rewrite: (p) => p.replace(/^\/oa4rust-api/, '') },
+      // 与 desktop 对齐：生产网关剥离 /oa4rust-ws，dev/e2e 也需要同一前缀代理，
+      // 否则 mobile 端接入实时 WebSocket 时握手会落到 Vite 静态服务而失败。
+      '/oa4rust-ws': { target: 'ws://localhost:3000', ws: true, rewrite: (p) => p.replace(/^\/oa4rust-ws/, '') },
       '/ws': { target: 'ws://localhost:3000', ws: true },
     },
   },

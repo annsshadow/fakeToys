@@ -57,7 +57,7 @@ $ cd laiyipao/admin && pnpm test
 $ cd laiyipao/server && go build ./...                                  # exit 0
 $ cd laiyipao/server && gofmt -l internal/ cmd/                         # 无输出
 $ cd laiyipao/server && go run ./cmd/tygen -check
-tygen: D:\WORKSPACE\fakeToys\laiyipao\admin\src\api\types.gen.ts is up to date   # exit 0
+tygen: <WORKSPACE>\laiyipao\admin\src\api\types.gen.ts is up to date   # exit 0
 $ cd laiyipao/server && go test ./internal/httpapi/ -run 'TestEveryRouteHasClientCaller|TestEveryExemptionIsJustified|TestRouteScannerStillFindsRoutes' -count=1 -v
 --- PASS: TestEveryRouteHasClientCaller (0.05s)
 --- PASS: TestEveryExemptionIsJustified (0.00s)

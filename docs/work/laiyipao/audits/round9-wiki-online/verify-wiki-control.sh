@@ -1,12 +1,12 @@
 #!/bin/bash
-KEYS='D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys'
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN=$(grep '^DOMAIN=' "$KEYS" | head -1 | sed 's/^DOMAIN=//' | tr -d '\r' | sed 's/^https\?:\/\///' | sed 's/\/.*$//')
 ADMIN_PASS=$(grep '^ADMIN_PASS=' "$KEYS" | head -1 | sed 's/^ADMIN_PASS=//' | tr -d '\r')
 mask(){ sed "s|$DOMAIN|<YOUR_TEST_DOMAIN>|g; s|$ADMIN_PASS|<ADMIN_PASS>|g"; }
-AB='C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd'
+AB="${AGENT_BROWSER:-agent-browser}"
 S=lyp-r9wiki-ctrl; BASE="https://$DOMAIN/laiyipao-admin/"
 D='docs/laiyipao/audits/round9-wiki-online'
-SHOT='D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round9-wiki-online/screenshots'
+SHOT="${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round9-wiki-online/screenshots"
 raw(){ "$AB" --session "$S" "$@" 2>&1; }
 run(){ raw "$@" | mask; }
 j(){ raw eval --stdin < "$D/$1" 2>&1 | head -1 | mask; }

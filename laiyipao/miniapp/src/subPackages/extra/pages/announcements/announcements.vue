@@ -213,8 +213,10 @@ const r5AnnRecent7 = computed(() => {
 const r5AiAnn = computed(() => {
   const latest = items.value[0]
   if (!latest) return { visible: false, conclusion: '' }
-  const monthGroup = groupedByMonth.value[0]
-  const monthCount = monthGroup ? monthGroup[1].length : 0
+  // 摘要固定按全部公告的「本月」口径，不随筛选/搜索变化，
+  // 避免「本月更新 N 条」取筛选后分组、而「最新」取未过滤 items[0] 导致自相矛盾。
+  const currentMonth = monthKey(new Date().toISOString())
+  const monthCount = items.value.filter((a) => monthKey(a.published_at) === currentMonth).length
   const title = latest.title.length > 18 ? latest.title.slice(0, 18) + '…' : latest.title
   return { visible: true, conclusion: `本月更新 ${monthCount} 条，最新：${title}` }
 })

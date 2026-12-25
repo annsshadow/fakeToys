@@ -1,6 +1,6 @@
 #!/bin/bash
 # 干净会话：新开 H5 会话，原生登录，注入后置F2诊断监听器，玩一段战斗读 defaultPrevented
-KEYS="D:/WORKSPACE/fakeToys/laiyipao/deploy/.local.keys"
+KEYS="${LOCAL_KEYS:-$(git rev-parse --show-toplevel)/laiyipao/deploy/.local.keys}"
 DOMAIN=$(grep -E '^DOMAIN=' "$KEYS"|head -1|sed 's/^DOMAIN=//;s/[[:space:]]*$//'|tr -d '\r')
 PASS=$(grep -E '^ADMIN_PASS=' "$KEYS"|head -1|sed 's/^ADMIN_PASS=//;s/[[:space:]]*$//'|tr -d '\r')
 S="lyp-f2final"

@@ -49,6 +49,24 @@ def _require_formats_within_cap(formats: Optional[List[str]]) -> None:
         )
 
 
+def _validate_export_formats(formats: Optional[List[str]]) -> None:
+    """请求点名的 formats 必须是导出器认得的格式名（t362 / F3）。
+
+    不校验时非法名字会一路走到 `ExportFormat(...)` 抛 ValueError，再被
+    `raise_boundary_error` 一刀切成 500；同一个错误在预览面已经是 400
+    （A280 / L314）。这里在入口给出可行动的 400，错误面与预览面同口径。
+    """
+    if formats is None:
+        return
+    supported = [fmt.value for fmt in ExportFormat]
+    invalid = [fmt for fmt in formats if fmt not in supported]
+    if invalid:
+        raise HTTPException(
+            status_code=400,
+            detail=f"不支持的导出格式: {', '.join(invalid)}。支持: {supported}",
+        )
+
+
 class ExportResponse(BaseModel):
     """单数据集导出结果：格式名到输出文件路径的映射"""
     success: bool
@@ -109,14 +127,20 @@ async def export_data(request: ExportRequest, _auth: None = Depends(verify_api_k
     """导出数据"""
     try:
         _require_formats_within_cap(request.formats)
+        _validate_export_formats(request.formats)
         # 读写路径都必须落在 web.data_roots 白名单内
         input_path = resolve_data_path(request.input_file)
         output_dir = resolve_data_dir(request.output_dir)
 
         p = get_pipeline()
         # formats 两级（A138② / L214）：请求点名 > config.export.formats > 导出器
-        # 的「全部格式」旧行为。空列表按「没配」处理，与批导出同一口径。
-        formats = request.formats or p.config.export.formats or None
+        # 的「全部格式」旧行为。显式空列表是「一个格式都不导」（A343 族，与
+        # pipeline 的 is not None 判据一致）；只有不表态才回退配置。
+        formats = (
+            request.formats
+            if request.formats is not None
+            else (p.config.export.formats or None)
+        )
         results = await run_in_thread(
             p.export_dataset, str(input_path), str(output_dir), formats
         )
@@ -138,6 +162,7 @@ async def batch_export(request: BatchExportRequest, _auth: None = Depends(verify
     """批量导出多个数据集"""
     try:
         _require_formats_within_cap(request.formats)
+        _validate_export_formats(request.formats)
         # t393：请求侧 datasets 数量上限，对齐 A402 的 merge/aggregate。校验前置于
         # load_items 循环 ⇒ 超限时一格文件都没读（请求体只是路径字符串，读全在下方）。
         if len(request.datasets) > MAX_BATCH_EXPORT_DATASETS:
@@ -158,8 +183,12 @@ async def batch_export(request: BatchExportRequest, _auth: None = Depends(verify
 
             p = get_pipeline()
             # formats 与 default_format 都是「请求参数 > config.export」两级（A138② / L214）；
-            # 都没有时才落 Exporter 的内置默认。
-            formats = request.formats or p.config.export.formats or None
+            # 都没有时才落 Exporter 的内置默认。显式空列表不回落（A343 族）。
+            formats = (
+                request.formats
+                if request.formats is not None
+                else (p.config.export.formats or None)
+            )
             exporter = Exporter(default_format=p.config.export.default_format)
             return exporter.export_batch(
                 datasets, str(output_dir), formats

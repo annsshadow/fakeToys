@@ -1,11 +1,14 @@
 {
   "requirements-core.txt": {
-    "sha256": "49699695501091f89d025f2551b7ad911fef79ce297d59a05f2e642a6a70faa4",
+    "sha256": "774bfb4943302cb0bba32cbcee3fdcf61eac200ea2379ee0305bdcefef8ef146",
     "packages": [
       "requests",
       "pyyaml",
       "ruamel.yaml",
       "numpy",
+      "pandas",
+      "openpyxl",
+      "psutil",
       "fastapi",
       "uvicorn",
       "pydantic",
@@ -20,15 +23,16 @@
       "pyyaml",
       "ruamel.yaml",
       "numpy",
+      "pandas",
+      "openpyxl",
+      "psutil",
       "fastapi",
       "uvicorn",
       "pydantic",
       "python-multipart",
       "httpx",
       "pytest",
-      "pytest-cov",
-      "pandas",
-      "openpyxl"
+      "pytest-cov"
     ]
   },
   "requirements-legacy.txt": {
@@ -39,11 +43,14 @@
     ]
   },
   "requirements.txt": {
-    "sha256": "05ecf3a2ddad0f24fc119bfb9b8d78e2acdb3779836f9fa366c314230f8c88ae",
+    "sha256": "0e4f2c72c47f34657f9be962aaf6b248af0ec0a087638f1022bd83e9a525dc9a",
     "packages": [
       "requests",
       "pyyaml",
       "numpy",
+      "pandas",
+      "openpyxl",
+      "psutil",
       "sentence-transformers",
       "scikit-learn",
       "wordcloud",
@@ -64,15 +71,16 @@
       "pyyaml",
       "ruamel.yaml",
       "numpy",
+      "pandas",
+      "openpyxl",
+      "psutil",
       "fastapi",
       "uvicorn",
       "pydantic",
       "python-multipart",
       "httpx",
       "pytest",
-      "pytest-cov",
-      "pandas",
-      "openpyxl"
+      "pytest-cov"
     ]
   }
 }

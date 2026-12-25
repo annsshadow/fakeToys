@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-ROOT="$(cd /d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248 && pwd)"
+ROOT="$(cd ${WORKSPACE:-$(git rev-parse --show-toplevel)} && pwd)"
 cd "$ROOT/laiyipao/miniapp"
 echo G1_CONTRACT
 pnpm exec vitest run src/styles/r71VerifyTimeFormat.contract.test.ts --reporter=verbose 2>&1 | tail -12

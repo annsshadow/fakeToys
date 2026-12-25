@@ -337,6 +337,17 @@ type ReplayStats struct {
 	Score      int64
 	Waves      int
 	DurationMs int64
+	// HPLeft 是重放结束时防线的剩余血量（引擎的 BaseHP）。
+	//
+	// 上报的 hp_left 此前只校验了上界（0..关卡初始血量），与漏怪数
+	// 毫无关系；重放既然已经算出了真实值，就必须带上它，
+	// 否则「hp_left 与漏怪伤害一致」这条判据永远无法执行。
+	HPLeft int64
+	// Reactions 是重放中触发的元素反应次数（引擎的 ReactionsCount）。
+	//
+	// 它决定战利品与任务进度（loot 公式与任务计数都用上报值），
+	// 不带上就等于把「已算出的真值」丢掉，上界内的造假会被放行。
+	Reactions int64
 }
 
 // ReplayOutcome 是一次重放的结果。
@@ -403,7 +414,8 @@ func ReplayWithExtraBaseHp(level GeneratedLevel, build BuildSnapshot, seed strin
 		// 玩家点了「额外插槽」的局槽位不是 4，重放算出的战斗会完全不同。
 		// 老战报没有这个字段，零值落到引擎缺省 `ActiveSlots = 4`。
 		ActiveSlots: build.ActiveSlots,
-		// 分数规则与原局同口径（调用方从 /config 的 score_rules 转来）。
+		// 分数规则由调用方传入（服务端重算路径用 s.gameConfig(ctx).ScoreRules，
+		// 与 /config 下发同一份）；这里不写死常量，也不读全局默认。
 		ScoreRules: scoreRules,
 		// 额外基础血量只进 replay_hash 的 |X 段，不参与伤害与波次逻辑。
 		// 复活局必须与原局同口径，否则合法上报会被误判哈希不符。
@@ -428,6 +440,8 @@ func ReplayWithExtraBaseHp(level GeneratedLevel, build BuildSnapshot, seed strin
 			Score:      e.Score,
 			Waves:      e.WaveIndex + 1,
 			DurationMs: e.ElapsedMs,
+			HPLeft:     e.BaseHP,
+			Reactions:  e.ReactionsCount,
 		},
 	}
 }

@@ -2,6 +2,7 @@
 
 > 团队：oa4rust-ia-100rounds（专用序列，与旧 opt1000 系列 R658 台账不同）。
 > 基线锚点：基线 HEAD 2555327e09c492abc36d03ed0ad900d0d094be44；开工台账 `docs/ops/oa4rust-ia-100rounds-baseline.md`（CAS revision `53f57e9fe4c1924044177e88144ad28c7997db5735c00fc5b32693319d84ae89`）；专用分支 `ia-business-rebuild-100r`。
+> 文档状态：现行（2026-12-23 复核，仍可作现状参考）；基线 HEAD 为诊断时快照，后续以 t3 蓝图与现行代码为准。
 > 本诊断只描述现状与问题，不提出最终 IA 方案；方案由 t3 蓝图承接。所有证据来自 OPS 工具读取源码、路由、菜单、页面与既有审计文档，不写真实域名/IP/凭据。
 
 ## 一、目的与判据

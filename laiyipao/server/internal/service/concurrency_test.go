@@ -86,7 +86,16 @@ func openTestService(t *testing.T) *testService {
 		t.Skipf("数据库不可达，跳过：%v", err)
 	}
 	t.Cleanup(func() { db.Close() })
-	return &testService{Service: New(db, cfg), db: db}
+	svc := New(db, cfg)
+	// t126：测试默认用 shadow。
+	//
+	// 绝大多数用例测的是**结算机制**（幂等/回滚/发奖/进度），而不是拒发；
+	// 而 enforce 下空 replay_hash 是 fail-closed 的，会让老夹具
+	// （loseSettleInput）在第一道校验就失败，测不到它本来要测的东西。
+	// 需要 enforce 语义的用例必须显式 useRecomputeMode(t, ts, RecomputeEnforce)，
+	// 这样「档位」与「断言」在同一个用例里读得出来。
+	svc.initRecomputeGateWith(RecomputeShadow)
+	return &testService{Service: svc, db: db}
 }
 
 // runParallel 启动 N 个 goroutine 在同一时刻冲过 start 闸门，

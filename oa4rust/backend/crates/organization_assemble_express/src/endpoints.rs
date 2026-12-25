@@ -354,10 +354,14 @@ pub async fn person_nick_name_flag(
 }
 
 /// GET /person/mobile/{flag}: explicit single PII lookup (ActionGetMobile).
+/// t238：手机号属 PII，仅本人或管理员可读。
+/// t286：不存在与不可读统一 404，避免用 403/200 差异枚举人员。
 pub async fn person_mobile_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path(flag): Path<String>,
 ) -> Result<AxumJson<ActionResult<Value>>, AppError> {
+    let sess = crate::require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -367,8 +371,23 @@ pub async fn person_mobile_flag(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     match rows.first() {
-        None => ok_json(Value::Object(serde_json::Map::new())),
-        Some(row) => ok_json(row_to_map(row)),
+        None => Err(AppError::NotFound),
+        Some(row) => {
+            let person_id: String = row.get("id");
+            // 会话里是 unique_id，行上是 id：必须按身份表解析，不能直接比较。
+            let is_self = client
+                .query_opt(
+                    "SELECT 1 FROM auth_person WHERE id = $1 AND unique_id = $2",
+                    &[&person_id, &sess.person_unique],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+                .is_some();
+            if !is_self && !shared::middleware::rbac::is_admin(&pool, &sess.person_unique).await {
+                return Err(AppError::NotFound);
+            }
+            ok_json(row_to_map(row))
+        }
     }
 }
 
@@ -475,8 +494,8 @@ pub async fn person_has_role(
     let rows = client
         .query(
             "SELECT DISTINCT p.id FROM x_org_person p \
-             JOIN x_org_group_member m ON m.person_id = p.id \
-             JOIN x_org_group_role gr ON gr.group_id = m.group_id \
+             JOIN x_org_group_member m ON m.person_id = p.id AND m.deleted_at IS NULL \
+             JOIN x_org_group_role gr ON gr.group_id = m.group_id AND gr.deleted_at IS NULL \
              JOIN x_org_role r ON r.id = gr.role_id AND r.deleted_at IS NULL \
              WHERE p.deleted_at IS NULL AND (p.id = ANY($1) OR p.name = ANY($1)) \
                AND (r.id = ANY($2) OR r.name = ANY($2)) ORDER BY p.id",

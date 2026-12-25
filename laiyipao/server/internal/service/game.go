@@ -123,6 +123,30 @@ func (s *Service) StartBattle(ctx context.Context, userID int64, levelID int) (B
 	var tokenID int64
 	usedRevive := false
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		// F1（t167）：并发开局会双扣体力、发两枚凭证。
+		//
+		// 先锁住钱包行，把同一玩家的开局串行化：后到的事务在拿到锁之后，
+		// 它下面的 SELECT 才能看到先到者已提交的凭证（READ COMMITTED
+		// 每条语句取新快照），于是被判为「已有进行中的战斗」。
+		//
+		// 为什么不用部分唯一索引：`WHERE used_at IS NULL` 无法把过期时间
+		// 写进谓词（now() 不是 immutable），过期未使用的旧凭证会永久占位；
+		// 行锁 + 应用层检查能同时判断 expires_at，且不需要新迁移。
+		if _, err := tx.Exec(ctx,
+			`SELECT 1 FROM user_wallets WHERE user_id = $1 FOR UPDATE`, userID); err != nil {
+			return fmt.Errorf("lock wallet: %w", err)
+		}
+		var activeID int64
+		switch err := tx.QueryRow(ctx,
+			`SELECT id FROM battle_tokens
+			  WHERE user_id = $1 AND used_at IS NULL AND expires_at > now()
+			  ORDER BY id DESC LIMIT 1`, userID).Scan(&activeID); {
+		case err == nil:
+			return fmt.Errorf("%w: 已有一场进行中的战斗（凭证 %d），请先结算或放弃", ErrBadInput, activeID)
+		case !errors.Is(err, pgx.ErrNoRows):
+			return fmt.Errorf("check active battle token: %w", err)
+		}
+
 		var storedExpiresAt time.Time
 		if err := tx.QueryRow(ctx,
 			`INSERT INTO battle_tokens (user_id, level_id, seed, expires_at) VALUES ($1,$2,$3,$4)
@@ -277,7 +301,11 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	limits := domain.SettleLimits{
 		MinDurationMs: int64(s.Cfg().MinBattleDuration / time.Millisecond),
 	}
-	res, err := domain.ValidateSettle(tok, gl, in, limits, time.Now())
+	// t308：同一个 now 贯穿整次结算。有效期判断（首次校验与核验后的钳制
+	// 重校验）必须用同一时刻：两次 time.Now() 之间若跨过 expires_at，
+	// 会出现「先通过、后拒绝」或「先拒绝、后通过」的不一致结论。
+	now := time.Now()
+	res, err := domain.ValidateSettle(tok, gl, in, limits, now)
 	if err != nil {
 		return SettleResp{}, fmt.Errorf("settle rejected: %w", err)
 	}
@@ -441,10 +469,6 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	if err != nil {
 		return SettleResp{}, fmt.Errorf("settle: build_snapshot 序列化失败（回放哈希的锚点，不能写空）: %w", err)
 	}
-	lootRaw, err := marshalJSON(res.Loot)
-	if err != nil {
-		return SettleResp{}, fmt.Errorf("settle: loot 序列化失败: %w", err)
-	}
 
 	// ── 整局引擎重算（R1，第 87 轮）──
 	//
@@ -457,10 +481,30 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	// 那条路径保证了两端的字段名/类型/缺省值逐字一致，
 	// 而 map → struct 的手工转换会在每个字段上多一个出错点。
 	segStart = settleNow()
-	if err := s.recomputeEngine(ctx, userID, tok, gl, buildRaw, in); err != nil {
+	verified, err := s.recomputeEngine(ctx, userID, tok, gl, buildRaw, in)
+	if err != nil {
 		return SettleResp{}, err
 	}
 	tm.Recompute = settleSince(segStart)
+
+	// t269/F1：score 余量只容忍噪声，不得换来更高星档。
+	// 核验分低于上报分时按核验分重算星级与掉落（ValidateSettle 是纯函数，不额外读库）。
+	// 必须在 loot 序列化之前做：掉落随星级变化，先序列化就会把旧档写进战报。
+	//
+	// t308：shadow/off 档在「算出来但不一致」时 verified 为 nil → 不钳制。
+	// 这是有意的：这两档只观测/记账，不改玩家可见的结果；钳制只在哈希与引擎
+	// 一致（verified 非 nil）时生效，此时它是纠错（余量不得提星）而不是处罚。
+	// enforce 档的不符由 recomputeEngine 里的 recordWholeBattleMismatch 拒发。
+	if verified != nil {
+		res, err = clampSettleToVerifiedScore(tok, gl, in, limits, res, *verified, now)
+		if err != nil {
+			return SettleResp{}, fmt.Errorf("settle rejected after score verification: %w", err)
+		}
+	}
+	lootRaw, err := marshalJSON(res.Loot)
+	if err != nil {
+		return SettleResp{}, fmt.Errorf("settle: loot 序列化失败: %w", err)
+	}
 
 	// 第 143 轮：本局通关时的战力，写进 level_stars.min_power_clear（效率榜 L-2）。
 	// 修前 upsert 恒写 0 且 ON CONFLICT 不更新 → 效率榜 `WHERE min_power_clear > 0`
@@ -533,10 +577,20 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 		tm.TxProgress = settleSince(txSeg)
 
 		// 4) 更新关卡星级（取历史最好）
+		//
+		// ⚠️ 只在**胜利**时写（t184 W3/W4，t190）：stars 是「本局分数对应的
+		// 星级」（battle.go computeStars），失败局同样可以 >0；而选关页把
+		// stars>0 当「已通关」（stage.vue cleared = starOf > 0）。失败局也写
+		// 的话，一局高分失败就会把没通的关永久显示成已通关；best_score 同理
+		// （当前无读取方，但语义同样只属于胜利）。clears 本就按胜利取值、
+		// min_power_clear 失败局为 0，所以整条跳过与逐列门控结果一致，
+		// 而且失败局不再留下任何星级行。
+		//
 		// min_power_clear：第 143 轮起真的写值了 —— 效率榜（L-2）靠它排名。
-		// EXCLUDED=0（失败局）时保持旧值；两侧 >0 取更小（「通关时用的最低战力」）。
+		// 两侧 >0 取更小（「通关时用的最低战力」）。
 		txSeg = settleNow()
-		if _, err := tx.Exec(ctx, `
+		if res.Win {
+			if _, err := tx.Exec(ctx, `
 			INSERT INTO level_stars (user_id, level_id, stars, best_score, clears, min_power_clear)
 			VALUES ($1,$2,$3,$4,$5,$6)
 			ON CONFLICT (user_id, level_id) DO UPDATE SET
@@ -549,19 +603,28 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 							THEN LEAST(level_stars.min_power_clear, EXCLUDED.min_power_clear)
 							ELSE EXCLUDED.min_power_clear END
 					ELSE level_stars.min_power_clear END`,
-			userID, gl.ID, res.Stars, res.Score, boolToInt(res.Win), minPower); err != nil {
-			return fmt.Errorf("upsert level stars: %w", err)
+				userID, gl.ID, res.Stars, res.Score, boolToInt(res.Win), minPower); err != nil {
+				return fmt.Errorf("upsert level stars: %w", err)
+			}
 		}
 		tm.TxStars = settleSince(txSeg)
 
 		// 5) 任务进度
+		//
+		// ⚠️ max_stage 只在**胜利**时推进：它是「已解锁关卡」的口径
+		// （user_progress.max_stage 同样只在胜利时写，见 applyProgress），
+		// 而成就「通关第 100 关」用的就是这个指标（seeder/seed.go）。
+		// 失败局也推进的话，在第 100 关首战失败即可完成该成就。
 		txSeg = settleNow()
-		if err := s.bumpTasks(ctx, tx, userID, map[string]int64{
+		taskDeltas := map[string]int64{
 			"kills":     int64(in.Kills),
 			"clears":    int64(boolToInt(res.Win)),
 			"reactions": int64(in.Reactions),
-			"max_stage": int64(gl.ID),
-		}, nowFunc()); err != nil {
+		}
+		if res.Win {
+			taskDeltas["max_stage"] = int64(gl.ID)
+		}
+		if err := s.bumpTasks(ctx, tx, userID, taskDeltas, nowFunc()); err != nil {
 			return err
 		}
 		tm.TxTasks = settleSince(txSeg)
@@ -719,6 +782,41 @@ func boolToInt(b bool) int {
 }
 
 // applyProgress 推进关卡进度与累计统计。
+// clampSettleToVerifiedScore 用整局重算核验出的分数上界重算结算结果。
+//
+// t269/F1：score 的 max(5%,100) 余量只用于容忍分数噪声（跨发版 config 漂移），
+// 不能换来更高星档与对应掉落。核验分低于上报分时，按核验分重新校验一次
+// （ValidateSettle 是纯函数），星级/掉落/胜利等全部从同一份输入重新导出，
+// 避免「星级用上报分、其它字段用校验分」的不一致。
+func clampSettleToVerifiedScore(
+	tok domain.BattleToken, gl domain.GeneratedLevel, in domain.SettleInput,
+	limits domain.SettleLimits, res domain.SettleResult, verified domain.ReplayStats, now time.Time,
+) (domain.SettleResult, error) {
+	if verified.Score >= res.Score {
+		return res, nil
+	}
+	in.Score = verified.Score
+	// P1：scoreCapFor 的时长基准必须用引擎重算的真值，不能用客户端上报时长。
+	// 客户端墙钟只会因卡顿/切后台而偏大；若按上报时长算速率额度，玩家把
+	// duration_ms 报大到重放容差上界即可抬高 scoreCapFor，让本来该被裁剪的
+	// verified.Score 免于裁剪并提星。verified.DurationMs=0 的测试夹具保持原行为。
+	if verified.DurationMs > 0 {
+		in.DurationMs = int(verified.DurationMs)
+	}
+	clamped, err := domain.ValidateSettle(tok, gl, in, limits, now)
+	if err != nil {
+		return res, err
+	}
+	clampedScore := clamped.Score
+	reason := fmt.Sprintf("得分按整局重算值钳制：%d → %d（余量内抬分不得提星）", res.Score, clampedScore)
+	if res.Clamped && res.ClampReason != "" {
+		reason = res.ClampReason + "；" + reason
+	}
+	clamped.Clamped = true
+	clamped.ClampReason = reason
+	return clamped, nil
+}
+
 // applyProgress 结算一局后的进度写入。
 //
 // ⚠️ 第 103 轮移除了 `reactions` 参数 —— 它从未被使用：

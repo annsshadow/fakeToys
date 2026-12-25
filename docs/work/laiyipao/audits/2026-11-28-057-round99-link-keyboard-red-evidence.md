@@ -15,7 +15,7 @@
    Duration  319ms (transform 24ms, setup 0ms, import 38ms, tests 19ms, environment 0ms)
 ```
 
-- vitest 版本（RED-raw.log 头部）：`RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp`
+- vitest 版本（RED-raw.log 头部）：`RUN  v4.1.12 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp`
 - 19 failed 全部为「须补 role=button / tabindex=0 / @keydown.enter 同名 handler」的**真实缺口断言**，无 PARSE_ERROR、无模块解析错误、无 setup 错误。
 - 5 passed 全部为不变量：①19 处原 @click 入口保留 ②令牌三锚点不动且无 --r99- ③业务源码零 --r99- ④禁用态 2 处保持无 role ⑤common.css .link 与全局键盘焦点样式保留。
 

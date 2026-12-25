@@ -133,7 +133,11 @@ export interface AugmentProgressDetail {
   /** ISO 8601 */
   start_time: string
   last_update: string
-  avg_quality_score: number
+  /**
+   * 路由开了 `response_model_exclude_none=True`，无样本时后端回 None、该键整个省略
+   * ⇒ 必须按可选读（t128；页面用 `?? 0` 兜底）。
+   */
+  avg_quality_score?: number
 }
 
 /**
@@ -254,7 +258,7 @@ export interface AnalyzeResponse {
   dedup_report: DedupSummary
 }
 
-/** `GET /api/visualize/{filename}`（图表名 → 图片落盘路径；matplotlib 缺失时为空对象） */
+/** `POST /api/visualize/{filename}`（图表名 → 图片落盘路径；matplotlib 缺失时为空对象） */
 export interface VisualizeResponse {
   charts: Record<string, string>
 }
@@ -263,7 +267,11 @@ export interface VisualizeResponse {
 
 export interface VersionInfo {
   version_id: string
-  label: string
+  /**
+   * 创建时未指定标签就是 null（后端 `VersionInfo.label: Optional[str]`，且该模型
+   * **不**启用 exclude_none ⇒ 键恒在、值可为 null，t128）。
+   */
+  label: string | null
   description: string
   created_at: string
   item_count: number
@@ -272,6 +280,8 @@ export interface VersionInfo {
    * 前端此时回退到操作历史推导（Versions.tsx）。
    */
   current?: boolean
+  /** t108：血缘父指针（建版时的 current 版本；第一版为 null） */
+  parent_version?: string | null
 }
 
 /** `GET /api/versions/{id}` 比列表多一个 `metadata` */
@@ -301,6 +311,8 @@ export interface VersionDataResponse {
   total?: number
   page?: number
   page_size?: number
+  /** t108：实际生效的分页大小（0 = 全量；请求超 1000 时这里回显 1000） */
+  effective_page_size?: number
 }
 
 /** `POST /api/versions/diff` */
@@ -594,6 +606,13 @@ export interface AppConfig {
     supported_langs: string[]
     translate_batch_size: number
   }
+  /**
+   * 只读节（t128）：不在写入清单里；`max_upload_bytes` 供上传前 `file.size` 预检。
+   * 其余 web 键（数据白名单等部署细节）后端不回显。
+   */
+  web: {
+    max_upload_bytes: number
+  }
 }
 
 /** `POST /api/config` */
@@ -657,7 +676,11 @@ export interface ResponseCacheStats {
  * 字段），status 会真的去构造管道并检查依赖，因此可能比 health 慢或失败。
  */
 export interface StatusResponse {
-  status: string
+  /**
+   * `ok`：一切正常；`degraded`：管道不可用，HTTP 同时是 503（响应体键集不变，
+   * t108 / t128）。后端是 `Literal["ok", "degraded"]`，这里保持同值域。
+   */
+  status: 'ok' | 'degraded'
   version: string
   model_default: string
   model_available: boolean
@@ -674,6 +697,11 @@ export interface StatusResponse {
    */
   response_cache: ResponseCacheStats | null
   dependencies: DependencyDiagnostics
+  /**
+   * 模型后端分类（t108）：`unconfigured` / `unreachable` / `timeout`；健康时为 `null`。
+   * 旧后端不发这个键 ⇒ 可缺席。
+   */
+  model_state?: string | null
 }
 
 /** `POST /api/cache/response/clear` 的回执：清空磁盘响应缓存 */
@@ -1702,4 +1730,11 @@ export interface DependencyDeleteResponse {
 /** `POST /api/system/dependency/edges` 的回执（L338/A309） */
 export interface DependencyEdgeResponse {
   edge: Record<string, unknown>
+}
+
+/** `DELETE /api/system/dependency/edges` 的回执：`deleted=false` 表示这对之间本来就没有边 */
+export interface DependencyEdgeDeleteResponse {
+  deleted: boolean
+  source_dataset: string
+  target_dataset: string
 }

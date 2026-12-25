@@ -53,6 +53,45 @@ class TestStatusEndpoint:
         assert "model_available" in payload
         assert isinstance(payload["model_available"], bool)
 
+    def test_status_classifies_unconfigured_backend(self, monkeypatch):
+        """t108：没有模型后端是配置态、不是故障 ⇒ 200 且 model_state=unconfigured"""
+        from types import SimpleNamespace
+
+        import api.deps as deps
+        from fastapi.testclient import TestClient
+        from api.main import app
+
+        monkeypatch.setattr(deps, "_pipeline", SimpleNamespace(
+            config=SimpleNamespace(default_model="m"),
+            model_backend=None,
+        ))
+        payload = TestClient(app).get("/api/status").json()
+        assert payload["status"] == "ok"
+        assert payload["model_state"] == "unconfigured"
+
+    def test_status_timeout_is_degraded(self, monkeypatch):
+        """t108：读后端超时 ⇒ 503 + status=degraded + model_state=timeout"""
+        from types import SimpleNamespace
+
+        import api.deps as deps
+        from fastapi.testclient import TestClient
+        from api.main import app
+
+        class _SlowBackend:
+            @property
+            def retry_count(self):
+                raise TimeoutError("backend slow")
+
+        monkeypatch.setattr(deps, "_pipeline", SimpleNamespace(
+            config=SimpleNamespace(default_model="m"),
+            model_backend=_SlowBackend(),
+        ))
+        response = TestClient(app).get("/api/status")
+        assert response.status_code == 503
+        payload = response.json()
+        assert payload["status"] == "degraded"
+        assert payload["model_state"] == "timeout"
+
     def test_status_degrades_when_pipeline_missing(self, monkeypatch):
         import api.deps as deps
         import api.routes.status as status_module

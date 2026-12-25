@@ -140,4 +140,40 @@ describe('内容审核确认防重（真挂载）', () => {
     app.unmount()
     host.remove()
   })
+
+  it('校验失败早退不得把 reviewBusy 永久锁死（t105 M4）', async () => {
+    const { host, app } = await mountView()
+    const row = host.querySelector('[data-testid="content-review-row"]') as HTMLElement | null
+    expect(row, '待审行未渲染').not.toBeNull()
+    row!.click()
+    for (let i = 0; i < 20; i++) {
+      await Promise.resolve()
+      await nextTick()
+    }
+    const comment = host.querySelector('#review-comment') as HTMLTextAreaElement | null
+    expect(comment, '审核意见框未出现').not.toBeNull()
+    comment!.value = '材料不全'
+    comment!.dispatchEvent(new Event('input'))
+    await nextTick()
+    buttonByText(host, '通过')!.click()
+    await nextTick()
+    // 确认前清空意见：review() 在 try 之前校验失败并早退。旧实现此时 busy 卡在 true。
+    comment!.value = ''
+    comment!.dispatchEvent(new Event('input'))
+    await nextTick()
+    buttonByText(host, '确认执行')!.click()
+    await expect
+      .poll(() => host.querySelector('[role="alert"]')?.textContent ?? '', { timeout: 5000 })
+      .toContain('请填写审核意见')
+    // 补回意见重试：旧实现被 busy 挡住，永远不再发请求。
+    comment!.value = '材料不全'
+    comment!.dispatchEvent(new Event('input'))
+    await nextTick()
+    buttonByText(host, '通过')!.click()
+    await nextTick()
+    buttonByText(host, '确认执行')!.click()
+    await expect.poll(() => H.calls.length, { timeout: 5000 }).toBe(1)
+    app.unmount()
+    host.remove()
+  })
 })

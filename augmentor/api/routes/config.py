@@ -54,6 +54,10 @@ class ConfigResponse(BaseModel):
     # （改它要重启、且牵动翻译路径的生效时机）⇒ 这里的语义同样是
     # 「操作者看得见生效值」，**不是**「这里可以改它」。
     multilingual: Dict[str, Any]
+    # t128：`web.max_upload_bytes` 给前端做上传前预检（`file.size` 超限就地提示，
+    # 不必先把整包发出去再收 413）。只回显这一个键：`data_roots` 这类部署路径
+    # 刻意不回显（同 StatusResponse 缓存目录的口径）。
+    web: Dict[str, Any]
 
 
 class ModelsResponse(BaseModel):
@@ -207,6 +211,11 @@ async def get_config():
                 "default_target_lang": p.config.multilingual.default_target_lang,
                 "supported_langs": list(p.config.multilingual.supported_langs),
                 "translate_batch_size": p.config.multilingual.translate_batch_size
+            },
+            # t128：只回显上传上限这一只键，给前端做 file.size 预检；
+            # 白名单路径（data_roots）等部署细节不回显。
+            "web": {
+                "max_upload_bytes": p.config.web.max_upload_bytes
             }
         }
     except Exception as e:

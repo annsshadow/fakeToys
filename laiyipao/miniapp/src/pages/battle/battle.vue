@@ -1,16 +1,11 @@
 <template>
   <view class="page-root battle-page" @click="unlockSfx()">
-    <!-- 画布：整个战斗画面 -->
-    <canvas
-      id="battle-canvas"
-      canvas-id="battle-canvas"
-      type="2d"
-      class="battle-canvas"
-      :style="{ width: canvasW + 'px', height: canvasH + 'px' }"
-    />
-
-    <!-- 顶部信息层 -->
-    <view class="overlay-top" :style="{ paddingTop: statusBarPad }">
+    <!-- 顶部独立信息条：占据自己的布局高度，不再浮在画布上遮挡战场 -->
+    <view
+      class="overlay-top"
+      :class="{ 'hud-details-open': hudDetailsOpen }"
+      :style="{ paddingTop: statusBarPad }"
+    >
       <view class="hud-row">
         <view class="hp-box">
           <view class="hp-line">
@@ -56,9 +51,11 @@
           class="r27-ai-summary"
           role="button"
           tabindex="0"
+          :aria-expanded="String(r27AiOpen)"
           :aria-label="r27AiOpen ? '收起 AI 波次推进解读' : '展开 AI 波次推进解读'"
           @click.stop="r27AiOpen = !r27AiOpen"
           @keydown.enter="r27AiOpen = !r27AiOpen"
+          @keydown.space.prevent="r27AiOpen = !r27AiOpen"
         >
           <text class="r27-ai-title">AI</text>
           <text class="r27-ai-one-line">{{ r27Progress.ai }}</text>
@@ -69,7 +66,7 @@
           <text class="r27-ai-basis">依据：引擎 waveProgressHud() 只读快照（当前波 spawns 总数 − 场上存活 − 待出场）；只读派生不进 replay_hash</text>
           <text class="r27-ai-cta">继续清理场上敌人 →</text>
           <text class="r27-ai-honesty">辅助进度提示非权威战斗判定，已处理含击败与漏怪（漏怪已扣防线）；权威以 replay_hash 为准</text>
-          <text class="r27-ai-close" role="button" tabindex="0" aria-label="关闭解读" @click.stop="r27AiOpen = false" @keydown.enter="r27AiOpen = false">关闭 ×</text>
+          <text class="r27-ai-close" role="button" tabindex="0" aria-label="关闭解读" @click.stop="r27AiOpen = false" @keydown.enter="r27AiOpen = false" @keydown.space.prevent="r27AiOpen = false">关闭 ×</text>
         </view>
       </view>
       <!-- R9：最近反应记录。与星级/钳分胶囊同属顶部浮层，不拦截点击。 -->
@@ -94,14 +91,35 @@
       <!-- R24 实时元素层与反应触发预判：只读快照派生，纯展示不拦截点击 -->
       <view class="r24-element-hud">
         <view v-if="r24ElementRows.length" class="r24-hud-rows">
-          <view v-for="row in r24ElementRows" :key="row.uid" class="r24-enemy-row" :data-r24-uid="row.uid">
+          <view
+            v-for="(row, index) in r24ElementRows"
+            :key="row.uid"
+            v-show="hudDetailsOpen || index === 0"
+            class="r24-enemy-row"
+            :data-r24-uid="row.uid"
+          >
             <text class="r24-enemy-name">{{ row.name }}</text>
             <text class="r24-enemy-stacks">{{ row.elements.length ? row.elements.map(el => r24StackText(el, row.stackCounts[el])).join('·') : '无元素层' }}</text>
             <text v-for="h in row.hints" :key="row.uid + '-' + h.reaction + '-' + h.incoming" class="r24-reaction-hint">{{ r24HintText(h) }}</text>
           </view>
+          <text v-if="!hudDetailsOpen && r24ElementRows.length > 1" class="r24-hud-more">另有 {{ r24ElementRows.length - 1 }} 只敌人 · 展开看全部元素层</text>
           <text v-if="!r24HasHints" class="r24-hud-empty">当前场上无可预判的元素反应</text>
         </view>
         <text v-else class="r24-hud-empty">当前场上无可预判的元素反应</text>
+        <view
+          class="r24-detail-toggle"
+          role="button"
+          tabindex="0"
+          :aria-expanded="String(hudDetailsOpen)"
+          :aria-label="hudDetailsOpen ? '收起战况解读' : '展开战况解读'"
+          @click.stop="toggleHudDetails"
+          @keydown.enter="toggleHudDetails"
+          @keydown.space.prevent="toggleHudDetails"
+        >
+          <text class="r24-detail-title">AI · 实时元素层预判</text>
+          <text class="r24-detail-conclusion">{{ r24Conclusion }}</text>
+          <text class="r24-detail-caret">{{ hudDetailsOpen ? '收起 ▴' : '展开 ▾' }}</text>
+        </view>
         <view class="r24-ai-note">
           <text class="r24-ai-title">AI · 实时元素层预判</text>
           <text class="r24-ai-conclusion">{{ r24Conclusion }}</text>
@@ -110,10 +128,18 @@
           <text class="r24-ai-honesty">辅助预判非伤害承诺，实际触发取决于释放顺序/命中/层数，权威以 replay_hash 为准</text>
         </view>
       </view>
-      <view class="hud-row">
+      <view class="hud-row hud-row-controls">
         <!-- 音效开关（2026-10-23）：放在战斗 HUD 而不是设置页 —— 玩家想静音
              的时刻几乎总是"正在打"，让他退出战斗去找设置等于把开关藏起来。 -->
-        <view class="mute-chip" :aria-label="muted ? '取消静音' : '静音'" @click="toggleMute">
+        <view
+          class="mute-chip"
+          role="button"
+          tabindex="0"
+          :aria-label="muted ? '取消静音' : '静音'"
+          @click="toggleMute"
+          @keydown.enter="toggleMute"
+          @keydown.space.prevent="toggleMute"
+        >
           <Icon :name="muted ? 'volume-off' : 'volume-on'" :size="30" />
         </view>
         <!--
@@ -148,23 +174,61 @@
             :key="s"
             class="speed-chip"
             :class="{ on: speed === s }"
+            role="button"
+            tabindex="0"
+            :aria-label="`倍速 ${s} 倍`"
+            :aria-pressed="String(speed === s)"
             @click="setSpeed(s)"
+            @keydown.enter="setSpeed(s)"
+            @keydown.space.prevent="setSpeed(s)"
           >{{ s }}×</view>
         </view>
         <view class="hud-spacer" />
-        <!-- 2026-10-21（P6-4）：拿不到 canvas 时明确告诉玩家（此前静默降级）。 -->
-        <view v-if="renderMode === 'fallback'" class="mode-note">兼容模式</view>
+        <!-- 2026-10-21（P6-4）：拿不到 canvas 时明确告诉玩家（此前静默降级）。
+             t6 P1-3：给出原因与「重试渲染」入口，战斗逻辑继续，不重启战斗。 -->
+        <view v-if="renderMode === 'fallback'" class="mode-note">
+          <text>画布暂不可用，战斗逻辑继续</text>
+          <text
+            v-if="engine && !settled"
+            class="mode-retry"
+            role="button"
+            tabindex="0"
+            :aria-disabled="String(retryingRender)"
+            @click="retryRender()"
+            @keydown.enter="retryRender()"
+            @keydown.space.prevent="retryRender()"
+          >{{ retryingRender ? '重试中…' : '重试渲染' }}</text>
+        </view>
         <!--
           2026-10-21（P4-5）：放弃入口。
           此前体力在开战时就扣了，而页面**没有**任何放弃路径 ——
           中途退出等于「什么都没发生，但资源没了」。
         -->
-        <view v-if="!settled || (settleResult && settleResult.error)" class="abandon-btn" @click="abandon">
+        <view
+          v-if="!settled || (settleResult && settleResult.error)"
+          class="abandon-btn"
+          role="button"
+          tabindex="0"
+          :aria-disabled="String(abandoning)"
+          @click="abandon"
+          @keydown.enter="abandon($event)"
+          @keydown.space.prevent="abandon($event)"
+        >
           <Icon name="flag" :size="26" />
           <text>{{ abandoning ? '处理中…' : '放弃' }}</text>
         </view>
         <!-- 暂停（2026-10-23）：切后台会自动暂停，回来由玩家自己点继续。 -->
-        <view v-if="!settled && !paused" class="pause-btn" @click="doPause()">
+        <view
+          v-if="!settled && !paused"
+          ref="pauseBtnRef"
+          class="pause-btn"
+          role="button"
+          tabindex="0"
+          aria-label="暂停"
+          @click="doPause()"
+          @keydown.enter="doPause()"
+          @keydown.space.prevent="doPause()"
+        >
           <Icon name="pause" :size="26" />
         </view>
       </view>
@@ -180,14 +244,42 @@
       </view>
     </view>
 
-    <!-- 暂停遮罩：挡住画布点击，避免「看起来暂停了其实还能点」 -->
-    <view v-if="paused" class="pause-overlay">
-      <view class="pause-box">
-        <text class="pause-title">已暂停</text>
-        <text class="muted pause-hint">
-          {{ pausedByHide ? '切到后台时自动暂停了。' : '' }}战斗时间不会流逝，回放哈希不受影响。
-        </text>
-        <view class="btn btn-primary pause-go" @click="doResume">继续战斗</view>
+    <!-- 画布：只占信息条之外的剩余区域，1000×1000 战场完整落在其中 -->
+    <view class="canvas-stage">
+      <canvas
+        id="battle-canvas"
+        canvas-id="battle-canvas"
+        type="2d"
+        class="battle-canvas"
+        :style="{ width: canvasW + 'px', height: canvasH + 'px' }"
+      />
+      <!-- 暂停遮罩：挡住画布点击，避免「看起来暂停了其实还能点」。
+           t312（H4）：遮罩只盖战场（canvas-stage），不压住顶部 HUD 信息条，
+           暂停时波次/击杀/防线等关键读数仍可见。 -->
+      <!-- t361：暂停遮罩是状态实时区（切后台自动暂停回前台需播报），ESC 可恢复 -->
+      <view
+        v-if="paused"
+        class="pause-overlay"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        @keydown.esc="onPauseEsc"
+      >
+        <view class="pause-box">
+          <text class="pause-title">已暂停</text>
+          <text class="muted pause-hint">
+            {{ pausedByHide ? '切到后台时自动暂停了。' : '' }}战斗时间不会流逝，回放哈希不受影响。
+          </text>
+          <view
+            ref="pauseGoRef"
+            class="btn btn-primary pause-go"
+            role="button"
+            tabindex="0"
+            @click="doResume"
+            @keydown.enter="doResume"
+            @keydown.space.prevent="doResume"
+          >继续战斗</view>
+        </view>
       </view>
     </view>
 
@@ -298,8 +390,8 @@
       </view>
     </view>
 
-    <!-- 选牌界面（I-2） -->
-    <view v-if="showCards" class="sheet">
+    <!-- 选牌界面（I-2）；t380：模态选牌补 dialog 语义与焦点闭环 -->
+    <view v-if="showCards" class="sheet" role="dialog" aria-modal="true" aria-label="选牌：这一波给你 3 张卡">
       <view class="card-header">
         <text class="card-title">这一波给你 3 张卡，点一张就装备上</text>
         <text class="card-hint">
@@ -307,7 +399,8 @@
           <!-- 第六批 R69：牌堆剩余此前完全不展示，玩家不知道这波卡是从多少张里抽的 -->
           <text> 本波还能弃 {{ deck.discardsLeft }} 张，牌堆剩 {{ deck.size }} 张。</text>
         </text>
-        <text v-if="cardChoiceFeedback" class="card-choice-feedback">{{ cardChoiceFeedback }}</text>
+        <!-- t380：选牌建议随取牌/弃牌变化，作为 polite 实时区播报，不打断选牌 -->
+        <text v-if="cardChoiceFeedback" class="card-choice-feedback" role="status" aria-live="polite" aria-atomic="true">{{ cardChoiceFeedback }}</text>
       </view>
       <!-- R26 下一波敌情简报：只读派生展示，先看敌情再选卡；不碰引擎/结算/replay_hash -->
       <view v-if="r26Brief" class="r26-wave-brief" role="region">
@@ -333,9 +426,15 @@
         <view
           v-for="c in hand"
           :key="c.id"
+          ref="handCardRefs"
           class="hand-card"
           :class="[`rarity-${c.rarity}`, `kind-${c.kind}`]"
+          role="button"
+          tabindex="0"
+          :aria-label="`装备 ${c.name}`"
           @click="takeCard(c.id)"
+          @keydown.enter="takeCard(c.id)"
+          @keydown.space.prevent="takeCard(c.id)"
         >
           <view class="hand-top">
             <text class="hand-kind">{{ kindLabel(c.kind) }}</text>
@@ -353,7 +452,15 @@
               class="tag"
               :class="'tag-' + c.element"
             >{{ elementName(c.element) }}</text>
-            <text class="dim" @click.stop="discardCard(c.id)">弃</text>
+            <text
+              class="dim"
+              role="button"
+              tabindex="0"
+              :aria-label="`弃掉 ${c.name}`"
+              @click.stop="discardCard(c.id)"
+              @keydown.enter.stop="discardCard(c.id)"
+              @keydown.space.stop.prevent="discardCard(c.id)"
+            >弃</text>
           </view>
           <!-- R22 选卡反应协同预判：纯展示派生，不改卡牌点击/弃牌行为 -->
           <view class="r22-synergy-card">
@@ -374,7 +481,14 @@
           </view>
         </view>
       </view>
-      <view class="btn" @click="skipCards">全部不要了，直接下一波</view>
+      <view
+        class="btn"
+        role="button"
+        tabindex="0"
+        @click="skipCards"
+        @keydown.enter="skipCards"
+        @keydown.space.prevent="skipCards"
+      >全部不要了，直接下一波</view>
       <view class="r22-ai-note" role="note">
         <text class="r22-ai-title">AI · 协同预判</text>
         <text class="r22-ai-conclusion">{{ synergyNoteConclusion }}</text>
@@ -382,6 +496,12 @@
         <text class="r22-ai-cta">↑ 点上方卡牌即可装备它 →</text>
         <text class="r22-ai-honesty">辅助预判非伤害承诺，实际触发取决于释放顺序/命中/层数，权威以 replay_hash 为准</text>
       </view>
+    </view>
+
+    <!-- t312（H3）：结算上报在途的明确状态；结算面板出现前不留空白等待。 -->
+    <view v-if="settling && !settleResult" class="sheet" role="status" aria-live="polite">
+      <text class="result-title">正在结算…</text>
+      <text class="muted">正在上报战绩，请勿关闭页面</text>
     </view>
 
     <!-- 结算界面 -->
@@ -427,6 +547,89 @@
       </view>
       <text v-if="settleAttribution && !settleFailed" class="settle-attribution">{{ settleAttribution }}</text>
       <text v-if="settleDefeatReview" class="settle-defeat-review">{{ settleDefeatReview }}</text>
+      <!-- 结算接口失败：先说人话，再留原始串排障。绝不能把未入账的一局伪装成通关。 -->
+      <view v-if="settleFailed" class="settle-error">
+        <text class="settle-error-hint">{{ settleErrorHint }}</text>
+        <text class="settle-error-detail">{{ settleResult.error }}</text>
+      </view>
+      <!-- 结算失败时 token 仍未 used_at，服务端仍允许放弃退体力；
+           不给出入口，玩家会白白损失开战时已扣的体力（或被迫再来一局再扣一次）。 -->
+      <!-- t500 瞬时错误：自动退避重报仍失败 → 手动重试入口（复用同 token，不重复扣体力）。
+           t504 限流：倒计时期间禁用，归零才解禁；文案显示剩余秒数。 -->
+      <view
+        v-if="settleResult.retryable"
+        class="btn"
+        :class="{ disabled: rateLimitRemaining > 0 }"
+        role="button"
+        tabindex="0"
+        :aria-disabled="String(rateLimitRemaining > 0)"
+        @click="retrySettle"
+        @keydown.enter="retrySettle"
+        @keydown.space.prevent="retrySettle"
+      >{{ rateLimitRemaining > 0 ? `重试上报（${rateLimitRemaining}s）` : '重试上报' }}</view>
+      <view
+        v-if="settleResult.error"
+        class="btn"
+        role="button"
+        tabindex="0"
+        :aria-disabled="String(abandoning)"
+        @click="abandon"
+        @keydown.enter="abandon($event)"
+        @keydown.space.prevent="abandon($event)"
+      >{{ abandoning ? '处理中…' : '放弃并退回体力' }}</view>
+      <view v-if="!settleFailed" class="reward-row">
+        <view v-for="(v, k) in settleResult.loot" :key="k" class="reward">
+          <Icon :name="currencyIcon(String(k))" :size="28" />
+          <text>{{ currencyName(String(k)) }} +{{ v }}</text>
+        </view>
+      </view>
+      <text v-if="settleFailed" class="hash-note">本地回放哈希 {{ settleResult.replay_hash }}（未入账，仅供排障）</text>
+      <text v-else class="hash-note">回放哈希 {{ settleResult.replay_hash }}（可验真）</text>
+      <!-- t227：结算 sheet 遮挡战斗态 R28 feed CTA，结果页提供真实可见可点的时间线入口 -->
+      <view class="r29-result-timeline-cta" @click.stop="openReactionTimeline" role="button" tabindex="0" @keydown.enter="openReactionTimeline">查看完整反应时间线 →</view>
+      <!-- 查看本局战报（2026-11-01 新一轮第 43 轮）：结算响应带 battle_id，
+           跳转战报页并自动展开这一局，玩家可以立即回顾掉落/元素/反应/地形。 -->
+      <view
+        v-if="settleResult.battle_id && !settleFailed"
+        class="btn"
+        style="margin-top: 20rpx"
+        role="button"
+        tabindex="0"
+        @click="goBattleReport"
+        @keydown.enter="goBattleReport"
+        @keydown.space.prevent="goBattleReport"
+      >
+        查看本局战报
+      </view>
+      <!-- t394：结算页分享挑战码入口。生成端点此前前端 0 调用，好友侧落地页
+           永远收不到 share_code；只在成功结算时给入口（失败局无可分享战绩）。
+           组件只生成码 + 复制站内链接，不碰微信 SDK / 无奖励文案。 -->
+      <ShareChallengeCard v-if="!settleFailed" :level-id="levelId" />
+      <view
+        v-if="canGoNextLevel"
+        class="btn btn-primary next-level-btn"
+        style="margin-top: 20rpx"
+        role="button"
+        tabindex="0"
+        @click="goNextLevel"
+        @keydown.enter="goNextLevel"
+        @keydown.space.prevent="goNextLevel"
+      >前往第 {{ nextLevelId }} 关 →</view>
+      <!-- t396：结算 → 终局与日常 → 邮件领取 的可达入口。mail 页有服务端
+           按自然日/周幂等发放的补给奖励，但客户端唯一能进 mail 的是
+           endgame 页，而它此前在业务代码 0 引用、玩家无从到达。这里在成功
+           结算面板补上入口，对齐 e2e critical-flow 的「结算→终局→邮件」流程；
+           不碰首页菜单（C15 契约守卫），只挂成功结算（失败局无奖励可领）。 -->
+      <view
+        v-if="!settleFailed"
+        class="btn"
+        style="margin-top: 20rpx"
+        role="button"
+        tabindex="0"
+        @click="goEndgame()"
+        @keydown.enter="goEndgame()"
+        @keydown.space.prevent="goEndgame()"
+      >终局与日常 →</view>
       <view v-if="!settleFailed" class="r10-growth r10-enter">
         <text class="r10-growth-title">AI · 养成前后（同一关可信差值）</text>
         <template v-if="growthCompare.available">
@@ -444,74 +647,61 @@
         <text v-else class="r10-growth-empty" aria-live="polite" role="status">还缺养成前那局战报，先打一局同关 · 构筑变更点未上报，不做估算。</text>
       </view>
       <text v-if="settleCardFeedback" class="settle-card-feedback">{{ settleCardFeedback }}</text>
-      <!-- 结算接口失败：先说人话，再留原始串排障。绝不能把未入账的一局伪装成通关。 -->
-      <view v-if="settleFailed" class="settle-error">
-        <text class="settle-error-hint">{{ settleErrorHint }}</text>
-        <text class="settle-error-detail">{{ settleResult.error }}</text>
-      </view>
-      <!-- 结算失败时 token 仍未 used_at，服务端仍允许放弃退体力；
-           不给出入口，玩家会白白损失开战时已扣的体力（或被迫再来一局再扣一次）。 -->
-      <!-- t500 瞬时错误：自动退避重报仍失败 → 手动重试入口（复用同 token，不重复扣体力）。
-           t504 限流：倒计时期间禁用，归零才解禁；文案显示剩余秒数。 -->
-      <view
-        v-if="settleResult.retryable"
-        class="btn"
-        :class="{ disabled: rateLimitRemaining > 0 }"
-        @click="retrySettle"
-      >{{ rateLimitRemaining > 0 ? `重试上报（${rateLimitRemaining}s）` : '重试上报' }}</view>
-      <view v-if="settleResult.error" class="btn" @click="abandon">{{ abandoning ? '处理中…' : '放弃并退回体力' }}</view>
-      <view v-if="!settleFailed" class="reward-row">
-        <view v-for="(v, k) in settleResult.loot" :key="k" class="reward">
-          <Icon :name="currencyIcon(String(k))" :size="28" />
-          <text>{{ currencyName(String(k)) }} +{{ v }}</text>
-        </view>
-      </view>
-      <text v-if="settleFailed" class="hash-note">本地回放哈希 {{ settleResult.replay_hash }}（未入账，仅供排障）</text>
-      <text v-else class="hash-note">回放哈希 {{ settleResult.replay_hash }}（可验真）</text>
-      <!-- t227：结算 sheet 遮挡战斗态 R28 feed CTA，结果页提供真实可见可点的时间线入口 -->
-      <view class="r29-result-timeline-cta" @click.stop="openReactionTimeline" role="button" tabindex="0" @keydown.enter="openReactionTimeline">查看完整反应时间线 →</view>
-      <!-- 查看本局战报（2026-11-01 新一轮第 43 轮）：结算响应带 battle_id，
-           跳转战报页并自动展开这一局，玩家可以立即回顾掉落/元素/反应/地形。 -->
-      <view
-        v-if="settleResult.battle_id && !settleFailed"
-        class="btn"
-        style="margin-top: 20rpx"
-        @click="goBattleReport"
-      >
-        查看本局战报
-      </view>
-      <!-- 再来一局（2026-11-01 新一轮第 53 轮）：redirectTo 替换当前页，
+      <!-- t431：主动作 sticky 在结算 sheet 底部，任意视口不滚动也能看到；
+           仍在文档流里，不覆盖正文（滚到底自然归位）。
+           再来一局（2026-11-01 新一轮第 53 轮）：redirectTo 替换当前页，
            重新进入同一关（重新扣体力/发 token），省去返回选关再点一次的路径。 -->
-      <view v-if="!settleFailed" class="btn" style="margin-top: 20rpx" @click="retryLevel">再来一局</view>
-      <!-- t394：结算页分享挑战码入口。生成端点此前前端 0 调用，好友侧落地页
-           永远收不到 share_code；只在成功结算时给入口（失败局无可分享战绩）。
-           组件只生成码 + 复制站内链接，不碰微信 SDK / 无奖励文案。 -->
-      <ShareChallengeCard v-if="!settleFailed" :level-id="levelId" />
-      <view
-        v-if="canGoNextLevel"
-        class="btn btn-primary next-level-btn"
-        style="margin-top: 20rpx"
-        @click="goNextLevel"
-      >前往第 {{ nextLevelId }} 关 →</view>
-      <!-- t396：结算 → 终局与日常 → 邮件领取 的可达入口。mail 页有服务端
-           按自然日/周幂等发放的补给奖励，但客户端唯一能进 mail 的是
-           endgame 页，而它此前在业务代码 0 引用、玩家无从到达。这里在成功
-           结算面板补上入口，对齐 e2e critical-flow 的「结算→终局→邮件」流程；
-           不碰首页菜单（C15 契约守卫），只挂成功结算（失败局无奖励可领）。 -->
-      <view
-        v-if="!settleFailed"
-        class="btn"
-        style="margin-top: 20rpx"
-        @click="goEndgame()"
-      >终局与日常 →</view>
-      <view class="btn btn-primary" style="margin-top: 20rpx" @click="backToStage">返回关卡</view>
+      <view class="sheet-actions-sticky">
+        <view
+          v-if="!settleFailed"
+          class="btn"
+          role="button"
+          tabindex="0"
+          @click="retryLevel"
+          @keydown.enter="retryLevel"
+          @keydown.space.prevent="retryLevel"
+        >再来一局</view>
+        <view
+          class="btn btn-primary"
+          role="button"
+          tabindex="0"
+          @click="backToStage"
+          @keydown.enter="backToStage"
+          @keydown.space.prevent="backToStage"
+        >返回关卡</view>
+      </view>
+    </view>
+
+    <!-- t312（H3）：开局请求在途的明确状态（失败会转成下面的启动失败面板）。 -->
+    <view v-if="starting && !startError" class="sheet" role="status" aria-live="polite">
+      <text class="result-title">正在进入战斗…</text>
+      <text class="muted">加载关卡与画布，请稍候</text>
     </view>
 
     <!-- 启动失败提示 -->
     <view v-if="startError" class="sheet">
       <text class="result-title" style="color: var(--bad)">无法开始战斗</text>
       <text class="muted">{{ startError }}</text>
-      <view class="btn" style="margin-top: 24rpx" @click="backToStage">返回</view>
+      <!-- M2（t231）：失败后要能原地重试，而不是只能退出。 -->
+      <view
+        class="btn btn-primary"
+        style="margin-top: 24rpx"
+        role="button"
+        tabindex="0"
+        :aria-disabled="String(starting)"
+        @click="retryStart"
+        @keydown.enter="retryStart"
+        @keydown.space.prevent="retryStart"
+      >重试</view>
+      <view
+        class="btn"
+        style="margin-top: 24rpx"
+        role="button"
+        tabindex="0"
+        @click="backToStage"
+        @keydown.enter="backToStage"
+        @keydown.space.prevent="backToStage"
+      >返回</view>
     </view>
   </view>
 </template>
@@ -520,11 +710,12 @@
 import { currencyName, REPLAY_HASH_NAME } from '@/utils/labels'
 import Icon from '@/components/Icon.vue'
 import { useStatusBarPad } from '@/utils/statusBar'
-import { ref, computed, getCurrentInstance, triggerRef, nextTick } from 'vue'
-import { onLoad, onUnload, onHide, onShow, onShareAppMessage } from '@dcloudio/uni-app'
+import { ref, computed, getCurrentInstance, triggerRef, nextTick, watch } from 'vue'
+import { onLoad, onUnload, onHide, onShow, onShareAppMessage, onResize } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import { normalizeGrowthCompare, type GrowthCompareView } from '@/pages/_shared/r10GrowthCompare'
+import { energyGateFeedback } from '@/pages/stage/energyGateFeed'
 import { BattleEngine, type ElementLayerHudRow } from '@/game/engine'
 import { equippedFromSnapshot } from '@/game/replay'
 import { buildNextWaveBrief } from './nextWaveBrief'
@@ -569,6 +760,165 @@ const inst = getCurrentInstance()
 const canvasW = ref(375)
 const canvasH = ref(667)
 const engine = ref<BattleEngine | null>(null)
+/** 战况解读详细依据默认折叠，避免长文案占用战场高度；可随时展开阅读。 */
+const hudDetailsOpen = ref(false)
+let canvasEl: any = null
+let stageResizeObserver: ResizeObserver | null = null
+let stageResizeQueued = false
+
+interface StageBox { w: number; h: number }
+
+/** selectorQuery 在小程序里要绑组件 scope；H5/测试桩可能没有 $scope 或直接抛错。 */
+function scopedSelectorQuery(): any {
+  try {
+    const q: any = uni.createSelectorQuery()
+    if (!q || typeof q.select !== 'function') return null
+    try {
+      // 小程序：$scope 是页面组件实例；H5：没有 $scope 时沿用 proxy（uni-h5 的 in() 接受 proxy）。
+      const scope = ((inst as any)?.proxy as any)?.$scope ?? (inst as any)?.proxy
+      return (scope ? q.in(scope) : q) || q
+    } catch (_) {
+      return q
+    }
+  } catch (_) {
+    return null
+  }
+}
+
+/**
+ * 量不到 `.canvas-stage` 时用系统窗口高度减去顶部信息条预留高度。
+ * 先尽量量实际 overlay 高度；量不到就按同一套 CSS 上限估算，矮视口用更紧的 44vh/200px。
+ * 画布高度至少 120px，避免信息条把战场压成 0。
+ */
+function fallbackStageBox(info: any, hudHeight?: number | null): StageBox {
+  const windowW = Number(info?.windowWidth) || 375
+  const windowH = Number(info?.windowHeight) || 667
+  const compact = windowH <= 480
+  const ratio = compact ? 0.44 : 0.36
+  const cap = compact ? 200 : 240
+  const measured = Number(hudHeight)
+  const reserved = measured > 0
+    ? Math.min(measured, windowH * ratio, cap)
+    : Math.min(cap, windowH * ratio)
+  return {
+    w: Math.min(windowW, 560),
+    h: Math.max(120, Math.round(windowH - reserved - 8)),
+  }
+}
+
+/**
+ * 读取 `.canvas-stage` 的实际尺寸，让画布精确填满信息条之外的区域。
+ * H5 直接量 DOM（最准）；小程序走 uni selectorQuery；单测桩两者都拿不到时
+ * 用窗口高度减信息条预留量兜底，避免原生端 selectorQuery 失败时画布又铺满窗口、遮挡回归。
+ */
+function measureStageBox(): Promise<StageBox | null> {
+  if (typeof document !== 'undefined') {
+    const el = document.querySelector('.battle-page .canvas-stage') as HTMLElement | null
+    if (el) {
+      const r = el.getBoundingClientRect()
+      if (r.width > 0 && r.height > 0) {
+        return Promise.resolve({ w: Math.round(r.width), h: Math.round(r.height) })
+      }
+    }
+  }
+  return new Promise((resolve) => {
+    try {
+      const q: any = scopedSelectorQuery()
+      // 同上：只校验 SelectorQuery 的 select()，NodesRef 才提供 boundingClientRect()。
+      if (!q || typeof q.select !== 'function') {
+        resolve(null)
+        return
+      }
+      q.select('.canvas-stage').boundingClientRect((res: any) => {
+        resolve(res && res.width > 0 && res.height > 0
+          ? { w: Math.round(res.width), h: Math.round(res.height) }
+          : null)
+      }).exec()
+    } catch (_) {
+      resolve(null)
+    }
+  })
+}
+
+/** 量 `.overlay-top` 实际高度，供尺寸回退使用；失败返回 null 走 CSS 上限估算。 */
+function measureOverlayHeight(): Promise<number | null> {
+  return new Promise((resolve) => {
+    try {
+      const q: any = scopedSelectorQuery()
+      // 同上：只校验 SelectorQuery 的 select()，NodesRef 才提供 boundingClientRect()。
+      if (!q || typeof q.select !== 'function') {
+        resolve(null)
+        return
+      }
+      q.select('.overlay-top').boundingClientRect((res: any) => {
+        const h = Number(res?.height)
+        resolve(h > 0 ? h : null)
+      }).exec()
+    } catch (_) {
+      resolve(null)
+    }
+  })
+}
+
+async function syncCanvasSize(): Promise<void> {
+  let box = await measureStageBox()
+  if (!box && !pageUnloaded) {
+    const hudHeight = await measureOverlayHeight()
+    box = fallbackStageBox(uni.getSystemInfoSync(), hudHeight)
+  }
+  if (pageUnloaded || !box) return
+  // 桌面 H5 内容列限宽 560，与 setup() 的初始口径一致
+  const w = Math.min(box.w, 560)
+  const h = Math.max(120, box.h)
+  if (canvasW.value === w && canvasH.value === h) return
+  canvasW.value = w
+  canvasH.value = h
+  await nextTick()
+  if (canvasEl && typeof canvasEl.getContext === 'function') {
+    const dpr = uni.getSystemInfoSync().pixelRatio || 1
+    canvasEl.width = Math.floor(w * dpr)
+    canvasEl.height = Math.floor(h * dpr)
+  }
+  renderer.value?.setViewport(w, h)
+}
+
+function onStageResize(): void {
+  if (pageUnloaded || stageResizeQueued) return
+  stageResizeQueued = true
+  setTimeout(() => {
+    stageResizeQueued = false
+    void syncCanvasSize()
+  }, 0)
+}
+
+function attachStageResizeObserver(): void {
+  if (typeof window !== 'undefined') window.addEventListener('resize', onStageResize)
+  // 小程序原生没有 ResizeObserver / window.resize，uni 的页面尺寸变化回调是兜底。
+  onResize(onStageResize)
+  if (typeof ResizeObserver === 'undefined' || typeof document === 'undefined') return
+  const el = document.querySelector('.battle-page .canvas-stage')
+  if (!el) return
+  try {
+    stageResizeObserver = new ResizeObserver(onStageResize)
+    stageResizeObserver.observe(el)
+  } catch (_) {
+    // 老 WebView / 原生容器可能构造失败；window.resize 与 onResize 仍在。
+    stageResizeObserver = null
+  }
+}
+
+function toggleHudDetails(): void {
+  hudDetailsOpen.value = !hudDetailsOpen.value
+  nextTick(() => {
+    // 展开/收起都回到信息条顶部：展开时详情从第一行开始读，收起时波次/进度重新可见。
+    // 画布随高度变化重算；sticky 读数列与底部控制行始终留在可视区。
+    if (typeof document !== 'undefined') {
+      const overlay = document.querySelector('.battle-page .overlay-top') as HTMLElement | null
+      if (overlay) overlay.scrollTop = 0
+    }
+    void syncCanvasSize()
+  })
+}
 
 /** R24：引擎只读元素层快照，tick 后刷新；纯展示，不写回引擎。 */
 const r24ElementHud = ref<ElementLayerHudRow[]>([])
@@ -586,6 +936,14 @@ function refreshWaveProgress(eng: BattleEngine): void {
 const r27Progress = computed(() => r27ProgressRaw.value ? buildWaveProgress(r27ProgressRaw.value) : null)
 // t494：AI 解读默认折叠，只留一行摘要；点开关展开完整依据/红线。
 const r27AiOpen = ref(false)
+watch(r27AiOpen, (open) => {
+  if (!open) return
+  nextTick(() => {
+    if (typeof document === 'undefined') return
+    const overlay = document.querySelector('.battle-page .overlay-top') as HTMLElement | null
+    if (overlay) overlay.scrollTop = 0
+  })
+})
 
 const r24ElementRows = computed(() => r24ElementHud.value.map(row => {
   const elements = (Object.keys(row.stacks) as Element[]).filter(el => (row.stacks[el] ?? 0) > 0)
@@ -927,9 +1285,10 @@ const tokenId = ref(0)
  *
  * ⚠️ 此前这个 ref 只写不读：拿不到 canvas 时页面**静默**降级，
  * 玩家只看到一片黑屏，还以为是游戏卡了。
- * 现在 fallback 会明确提示（「兼容模式」）。
+ * 现在 fallback 会明确提示原因，并提供「重试渲染」（t6 P1-3）。
  */
 const renderMode = ref<'pending' | 'raf' | 'fallback'>('pending')
+const retryingRender = ref(false)
 const levelId = ref(1)
 
 /** 可选档位（与渲染层逻辑时钟共用一份定义，避免两处各写一套数字）。 */
@@ -962,6 +1321,11 @@ interface BattleTokenSnapshot {
   level: unknown
   build: any
   extra_base_hp?: number
+  /**
+   * t311（H1）：true = 已扣体力、但战斗尚未真正开始（引擎/渲染未就位）。
+   * 卸载或初始化失败时按它幂等退款；缺省/false = 战斗中（卸载保留快照恢复）。
+   */
+  pending?: boolean
 }
 
 /** 读取未过期且版本匹配的 token 快照；任何异常一律当作没有（不阻断开局）。 */
@@ -989,8 +1353,12 @@ function loadTokenSnapshot(): BattleTokenSnapshot | null {
   }
 }
 
-/** 写入开局快照（try/catch 范式照抄 SPEED_KEY，存储不可用不影响本局）。 */
-function saveTokenSnapshot(bt: import('@/api/client').BattleTokenResp, levelId: number): void {
+/**
+ * 写入开局快照（try/catch 范式照抄 SPEED_KEY，存储不可用不影响本局）。
+ *
+ * pending=true 表示「已扣体力但战斗还没真正开始」，是 t311 的幂等退款标记。
+ */
+function saveTokenSnapshot(bt: import('@/api/client').BattleTokenResp, levelId: number, pending = false): void {
   try {
     const snap: BattleTokenSnapshot = {
       schema_version: TOKEN_SNAPSHOT_VERSION,
@@ -1001,6 +1369,7 @@ function saveTokenSnapshot(bt: import('@/api/client').BattleTokenResp, levelId: 
       level: bt.level,
       build: bt.build,
       extra_base_hp: bt.extra_base_hp,
+      pending,
     }
     uni.setStorageSync(TOKEN_SNAPSHOT_KEY, JSON.stringify(snap))
   } catch {
@@ -1014,6 +1383,54 @@ function clearTokenSnapshot(): void {
     uni.removeStorageSync(TOKEN_SNAPSHOT_KEY)
   } catch {
     // 清失败无副作用：下次进页面的版本/过期校验仍会忽略陈旧快照
+  }
+}
+
+/**
+ * t311（H1）：退还「已扣费但战斗尚未真正开始」的那枚 token。
+ *
+ * StartBattle 在服务端事务里扣体力并签发 token；扣费之后、战斗真正开始之前
+ * （卸载 / 未装备技能 / 初始化抛错）此前既不落快照也不退款，玩家会被反复扣。
+ *
+ * 口径：「扣费前落快照」字面不可实现（token_id 只在响应里）。实际做法是
+ * startBattle resolve 后立即写 pending 快照，任何失败路径都据此退一次。
+ *
+ * 幂等：refundedTokenIds 去重（并发卸载只发一次请求）；失败时移出集合并
+ * **保留快照**，下次卸载/进页面还能再退（服务端二次 abandon 会 409，
+ * battle_abandon_test.go 已覆盖，不依赖它兜底）。
+ */
+const refundedTokenIds = new Set<number>()
+
+/**
+ * 读取快照原文，但**不做清理**。
+ *
+ * 退款路径不能用 loadTokenSnapshot()：它对「字段不全/已过期」的快照是
+ * 清掉并返回 null（进页面时的正确语义）。在卸载退款里那样做等于
+ * 「快照已清且未退款」—— 恰好是 t311 要消灭的两头空。
+ */
+function peekTokenSnapshot(): BattleTokenSnapshot | null {
+  try {
+    const raw = uni.getStorageSync(TOKEN_SNAPSHOT_KEY)
+    return raw ? (JSON.parse(raw) as BattleTokenSnapshot) : null
+  } catch {
+    return null
+  }
+}
+
+async function refundUnstartedToken(reason: string): Promise<void> {
+  const snap = peekTokenSnapshot()
+  const tokenId = snap?.pending ? snap.token_id : 0
+  if (!tokenId || refundedTokenIds.has(tokenId)) return
+  refundedTokenIds.add(tokenId)
+  try {
+    await api.abandonBattle(tokenId)
+    clearTokenSnapshot()
+    // 退款后钱包必须按服务端新值刷新，不能停在扣费后的旧读数
+    await store.refreshWallet()
+    track('battle_abandon', { reason })
+  } catch {
+    // 退款失败：保留快照与可重试状态，绝不清快照（否则体力白扣、token 也丢了）
+    refundedTokenIds.delete(tokenId)
   }
 }
 
@@ -1360,11 +1777,15 @@ function currencyIcon(k: string): string {
  * 因此统一只用 createSelectorQuery，mp-weixin 与 H5 行为一致。
  */
 function getCanvas(): Promise<any | null> {
-  const proxy = (inst as any)?.proxy
   return new Promise((resolve) => {
-    uni
-      .createSelectorQuery()
-      .in(proxy)
+    const q: any = scopedSelectorQuery()
+    // SelectorQuery 只有 select()；fields()/boundingClientRect() 在 select() 返回的 NodesRef 上。
+    if (!q || typeof q.select !== 'function') {
+      console.warn('[来一炮] 未取得可绘制 canvas，回退到无渲染模式')
+      resolve(null)
+      return
+    }
+    q
       .select('#battle-canvas')
       .fields({ node: true, size: true }, (res: any) => {
         // 不同平台 / uni 版本下 node 可能是真实 canvas，也可能是包裹它的
@@ -1378,6 +1799,7 @@ function getCanvas(): Promise<any | null> {
           const dpr = uni.getSystemInfoSync().pixelRatio || 1
           const cssW = res?.width ?? canvasW.value
           const cssH = res?.height ?? canvasH.value
+          canvasEl = target
           target.width = Math.floor(cssW * dpr)
           target.height = Math.floor(cssH * dpr)
           resolve(target)
@@ -1493,11 +1915,97 @@ function startFallbackLoop(): void {
   timerId = setInterval(fallbackTick, logicIntervalMs(speed.value))
 }
 
+/**
+ * 把启动失败的技术异常翻成玩家能看懂的中文；业务文案（如「体力不足」「登录失败」）
+ * 原样保留，避免把 HTTP 状态、堆栈或 undefined 直接抛给玩家。
+ */
+function friendlyError(e: unknown): string {
+  const raw = (e as { message?: string })?.message ?? ''
+  const status = Number((e as { status?: number })?.status)
+  if (status === 401 || status === 403) return '登录状态已失效，请返回重新进入'
+  if (status === 404) return '当前关卡或资源不存在，请返回选关'
+  if (status === 429) return '操作太频繁，请稍后再试'
+  if (status >= 500 || status === 0) return '服务暂时不可用，请稍后重试'
+  if (!raw || raw.length > 60 || /\b(Error|timeout|failed|undefined|null|http)\b/i.test(raw)) {
+    return '暂时无法开始战斗，请稍后重试'
+  }
+  return raw
+}
+
+/** 创建并启动 rAF 渲染器；返回 false 表示拿不到可绘制 canvas（调用方负责降级）。 */
+async function startRenderer(eng: BattleEngine): Promise<boolean> {
+  const canvas = await getCanvas()
+  await syncCanvasSize()
+  // 第 137 轮：getCanvas 的 await 是关键窗口 —— 若期间已退出页面，
+  // 不再创建/启动渲染器（否则会留下无人 stop 的 rAF + 引擎步进）。
+  if (pageUnloaded || !canvas) return false
+  const r = new BattleRenderer(canvas, eng)
+  // 视口用 CSS 像素（逻辑缩放基准），而 canvas 内部是 dpr 放大后的像素。
+  // 两者混用会把画面缩小 dpr 倍 —— 表现为"画布空白/元素挤在角落"。
+  r.setViewport(canvasW.value, canvasH.value)
+  // 持久化的档位要在建时钟**之前**交进去：start() 会按当前档位建逻辑时钟
+  r.setSpeed(speed.value)
+  renderer.value = r
+  renderMode.value = 'raf'
+  // 若在 `await getCanvas()` 期间已经 onHide 过，渲染器此刻才刚建好 ——
+  // 把「暂停意图」补交给它，否则 UI 显示暂停而时钟在跑。
+  if (paused.value) r.pause()
+  r.start(() => {
+    // 暂停守卫：正常路径下 renderer.pause() 已停时钟，这里是第二道防线。
+    if (paused.value) return
+    const events = eng.step()
+    playBattleEvents(events)
+    noteReactions(events, eng)
+    refreshElementHud(eng)
+    refreshWaveProgress(eng)
+    // 引擎在 step() 内部以原始对象身份改写 phase/baseHp 等字段，需手动触发 ref。
+    triggerRef(engine)
+    r.handleEvents(events)
+    r.applyPresentationCues?.(presentationPlanner().ingest(events))
+    if (eng.phase === 'card_select') {
+      hand.value = [...eng.deck.hand]
+    }
+    if (eng.phase === 'won' || eng.phase === 'lost') {
+      void settle(eng)
+    }
+  })
+  loopStarted = true
+  return true
+}
+
+/**
+ * t6 P1-3：渲染失败后的「重试渲染」。
+ * 只重取 canvas / 重建渲染器，不重启引擎、不重新申请凭证、不重复扣体力；
+ * 先停掉降级定时器，失败再补回一条，杜绝双时钟叠加。
+ */
+async function retryRender(): Promise<void> {
+  const eng = engine.value as BattleEngine | null
+  if (!eng || renderMode.value !== 'fallback' || settled.value || pageUnloaded || retryingRender.value) {
+    return
+  }
+  retryingRender.value = true
+  if (timerId) {
+    clearInterval(timerId)
+    timerId = null
+  }
+  try {
+    const ok = await startRenderer(eng)
+    if (!ok && !settled.value && !pageUnloaded && !paused.value) {
+      startFallbackLoop()
+    }
+  } finally {
+    retryingRender.value = false
+  }
+}
+
 async function setup() {
   const info = uni.getSystemInfoSync()
   // 桌面 H5 内容列限宽 560：画布跟随容器宽，否则画布会横向溢出内容列
   canvasW.value = Math.min(Number(info.windowWidth) || 375, 560)
   canvasH.value = Number(info.windowHeight) || 667
+  await nextTick()
+  attachStageResizeObserver()
+  await syncCanvasSize()
 
   // 必须等登录完成再申请凭证：否则可能带着上一个账号的 token 去开局，
   // 服务端会按那个账号扣体力，出现"钱包体力充足但开不了局"。
@@ -1512,7 +2020,8 @@ async function setup() {
   if (pageUnloaded) return
 
   // C14：先尝试恢复上次中断、未结算的 token 快照。命中则直接用它建引擎，
-  // 跳过 startBattle（那会再扣一次体力）。恢复成功即清快照，避免二次恢复。
+  // 跳过 startBattle（那会再扣一次体力）。快照在战斗真正开始后才清（t311：
+  // 中途失败时保留，免得 token 丢失；成功分支见下方 clearTokenSnapshot）。
   // 注意：恢复路径与下面的新开局路径共用同一段「建引擎 + 渲染」代码，
   // 差别只在 bt 的来源与是否已落快照。
   const restored = loadTokenSnapshot()
@@ -1529,13 +2038,19 @@ async function setup() {
         extra_base_hp: usable.extra_base_hp,
       } as import('@/api/client').BattleTokenResp)
     : null
-  if (bt) clearTokenSnapshot()
 
   // 启动战斗：向服务端申请一次性凭证（扣体力 + 服务端种子）
+  starting.value = true
   try {
     const token = bt ?? (await api.startBattle(levelId.value))
+    // t311（H1）：startBattle 已扣体力。先落「待开局」快照再判卸载/初始化，
+    // 之后任何失败路径都拿得到 token_id 幂等退款。
+    if (!bt) saveTokenSnapshot(token, levelId.value, true)
     // startBattle 的 await 期间可能已退出页面
-    if (pageUnloaded) return
+    if (pageUnloaded) {
+      await refundUnstartedToken('unload')
+      return
+    }
     tokenId.value = token.token_id
     // 战斗埋点：新开局上报一次 battle_start；恢复快照的路径不重复上报
     // （那一局此前已上报过）。props 只用服务端白名单且不含禁用词 token 的键。
@@ -1563,6 +2078,8 @@ async function setup() {
     const equipped: EquippedSkill[] = equippedFromSnapshot(token.build, skills)
     if (equipped.length === 0) {
       startError.value = '未装备任何技能，请先到「背包」页配置出战技能'
+      // t311：已扣体力但这一局开不起来 → 退款（失败时保留快照可重试）
+      await refundUnstartedToken('no_skills')
       return
     }
     store.setEquippedSkills(equipped.map((e) => e.skillId))
@@ -1601,8 +2118,6 @@ async function setup() {
         ? scoreRulesFromServer(store.config.score_rules)
         : undefined,
     })
-    // 新开局（非恢复）才需要落快照：恢复路径已经把它清掉了，别再写回。
-    if (!bt) saveTokenSnapshot(token, levelId.value)
     recentReactions.value = []
     r28Ai.value = buildLiveFeedAi({ rows: [], matchedCount: 0, unavailableCount: 0 })
     reactionTimelineVisible.value = false
@@ -1613,76 +2128,82 @@ async function setup() {
     cardChoiceVersion.value++
     engine.value = eng
     eng.start()
+    // t319：引擎已建成并开始运行 = 战斗已开始。快照必须在这里就转「战斗中」
+    // （非 pending）：此前要等 getCanvas/渲染就位后才写，若画布查询期间卸载，
+    // onUnload 会按 pending 快照退款并清空，与「战斗已开始、卸载应保留快照
+    // 以便恢复」的语义相反。未开局路径（startBattle 失败、未装备技能、
+    // 引擎构造抛错）仍保持 pending，由 refundUnstartedToken 幂等退款。
+    // 已卸载则不写回：onUnload 可能刚按 pending 快照退过款，写回会复活已退 token。
+    if (!pageUnloaded) {
+      if (bt) clearTokenSnapshot()
+      else saveTokenSnapshot(token, levelId.value)
+    }
 
     // 渲染
-    const canvas = await getCanvas()
-    // 第 137 轮：getCanvas 的 await 是关键窗口 —— 若期间已退出页面，
-    // 不再创建/启动渲染器（否则会留下无人 stop 的 rAF/定时器 + 引擎步进）。
-    if (pageUnloaded) return
-    if (canvas) {
-      const r = new BattleRenderer(canvas, eng)
-      // 视口用 CSS 像素（逻辑缩放基准），而 canvas 内部是 dpr 放大后的像素。
-      // 两者混用会把画面缩小 dpr 倍 —— 表现为"画布空白/元素挤在角落"。
-      r.setViewport(canvasW.value, canvasH.value)
-      // 持久化的档位要在建时钟**之前**交进去：start() 会按当前档位建
-      // 逻辑时钟，之后再 setSpeed 也能生效，但会白建一次再拆掉。
-      r.setSpeed(speed.value)
-      renderer.value = r
-      renderMode.value = 'raf'
-      // 若在 `await getCanvas()` 期间已经 onHide 过，渲染器此刻才刚建好 ——
-      // 把「暂停意图」补交给它，否则 UI 显示暂停而时钟在跑。
-      if (paused.value) r.pause()
-      r.start(() => {
-        // 暂停守卫（2026-10-23）。
-        //
-        // 正常路径下 `renderer.pause()` 已经停掉了逻辑时钟，这里不会进。
-        // 但**多一道守卫是有意的**：暂停的意义是「战斗时间不流逝」，
-        // 而它依赖「没有别的路径在调 loop」。真机上定时器可能因平台行为
-        // 在暂停后仍被触发一次（例如 JS 线程恢复时补发），
-        // 那时若没有这行，玩家会看到「已暂停」却仍在掉血。
-        if (paused.value) return
-        const events = eng.step()
-        // 音效与视觉同源：都从同一批事件来，不另算一份状态
-        playBattleEvents(events)
-        noteReactions(events, eng)
-        refreshElementHud(eng)
-        refreshWaveProgress(eng)
-        // ⚠️ 引擎在 step() 内部以原始对象身份改写 phase/baseHp 等字段，
-        // 这些写入不经过 engine ref 的响应式代理，模板里的 computed
-        // （HP/波次/选牌界面）感知不到 —— 必须手动触发一次 ref。
-        triggerRef(engine)
-        r.handleEvents(events)
-        r.applyPresentationCues?.(presentationPlanner().ingest(events))
-        if (eng.phase === 'card_select') {
-          hand.value = [...eng.deck.hand]
-        }
-        if (eng.phase === 'won' || eng.phase === 'lost') {
-          void settle(eng)
-        }
-      })
-      loopStarted = true
-    } else {
+    if (!(await startRenderer(eng))) {
       renderMode.value = 'fallback'
       // 拿不到 canvas 时用定时器推进，保证逻辑仍可运行（便于自动化测试与无 canvas 环境）
       startFallbackLoop()
     }
   } catch (e) {
-    startError.value = (e as Error).message
+    startError.value = friendlyError(e)
+    // t311：初始化异常同样发生在扣费之后 → 退款
+    await refundUnstartedToken('init_error')
+  } finally {
+    starting.value = false
   }
+}
+
+/**
+ * M2（t231）：启动失败的原地重试。
+ *
+ * 失败面此前只有「返回」——玩家（或一次网络抖动）只能退出重进。
+ * setup() 在失败点均已 return，重跑是安全的；重试前清掉旧错误，
+ * 新的失败会再次上屏。
+ */
+function retryStart(): void {
+  if (pageUnloaded || starting.value) return
+  startError.value = ''
+  // 同步置位：setup 开头有 await nextTick / 登录，若等到申请凭证处才置位，
+  // 连点的第二下会在这个窗口里再跑一轮 setup（再扣一次体力）。
+  starting.value = true
+  // t324：复位挂在 setup 的完成上，而不是只靠 setup 内部 try/finally。
+  // 登录失败等早退分支发生在 try 之前，只靠内部的 finally 会把 starting
+  // 永久留在 true，重试按钮再也点不动。
+  void setup()
+    .catch((e) => {
+      // t337：setup 在自身 try 之前抛错（如画布查询直接抛）时也要有兜底：
+      // 错误上屏，且不留下无人处理的 rejection。
+      startError.value = friendlyError(e)
+    })
+    .finally(() => {
+      starting.value = false
+    })
 }
 
 // 2026-10-21（P4-5）：改成 ref —— 「放弃」按钮要在模板里读它
 //（`v-if="!settled"`），普通 let 不是响应式的，模板不会跟着更新。
 const settled = ref(false)
+/**
+ * t312（H3）：开局请求在途。模板据此显示明确加载态，
+ * retryStart 据此单飞（连点不会并发两轮 setup、再扣一次体力）。
+ */
+const starting = ref(false)
+/** t312（H3）：结算上报在途 —— 结算面板出现前给出明确状态。 */
+const settling = ref(false)
 
 /**
- * 结算返回 404 `not_found` 表示这一局的 token 行不存在。
+ * 结算返回 404 `not_found` 表示这一局的 token 行不存在（或暂时不可见）。
  *
  * 候选⑭曾计划在 token 签发语句上关掉 `synchronous_commit`。R151 复核后未启用：
  * 该 INSERT 与体力/复活币扣减在同一个事务，关掉会连带钱包一起失去崩溃持久性。
- * 这条路先按「万一令牌行丢了」的场景补齐：PG 自身是崩溃安全的，只有 OS 崩溃/
- * 断电才可能丢掉已下发的 token；这时不能把玩家这一局判掉 ——
- * 重取一次同关凭证，用新 token 重报。
+ *
+ * t384：这里**绝不重取凭证**。R151 曾用 `startBattle` 重取同关 token 重报，但
+ * `startBattle` 会再扣一次体力，且新 token 的对局基线与本地回放哈希不一致，
+ * 重报必然 422 → 双重扣费 + 不可逆「战绩未入账」（t342 真浏览器回归证实）。
+ * 现在改为原地用同一 token/同一 payload 重报一次：
+ *   - 瞬时 404（副本延迟、中间层故障、注入故障）→ 这次直接成功入账；
+ *   - token 行真丢了 → 再次 404，落兜底战报，不再扣费。
  */
 function isInvalidBattleToken(e: unknown): boolean {
   const err = e as { status?: number; code?: string }
@@ -1696,7 +2217,8 @@ function isInvalidBattleToken(e: unknown): boolean {
  * 重复结算会被 422 settle_rejected 挡住，不会重复发奖/重复扣体力。所以：
  *   - 可重试的是「这次请求没到/服务端暂时不可用」：网络错误(status 0)、
  *     5xx（internal_error / service_unavailable / db_unavailable / export_busy）。
- *   - 不可重试的是明确答复：400/401/403/404(走重取)/409/413/422/429。
+ *   - 不可重试的是明确答复：400/401/403/409/413/422/429。
+ *     404 not_found 单独处理：原地同 token 重报一次，绝不重取凭证（t384）。
  *     429 rate_limited 的退避窗口是 60s，超出「一次短退避」范围，如实提示。
  *
  * 为什么重报不伪造成功：若首次请求其实已在服务端落账、只是响应丢失，
@@ -1716,6 +2238,7 @@ const SETTLE_RETRY_DELAY_MS = 20
 async function settle(eng: BattleEngine) {
   if (settled.value) return
   settled.value = true
+  settling.value = true
   if (loopStarted && renderer.value) {
     renderer.value.stop()
     loopStarted = false
@@ -1743,11 +2266,10 @@ async function settle(eng: BattleEngine) {
         await new Promise<void>((resolve) => setTimeout(resolve, SETTLE_RETRY_DELAY_MS))
         res = await api.settleBattle(payload)
       } else if (isInvalidBattleToken(e)) {
-        // 只重取一次凭证：404 not_found 表示 token 行不存在（罕见崩溃丢行），
-        // 重取用新 token 重报；若新 token 仍 404 则不再重取，落兜底。
-        const bt = await api.startBattle(levelId.value)
-        tokenId.value = bt.token_id
-        payload = { ...payload, token_id: bt.token_id }
+        // t384：404 not_found 绝不重取凭证（startBattle 会再扣一次体力，且新 token
+        // 与本地回放哈希基准不一致，重报必 422 → 双扣 + 不可逆未入账）。
+        // 原地同 token 重报一次：瞬时 404 直接恢复；行真丢了就再 404 → 落兜底。
+        await new Promise<void>((resolve) => setTimeout(resolve, SETTLE_RETRY_DELAY_MS))
         res = await api.settleBattle(payload)
       } else {
         throw e // 400/409/422/429 等明确答复：不重试，如实落兜底
@@ -1812,6 +2334,8 @@ async function settle(eng: BattleEngine) {
       retryable: isRetryableSettleError(e) || limited,
       rateLimited: limited,
     }
+  } finally {
+    settling.value = false
   }
 }
 
@@ -1855,6 +2379,29 @@ function skipCards() {
 }
 
 /**
+ * t380：选牌 sheet 的焦点闭环（与图例 R73 / 时间线 R103 同一语言）。
+ * 打开时记住原焦点并移入首张手牌；关闭时归还原焦点，原元素已不在文档则退回暂停按钮。
+ * 不做 Tab 陷阱：本页目前没有可复用的通用陷阱，选牌内的手牌/弃牌/跳过本身就是顺序可控的。
+ */
+const handCardRefs = ref<any[]>([])
+let cardSheetFocusReturn: any = null
+watch(showCards, open => {
+  if (open) {
+    cardSheetFocusReturn = typeof document !== 'undefined' ? document.activeElement : null
+    nextTick(() => focusViewRef(handCardRefs.value && handCardRefs.value[0]))
+  } else {
+    const prev = cardSheetFocusReturn
+    cardSheetFocusReturn = null
+    if (!prev) return
+    nextTick(() => {
+      const node = (prev && prev.$el) || prev
+      if (node && node.isConnected && node !== document.body && typeof node.focus === 'function') node.focus()
+      else focusViewRef(pauseBtnRef.value)
+    })
+  }
+})
+
+/**
  * t500 导航单飞：结算面板的战报/下一关/终局/再来一局/返回关卡都是跳转类按钮。
  * 快速连点会触发重复 navigateTo/redirectTo（页面栈叠加或双请求）。统一走一个
  * 短时 busy 窗口：窗口内的后续点击被忽略，窗口过后恢复。不碰任何战斗数值。
@@ -1872,8 +2419,32 @@ function guardedNav(action: () => void) {
   }, 600)
 }
 
+/**
+ * t553：页面栈里有没有「上一页」。
+ *
+ * H5 刷新 / 深链直达战斗页时栈长为 1，而 H5 的 `uni.navigateBack()`
+ * 就是 `router.go(-1)`：没有目标，点了没反应（死按钮）。
+ * 判据与 me.vue 的 canGoBack（:795-805）一致。
+ */
+function canNavigateBack(): boolean {
+  try {
+    return getCurrentPages().length > 1
+  } catch {
+    return false
+  }
+}
+
+/** t553：能返回就返回；栈长 1 时回关卡页是唯一有意义的去处。 */
+function leaveBattlePage(): void {
+  if (canNavigateBack()) {
+    uni.navigateBack()
+  } else {
+    uni.reLaunch({ url: '/pages/stage/stage' })
+  }
+}
+
 function backToStage() {
-  guardedNav(() => uni.navigateBack())
+  guardedNav(() => leaveBattlePage())
 }
 
 /**
@@ -1911,8 +2482,16 @@ function goBattleReport() {
  * 再来一局（2026-11-01 新一轮第 53 轮）。
  * 用 redirectTo 替换当前战斗页，重新进入同一关。
  * 不用 navigateTo：否则每次重开都会叠加一个战斗页，页面栈无限增长。
+ * t471：重开同样要消耗体力，沿用选关页同款门禁；不足时留在结算页并说清差额，
+ * 不跳到新战斗页再让玩家吃一次「开始失败」。
  */
 function retryLevel() {
+  const cost = store.levelMap.get(levelId.value)?.energy_cost ?? 0
+  const gate = energyGateFeedback(cost, store.wallet.energy ?? 0)
+  if (gate.blocked) {
+    uni.showToast({ title: gate.text, icon: 'none' })
+    return
+  }
   guardedNav(() => uni.redirectTo({ url: `/pages/battle/battle?level=${levelId.value}` }))
 }
 
@@ -1946,12 +2525,45 @@ const abandoning = ref(false)
 /** 放弃成功后的跳转定时器（页面卸载时必须清掉 —— 否则会弹掉上一页）。 */
 let abandonNavTimer: ReturnType<typeof setTimeout> | null = null
 
-async function abandon() {
+/**
+ * t533：吞掉「打开放弃确认框的那次按键」的 keyup（与 shop.vue t393 同一模式）。
+ *
+ * 键盘在放弃按钮上按 Enter/Space：keydown 同步打开确认框，同一次按键的 keyup
+ * 会冒泡到弹层的全局确认上，等于「一按就放弃」。只吞紧随其后的同一个键的 keyup，
+ * 用户之后再按 Enter 仍能正常确认；弹层关闭时也清理，避免残留监听吞掉后续按键。
+ */
+let swallowKeyupCleanup: (() => void) | null = null
+/** 浏览器与测试工具对键名的写法不一致（'Enter'/'enter'、' '/'Spacebar'），归一后比较。 */
+function normalizeKey(k: string): string {
+  const s = (k || '').toLowerCase()
+  return s === 'spacebar' || s === 'space' ? ' ' : s
+}
+function swallowNextKeyup(key: string): void {
+  if (typeof document === 'undefined') return
+  swallowKeyupCleanup?.()
+  const wanted = normalizeKey(key)
+  const onKeyup = (e: KeyboardEvent) => {
+    if (normalizeKey(e.key) !== wanted) return
+    e.stopPropagation()
+    cleanup()
+  }
+  const cleanup = () => {
+    document.removeEventListener('keyup', onKeyup, true)
+    if (swallowKeyupCleanup === cleanup) swallowKeyupCleanup = null
+  }
+  document.addEventListener('keyup', onKeyup, true)
+  swallowKeyupCleanup = cleanup
+}
+
+async function abandon(keyEvent?: Event) {
   // ⚠️ 守卫必须在 showModal **之前**：
   // 放在之后的话，双击会弹出两个确认框，两个都 resolve → 发两次请求，
   // 第二次必然被服务端拒（这局已经结束了）→ 弹一个莫名其妙的错误。
   if (abandoning.value || !tokenId.value) return
   abandoning.value = true
+  // t533：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
+  const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
+  if (key === 'enter' || key === ' ') swallowNextKeyup(key)
   const ok = await new Promise<boolean>((resolve) => {
     uni.showModal({
       title: '放弃这一局？',
@@ -1962,6 +2574,7 @@ async function abandon() {
       fail: () => resolve(false),
     })
   })
+  swallowKeyupCleanup?.()
   if (!ok) {
     abandoning.value = false
     return
@@ -1987,7 +2600,8 @@ async function abandon() {
     track('battle_abandon', { reason: 'user' })
     abandonNavTimer = setTimeout(() => {
       abandonNavTimer = null
-      uni.navigateBack()
+      // t553：与 backToStage 同一判据 —— 栈长 1 时 navigateBack 无目标。
+      leaveBattlePage()
     }, 800)
   } catch (e) {
     uni.showToast({ title: (e as Error).message, icon: 'none' })
@@ -2009,7 +2623,15 @@ function stopLoop(): void {
 
 onLoad(async (query) => {
   levelId.value = Number(query?.level ?? 1)
-  await setup()
+  try {
+    await setup()
+  } catch (e) {
+    // t341：与 retryStart 同一口径 —— setup 在自身 try 之前抛错
+    //（如同步取系统信息失败）时，onLoad 的 await 不能留下无人处理的
+    // rejection：错误上屏，玩家可用「重试」再进。
+    startError.value = friendlyError(e)
+    starting.value = false
+  }
 })
 
 onUnload(() => {
@@ -2025,6 +2647,12 @@ onUnload(() => {
   // 第 137 轮：先置标志，让仍在飞行中的 setup()（各 await 之后）能感知到
   // 「页面已卸载」并停止创建渲染器/定时器。
   pageUnloaded = true
+  // t311（H1）：扣费后、战斗真正开始前卸载 → 按 pending 快照退体力（只退一次）。
+  // 战斗已开始（快照无 pending 标记）时不动它，留给下次进页面恢复（C14）。
+  void refundUnstartedToken('unload')
+  stageResizeObserver?.disconnect()
+  stageResizeObserver = null
+  if (typeof window !== 'undefined') window.removeEventListener('resize', onStageResize)
   if (renderer.value) renderer.value.stop()
   if (timerId) clearInterval(timerId)
   // C14：这里**不清** token 快照 —— 未结算就卸载正是需要兜底的场景，
@@ -2090,6 +2718,20 @@ function playSfxTap(): void {
  * 提示永远停在「战斗时间不会流逝」而少了「切到后台时自动暂停了」。
  */
 const pausedByHide = ref(false)
+/** t361：暂停遮罩焦点闭环；只有玩家主动暂停才移入/归还焦点，图例与抽屉各自管理自己的焦点。 */
+const pauseBtnRef = ref<any>(null)
+const pauseGoRef = ref<any>(null)
+let pauseFocusReturn = false
+
+function focusViewRef(el: any): void {
+  const node = (el && el.$el) || el
+  if (node && typeof node.focus === 'function') node.focus()
+}
+
+function onPauseEsc(): void {
+  if (helpVisible.value || reactionTimelineVisible.value) return
+  doResume()
+}
 
 /**
  * 暂停。
@@ -2100,20 +2742,26 @@ function doPause(reason: 'user' | 'hide' = 'user'): void {
   if (paused.value || settled.value) return
   paused.value = true
   pausedByHide.value = reason === 'hide'
+  const userPause = reason === 'user' && !helpVisible.value && !reactionTimelineVisible.value
+  pauseFocusReturn = userPause
   if (renderer.value) renderer.value.pause()
   if (timerId) {
     // 降级路径（无 canvas）：本页自己的定时器也要停
     clearInterval(timerId)
     timerId = null
   }
+  if (userPause) nextTick(() => focusViewRef(pauseGoRef.value))
 }
 
 function doResume(): void {
   if (!paused.value) return
   paused.value = false
   pausedByHide.value = false
+  const restoreFocus = pauseFocusReturn
+  pauseFocusReturn = false
   if (renderer.value) renderer.value.resume()
   else if (loopStarted || engine.value) startFallbackLoop()
+  if (restoreFocus) nextTick(() => focusViewRef(pauseBtnRef.value))
 }
 
 onHide(() => {
@@ -2136,6 +2784,7 @@ onHide(() => {
 })
 
 onShow(() => {
+  void syncCanvasSize()
   // t511：回前台立即按墙钟重算 429 倒计时。后台 setInterval 被节流时剩余值停
   // 在离开时的旧值（偏多），这里用 expiresAt 派生把窗口已过的部分扣掉，不多锁按钮。
   // recalcRateLimitRemaining 在 expiresAt=0（无倒计时）时直接返回，无副作用。
@@ -2182,26 +2831,38 @@ onShareAppMessage(() =>
 <style scoped>
 .battle-page {
   position: relative;
+  display: flex;
+  flex-direction: column;
   /* 100vw 在 uni-page-body 限宽 560 的桌面 H5 下会比内容列更宽（含滚动条宽），
-     造成横向溢出；100% 跟随容器即可 */
+      造成横向溢出；100% 跟随容器即可 */
   width: 100%;
   height: 100vh;
   overflow: hidden;
+}
+
+/* 战场独占信息条之外的剩余空间：HUD 与画布在文档流中前后排布，互不覆盖 */
+.canvas-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: auto;
 }
 
 .battle-canvas {
   position: absolute;
   top: 0;
   left: 0;
+  display: block;
 }
 
 .abandon-btn {
   /*!
    * ⚠️ 必须显式写 `pointer-events: auto`。
    *
-   * `.overlay-top` 有 `pointer-events: none`（为了让顶栏不挡住画布点击），
-   * 而 `pointer-events` 是**可继承**属性 —— 不写这一行，
-   * 按钮就继承到 `none`，**永远点不动**（而且画面上看起来完全正常）。
+   * `pointer-events` 是**可继承**属性；显式写 `auto` 可保证按钮始终命中。
+   * 信息条现在是画布前的独立文档流区块，不再覆盖战场，按钮显式声明与
+   * 信息条自身的 `pointer-events: auto`（详情滚动）不冲突。
    *
    * 这条是 P4-5「放弃战斗」的整个功能：按钮可见、点不动，
    * 玩家只会以为游戏卡了。
@@ -2222,13 +2883,13 @@ onShareAppMessage(() =>
 /*
  * 暂停按钮。
  *
- * ⚠️ 与 `.abandon-btn` / `.speed-row` 同一条坑：`.overlay-top` 的
- * `pointer-events: none` 是**可继承**属性，不写 `auto` 就永远点不动。
+ * ⚠️ 与 `.abandon-btn` / `.speed-row` 同一约定：`.overlay-top` 的
+ * `pointer-events` 可继承；显式写 `auto` 才能避免被未来父级策略改坏。
  * 这已经是本项目第三次踩它了 —— 所以这里连注释一起复制，
  * 而不是指望下一个加按钮的人记得。
  */
 .mute-chip {
-  /* 与 .abandon-btn / .speed-row / .pause-btn 同一条坑：父级 pointer-events: none */
+  /* 与 .abandon-btn / .speed-row / .pause-btn 同一约定：显式 auto 保证可点 */
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -2256,8 +2917,8 @@ onShareAppMessage(() =>
 
 /*
  * 战场图例按钮（2026-11-17）。
- * ⚠️ 与 .abandon-btn / .speed-row 同一条坑：`.overlay-top` 的
- * pointer-events: none 可继承，不写 auto 就点不动（见同文件其他 chip 注释）。
+ * ⚠️ 与 .abandon-btn / .speed-row 同一约定：显式 `pointer-events: auto`
+ * 保证按钮命中，不依赖父级策略（见同文件其他 chip 注释）。
  */
 .help-chip {
   pointer-events: auto;
@@ -2487,6 +3148,9 @@ onShareAppMessage(() =>
  * 除了展示，它还承担一个功能：**挡住画布**。
  * 没有它的话暂停期间玩家仍能点画布，看起来「暂停了但还能操作」——
  * 而实际上那些点击会落到画布上并被忽略，是纯粹的困惑来源。
+ *
+ * t312（H4）：它挂在 .canvas-stage 里（而不是整页），所以只盖战场；
+ * 顶部 HUD 信息条（波次/击杀/防线/控制）在暂停时仍然可见可点。
  */
 .pause-overlay {
   position: absolute;
@@ -2498,6 +3162,10 @@ onShareAppMessage(() =>
   display: flex;
   align-items: center;
   justify-content: center;
+  /* 短屏（横屏战场区域很小）时暂停框可滚动，不被裁掉 */
+  overflow-y: auto;
+  padding: 16rpx;
+  box-sizing: border-box;
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -2513,6 +3181,8 @@ onShareAppMessage(() =>
   flex-direction: column;
   align-items: center;
   gap: 16rpx;
+  margin: auto;
+  flex-shrink: 0;
 }
 
 .pause-title {
@@ -2534,6 +3204,10 @@ onShareAppMessage(() =>
 
 .mode-note {
   pointer-events: auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8rpx;
   padding: 4rpx 12rpx;
   border-radius: 8rpx;
   background: rgba(255, 209, 61, 0.2);
@@ -2541,11 +3215,20 @@ onShareAppMessage(() =>
   font-size: 22rpx;
 }
 
+.mode-retry {
+  padding: 2rpx 8rpx;
+  border: 1rpx solid rgba(255, 209, 61, 0.7);
+  border-radius: 6rpx;
+  color: #ffd33d;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /**
  * 倍速档位。
  *
- * ⚠️ 与 `.abandon-btn` 同一条坑：`.overlay-top` 有 `pointer-events: none`，
- * 而它是**可继承**属性 —— 不写 `auto`，四个档位看起来正常但一个都点不动。
+ * ⚠️ 与 `.abandon-btn` 同一约定：显式 `pointer-events: auto`，
+ * 不依赖父级策略；否则四个档位看起来正常但可能一个都点不动。
  */
 .speed-row {
   pointer-events: auto;
@@ -2578,15 +3261,40 @@ onShareAppMessage(() =>
 }
 
 .overlay-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 20rpx 20rpx 0;
+  /* 独立顶部信息条：不透明背景 + 自身高度，彻底消除对 1000×1000 战场的遮挡 */
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 2;
+  /* t431：限高必须把 padding 一起算进去（默认 content-box 会多出 20rpx+ 的高度） */
+  box-sizing: border-box;
+  /* 老 WebView / 小程序不接受 min() 时回退到固定上限，保留 min() 作为增强 */
+  max-height: 240px;
+  max-height: min(36vh, 240px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12rpx 16rpx 8rpx;
   display: flex;
   flex-direction: column;
-  gap: 14rpx;
-  pointer-events: none;
+  gap: 8rpx;
+  background: var(--bg);
+  border-bottom: 1rpx solid var(--border-soft);
+  pointer-events: auto;
+}
+
+/* 顶部信息条内部滚动时，主读数与控制行始终可见（R1：进度/暂停不能被详情挤出视口）。
+   两行都留在文档流里，只做 sticky，不覆盖画布。 */
+.overlay-top > .hud-row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+}
+.overlay-top > .hud-row-controls {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: var(--bg);
 }
 
 /* HUD 行：胶囊各自排布；窄屏换行但胶囊本身绝不挤压成竖排 */
@@ -2709,11 +3417,11 @@ onShareAppMessage(() =>
   font-weight: 600;
 }
 
-/* R28 归因：行内紧凑不换行；说明块可换行且不拦截画布点击，CTA 单独放行 */
+/* R28 归因：行内紧凑不换行；说明块可换行且不覆盖画布，CTA 单独放行 */
 .r28-attribution { font-size: 18rpx; color: #ffd33d; white-space: nowrap; }
 
 /* t95：390×844 移动视口是 H5 主场景。让 HUD 行换行、胶囊内文字保持单行，
-   并给反应因果链留出宽度；pointer-events 仍由 .overlay-top 关闭，不挡战场。 */
+   并给反应因果链留出宽度；信息条与画布前后排布，详情滚动只在信息条自身生效。 */
 @media (max-width: 430px) {
   .hud-row {
     gap: 6rpx 8rpx;
@@ -2771,7 +3479,50 @@ onShareAppMessage(() =>
   }
 }
 
-/* R9 最近反应：只占顶部浮层一行，pointer-events 由 .overlay-top 关闭。 */
+/* 横屏 / 矮视口（如 844×390）：压缩顶部信息条，保证波次进度与暂停/倍速首屏可见，
+   战场仍完整落在独立画布舞台内；详情按 HUD 内滚动查看，不溢出覆盖画布。 */
+@media (max-height: 480px) {
+  .overlay-top {
+    max-height: 200px;
+    max-height: min(44vh, 200px);
+    padding: 4px 8px;
+    gap: 3px;
+  }
+  /* 控制按钮排在主读数之后、可滚动详情之前，矮视口首屏即可暂停/切倍速 */
+  .overlay-top > .hud-row:first-child { order: 1; }
+  .overlay-top > .hud-row-controls { order: 2; }
+  .overlay-top > * { order: 3; }
+  .hud-row { gap: 3px 5px; }
+  .hp-box { min-width: 0; padding: 3px 8px; }
+  .hp-line { gap: 6px; }
+  .hp-label { font-size: 11px; line-height: 1.15; }
+  .hp-value { font-size: 12px; line-height: 1.15; }
+  .hp-bar { height: 4px; margin-top: 2px; }
+  .hp-level { font-size: 10px; line-height: 1.15; margin-top: 1px; }
+  .hud-pill { height: 24px; padding: 0 6px; }
+  .wave-text,
+  .kill-text,
+  .star-gap-text,
+  .time-budget-text { font-size: 11px; line-height: 1.15; }
+  .r27-wave-progress { height: 24px; max-height: 24px; padding: 0 6px; }
+  .r27-progress-text { font-size: 11px; line-height: 1.15; }
+  .r27-progress-track { width: 32px; }
+  .mute-chip,
+  .help-chip,
+  .pause-btn { width: 26px; height: 26px; }
+  .speed-chip { height: 24px; min-width: 28px; padding: 0 6px; font-size: 11px; }
+  .abandon-btn { height: 26px; padding: 0 8px; font-size: 11px; }
+  /* 把 .battle-sigil-rail 放在逗号前：避免旧契约的朴素块匹配误命中这条紧凑规则 */
+  .battle-sigil-rail,
+  .r27-ai-note,
+  .r24-element-hud,
+  .reaction-feed { padding-top: 1px; padding-bottom: 1px; }
+  .r27-ai-note { font-size: 10px; }
+  /* 选牌/结算抽屉在矮视口内可滚动，且盖过顶部信息条，避免手卡被裁出屏幕或点击被 HUD 拦截 */
+  .sheet { z-index: 5; box-sizing: border-box; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+}
+
+/* R9 最近反应：只占顶部信息条区域，与画布前后排布不重叠。 */
 .reaction-feed {
   display: flex;
   flex-direction: column;
@@ -2831,6 +3582,38 @@ onShareAppMessage(() =>
   border-top: 1rpx solid var(--border);
   padding: 28rpx 24rpx 40rpx;
   animation: fade-in-up 0.25s ease-out;
+}
+
+/* t372：结算 sheet 带 .polish-surface（common.css 给 overflow: hidden），
+   在 1264×771 这类矮视口里内容高 856 > 视口，底部锚定会把「通关」标题顶出屏幕且不可滚动。
+   结算面板在任意视口都限高到父容器并纵向滚动；padding 计入限高，动作与数值语义不变。
+   t409：限高/滚动不解决层级——顶部 HUD（.overlay-top）是 z-index:2，结算 sheet 必须显式压过它，
+   否则标题与数值被盖住、点不中也滚不出来（844×390 之所以正常，只是紧凑档的 .sheet{z-index:5} 恰好生效）。 */
+.sheet.polish-surface {
+  box-sizing: border-box;
+  max-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  z-index: 5;
+}
+
+/* t431：结算 sheet 很长（768×1024 下内容约 1900px），主动作（再来一局/返回关卡）
+   此前排在长文之后，首屏 7/7 动作全部不可见。主动作 sticky 在 sheet 底部，
+   任意视口不滚动也能看到；仍在文档流里，不覆盖正文（滚到底自然归位）。 */
+.sheet-actions-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 16rpx;
+  margin-top: 20rpx;
+  padding: 12rpx 0;
+  background: rgba(13, 17, 23, 0.98);
+  border-top: 1rpx solid var(--border-soft);
+}
+.sheet-actions-sticky .btn {
+  flex: 1;
+  margin-top: 0;
 }
 
 .card-header {
@@ -3024,6 +3807,8 @@ onShareAppMessage(() =>
 
 @media (prefers-reduced-motion: reduce) {
   .stars-big .star-big { animation: none; }
+  .hp-fill { transition: none; }
+  .help-chip.help-first { animation: none; }
 }
 
 .result-stats {
@@ -3208,7 +3993,7 @@ onShareAppMessage(() =>
 .r22-ai-basis, .r22-ai-honesty { color: var(--text-2); font-size: 19rpx; }
 .r22-ai-cta { color: var(--accent); font-size: 20rpx; font-weight: 700; }
 
-/* R24 实时元素层 HUD：沿用既有 token，零新增视觉令牌；顶部浮层不拦截点击 */
+/* R24 实时元素层 HUD：沿用既有 token，零新增视觉令牌；顶部信息条不覆盖画布 */
 .r24-element-hud {
   margin-top: 8rpx;
   padding: 8rpx 10rpx;
@@ -3219,6 +4004,30 @@ onShareAppMessage(() =>
   line-height: 1.4;
   pointer-events: none;
 }
+/* 默认只显示一行结论摘要，长依据由玩家按需展开；两态同属信息条，不覆盖画布 */
+.r24-detail-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8rpx;
+  padding: 2rpx 6rpx;
+  border-radius: 8rpx;
+  background: var(--panel-3);
+  pointer-events: auto;
+}
+.r24-detail-title { color: var(--accent); font-weight: 700; font-size: 19rpx; flex-shrink: 0; }
+.r24-detail-conclusion { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 18rpx; }
+.r24-detail-caret { flex-shrink: 0; color: var(--accent); font-size: 18rpx; font-weight: 700; white-space: nowrap; }
+/* 折叠态用 v-show 只留首行 + 可见的省略计数，不再用 max-height 裁掉第二行/第三行 */
+.r24-hud-more { color: var(--accent); font-size: 17rpx; }
+.overlay-top:not(.hud-details-open) .r24-ai-note { display: none; }
+.overlay-top:not(.hud-details-open) .r28-feed-ai-title,
+.overlay-top:not(.hud-details-open) .r28-feed-ai-conclusion,
+.overlay-top:not(.hud-details-open) .r28-feed-ai-basis,
+.overlay-top:not(.hud-details-open) .r28-feed-ai-honesty { display: none; }
+/* 展开时保留折叠开关（可鼠标/键盘收回），仅隐藏与详情重复的标题/结论 */
+.overlay-top.hud-details-open .r24-detail-title,
+.overlay-top.hud-details-open .r24-detail-conclusion { display: none; }
 .r24-enemy-row { display: flex; flex-wrap: wrap; gap: 6rpx; margin-bottom: 4rpx; }
 .r24-enemy-name { color: var(--text); font-weight: 700; }
 .r24-enemy-stacks { color: var(--fire); }
@@ -3254,7 +4063,7 @@ onShareAppMessage(() =>
       .r27-ai-summary { display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6rpx; max-width: 100%; padding: 2rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; pointer-events: auto; }
       .r27-ai-one-line { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 18rpx; }
       .r27-ai-toggle { flex-shrink: 0; color: var(--accent); font-weight: 700; font-size: 18rpx; white-space: nowrap; }
-      .r27-ai-body { display: flex; flex-direction: column; gap: 2rpx; margin-top: 4rpx; padding: 6rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; max-height: 40vh; overflow-y: auto; pointer-events: auto; }
+      .r27-ai-body { display: flex; flex-direction: column; gap: 2rpx; margin-top: 4rpx; padding: 6rpx 10rpx; background: var(--panel-2); border-left: 4rpx solid var(--accent); border-radius: 8rpx; max-height: 200px; max-height: 40vh; overflow-y: auto; -webkit-overflow-scrolling: touch; pointer-events: auto; }
       .r27-ai-close { color: var(--text-2); font-size: 17rpx; text-decoration: underline; pointer-events: auto; }
 .r27-ai-title { color: var(--accent); font-weight: 700; font-size: 19rpx; }
 .r27-ai-conclusion { color: var(--text); font-size: 18rpx; }
@@ -3279,6 +4088,7 @@ onShareAppMessage(() =>
 }
 .r29-timeline-box {
   width: 90%;
+  max-height: 420px;
   max-height: 84vh;
   padding: 24rpx 24rpx 18rpx;
   border-radius: 20rpx;
@@ -3296,7 +4106,7 @@ onShareAppMessage(() =>
 .r29-timeline-conclusion { color: var(--text); font-size: 20rpx; }
 .r29-timeline-empty { color: var(--text-2); font-size: 20rpx; padding: 20rpx 0; }
 .r29-timeline-truncated { color: var(--warn); font-size: 18rpx; }
-.r29-timeline-scroll { max-height: 70vh; overflow-y: auto; width: 100%; }
+.r29-timeline-scroll { max-height: 350px; max-height: 70vh; overflow-y: auto; -webkit-overflow-scrolling: touch; width: 100%; }
 .r29-timeline-row { display: block; padding: 8rpx 0; border-bottom: 1rpx solid var(--border-soft); color: var(--text); font-size: 19rpx; line-height: 1.35; }
 .r29-timeline-basis, .r29-timeline-honesty { color: var(--text-2); font-size: 17rpx; line-height: 1.35; }
 /* t227 结算结果页时间线入口：可见可点，沿用现有 token，不新增 --r29- */

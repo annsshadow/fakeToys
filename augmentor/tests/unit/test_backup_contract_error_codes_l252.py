@@ -491,8 +491,8 @@ class TestTheFamilyCensus:
         本轮只做「按现量续钉 + 写清归因」，不碰尺子的口径。
         """
         sets = [set(v) for v in all_openapi_responses().values()]
-        assert len(sets) == 82, len(sets)
-        assert sum(1 for s in sets if s == AUTO) == 64
+        assert len(sets) == 83, len(sets)  # 删边端点带 query ⇒ 落 AUTO 档，64 → 65
+        assert sum(1 for s in sets if s == AUTO) == 65
         assert sum(1 for s in sets if s == {"200"}) == 12
         assert sum(1 for s in sets if s - AUTO) == 6
 

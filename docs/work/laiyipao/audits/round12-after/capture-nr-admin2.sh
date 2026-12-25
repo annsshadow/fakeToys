@@ -1,8 +1,8 @@
 #!/bin/bash
-AB='C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd'
-D='D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round12-after'
+AB="${AGENT_BROWSER:-agent-browser}"
+D="${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round12-after"
 S=lyp-r12-admin2
-PASS=$(grep -oP 'BOOTSTRAP_ADMIN_PASS", "\K[^"]+' 'D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/server/internal/config/config.go' 2>/dev/null|head -1)
+PASS=$(grep -oP 'BOOTSTRAP_ADMIN_PASS", "\K[^"]+' '${WORKSPACE:-$(git rev-parse --show-toplevel)}/laiyipao/server/internal/config/config.go' 2>/dev/null|head -1)
 echo PASS_LEN=${#PASS}
 [ ${#PASS} -ne 10 ] && { echo PASS_LEN_BAD; exit 1; }
 sed "s|__ADMIN_PASS__|$PASS|g" "$D/admin-fill2.tpl.js" > "$D/admin-fill2-run.js"

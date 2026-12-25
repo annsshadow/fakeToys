@@ -207,7 +207,7 @@ pub async fn organization_assemble_control_unit_flag(
             &format!(
                 "SELECT id, name, parent_id, level, sort, creator, create_time::text \
                  FROM x_org_unit WHERE {}",
-                u2_helpers::CREATOR_OWNER_PREDICATE
+                u2_helpers::creator_owner_predicate("$2")
             ),
             &[&flag, &actor],
         )
@@ -416,12 +416,17 @@ pub async fn organization_assemble_control_unit_list_flag_sup_nested_type_type(
 
 // 安全审计（读 IDOR 批次 2）：人员搜索列表的读归属「本人 OR 管理员」。
 // 归属谓词直接进 SQL 的 WHERE；creator 为 NULL 时 fail-closed（仅管理员可见）。
-pub(crate) const PERSON_LIST_OWNER_PREDICATE: &str = "(creator = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+pub(crate) fn person_list_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "(creator = {actor_ph} OR EXISTS(\
+         SELECT 1 FROM auth_person p \
+           JOIN auth_person_role pr ON pr.person_id = p.id \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 #[allow(non_snake_case)]
 pub async fn organization_assemble_control_person_list_like(
@@ -440,8 +445,9 @@ pub async fn organization_assemble_control_person_list_like(
             &format!(
                 "SELECT id, name, mobile, email, unit_id, creator, create_time::text \
                    FROM x_org_person \
-                  WHERE name ILIKE $1 AND deleted_at IS NULL AND {PERSON_LIST_OWNER_PREDICATE} \
-                  ORDER BY create_time DESC LIMIT 100"
+                  WHERE name ILIKE $1 AND deleted_at IS NULL AND {} \
+                  ORDER BY create_time DESC LIMIT 100",
+                person_list_owner_predicate("$2")
             ),
             &[&like_pattern, &actor],
         )
@@ -1121,7 +1127,7 @@ pub async fn identity_id(
         .query_opt(
             &format!(
                 "SELECT id, name, unit_id FROM x_org_identity WHERE {}",
-                u2_helpers::CREATOR_OWNER_PREDICATE
+                u2_helpers::creator_owner_predicate("$2")
             ),
             &[&id, &actor],
         )
@@ -1291,7 +1297,7 @@ pub async fn identity_flag(
             &format!(
                 "SELECT id, name, unit_id, identity_id, creator, create_time::text \
                  FROM x_org_identity WHERE {}",
-                u2_helpers::CREATOR_OWNER_PREDICATE
+                u2_helpers::creator_owner_predicate("$2")
             ),
             &[&flag, &actor],
         )

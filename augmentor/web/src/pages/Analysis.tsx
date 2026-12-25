@@ -18,6 +18,7 @@ import {
 } from 'antd'
 import ReactEChartsCore from 'echarts-for-react/lib/core'
 import echarts from '../lib/echarts'
+import ResultError from '../components/ResultError'
 import {
   analyzeData,
   apiErrorDetail,
@@ -282,8 +283,34 @@ export default function Analysis() {
     busyRef.current.delete(action)
     setBusyActions(new Set(busyRef.current))
   }
+  // t241 A1（B 模式）：动作结果绑定输入（文件/参照集/检索词/预设），失败时旧结果
+  // 必须清空，错误只留在这一格自己的 Alert 里，且可原地重试（重放同一个 handler，
+  // 重试时读的是最新的输入状态，而不是失败那一刻的闭包）。
+  const [actionErrors, setActionErrors] = useState<
+    Record<string, { title: string; detail: string }>
+  >({})
+  const retryRef = useRef<Record<string, () => void>>({})
+  const retryLatestRef = useRef<Record<string, () => void>>({})
+  const clearActionError = (action: string) => {
+    setActionErrors((prev) => {
+      if (!(action in prev)) return prev
+      const next = { ...prev }
+      delete next[action]
+      return next
+    })
+    delete retryRef.current[action]
+  }
+  const failAction = (action: string, failText: string, err: unknown) => {
+    const detail = apiErrorDetail(err, failText)
+    // 页面内的 Alert 是唯一反馈面：错误判决已带服务端 detail，不再叠加 toast。
+    // 按 action 名取最新 handler，避免输入变更后重试仍发失败时的旧参数。
+    retryRef.current[action] = () => retryLatestRef.current[action]?.()
+    setActionErrors((prev) => ({ ...prev, [action]: { title: failText, detail } }))
+  }
   // 自动加载与动作按钮的 loading 分开：文件列表与分析结果互不覆盖
-  const [filesLoading, setFilesLoading] = useState(false)
+  // 初值就是 true：进页面必然自动取一次文件列表，若从 false 起步，空态会先闪一帧
+  // 假的「没有数据集」再被结果覆盖（t3）。
+  const [filesLoading, setFilesLoading] = useState(true)
   const [analysisLoading, setAnalysisLoading] = useState(false)
   // 自动加载（进页面/切文件）失败时的可见错误：只 console.error 的话页面会停在旧数据上
   const [loadError, setLoadError] = useState('')
@@ -303,6 +330,9 @@ export default function Analysis() {
   // 请求序号：切换文件时旧的 analyzeData 响应若晚于新的到达，不能覆盖新文件的分析读数
   // （与 Versions/DataList/DataManagement 同款；t616）。
   const analysisSeq = useRef(0)
+  // 文件代际：切文件时已发出的动作请求，其成功/失败回执都属于旧文件，不能写进新文件
+  // 的结果面或错误面（Quality/Security 同款；t666）。
+  const fileGenRef = useRef(0)
 
   const loadAnalysis = useCallback(async () => {
     const seq = ++analysisSeq.current
@@ -328,6 +358,12 @@ export default function Analysis() {
    */
   const handleFileChange = (next: string) => {
     if (next === selectedFile) return
+    // 身份变了：错误面与重试闭包都指向旧文件，必须一起清掉
+    setActionErrors({})
+    retryRef.current = {}
+    // 递增文件代际，作废在旧文件上挂着的动作请求（clean/benchmark/visualize/profile/
+    // evaluate/search/semantic/stats/features/compare/impact）。
+    fileGenRef.current += 1
     setSelectedFile(next)
     setAnalysis(null)
     setCleaning(null)
@@ -343,6 +379,24 @@ export default function Analysis() {
     setComparison(null)
     setCharts(null)
     setLoadError('')
+  }
+
+  // 动作名 → 该动作结果的清空函数（失败时旧读数不能冒充新结果；stats 的字段清单同清）
+  const clearByAction: Record<string, () => void> = {
+    clean: () => setCleaning(null),
+    benchmark: () => setBenchmark(null),
+    visualize: () => setCharts(null),
+    profile: () => setProfile(null),
+    evaluate: () => setEvaluation(null),
+    search: () => setSearchResult(null),
+    semantic: () => setSemanticResult(null),
+    stats: () => {
+      setStats(null)
+      setStatFieldUniverse([])
+    },
+    features: () => setFeatures(null),
+    compare: () => setComparison(null),
+    impact: () => setImpact(null),
   }
 
   // effect 放在被调用函数的声明之后（理由同 DataManagement.tsx）
@@ -362,10 +416,16 @@ export default function Analysis() {
       return
     }
     if (!beginAction('clean')) return
+    const generation = fileGenRef.current
     try {
-      setCleaning(await cleanData(selectedFile))
+      const result = await cleanData(selectedFile)
+      if (fileGenRef.current !== generation) return
+      setCleaning(result)
+      clearActionError('clean')
     } catch (err) {
-      message.error(apiErrorDetail(err, '数据清洗失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.clean()
+      failAction('clean', '数据清洗失败', err)
     } finally {
       endAction('clean')
     }
@@ -377,10 +437,16 @@ export default function Analysis() {
       return
     }
     if (!beginAction('benchmark')) return
+    const generation = fileGenRef.current
     try {
-      setBenchmark(await runBenchmark(selectedFile))
+      const result = await runBenchmark(selectedFile)
+      if (fileGenRef.current !== generation) return
+      setBenchmark(result)
+      clearActionError('benchmark')
     } catch (err) {
-      message.error(apiErrorDetail(err, '基准测试失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.benchmark()
+      failAction('benchmark', '基准测试失败', err)
     } finally {
       endAction('benchmark')
     }
@@ -392,11 +458,16 @@ export default function Analysis() {
       return
     }
     if (!beginAction('visualize')) return
+    const generation = fileGenRef.current
     try {
       const result = await visualizeData(selectedFile)
+      if (fileGenRef.current !== generation) return
       setCharts(result.charts)
+      clearActionError('visualize')
     } catch (err) {
-      message.error(apiErrorDetail(err, '图表生成失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.visualize()
+      failAction('visualize', '图表生成失败', err)
     } finally {
       endAction('visualize')
     }
@@ -408,10 +479,16 @@ export default function Analysis() {
       return
     }
     if (!beginAction('profile')) return
+    const generation = fileGenRef.current
     try {
-      setProfile(await languageProfile(selectedFile))
+      const result = await languageProfile(selectedFile)
+      if (fileGenRef.current !== generation) return
+      setProfile(result)
+      clearActionError('profile')
     } catch (err) {
-      message.error(apiErrorDetail(err, '语言画像失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.profile()
+      failAction('profile', '语言画像失败', err)
     } finally {
       endAction('profile')
     }
@@ -425,10 +502,16 @@ export default function Analysis() {
       return
     }
     if (!beginAction('evaluate')) return
+    const generation = fileGenRef.current
     try {
-      setEvaluation(await evaluateDataset(selectedFile, referenceFile))
+      const result = await evaluateDataset(selectedFile, referenceFile)
+      if (fileGenRef.current !== generation) return
+      setEvaluation(result)
+      clearActionError('evaluate')
     } catch (err) {
-      message.error(apiErrorDetail(err, '批量评估失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.evaluate()
+      failAction('evaluate', '批量评估失败', err)
     } finally {
       endAction('evaluate')
     }
@@ -446,10 +529,16 @@ export default function Analysis() {
       return
     }
     if (!beginAction('search')) return
+    const generation = fileGenRef.current
     try {
-      setSearchResult(await searchDataset(selectedFile, searchQuery, { method: searchMethod }))
+      const result = await searchDataset(selectedFile, searchQuery, { method: searchMethod })
+      if (fileGenRef.current !== generation) return
+      setSearchResult(result)
+      clearActionError('search')
     } catch (err) {
-      message.error(apiErrorDetail(err, '内容检索失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.search()
+      failAction('search', '内容检索失败', err)
     } finally {
       endAction('search')
     }
@@ -467,15 +556,19 @@ export default function Analysis() {
       return
     }
     if (!beginAction('semantic')) return
+    const generation = fileGenRef.current
     try {
-      setSemanticResult(
-        await semanticSearch(selectedFile, semanticQuery, {
-          topK: semanticTopK,
-          textKey: semanticTextKey,
-        }),
-      )
+      const result = await semanticSearch(selectedFile, semanticQuery, {
+        topK: semanticTopK,
+        textKey: semanticTextKey,
+      })
+      if (fileGenRef.current !== generation) return
+      setSemanticResult(result)
+      clearActionError('semantic')
     } catch (err) {
-      message.error(apiErrorDetail(err, '语义检索失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.semantic()
+      failAction('semantic', '语义检索失败', err)
     } finally {
       endAction('semantic')
     }
@@ -487,20 +580,25 @@ export default function Analysis() {
       return
     }
     if (!beginAction('stats')) return
+    const generation = fileGenRef.current
     try {
       // 一个都没勾 ⇒ 连 `fields` 这个键都不发（服务层传 undefined，JSON 序列化会丢掉它），
       // 让契约默认值 `None` 去决定「看全部字段」。实测 `fields: []` 与缺省等价，但缺省才是权威。
       const result = await datasetStats(selectedFile, {
         fields: statsFields.length ? statsFields : undefined,
       })
+      if (fileGenRef.current !== generation) return
       setStats(result)
+      clearActionError('stats')
       // 可选字段清单只从**未限定字段**的那次回执刷新：勾了 `output` 再跑，回执里就只剩
       // `output`，拿它当清单会把用户锁死在一格里。
       if (!statsFields.length) {
         setStatFieldUniverse(Object.keys(result.field_statistics))
       }
     } catch (err) {
-      message.error(apiErrorDetail(err, '字段统计失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.stats()
+      failAction('stats', '字段统计失败', err)
     } finally {
       endAction('stats')
     }
@@ -512,10 +610,16 @@ export default function Analysis() {
       return
     }
     if (!beginAction('features')) return
+    const generation = fileGenRef.current
     try {
-      setFeatures(await detectFeatures(selectedFile))
+      const result = await detectFeatures(selectedFile)
+      if (fileGenRef.current !== generation) return
+      setFeatures(result)
+      clearActionError('features')
     } catch (err) {
-      message.error(apiErrorDetail(err, '特征普查失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.features()
+      failAction('features', '特征普查失败', err)
     } finally {
       endAction('features')
     }
@@ -529,14 +633,18 @@ export default function Analysis() {
       return
     }
     if (!beginAction('compare')) return
+    const generation = fileGenRef.current
     try {
-      setComparison(
-        await compareDatasets(selectedFile, compareFile, {
-          keyFields: compareKeyFields.length ? compareKeyFields : undefined,
-        }),
-      )
+      const result = await compareDatasets(selectedFile, compareFile, {
+        keyFields: compareKeyFields.length ? compareKeyFields : undefined,
+      })
+      if (fileGenRef.current !== generation) return
+      setComparison(result)
+      clearActionError('compare')
     } catch (err) {
-      message.error(apiErrorDetail(err, '双集对比失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.compare()
+      failAction('compare', '双集对比失败', err)
     } finally {
       endAction('compare')
     }
@@ -550,15 +658,19 @@ export default function Analysis() {
       return
     }
     if (!beginAction('impact')) return
+    const generation = fileGenRef.current
     try {
-      setImpact(
-        await assessImpact(selectedFile, afterFile, {
-          textField: impactField,
-          minScaleGain: minScaleGain,
-        }),
-      )
+      const result = await assessImpact(selectedFile, afterFile, {
+        textField: impactField,
+        minScaleGain: minScaleGain,
+      })
+      if (fileGenRef.current !== generation) return
+      setImpact(result)
+      clearActionError('impact')
     } catch (err) {
-      message.error(apiErrorDetail(err, '影响评估失败'))
+      if (fileGenRef.current !== generation) return
+      clearByAction.impact()
+      failAction('impact', '影响评估失败', err)
     } finally {
       endAction('impact')
     }
@@ -636,6 +748,22 @@ export default function Analysis() {
     })),
   )
 
+  // 动作按钮用的是当前 render 的 handler；失败后若用户改了参照集/检索词等输入，
+  // 点击重试要调用最新一次 render 的 handler，而不是失败那一刻的旧闭包。
+  retryLatestRef.current = {
+    clean: handleClean,
+    benchmark: handleBenchmark,
+    visualize: handleVisualize,
+    profile: handleProfile,
+    evaluate: handleEvaluate,
+    search: handleSearch,
+    semantic: handleSemantic,
+    stats: handleStats,
+    features: handleFeatures,
+    compare: handleCompare,
+    impact: handleImpact,
+  }
+
   return (
     <div>
       {loadError && (
@@ -673,6 +801,34 @@ export default function Analysis() {
         </Select>
         {analysisLoading && <Tag color="processing">分析中…</Tag>}
       </div>
+
+      {/* 空态：没有数据集时只给一只空下拉是死路，说明去处并保留就地刷新（t3）。
+          取数中与出错时不出现：错误有自己的 Alert，取数中则是未知而不是「没有」。 */}
+      {!filesLoading && files.length === 0 && !loadError && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="还没有可分析的数据集"
+          description="先到「数据管理」上传或生成数据集，再回来刷新列表。"
+          action={
+            <Button size="small" onClick={() => loadFiles()}>
+              刷新列表
+            </Button>
+          }
+        />
+      )}
+
+      {/* 动作失败面：与结果互斥（失败时对应结果已被清空），每格独立可重试 */}
+      {Object.entries(actionErrors).map(([action, entry]) => (
+        <ResultError
+          key={action}
+          title={entry.title}
+          detail={entry.detail}
+          onRetry={retryRef.current[action]}
+          style={{ marginBottom: 16 }}
+        />
+      ))}
 
       {analysis && (
         <>

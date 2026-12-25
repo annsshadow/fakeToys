@@ -59,7 +59,7 @@ class PilotGateTests(unittest.TestCase):
 
     def test_malformed_nonempty_line_fails_loud(self):
         lines = [
-            '10.0.0.1 - u [12/Sep/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 1\n',
+            '192.0.2.1 - u [12/Sep/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 1\n',
             "not an access log line\n",
         ]
         result = pilot_gate.evaluate(lines, self.config(min_requests=1))

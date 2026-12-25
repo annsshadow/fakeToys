@@ -9,7 +9,7 @@
 import json
 import logging
 from typing import List, Dict, Optional, Any, Set
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 from .atomic_write import atomic_write_json, path_lock
@@ -106,28 +106,60 @@ class DependencyManager:
             self._dependencies: List[Dependency] = self._load_dependencies()
     
     def _load_file(self, path: Path, default: Any) -> Any:
-        """加载文件
-        
+        """加载注册表文件
+
         Args:
             path: 文件路径
-            default: 默认值
-        
+            default: 文件不存在时的默认值
+
         Returns:
             文件内容
+
+        Raises:
+            DataValidationError: 文件存在但不是合法 JSON（t528：点名文件与行列，
+                改前这里裸抛 ``JSONDecodeError``，六条依赖端点因此一并 500）
         """
         if path.exists():
             with open(path, 'r', encoding='utf-8') as f:
-                return json.load(f)
+                try:
+                    return json.load(f)
+                except json.JSONDecodeError as e:
+                    raise DataValidationError(
+                        f"依赖注册表文件 {path.name} 不是合法 JSON"
+                        f"（第 {e.lineno} 行第 {e.colno} 列）"
+                    ) from e
         return default
-    
+
     def _load_dependencies(self) -> List[Dependency]:
         """加载依赖关系
-        
+
         Returns:
             依赖列表
+
+        Raises:
+            DataValidationError: 顶层不是数组、某条不是对象或字段不合法
+                （t528：点名第几条；改前 ``Dependency(**dep)`` 的 TypeError 直落 500）
         """
         data = self._load_file(self._dependencies_file, [])
-        return [Dependency(**dep) for dep in data]
+        if not isinstance(data, list):
+            raise DataValidationError(
+                f"依赖注册表文件 {self._dependencies_file.name} 顶层必须是数组，"
+                f"实际是 {type(data).__name__}"
+            )
+        dependencies: List[Dependency] = []
+        for index, dep in enumerate(data, start=1):
+            if not isinstance(dep, dict):
+                raise DataValidationError(
+                    f"依赖注册表文件 {self._dependencies_file.name} 第 {index} 条必须是对象，"
+                    f"实际是 {type(dep).__name__}"
+                )
+            try:
+                dependencies.append(Dependency(**dep))
+            except TypeError as e:
+                raise DataValidationError(
+                    f"依赖注册表文件 {self._dependencies_file.name} 第 {index} 条字段不合法: {e}"
+                ) from e
+        return dependencies
     
     def _save_datasets(self):
         """保存数据集信息"""
@@ -201,12 +233,35 @@ class DependencyManager:
 
         Returns:
             `dataset_id -> DatasetInfo`；注册表还不存在时为空账
+
+        Raises:
+            DataValidationError: 顶层不是对象、条目不是对象或缺少必填字段
+                （t528：点名条目；未知字段忽略并记 warning，向前兼容新版 SDK 多写的格）
         """
         data = self._load_file(self._datasets_file, {})
-        return {
-            k: DatasetInfo(**v) if isinstance(v, dict) else v
-            for k, v in data.items()
-        }
+        if not isinstance(data, dict):
+            raise DataValidationError(
+                f"依赖注册表文件 {self._datasets_file.name} 顶层必须是对象"
+                f"（dataset_id → 条目），实际是 {type(data).__name__}"
+            )
+        known = {f.name for f in fields(DatasetInfo)}
+        datasets: Dict[str, DatasetInfo] = {}
+        for key, value in data.items():
+            if not isinstance(value, dict):
+                raise DataValidationError(
+                    f"依赖注册表文件 {self._datasets_file.name} 条目 {key!r} 必须是对象，"
+                    f"实际是 {type(value).__name__}"
+                )
+            unknown = sorted(set(value) - known)
+            if unknown:
+                logger.warning(f"依赖注册表条目 {key!r} 含未知字段，已忽略: {unknown}")
+            try:
+                datasets[key] = DatasetInfo(**{k: v for k, v in value.items() if k in known})
+            except TypeError as e:
+                raise DataValidationError(
+                    f"依赖注册表文件 {self._datasets_file.name} 条目 {key!r} 字段不合法: {e}"
+                ) from e
+        return datasets
     
     def get_dataset(self, dataset_id: str) -> Optional[DatasetInfo]:
         """获取数据集信息
@@ -230,7 +285,8 @@ class DependencyManager:
         return list(self._datasets.values())
     
     def add_dependency(self, source_dataset: str, target_dataset: str,
-                      dependency_type: str, description: str = "") -> Dependency:
+                      dependency_type: str, description: str = "",
+                      *, validate_graph: bool = False) -> Dependency:
         """添加依赖关系
         
         Args:
@@ -238,6 +294,8 @@ class DependencyManager:
             target_dataset: 目标数据集
             dependency_type: 依赖类型（derived / merged / filtered / transformed）
             description: 描述
+            validate_graph: 是否在同一把目录锁内复检自环 / 端点存在 / 同向重复边
+                （HTTP 建边入口置 True；SDK 既有调用维持 False 的宽松语义）
         
         Returns:
             依赖关系
@@ -267,6 +325,22 @@ class DependencyManager:
         # L290（A396）：同一把目录锁里的「重读→追加→写回」，理由见 `register_dataset`。
         with path_lock(self._registry_path):
             self._dependencies = self._load_dependencies()
+            if validate_graph:
+                # t370 / F5：路由面的锁外预检只能看见旧快照；把自环、端点存在与同向重复
+                # 三类判决收进同一把目录锁，两支交错请求不会再各自追加出重复边。
+                if source_dataset == target_dataset:
+                    raise DataValidationError(f"数据集不能依赖自己: {source_dataset}")
+                datasets = self._load_datasets()
+                for endpoint in (source_dataset, target_dataset):
+                    if endpoint not in datasets:
+                        raise DataValidationError(f"数据集不存在: {endpoint}")
+                if any(
+                    d.source_dataset == source_dataset and d.target_dataset == target_dataset
+                    for d in self._dependencies
+                ):
+                    raise DataValidationError(
+                        f"依赖边已存在: {source_dataset} -> {target_dataset}"
+                    )
             self._dependencies.append(dep)
             self._save_dependencies()
         

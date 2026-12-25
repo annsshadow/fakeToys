@@ -10,13 +10,22 @@ import {
   getCheckpoints,
   deleteCheckpoint,
   getAugmentReport,
-  getDataFiles,
 } from '../services/api'
 import type { AugmentProgressDetail, AugmentReport } from '../types/api'
 import { qualityModeText } from '../lib/qualityMode'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 
 export default function Augmentation() {
-  const [files, setFiles] = useState<string[]>([])
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新），
+  // 不再各页手抄 `.then(setX).catch(toast)`。
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = useFileOptions()
   const [inputFile, setInputFile] = useState('')
   const [outputFile, setOutputFile] = useState('augmented_output.json')
   // 第 34 轮：终态 toast 要带上输出文件名，而 checkProgress 是空依赖的稳定回调 ——
@@ -41,27 +50,25 @@ export default function Augmentation() {
   const taskIdRef = useRef<string | undefined>(undefined)
   const [checkpoints, setCheckpoints] = useState<string[]>([])
   const [checkpointsLoading, setCheckpointsLoading] = useState(false)
+  const [checkpointsError, setCheckpointsError] = useState<string | null>(null)
   // L277：轮询开关是一个**状态**，定时器由 effect 拥有——终态（`progress >= 1`）把开关关掉，
   // 表随之被 cleanup 清掉；再点一次「开始增强」把开关打开，表重新起。
   // 改前这里没有开关：`setInterval` 住在挂载 effect 的局部变量里，`checkProgress` 够不着它，
   // 于是任务完成后定时器照跑——「增强任务完成！」每 2 秒重发一次，页面永远在打
   // `GET /api/augment/progress`。
   const [polling, setPolling] = useState(false)
+  // t426：轮询失败后进度面板停在上一次读数，用户以为任务还在跑。除了去重 toast，
+  // 再记一份持久错误态 + 最后一次成功读数的时间，卡片里用 ResultError 明示
+  // 「显示的是上次读数」，下一拍成功即清掉（恢复）。
+  const [pollError, setPollError] = useState<string | null>(null)
+  const [progressAt, setProgressAt] = useState<number | null>(null)
   // L322：增强报告（`GET /api/augment/report/{task_id}`）第一次进这个页面。
   // 任务 ID 由服务端按解析后的输入路径算出来 ⇒ 客户端自己算不出来，
   // 所以这一格是**手填**的（启动回执递回的那一枚会自动填进来）。
   const [reportTaskId, setReportTaskId] = useState('')
   const [report, setReport] = useState<AugmentReport | null>(null)
   const [reportLoading, setReportLoading] = useState(false)
-
-  const loadFiles = async () => {
-    try {
-      const result = await getDataFiles()
-      setFiles(result.files.map((f) => f.name))
-    } catch (err) {
-      message.error(apiErrorDetail(err, '加载文件列表失败'))
-    }
-  }
+  const [reportError, setReportError] = useState<string | null>(null)
 
   // 第 56 轮：删除断点（从头重跑的前置能力）。删除后刷新列表。
   const doDeleteCheckpoint = async (taskId: string) => {
@@ -82,11 +89,12 @@ export default function Augmentation() {
 
   const loadCheckpoints = async () => {
     setCheckpointsLoading(true)
+    setCheckpointsError(null)
     try {
       const result = await getCheckpoints()
       setCheckpoints(result.checkpoints)
     } catch (err) {
-      message.error(apiErrorDetail(err, '加载断点列表失败'))
+      setCheckpointsError(apiErrorDetail(err, '加载断点列表失败'))
     } finally {
       setCheckpointsLoading(false)
     }
@@ -109,12 +117,13 @@ export default function Augmentation() {
       return
     }
     setReportLoading(true)
+    setReportError(null)
     try {
       const result = await getAugmentReport(id)
       setReport(result)
     } catch (err) {
       setReport(null)
-      message.error(apiErrorDetail(err, '读取增强报告失败'))
+      setReportError(apiErrorDetail(err, '读取增强报告失败'))
     } finally {
       setReportLoading(false)
     }
@@ -123,15 +132,25 @@ export default function Augmentation() {
   // T589：同一段轮询故障只提示一次，成功一拍后重新允许提示（对齐 AugmentForm.tsx:52）。
   // 改前这里没有此 ref，catch 完全静默 —— 进度 API 故障时用户卡在旧读数却毫无提示。
   const pollErrorShownRef = useRef(false)
+  // t622：2s 轮询的 in-flight 互斥与代际序号。
+  // getProgress 或终态 reloadFiles 慢于 2s 时，下一拍不得并发重入；
+  // 点「开始增强」或到终态时递增序号，之后迟到的旧响应一律丢弃。
+  const pollInFlightRef = useRef<object | null>(null)
+  const pollSeqRef = useRef(0)
 
   // `useCallback` 的依赖是空集：函数体只碰 setter（React 保证身份稳定）与模块级服务函数。
   // 这不是「为了过 lint 而包一层」——它进下面那只 effect 的依赖数组，身份不稳定就会每次渲染
   // 清表再起表，轮询节奏变成随渲染抖动。
   const checkProgress = useCallback(async () => {
+    const seq = pollSeqRef.current
+    if (pollInFlightRef.current !== null) return
+    const token = {}
+    pollInFlightRef.current = token
     try {
       // A408：点名任务 ⇒ 读的是**我这次**的进度；没点名时仍是后端的环境态读法
       // （「当下谁的断点在跑」）。回执里的 `task_id` 因此不再可能是别人的那次。
       const result = await getProgress(taskIdRef.current)
+      if (seq !== pollSeqRef.current) return
       // T589：成功一拍 ⇒ 重置去重窗口，下一拍若再失败仍能提示。
       pollErrorShownRef.current = false
       // 后端有两种响应：`{ status: 'no_checkpoint' }`，或完整进度（**不带** `status`）。
@@ -139,6 +158,9 @@ export default function Augmentation() {
       // 也不比这个判断更贴合后端实现。
       if ('task_id' in result) {
         setProgress(result)
+        // t426：恢复一拍 ⇒ 过期标记与时间戳都清掉。
+        setPollError(null)
+        setProgressAt(Date.now())
         if (result.progress >= 1) {
           setRunning(false)
           // 失败条数 > 0 时不能说「完成」：无模型后端时每笔都会失败、产物为空，
@@ -153,15 +175,14 @@ export default function Augmentation() {
           }
           // L277：到终态就收表。改前这一句之后定时器照跑，于是「增强任务完成！」
           // 每 2 秒重发一次、并且永远在打 `GET /api/augment/progress`。
+          // t622：先推进序号并收表，确保 reloadFiles 只由这一拍触发一次。
+          pollSeqRef.current += 1
           setPolling(false)
           // 第 34 轮：产物已落盘，立刻刷新文件列表 —— 改前左侧输入选择器
           // 看不到新文件，用户要手动刷新页面才能加载增强结果。
-          try {
-            const fr = await getDataFiles()
-            setFiles(fr.files.map((f) => f.name))
-          } catch {
-            // 文件列表刷新失败不影响进度展示；下次手动刷新仍可恢复。
-          }
+          // t235：刷新失败不再静默吞 —— 失败会落到 useFileOptions 的 error，
+          // 页面上的持久错误 Alert 带 detail 与重试。
+          await reloadFiles()
         }
       } else if (!runningRef.current) {
         // 第 33 轮：没有任务时也收表。改前挂载即开表，`no_checkpoint` 响应
@@ -171,6 +192,10 @@ export default function Augmentation() {
         setPolling(false)
       }
     } catch (err) {
+      if (seq !== pollSeqRef.current) return
+      const detail = apiErrorDetail(err, '获取增强进度失败')
+      // t426：面板停在上一次读数时必须看得出「这是旧读数」。
+      setPollError(detail)
       // T589：失败不能永久静默 —— 进度面板停在上一次读数，用户以为任务还在跑。
       // 与同功能的 AugmentForm.tsx:70-75 同款：去重后透出后端 detail 文案。
       if (!pollErrorShownRef.current) {
@@ -180,11 +205,14 @@ export default function Augmentation() {
       // A408：点名读法在「那个任务还没建断点」时回 404 —— 运行中就继续等
       // （断点是增强开始后很快建起来的）；不在运行就收表，别让表一直挂着。
       if (!runningRef.current) setPolling(false)
+    } finally {
+      if (pollInFlightRef.current === token) pollInFlightRef.current = null
     }
+    // reloadFiles 由 useFileOptions 保持稳定身份（ref 持有 onLoaded），进依赖无意义。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    loadFiles()
     loadCheckpoints()
     setPolling(true)
   }, [])
@@ -204,6 +232,9 @@ export default function Augmentation() {
     }
 
     setRunning(true)
+    // 新的一次运行开启新一代：丢弃上一代在途的进度响应，并放行轮询。
+    pollSeqRef.current += 1
+    pollInFlightRef.current = null
     try {
       const started = await startAugmentation(
         inputFile,
@@ -221,6 +252,9 @@ export default function Augmentation() {
       message.success('增强任务已启动')
       // 上一轮到终态时把表关了；这里重新打开，否则第二次点「开始增强」页面不会再刷进度。
       setPolling(true)
+      // t462：后端在启动后很快建出新断点；不刷新的话「断点列表」停在启动前的旧列表，
+      // 用户会以为没有断点或删错。失败由 loadCheckpoints 自己的错误面接住。
+      void loadCheckpoints()
     } catch (err) {
       message.error(apiErrorDetail(err, '启动失败'))
       setRunning(false)
@@ -233,12 +267,20 @@ export default function Augmentation() {
         <Space orientation="vertical" style={{ width: '100%' }}>
           <div>
             <label>输入文件：</label>
+            <FileOptionsStatus
+              loading={filesLoading}
+              error={filesError}
+              empty={files.length === 0}
+              onReload={reloadFiles}
+              emptyText="还没有可增强的数据集：先到「数据管理」上传，再回来选择"
+            />
             <Select
               aria-label="输入文件"
               style={{ width: 300 }}
               value={inputFile}
               onChange={setInputFile}
               placeholder="选择输入文件"
+              loading={filesLoading}
             >
               {files.map((file) => (
                 <Select.Option key={file} value={file}>
@@ -293,6 +335,15 @@ export default function Augmentation() {
       </Card>
 
       <Card title="增强进度">
+        {pollError && (
+          <ResultError
+            title="进度轮询失败"
+            detail={pollError}
+            onRetry={checkProgress}
+            staleAt={progressAt}
+            style={{ marginBottom: 16 }}
+          />
+        )}
         {progress ? (
           <div>
             <Progress
@@ -309,13 +360,14 @@ export default function Augmentation() {
                 <div>失败: {progress.failed_items}</div>
                 <div>已用时间: {progress.elapsed_time}</div>
                 <div>预计剩余: {progress.remaining_time}</div>
-                {progress.avg_quality_score > 0 && (
-                  <div>平均质量评分: {progress.avg_quality_score.toFixed(3)}</div>
+                {/* exclude_none 下 avg_quality_score 可能整个缺席（t128），先兜底再判 */}
+                {(progress.avg_quality_score ?? 0) > 0 && (
+                  <div>平均质量评分: {(progress.avg_quality_score ?? 0).toFixed(3)}</div>
                 )}
               </Space>
             </div>
           </div>
-        ) : (
+        ) : pollError ? null : (
           <div style={{ textAlign: 'center', color: '#999', padding: 40 }}>暂无进行中的任务</div>
         )}
       </Card>
@@ -334,7 +386,13 @@ export default function Augmentation() {
           </Button>
         }
       >
-        {checkpoints.length > 0 ? (
+        {checkpointsError ? (
+          <ResultError
+            title="加载断点列表失败"
+            detail={checkpointsError}
+            onRetry={loadCheckpoints}
+          />
+        ) : checkpoints.length > 0 ? (
           <Space wrap data-testid="checkpoint-list">
             {checkpoints.map((id) => (
               <Tag
@@ -378,7 +436,9 @@ export default function Augmentation() {
               placeholder="增强任务的任务 ID"
             />
           </div>
-          {report ? (
+          {reportError ? (
+            <ResultError title="读取增强报告失败" detail={reportError} onRetry={loadReport} />
+          ) : report ? (
             <div data-testid="augment-report">
               <Space orientation="vertical">
                 <div>

@@ -722,27 +722,37 @@ func storedHash(t *testing.T, e *e2e, battleID int64) string {
 func (e *e2e) settleBody(t *testing.T, tokenID int64) map[string]any {
 	t.Helper()
 	picks := []int{0, 1, -1}
+	// t126/H-1：enforce 档下整局重算逐项比对 kills/leaked/hp_left/reactions。
+	// 上报值必须与真哈希同一局引擎产出，不能再写死占位数字。
+	out := e.realReplayOutcome(t, tokenID, picks)
+	st := out.Stats
+	reactionsUsed := map[string]int{}
+	if st.Reactions > 0 {
+		reactionsUsed["overheat"] = 1
+	}
 	return map[string]any{
 		"token_id":       tokenID,
 		"result":         "lose",
-		"score":          1000,
+		"score":          0,
 		"duration_ms":    30000,
-		"shots":          200,
-		"hits":           100,
-		"reactions":      10,
+		"kills":          int(st.Kills),
+		"leaked":         int(st.Leaked),
+		"shots":          int(st.Reactions)/domain.MaxReactionsPerHit + 1,
+		"hits":           0,
+		"reactions":      int(st.Reactions),
 		"heat_max":       50,
-		"hp_left":        500,
+		"hp_left":        int(st.HPLeft),
 		"wave_reached":   1,
-		"replay_hash":    e.realReplayHash(t, tokenID, picks),
+		"replay_hash":    out.ComputedHash,
 		"elements_used":  map[string]int{"fire": 3},
-		"reactions_used": map[string]int{"overheat": 2},
+		"reactions_used": reactionsUsed,
 		"terrain_used":   []string{},
 		"card_picks":     picks,
 	}
 }
 
-// realReplayHash 按「关卡 + 种子 + 构筑 + 选牌」跑一遍引擎，拿真哈希。
-func (e *e2e) realReplayHash(t *testing.T, tokenID int64, picks []int) string {
+// realReplayOutcome 按「关卡 + 种子 + 构筑 + 选牌」跑一遍引擎，拿真哈希与统计。
+func (e *e2e) realReplayOutcome(t *testing.T, tokenID int64, picks []int) domain.ReplayOutcome {
 	t.Helper()
 	ctx := t.Context()
 
@@ -782,7 +792,7 @@ func (e *e2e) realReplayHash(t *testing.T, tokenID int64, picks []int) string {
 	if out.Err != nil {
 		t.Fatalf("重算跑不起来：%v", out.Err)
 	}
-	return out.ComputedHash
+	return out
 }
 
 func TestE2EBattleFullCycle(t *testing.T) {
@@ -1154,14 +1164,50 @@ func TestE2ERedeemAndDiagnose(t *testing.T) {
 	e := newE2E(t)
 	_, tok := e.newPlayer(t, "redeem")
 
+	// 本包共享进程内限流桶；用独立的 app 实例跑本用例的兑换链路，
+	// 避免前面用例在同一 IP 上耗完 redeemLimit 造成 429（限流本身由
+	// route_global_ratelimit_test.go / route_ratelimit_guard_test.go 覆盖）。
+	postRedeem := func(body string) (int, map[string]any) {
+		app := fiber.New(fiber.Config{ErrorHandler: httperr.Render})
+		srv := New(e.svc)
+		srv.Register(app)
+		req := httptest.NewRequest("POST", "/api/v1/redeem/", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok)
+		resp, err := app.Test(req, fiber.TestConfig{Timeout: 10 * time.Second})
+		if err != nil {
+			t.Fatalf("POST /api/v1/redeem/ 执行失败：%v", err)
+		}
+		defer resp.Body.Close()
+		var m map[string]any
+		_ = json.NewDecoder(resp.Body).Decode(&m)
+		return resp.StatusCode, m
+	}
+	postRedeemJSON := func(body any) (int, map[string]any) {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return postRedeem(string(raw))
+	}
 	// 坏 JSON / 无效码
-	status, _ := e.post(t, "/api/v1/redeem/", tok, "{bad")
+	status, _ := postRedeem("{bad")
 	if status != fiber.StatusBadRequest {
 		t.Errorf("坏 JSON 应 400，实际 %d", status)
 	}
-	status, _ = e.post(t, "/api/v1/redeem/", tok, map[string]any{"code": "NO_SUCH_CODE"})
+	status, _ = postRedeemJSON(map[string]any{"code": "NO_SUCH_CODE"})
 	if status != fiber.StatusBadRequest {
 		t.Errorf("无效兑换码应 400，实际 %d", status)
+	}
+	// F3（t167）：入口规范化 —— 空码与超长码在到 SQL 之前就被拒。
+	for name, code := range map[string]string{
+		"空码":  "   ",
+		"超长码": strings.Repeat("A", MaxRedeemCodeLen+1),
+	} {
+		status, _ = postRedeemJSON(map[string]any{"code": code})
+		if status != fiber.StatusBadRequest {
+			t.Errorf("%s应 400，实际 %d", name, status)
+		}
 	}
 
 	// 自建码（redeem_codes.id 是裸 INTEGER，必须显式给 —— 见报告的缺陷记录）
@@ -1175,16 +1221,17 @@ func TestE2ERedeemAndDiagnose(t *testing.T) {
 		_, _ = e.pool.Exec(context.Background(), `DELETE FROM redeem_codes WHERE code=$1`, code)
 	})
 
-	status, body := e.post(t, "/api/v1/redeem/", tok, map[string]any{"code": code})
+	// 带首尾空白的码也必须能兑换（F3）；这次成功兑换即为下面的「重复兑换」基线。
+	status, body := postRedeemJSON(map[string]any{"code": "  " + code + "\t"})
 	if status != 200 {
-		t.Fatalf("有效兑换应 200，实际 %d %v", status, body)
+		t.Fatalf("带空白前缀的有效兑换应 200，实际 %d %v", status, body)
 	}
 	reward, _ := body["reward"].(map[string]any)
 	if reward["coin"].(float64) != 123 {
 		t.Errorf("reward 应与码定义一致：%v", body["reward"])
 	}
-	// 同一用户重复兑换 → 403
-	status, _ = e.post(t, "/api/v1/redeem/", tok, map[string]any{"code": code})
+	// 同一用户重复兑换（这次用原样码）→ 403
+	status, _ = postRedeemJSON(map[string]any{"code": code})
 	if status != fiber.StatusForbidden {
 		t.Errorf("重复兑换应 403，实际 %d", status)
 	}

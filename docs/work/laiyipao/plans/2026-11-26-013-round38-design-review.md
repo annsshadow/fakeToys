@@ -2,7 +2,7 @@
 
 - 轮次：R38 / 覆盖 t12 规范、t13 实施、t14 真浏览器复查 / 角色 design-reviewer-wb（独立终审）
 - 判定对象：t13（Wiki 合成配方表实施）
-- 工作目录：`D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248`，分支 `opt1000/laiyipao-ai-refactor`，HEAD `abaac8aa2`
+- 工作目录：`<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248`，分支 `opt1000/laiyipao-ai-refactor`，HEAD `abaac8aa2`
 - 权威口径：公开 `/api/v1/config` 的 `recipes`（与服务端 `SeedRecipe`/`SeedRecipes` 同源），非 SQL 直连、非手填
 - 复跑时间：2026-11-25 19:56–20:03（Asia/Shanghai）
 

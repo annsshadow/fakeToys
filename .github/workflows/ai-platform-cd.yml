@@ -178,10 +178,11 @@ jobs:
               "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               "set -euo pipefail
                cd '${{ secrets.DEPLOY_PATH }}'
+               trap 'rc=\$?; docker logout ${{ env.REGISTRY }} >/dev/null 2>&1 || true; exit \$rc' EXIT
                echo '${{ secrets.GITHUB_TOKEN }}' | docker login ${{ env.REGISTRY }} -u '${{ github.actor }}' --password-stdin
                IMAGE_TAG='${{ needs.publish-image.outputs.image_ref }}:${{ github.sha }}' docker compose pull
                IMAGE_TAG='${{ needs.publish-image.outputs.image_ref }}:${{ github.sha }}' docker compose up -d
-               docker image prune -f"
+               docker image prune -f --filter 'dangling=true' --filter 'label=org.opencontainers.image.title=AI Training Data Platform'"
 
       - name: Verify deployment health
         run: |

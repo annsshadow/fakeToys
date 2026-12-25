@@ -33,13 +33,18 @@ fn require_session(
 
 /// 归属谓词（`$2` = 会话身份）：`file_folder.person` 为空/不等不命中（fail-closed）；
 /// 管理员可维护他人目录。谓词写进 SQL `WHERE`，不做先查后判。
-const FOLDER_OWNER_PREDICATE: &str = "id = $1 AND (person = $2 \
-  OR EXISTS(\
-    SELECT 1 FROM auth_person p \
-      JOIN auth_person_role pr ON pr.person_id = p.id \
-      JOIN auth_role r ON r.id = pr.role_id \
-     WHERE (p.unique_id = $2 OR p.id = $2) \
-       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+fn folder_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "id = $1 AND (person = {actor_ph} \
+          OR EXISTS(\
+            SELECT 1 FROM auth_person p \
+              JOIN auth_person_role pr ON pr.person_id = p.id \
+              JOIN auth_role r ON r.id = pr.role_id \
+             WHERE {} \
+               AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// 0 行命中时区分 403/404。该读**不参与授权**：判定已由带谓词的写语句完成。
 async fn ownership_error(db: &DatabaseConnection, id: &str) -> AppError {
@@ -357,7 +362,8 @@ pub async fn folder_delete(
     let actor = session.person_unique;
     let sql = format!(
         "UPDATE file_folder SET deleted_at = (NOW() AT TIME ZONE 'UTC') \
-         WHERE ({FOLDER_OWNER_PREDICATE}) RETURNING id"
+         WHERE ({}) RETURNING id",
+        folder_owner_predicate("$2")
     );
     let stmt =
         Statement::from_sql_and_values(DbBackend::Postgres, sql, [id.clone().into(), actor.into()]);

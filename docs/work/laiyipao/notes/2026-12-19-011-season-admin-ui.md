@@ -41,14 +41,14 @@
 ## 4. 命令与结果
 
 ```
-$ cd D:/WORKSPACE/fakeToys/laiyipao/admin && npx vue-tsc --noEmit
+$ cd <WORKSPACE>/laiyipao/admin && npx vue-tsc --noEmit
 (no output)                                             # exit 0
 
-$ cd D:/WORKSPACE/fakeToys/laiyipao/admin && npx vitest run src/views/SeasonsView
+$ cd <WORKSPACE>/laiyipao/admin && npx vitest run src/views/SeasonsView
  Test Files  1 passed (1)
       Tests  6 passed (6)                               # exit 0
 
-$ cd D:/WORKSPACE/fakeToys && node scripts/check-docs-integrity.mjs
+$ cd <WORKSPACE> && node scripts/check-docs-integrity.mjs
 docs-integrity: 63 份 solutions…失效 0；tracked 6901 个文件、.tmp-* 临时产物 0；规模指标校验 5 项   # exit 0
 ```
 

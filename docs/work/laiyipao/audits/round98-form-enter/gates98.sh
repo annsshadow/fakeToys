@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -u
-ROOT="D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248"
+ROOT="${WORKSPACE:-$(git rev-parse --show-toplevel)}"
 MINI="$ROOT/laiyipao/miniapp"
 OUT="$ROOT/docs/laiyipao/audits/round98-form-enter/data/gates-out.txt"
 > "$OUT"

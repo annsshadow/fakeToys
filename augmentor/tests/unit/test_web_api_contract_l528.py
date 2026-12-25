@@ -5,7 +5,7 @@
 被检查的机器比对实现在 `scripts/check_web_api_contract.py`（可单独跑，带
 `--self-test` 注入臂）。本用例把它当库调用，纳入 pytest 门禁：
 
-- 前端 82 个唯一调用必须全部有后端路由（含 `api/main.py` 的 `/api/health`）；
+- 前端 83 个唯一调用必须全部有后端路由（含 `api/main.py` 的 `/api/health`）；
 - 同一路由的路径参数个数一致；
 - 前端发出的查询参数名后端都认；
 - 两条面都要有足够规模（防空扫恒真）；

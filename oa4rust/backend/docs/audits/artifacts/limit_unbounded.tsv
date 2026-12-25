@@ -12,53 +12,54 @@
 # 格式：file<TAB>bucket<TAB>count<TAB>lines<TAB>sample_sql
 # lines 列只作定位提示，不参与判定；由 scripts/limit_scan.py --update-baseline 生成。
 
-crates/attendance_assemble_control/src/lib.rs	parent_key	12	391,1512,1547,1605,1718,1888,2515,3757,3793,7759,7899,8248	SELECT date, COUNT(*)::int AS records, MAX(status) AS status FROM x_attendance_detail WHERE ($1::text IS NULL OR person_id = $1::text) GROUP BY date ORDER BY date DESC
-crates/attendance_assemble_control/src/lib.rs	unbounded	23	253,513,646,2118,2219,2250,2589,2659,2749,2820,2930,2963,4102,5193,5993,6027,6077,6111,6601,6916,6950,7144,9229	SELECT id, rule_name, rule_type, enabled, description FROM x_attendance_assemble_control_rule ORDER BY create_time
+crates/attendance_assemble_control/src/lib.rs	parent_key	12	392,1514,1549,1607,1720,1890,2524,3766,3802,7837,7977,8326	SELECT date, COUNT(*)::int AS records, MAX(status) AS status FROM x_attendance_detail WHERE ($1::text IS NULL OR person_id = $1::text) GROUP BY date ORDER BY date DESC
+crates/attendance_assemble_control/src/lib.rs	unbounded	23	254,514,648,2124,2228,2259,2598,2668,2758,2829,2939,2972,4111,5202,6002,6036,6086,6120,6610,6941,6977,7196,9307	SELECT id, rule_name, rule_type, enabled, description FROM x_attendance_assemble_control_rule ORDER BY create_time
+crates/auth/src/bind.rs	unbounded	1	134	SELECT unique_id FROM auth_person WHERE id = {} AND locked IS NOT TRUE AND deleted_at IS NULL
 crates/auth/src/lib.rs	parent_key	2	368,548	SELECT r.name FROM auth_role r JOIN auth_person_role pr ON r.id = pr.role_id WHERE pr.person_id = $1 AND r.deleted_at IS NULL
 crates/auth/src/lib.rs	unbounded	2	922,993	SELECT id, name, parent_id, level FROM auth_unit WHERE deleted_at IS NULL ORDER BY level
 crates/auth/src/sso.rs	unbounded	1	128	SELECT key FROM sso_client WHERE client_name = $1 AND deleted_at IS NULL
 crates/auth/src/switch_user.rs	parent_key	1	79	SELECT r.name FROM auth_role r JOIN auth_person_role pr ON r.id = pr.role_id WHERE pr.person_id = $1 AND r.deleted_at IS NULL
 crates/auth/src/welink.rs	parent_key	1	123	SELECT r.name FROM auth_role r JOIN auth_person_role pr ON pr.role_id = r.id WHERE pr.person_id = $1 AND r.deleted_at IS NULL AND r.disable = false
-crates/calendar/src/lib.rs	parent_key	1	657	SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' ORDER BY start_time ASC
-crates/calendar/src/lib.rs	unbounded	2	149,185	SELECT id, name, type, target, color, description, source, createor, is_public, status FROM CAL_CALENDAR WHERE is_public = true AND status = 'OPEN' ORDER BY create_time DESC
-crates/calendar_assemble_control/src/u2.rs	unbounded	5	171,207,292,1160,1251	SELECT id, name, type, target, color, description, createor, is_public, status FROM cal_calendar WHERE status = 'OPEN' AND (createor = $1 OR target = $1) ORDER BY create_time DESC
-crates/cms_assemble_control/src/lib.rs	parent_key	10	1486,1985,2490,3173,4106,5272,6115,6174,7644,9199	SELECT id, app_id, category_id, person_id, role_type, permission_level FROM x_cms_permission WHERE app_id = $1 AND deleted_at IS NULL
-crates/cms_assemble_control/src/lib.rs	unbounded	15	160,351,440,748,1550,3402,5140,5897,6341,6635,6718,7397,8486,11379,12390	SELECT id, name, enabled FROM x_cms_assemble_control_section ORDER BY create_time
+crates/calendar_assemble_control/src/u2.rs	unbounded	5	176,212,298,1167,1258	SELECT id, name, type, target, color, description, createor, is_public, status FROM cal_calendar WHERE status = 'OPEN' AND (createor = $1 OR target = $1) ORDER BY create_time DESC
+crates/cms_assemble_control/src/lib.rs	parent_key	12	1604,2103,2653,3336,4366,5660,6545,6606,8120,9794,12668,13163	SELECT id, app_id, category_id, person_id, role_type, permission_level FROM x_cms_permission WHERE app_id = $1 AND deleted_at IS NULL
+crates/cms_assemble_control/src/lib.rs	unbounded	21	163,354,443,531,819,949,977,1668,3565,3838,5484,5564,6306,6787,7081,7164,7288,7873,9075,12005,13100	SELECT id, name, enabled FROM x_cms_assemble_control_section ORDER BY create_time
 crates/cms_control/src/lib.rs	unbounded	1	65	SELECT id, name, enabled FROM x_cms_control_section ORDER BY create_time
 crates/cms_core_entity/src/lib.rs	parent_key	1	428	SELECT id, title, content, person_id AS personId, status, create_time::text AS createTime, update_time::text AS updateTime FROM x_cms_note WHERE deleted_at IS NULL AND (person_id = $1 OR $2::boolean) 
 crates/cms_core_entity/src/lib.rs	unbounded	1	413	SELECT id, name, parent_id AS "parentId", sort_order AS "sortOrder", description, status, create_time::text AS "createTime", update_time::text AS "updateTime" FROM x_cms_column WHERE deleted_at IS NUL
-crates/component_assemble_control/src/lib.rs	unbounded	1	124	SELECT type, COUNT(*) AS cnt FROM CPT_COMPONENT WHERE deleted_at IS NULL GROUP BY type ORDER BY type
+crates/component_assemble_control/src/lib.rs	unbounded	1	129	SELECT type, COUNT(*) AS cnt FROM CPT_COMPONENT WHERE deleted_at IS NULL GROUP BY type ORDER BY type
 crates/component_core_entity/src/lib.rs	unbounded	1	30	SELECT id, name, title, type, visible, order_number, path, icon_path FROM CPT_COMPONENT WHERE deleted_at IS NULL ORDER BY {} ASC NULLS LAST, id ASC
 crates/control/src/person.rs	unbounded	3	127,373,490	SELECT id, unique_id, name, mobile, email, locked FROM auth_person WHERE {} AND deleted_at IS NULL
 crates/control/src/unit.rs	unbounded	1	82	SELECT id, name, parent_id, level FROM auth_unit WHERE deleted_at IS NULL ORDER BY level, name
 crates/correlation/src/routes.rs	unbounded	2	39,118	SELECT id, from_bundle, target_bundle, person, site, order_number FROM CORR_C_CORRELATION WHERE from_type = 'cms' ORDER BY {} ASC NULLS LAST, id ASC
+crates/correlation_service_processing/src/lib.rs	parent_key	1	127	SELECT id, person_id, target_id, "type", creator, create_time FROM x_correlation WHERE person_id = $1 AND {} ORDER BY create_time DESC
 crates/correlation_service_processing/src/u2.rs	unbounded	3	139,446,578	SELECT id, target_type, target_bundle, COALESCE(site, '') AS site FROM x_correlation WHERE from_type = $1 AND from_bundle = $2
 crates/express/src/lib.rs	unbounded	2	53,176	SELECT "xtrackingNumber", xstatus, xcompany FROM x_express_info WHERE "xtrackingNumber" = $1 AND xcompany = $2
-crates/file/src/lib.rs	parent_key	2	801,970	SELECT target_type, target_id, permissions::text FROM FILE_PERMISSION WHERE (target_type = 'file' AND target_id = $1) OR (target_type = 'folder' AND target_id = $2)
-crates/file/src/lib.rs	unbounded	2	79,144	SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior IS NULL OR superior = '' ORDER BY name
-crates/file_assemble_control/src/lib.rs	parent_key	2	303,1117	SELECT id, name, path, size, creator, create_time, update_time, folder_id FROM x_file WHERE deleted_at IS NULL AND (($4::bool AND (folder_id = 'root' OR folder_id IS NULL OR TRIM(folder_id) = '')) OR 
-crates/file_assemble_control/src/lib.rs	unbounded	22	125,242,874,903,932,1380,1408,1436,1464,2226,2281,2392,2464,2977,3008,3057,3145,3213,3625,3691,3726,3792	SELECT id, name, enabled FROM x_file_assemble_control_storage_pool ORDER BY id
+crates/file/src/lib.rs	parent_key	2	806,975	SELECT target_type, target_id, permissions::text FROM FILE_PERMISSION WHERE (target_type = 'file' AND target_id = $1) OR (target_type = 'folder' AND target_id = $2)
+crates/file/src/lib.rs	unbounded	2	79,148	SELECT id, name, person, superior FROM FILE_FOLDER WHERE superior IS NULL OR superior = '' ORDER BY name
+crates/file_assemble_control/src/lib.rs	parent_key	2	303,1143	SELECT id, name, path, size, creator, create_time, update_time, folder_id FROM x_file WHERE deleted_at IS NULL AND (($4::bool AND (folder_id = 'root' OR folder_id IS NULL OR TRIM(folder_id) = '')) OR 
+crates/file_assemble_control/src/lib.rs	unbounded	22	125,242,890,923,953,1406,1438,1474,1503,2295,2357,2471,2543,3056,3087,3143,3239,3307,3735,3833,3875,3941	SELECT id, name, enabled FROM x_file_assemble_control_storage_pool ORDER BY id
 crates/general/src/lib.rs	unbounded	1	15	SELECT id, name, level, parent_id FROM district WHERE level = $1 ORDER BY name
-crates/general_assemble_control/src/lib.rs	unbounded	20	177,357,430,636,664,692,720,937,991,1093,1222,1271,1320,1457,1808,1892,2132,2156,2568,2638	SELECT id, system_name, maintenance_mode::bool AS maintenance_mode, allow_registration::bool AS allow_registration, version, create_time::text AS create_time FROM x_general_assemble_control_config WHE
+crates/general_assemble_control/src/lib.rs	unbounded	20	182,362,435,641,669,697,725,942,996,1098,1227,1276,1325,1462,1813,1897,2137,2161,2573,2643	SELECT id, system_name, maintenance_mode::bool AS maintenance_mode, allow_registration::bool AS allow_registration, version, create_time::text AS create_time FROM x_general_assemble_control_config WHE
 crates/hotpic/src/lib.rs	parent_key	1	108	SELECT id, application, info_id, title, image_url, creator, create_time::text AS create_time FROM x_hotpic WHERE deleted_at IS NULL AND ((application = $1 AND info_id = $2) OR (application = '' AND in
-crates/hotpic_assemble_control/src/lib.rs	unbounded	1	212	SELECT DISTINCT creator as application FROM x_hotpic WHERE deleted_at IS NULL ORDER BY creator ASC
-crates/jpush_assemble_control/src/lib.rs	unbounded	4	109,586,619,672	SELECT target as id, COUNT(*) as cnt FROM x_jpush WHERE deleted_at IS NULL GROUP BY target ORDER BY target ASC
+crates/hotpic_assemble_control/src/lib.rs	unbounded	1	217	SELECT DISTINCT creator as application FROM x_hotpic WHERE deleted_at IS NULL ORDER BY creator ASC
+crates/jpush_assemble_control/src/lib.rs	unbounded	4	114,592,625,678	SELECT target as id, COUNT(*) as cnt FROM x_jpush WHERE deleted_at IS NULL GROUP BY target ORDER BY target ASC
 crates/ldap/src/sync.rs	unbounded	1	251	SELECT unique_id, email FROM auth_person WHERE deleted_at IS NULL
-crates/message_assemble_communicate/src/lib.rs	parent_key	2	2869,3368	SELECT DISTINCT conversation_id FROM x_message_conversation_member WHERE person_id = $1
-crates/message_assemble_communicate/src/lib.rs	unbounded	8	417,674,727,1937,3016,3127,3158,3288	SELECT id, consume, content, type, sender, create_time FROM x_message_consume WHERE type = $1 AND consume = $2 ORDER BY create_time DESC
+crates/message_assemble_communicate/src/lib.rs	parent_key	2	2883,3392	SELECT DISTINCT conversation_id FROM x_message_conversation_member WHERE person_id = $1
+crates/message_assemble_communicate/src/lib.rs	unbounded	9	422,679,732,1942,2533,3030,3147,3182,3312	SELECT id, consume, content, type, sender, create_time FROM x_message_consume WHERE type = $1 AND consume = $2 ORDER BY create_time DESC
+crates/organization_assemble_authentication/src/lib.rs	unbounded	1	169	SELECT id, name, unit_id FROM x_org_identity WHERE {}
 crates/organization_assemble_authentication/src/u2.rs	unbounded	1	272	SELECT id, name, COALESCE(message,'') AS message, create_time FROM x_org_bind_record ORDER BY create_time ASC
-crates/organization_assemble_control/src/lib.rs	parent_key	8	2801,3249,3310,3513,3540,3678,3736,3791	SELECT r.id, r.name, r.description, r.creator, r.create_time::text FROM x_org_role r JOIN x_org_group_role gr ON gr.role_id = r.id WHERE gr.group_id = $1 AND r.deleted_at IS NULL ORDER BY r.create_tim
-crates/organization_assemble_control/src/lib.rs	unbounded	29	622,645,668,692,715,1160,1185,1210,1236,1261,1403,1429,1456,1733,1835,1948,1971,1994,2018,2041,2239,2336,2477,2506,2562,2749,2776,3569,3848	SELECT id, name, unit_id, type, creator, create_time::text FROM x_org_group ORDER BY create_time DESC
+crates/organization_assemble_control/src/lib.rs	parent_key	8	2807,3255,3316,3519,3546,3684,3742,3797	SELECT r.id, r.name, r.description, r.creator, r.create_time::text FROM x_org_role r JOIN x_org_group_role gr ON gr.role_id = r.id WHERE gr.group_id = $1 AND r.deleted_at IS NULL ORDER BY r.create_tim
+crates/organization_assemble_control/src/lib.rs	unbounded	32	208,628,651,674,698,721,1129,1166,1191,1216,1242,1267,1298,1409,1435,1462,1739,1841,1954,1977,2000,2024,2047,2245,2342,2483,2512,2568,2755,2782,3575,3854	SELECT id, name, parent_id, level, sort, creator, create_time::text FROM x_org_unit WHERE {}
 crates/organization_assemble_control/src/tests_u2.rs	unbounded	1	1911	SELECT (SELECT COUNT(*) FROM x_org_person WHERE id LIKE 't203-%' OR name LIKE 't203%') + (SELECT COUNT(*) FROM auth_person WHERE unique_id LIKE 't203-%') + (SELECT COUNT(*) FROM auth_role WHERE id LIK
-crates/organization_assemble_control/src/u2_helpers.rs	unbounded	4	244,297,323,390	SELECT id FROM {table} WHERE LOWER(TRIM(name)) = LOWER($1) AND {scope_col} = NULLIF($2, '') AND deleted_at IS NULL
+crates/organization_assemble_control/src/u2_helpers.rs	unbounded	4	249,302,328,395	SELECT id FROM {table} WHERE LOWER(TRIM(name)) = LOWER($1) AND {scope_col} = NULLIF($2, '') AND deleted_at IS NULL
 crates/organization_assemble_control/src/u2_misc.rs	unbounded	1	596	SELECT LOWER(TRIM(name)) FROM x_org_person WHERE deleted_at IS NULL AND LOWER(TRIM(name)) = ANY($1)
 crates/organization_assemble_control/src/u2_org.rs	parent_key	2	1175,1256	SELECT id FROM x_org_duty WHERE name = $1 AND deleted_at IS NULL AND ($2 = '' OR unit_id = $2)
 crates/organization_assemble_control/src/u2_org.rs	unbounded	5	162,213,441,1221,1590	SELECT id, name, parent_id, level, sort, creator, create_time::text FROM x_org_unit WHERE parent_id IS NULL AND deleted_at IS NULL AND type = $1 ORDER BY sort ASC, create_time DESC
-crates/organization_assemble_control/src/u2_person.rs	unbounded	4	230,595,659,1034	SELECT id FROM x_org_person WHERE LOWER(TRIM(name)) = LOWER($1) AND deleted_at IS NULL
+crates/organization_assemble_control/src/u2_person.rs	unbounded	4	250,615,679,1054	SELECT id FROM x_org_person WHERE LOWER(TRIM(name)) = LOWER($1) AND deleted_at IS NULL
 crates/organization_assemble_express/src/endpoints.rs	parent_key	1	269	SELECT id FROM x_org_identity WHERE deleted_at IS NULL AND person_id = $1 ORDER BY id
-crates/organization_assemble_express/src/endpoints.rs	unbounded	5	245,395,433,452,622	SELECT id FROM x_org_person WHERE deleted_at IS NULL AND {}
+crates/organization_assemble_express/src/endpoints.rs	unbounded	5	245,414,452,471,641	SELECT id FROM x_org_person WHERE deleted_at IS NULL AND {}
 crates/organization_assemble_express/src/endpoints_attr.rs	unbounded	2	504,604	SELECT id, from_person, to_person, from_identity, to_identity, role_id, enabled FROM x_empower WHERE deleted_at IS NULL AND (from_identity = ANY($1) OR to_identity = ANY($1)) ORDER BY id
-crates/organization_assemble_express/src/endpoints_group2.rs	unbounded	1	93	WITH RECURSIVE sub AS ( SELECT id FROM x_org_group WHERE deleted_at IS NULL AND PICK_FLAGS UNION SELECT g.id FROM x_org_group g JOIN sub s ON g.parent_id = s.id WHERE g.deleted_at IS NULL) SELECT id F
+crates/organization_assemble_express/src/endpoints_group2.rs	unbounded	1	94	WITH RECURSIVE sub AS ( SELECT id FROM x_org_group WHERE deleted_at IS NULL AND PICK_FLAGS UNION SELECT g.id FROM x_org_group g JOIN sub s ON g.parent_id = s.id WHERE g.deleted_at IS NULL) SELECT id F
 crates/organization_assemble_express/src/endpoints_org.rs	parent_key	1	287	SELECT DISTINCT unit_id FROM x_org_identity WHERE person_id = $1 AND deleted_at IS NULL AND unit_id IS NOT NULL
 crates/organization_assemble_express/src/endpoints_org.rs	unbounded	5	46,84,354,496,549	SELECT id, name, parent_id, level FROM x_org_unit WHERE deleted_at IS NULL AND {} ORDER BY level, id
 crates/organization_assemble_express/src/endpoints_person2.rs	parent_key	1	275	SELECT id FROM x_org_identity WHERE deleted_at IS NULL AND person_id = $1 ORDER BY id
@@ -66,10 +67,12 @@ crates/organization_assemble_express/src/endpoints_person2.rs	unbounded	4	32,100
 crates/organization_assemble_express/src/endpoints_unit2.rs	parent_key	1	493	SELECT {} FROM x_org_unit u JOIN x_org_duty d ON d.unit_id = u.id AND d.deleted_at IS NULL WHERE u.deleted_at IS NULL AND d.name = $1 AND ($2::text IS NULL OR d.identity_id = $2) ORDER BY u.id
 crates/organization_assemble_express/src/endpoints_unit2.rs	unbounded	3	264,449,637	SELECT {} FROM x_org_unit WHERE deleted_at IS NULL AND level = ANY($1) ORDER BY level, id
 crates/organization_assemble_express/src/lib.rs	unbounded	1	77	SELECT id, name, superior, level FROM ORG_UNIT WHERE deleted_at IS NULL ORDER BY level, name
+crates/organization_assemble_personal/src/lib.rs	unbounded	1	120	SELECT r.id, r.name FROM x_org_group_member m JOIN x_org_role r ON m.role_id = r.id WHERE {}
 crates/organization_core_express/src/lib.rs	unbounded	1	18	SELECT config_value FROM x_org_config WHERE config_key = 'sync_enabled'
-crates/personal/src/regist.rs	unbounded	2	172,190	SELECT id FROM auth_person WHERE mobile = $1 AND deleted_at IS NULL
+crates/personal/src/regist.rs	unbounded	2	218,236	SELECT id FROM auth_person WHERE mobile = $1 AND deleted_at IS NULL
 crates/personal/src/signature.rs	unbounded	2	113,189	SELECT id, name, person, value, created_at FROM x_custom WHERE person = $1 AND deleted_at IS NULL ORDER BY created_at DESC
-crates/personal/src/u2.rs	unbounded	7	295,429,458,523,711,1031,1317	SELECT id FROM x_custom WHERE person = $1 AND name = $2 AND deleted_at IS NULL
+crates/personal/src/u2.rs	unbounded	7	293,465,494,559,747,1067,1353	SELECT id FROM x_custom WHERE person = $1 AND name = $2 AND deleted_at IS NULL
+crates/personal_extend/src/avatar.rs	unbounded	1	172	SELECT id FROM auth_person WHERE id = {} AND locked = false AND deleted_at IS NULL
 crates/process_bam/src/lib.rs	unbounded	2	63,122	SELECT DISTINCT process_key, process_name, application FROM x_process_bam WHERE status = 'running' AND deleted_at IS NULL ORDER BY process_name ASC
 crates/process_surface/src/lib.rs	unbounded	1	94	SELECT id, flag, name, description FROM oa_process WHERE flag = $1
 crates/processplatform_assemble_surface/src/application.rs	unbounded	5	15,34,102,121,141	SELECT "xid", "xname", "xapplicationCategory", "xicon", "xcreateTime", "xupdateTime" FROM PP_E_APPLICATION WHERE 1=1 ORDER BY "xcreateTime" DESC
@@ -87,32 +90,33 @@ crates/processplatform_assemble_surface/src/mode.rs	unbounded	1	37	SELECT xid, "
 crates/processplatform_assemble_surface/src/process.rs	unbounded	4	60,82,126,147	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_E_PROCESS WHERE xapplication = $1 ORDER BY "xcreateTime" DESC
 crates/processplatform_assemble_surface/src/read.rs	unbounded	4	251,397,423,633	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_READ WHERE xjob = $1 ORDER BY "xcreateTime" DESC
 crates/processplatform_assemble_surface/src/readcompleted.rs	unbounded	4	235,358,384,600	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_READCOMPLETED WHERE xjob = $1 ORDER BY "xcreateTime" DESC
-crates/processplatform_assemble_surface/src/readrecord.rs	unbounded	2	15,41	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_JOB WHERE xjob = $1 ORDER BY "xcreateTime" DESC
-crates/processplatform_assemble_surface/src/record.rs	unbounded	2	39,88	SELECT xid, xjob, "xcreateTime", "xupdateTime" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS
+crates/processplatform_assemble_surface/src/readrecord.rs	unbounded	2	20,46	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_JOB WHERE xjob = $1 ORDER BY "xcreateTime" DESC
+crates/processplatform_assemble_surface/src/record.rs	unbounded	2	44,97	SELECT xid, xjob, "xcreateTime", "xupdateTime" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS
 crates/processplatform_assemble_surface/src/review.rs	unbounded	4	161,195,598,634	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_REVIEW WHERE xjob = $1 ORDER BY "xcreateTime" DESC
 crates/processplatform_assemble_surface/src/route.rs	unbounded	1	14	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_E_ROUTE WHERE 1=1 ORDER BY "xcreateTime" DESC
 crates/processplatform_assemble_surface/src/serialnumber.rs	unbounded	1	38	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_SERIALNUMBER WHERE xapplication = $1 ORDER BY "xcreateTime" DESC
 crates/processplatform_assemble_surface/src/sign.rs	unbounded	1	38	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_DOC_SIGN WHERE xjob = $1 ORDER BY "xcreateTime" DESC
+crates/processplatform_assemble_surface/src/snap.rs	unbounded	1	69	SELECT w.id AS work_id FROM x_work w WHERE w.deleted_at IS NULL AND LOWER(TRIM(w.creator)) = LOWER(TRIM($1)) UNION SELECT t.work AS work_id FROM x_task t WHERE t.deleted_at IS NULL AND LOWER(TRIM(t.pe
 crates/processplatform_assemble_surface/src/surface.rs	unbounded	1	96	SELECT id, name, category, version, creator, create_time, update_time FROM x_process_surface WHERE category = $1 ORDER BY create_time DESC
 crates/processplatform_assemble_surface/src/task.rs	unbounded	3	240,394,696	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_TASK WHERE xjob = $1 ORDER BY "xcreateTime" DESC
 crates/processplatform_assemble_surface/src/taskcompleted.rs	unbounded	4	264,421,443,676	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_TASKCOMPLETED WHERE xjob = $1 ORDER BY "xcreateTime" DESC
 crates/processplatform_assemble_surface/src/u2_rows.rs	unbounded	1	14	SELECT "xname", "xstorage" FROM "pp_c_attachment" WHERE {where_clause}
 crates/processplatform_assemble_surface/src/u2_support.rs	unbounded	8	159,226,321,699,1001,1047,1090,1124	SELECT {} FROM "pp_c_snap" WHERE {} = $1 AND "xtype" = $2 ORDER BY "xcreateTime" DESC
-crates/processplatform_assemble_surface/src/work.rs	unbounded	1	833	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_WORK WHERE 1=1 ORDER BY "xcreateTime" DESC
+crates/processplatform_assemble_surface/src/work.rs	unbounded	1	823	SELECT xid, "xcreateTime", "xupdateTime" FROM PP_C_WORK WHERE 1=1 ORDER BY "xcreateTime" DESC
 crates/processplatform_assemble_surface/src/worklog.rs	unbounded	4	20,48,74,100	SELECT xid, "xcreateTime", "xupdateTime" FROM (SELECT r.id AS xid, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS "xcreateTime", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:S
 crates/processplatform_service_processing/src/approval_automation.rs	unbounded	1	1021	SELECT id, person, COALESCE(start_time, create_time) AS arrived_at FROM x_task WHERE deleted_at IS NULL AND task_status IN ('active','pending','processing') AND COALESCE(start_time, create_time) IS NO
-crates/processplatform_service_processing/src/automation_outbox.rs	unbounded	1	914	SELECT id, event_type, action_type, action_config FROM x_automation_rule WHERE enabled = true AND event_type = $1 ORDER BY id
-crates/processplatform_service_processing/src/lib.rs	parent_key	5	2283,3078,3344,3375,3403	SELECT id, work_id, snap_type, snap_data, create_time FROM x_snap WHERE work_id = $1 AND snap_type = $2 ORDER BY create_time DESC
-crates/processplatform_service_processing/src/lib.rs	unbounded	22	64,199,309,1431,1473,2429,2769,2924,3142,3195,3233,3697,3722,3743,3771,3800,3873,3895,4188,4684,4737,5003	SELECT id, title, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE work = $1
+crates/processplatform_service_processing/src/automation_outbox.rs	unbounded	1	919	SELECT id, event_type, action_type, action_config FROM x_automation_rule WHERE enabled = true AND event_type = $1 ORDER BY id
+crates/processplatform_service_processing/src/lib.rs	parent_key	5	2362,3217,3493,3524,3552	SELECT id, work_id, snap_type, snap_data, create_time FROM x_snap WHERE work_id = $1 AND snap_type = $2 ORDER BY create_time DESC
+crates/processplatform_service_processing/src/lib.rs	unbounded	23	64,199,312,1502,1544,2508,2894,3059,3281,3341,3381,3439,3852,3877,3898,3926,3955,4028,4050,4346,4864,4917,5183	SELECT id, title, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE work = $1
 crates/processplatform_service_processing/src/tests_u2.rs	parent_key	2	1076,1915	SELECT id, work_id, record_type, content, creator FROM x_record WHERE task_id = $1 ORDER BY create_time DESC
 crates/processplatform_service_processing/src/tests_u2.rs	unbounded	1	642	SELECT xprocess, "xprocessName", xapplication, "xapplicationName" FROM pp_c_taskcompleted WHERE xid LIKE 't113-%'
-crates/processplatform_service_processing/src/u2.rs	parent_key	1	927	SELECT DISTINCT COALESCE(name,'') FROM x_attachment WHERE work_id = $1 AND deleted_at IS NULL
-crates/processplatform_service_processing/src/u2.rs	unbounded	7	516,1012,1585,2406,2452,2704,2843	SELECT (COALESCE(data,'{}'::jsonb) #> ARRAY[$3::text]) IS NOT NULL AS present FROM x_data WHERE scope = $1 AND bundle = $2
+crates/processplatform_service_processing/src/u2.rs	parent_key	1	944	SELECT DISTINCT COALESCE(name,'') FROM x_attachment WHERE work_id = $1 AND deleted_at IS NULL
+crates/processplatform_service_processing/src/u2.rs	unbounded	7	530,1029,1682,2503,2549,2801,2940	SELECT (COALESCE(data,'{}'::jsonb) #> ARRAY[$3::text]) IS NOT NULL AS present FROM x_data WHERE scope = $1 AND bundle = $2 FOR UPDATE
 crates/program_center_core_entity/src/handlers/collect.rs	parent_key	1	120	SELECT {COLLECT_COLUMNS} FROM x_program_collect WHERE deleted_at IS NULL AND ($1::boolean OR person_id = $2::text OR creator_person = $2::text) ORDER BY order_number DESC NULLS LAST, create_time DESC
 crates/query_service/src/lib.rs	unbounded	1	61	SELECT id, name, flag, status, creator, create_time FROM x_query_neural_model WHERE deleted_at IS NULL ORDER BY create_time DESC
 crates/query_service_processing/src/lib.rs	unbounded	1	120	SELECT id, name, query_type, count FROM x_query WHERE query_type = ANY($1)
 crates/query_service_processing/src/u2.rs	unbounded	1	361	SELECT status, last_touch_time, last_reset_time FROM x_query_index_state WHERE entity_type = $1 AND freq = $2 AND node = $3
 crates/shared_db/src/migrate.rs	unbounded	3	288,569,645	SELECT checksum FROM schema_migrations WHERE version = $1
-crates/shared_http/src/session.rs	unbounded	4	166,313,419,555	SELECT DISTINCT person_unique FROM auth_token_threshold
+crates/shared_http/src/session.rs	unbounded	5	166,313,361,431,567	SELECT DISTINCT person_unique FROM auth_token_threshold
 
-# 合计 378 条（unbounded + parent_key），102 个文件
+# 合计 395 条（unbounded + parent_key），106 个文件

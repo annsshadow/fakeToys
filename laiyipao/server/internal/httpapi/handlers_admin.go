@@ -1423,8 +1423,14 @@ func (s *Server) adminCreateRedeemCode(c fiber.Ctx) error {
 	if err := c.Bind().Body(&body); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	if body.Code == "" || len(body.Reward) == 0 {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "兑换码与奖励不能为空")
+	// F3-1（t212）：与兑换侧同一个规范化函数（去首尾空白、拒空、拒超长）。
+	// 修前这里只判空串："   " 与 65 字符码都能建出来，而兑换入口永远兑不到。
+	code, err := normalizeRedeemCode(body.Code)
+	if err != nil {
+		return err
+	}
+	if len(body.Reward) == 0 {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "奖励不能为空")
 	}
 	if body.MaxUses <= 0 {
 		body.MaxUses = 1
@@ -1445,7 +1451,7 @@ func (s *Server) adminCreateRedeemCode(c fiber.Ctx) error {
 		expiresAt = &parsed
 	}
 	// R34：审计随业务事务提交（不再在提交后补一条 autocommit）。
-	item, err := s.Svc.AdminCreateRedeemCode(c.RequestCtx(), body.Code, body.Reward, body.MaxUses, expiresAt,
+	item, err := s.Svc.AdminCreateRedeemCode(c.RequestCtx(), code, body.Reward, body.MaxUses, expiresAt,
 		service.AdminAuditCtx{AdminID: adminIDFrom(c), IP: c.IP()})
 	if err != nil {
 		return err

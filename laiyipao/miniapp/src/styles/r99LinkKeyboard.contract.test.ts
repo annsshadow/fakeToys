@@ -89,15 +89,34 @@ describe('R99 可点 link 键盘可达性契约', () => {
     for (const f of Object.keys(SRC)) expect(SRC[f], f).not.toMatch(/--r99-/)
   })
 
-  it('禁用态 2 处保持无 role（防误改，不变量）', () => {
+  it('禁用态排除项：mastery 与 shop 均已解除本轮排除并补键盘可达（t379 / t378）', () => {
     const mastery = read('subPackages/extra/pages/mastery/mastery.vue')
     const shop = read('subPackages/extra/pages/shop/shop.vue')
     const mb = linkBlock(mastery, '@click="resetMastery"')
-    const sb = linkBlock(shop, '@click="doBuy(it)"')
     expect(mb, '须能定位 mastery 重铸 link').not.toBeNull()
-    expect(sb, '须能定位 shop 购买 link').not.toBeNull()
-    expect(mb!, 'mastery.vue:66 禁用态不在本轮范围，须保持无 role').not.toContain('role="button"')
-    expect(sb!, 'shop.vue:129 禁用态不在本轮范围，须保持无 role').not.toContain('role="button"')
+    // R99 当时的「禁用态不在本轮范围」只是批次范围声明，不是永久禁止键盘可达；
+    // t379 将 mastery 重铸 link 纳入键盘可达（role/tabindex/动态 aria-label/aria-disabled + Enter/Space 复用 resetMastery），
+    // t378 将 shop 购买链接纳入键盘可达，两者都以 aria-disabled 保持禁用语义，视觉三态与原 @click handler 不变。
+    expect(mb!, 'mastery 重铸 link 须 role="button"').toContain('role="button"')
+    expect(mb!, 'mastery 重铸 link 须 tabindex="0"').toContain('tabindex="0"')
+    expect(mb!, 'mastery 重铸 link 须动态 aria-label').toContain(':aria-label="`重铸专精')
+    expect(mb!, 'mastery 重铸 link 须动态 aria-disabled 保持禁用语义').toContain(':aria-disabled="resetting || selected.length === 0 || resetTokens <= 0')
+    expect(mb!, 'mastery 重铸 link 须 @keydown.enter 复用 resetMastery').toContain('@keydown.enter="resetMastery"')
+    expect(mb!, 'mastery 重铸 link 须 @keydown.space.prevent 复用 resetMastery').toContain('@keydown.space.prevent="resetMastery"')
+    expect(mb!, 'mastery 重铸 link 原 @click 须保留').toContain('@click="resetMastery"')
+    const click = '@click="doBuy(it)"'
+    const ci = shop.indexOf(click)
+    expect(ci, '须能定位 shop 购买 link').toBeGreaterThan(-1)
+    const sb = shop.slice(shop.lastIndexOf('<text', ci), shop.indexOf('>', ci) + 1)
+    expect(sb, 'shop 购买 link 须 role="button"').toContain('role="button"')
+    expect(sb, 'shop 购买 link 须 tabindex="0"').toContain('tabindex="0"')
+    expect(sb, 'shop 购买 link 须动态 aria-label').toContain(':aria-label="soldOut(it)')
+    expect(sb, 'shop 购买 link 须动态 aria-disabled 保持禁用语义').toContain(':aria-disabled="soldOut(it)')
+    // t393：键盘触发须把 $event 传给 doBuy，才能吞掉打开确认框那次按键的 keyup，
+    // 避免同一次按键既打开弹层又被弹层当成「确认」。
+    expect(sb, 'shop 购买 link 须 @keydown.enter 复用 doBuy 并传 $event').toContain('@keydown.enter="doBuy(it, $event)"')
+    expect(sb, 'shop 购买 link 须 @keydown.space.prevent 复用 doBuy 并传 $event').toContain('@keydown.space.prevent="doBuy(it, $event)"')
+    expect(sb, 'shop 购买 link 原 @click 须保留').toContain(click)
   })
 
   it('common.css .link 与全局键盘焦点样式保留（不变量）', () => {

@@ -715,7 +715,7 @@ mod tests {
         // 无 ConnectInfo（回退 127.0.0.1，默认受信）：采用 XFF 第一个 IP
         let req = Request::builder()
             .uri("/x")
-            .header("x-forwarded-for", "203.0.113.9, 10.0.0.1")
+            .header("x-forwarded-for", "203.0.113.9, 192.0.2.1")
             .body(Body::empty())
             .unwrap();
         assert_eq!(client_ip(&req), "203.0.113.9");

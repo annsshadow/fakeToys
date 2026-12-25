@@ -13,7 +13,6 @@ import {
   Row,
   Col,
   Statistic,
-  message,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -27,6 +26,7 @@ import type {
   MultimodalRecord,
   MultimodalScanResponse,
 } from '../types/api'
+import ResultError from '../components/ResultError'
 
 /** 单条处理表单的字段 */
 interface ProcessFormValues {
@@ -55,6 +55,11 @@ export default function Multimodal() {
   const [processLoading, setProcessLoading] = useState(false)
   const [scanLoading, setScanLoading] = useState(false)
   const [form] = Form.useForm()
+  const [scanForm] = Form.useForm()
+  // t241 M1（B 模式）：处理/扫描结果都绑定输入表单，失败时必须清空旧结果，
+  // 只留这一格自己的错误面；重试走 form.submit()，读的是当前表单值。
+  const [processError, setProcessError] = useState<{ title: string; detail: string } | null>(null)
+  const [scanError, setScanError] = useState<{ title: string; detail: string } | null>(null)
 
   const loadFormats = useCallback(() => {
     setFormatsLoadError('')
@@ -71,8 +76,11 @@ export default function Multimodal() {
     setProcessLoading(true)
     try {
       setSingleResult(await processMultimodal(values.text, values.image, values.audio))
+      setProcessError(null)
     } catch (err) {
-      message.error(apiErrorDetail(err, '多模态处理失败'))
+      const detail = apiErrorDetail(err, '多模态处理失败')
+      setSingleResult(null)
+      setProcessError({ title: '多模态处理失败', detail })
     } finally {
       setProcessLoading(false)
     }
@@ -82,8 +90,11 @@ export default function Multimodal() {
     setScanLoading(true)
     try {
       setScanResult(await scanMultimodal(values.directory))
+      setScanError(null)
     } catch (err) {
-      message.error(apiErrorDetail(err, '目录扫描失败，请确认目录存在'))
+      const detail = apiErrorDetail(err, '目录扫描失败，请确认目录存在')
+      setScanResult(null)
+      setScanError({ title: '目录扫描失败', detail })
     } finally {
       setScanLoading(false)
     }
@@ -175,6 +186,15 @@ export default function Multimodal() {
               </Button>
             </Form>
 
+            {processError && (
+              <ResultError
+                style={{ marginTop: 12 }}
+                title={processError.title}
+                detail={processError.detail}
+                onRetry={() => form.submit()}
+              />
+            )}
+
             {singleResult && (
               <div style={{ marginTop: 16 }}>
                 <Space wrap>
@@ -218,7 +238,7 @@ export default function Multimodal() {
 
         <Col span={12}>
           <Card title="目录扫描">
-            <Form layout="vertical" onFinish={handleScan}>
+            <Form form={scanForm} layout="vertical" onFinish={handleScan}>
               <Form.Item
                 name="directory"
                 label="目录路径"
@@ -230,6 +250,15 @@ export default function Multimodal() {
                 扫描目录
               </Button>
             </Form>
+
+            {scanError && (
+              <ResultError
+                style={{ marginTop: 12 }}
+                title={scanError.title}
+                detail={scanError.detail}
+                onRetry={() => scanForm.submit()}
+              />
+            )}
 
             {scanResult && (
               <>

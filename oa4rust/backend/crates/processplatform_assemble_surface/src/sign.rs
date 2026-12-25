@@ -94,15 +94,6 @@ pub async fn sign_task_taskId_mockdeletetoget(
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     u4_require_ppc_person(&pool.0, session, "PP_C_DOC_SIGN", &id).await?;
     let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_DOC_SIGN WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("sign not found")));
-    }
-
     let row = client
         .query_opt(
             "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DOC_SIGN WHERE xid = $1",
@@ -110,6 +101,10 @@ pub async fn sign_task_taskId_mockdeletetoget(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if row.is_none() {
+        return Ok(Json(ActionResult::error("sign not found")));
+    }
 
     let result = client
         .execute("DELETE FROM PP_C_DOC_SIGN WHERE xid = $1", &[&id])
@@ -160,15 +155,6 @@ pub async fn sign_id_mockdeletetoget(
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     u4_require_ppc_person(&pool.0, session, "PP_C_DOC_SIGN", &id).await?;
     let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_DOC_SIGN WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("sign not found")));
-    }
-
     let row = client
         .query_opt(
             "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DOC_SIGN WHERE xid = $1",
@@ -176,6 +162,10 @@ pub async fn sign_id_mockdeletetoget(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if row.is_none() {
+        return Ok(Json(ActionResult::error("sign not found")));
+    }
 
     let result = client
         .execute("DELETE FROM PP_C_DOC_SIGN WHERE xid = $1", &[&id])

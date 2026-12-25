@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-AB=/c/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/node_modules/agent-browser/bin/agent-browser-win32-x64.exe
+AB="${AGENT_BROWSER:-agent-browser}"
 S=lyp-r10settle
 D=docs/laiyipao/audits/round10-causality/screenshots
 "$AB" --session "$S" open "http://127.0.0.1:5174/#/pages/battle/battle" >/dev/null 2>&1

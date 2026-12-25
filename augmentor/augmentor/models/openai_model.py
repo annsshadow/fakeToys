@@ -87,6 +87,8 @@ class OpenAIBackend(ModelBackend):
                 {"role": "user", "content": prompt}
             ]
         }
+        if self.config.reasoning_effort is not None:
+            payload["reasoning_effort"] = self.config.reasoning_effort
         return headers, payload
 
     @staticmethod

@@ -1,7 +1,7 @@
 # R64 真浏览器 QA：战报详情辅助面板竞态复查报告
 
 - 任务：t120 / attempt 8dcdee28-58f0-48df-ba33-2ece270ccc66
-- 范围：只读复查，工作目录 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248，HEAD=932106f19
+- 范围：只读复查，工作目录 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248，HEAD=932106f19
 - 零真值：全文不含 token/口令/私人路径；鉴权仅在 gitignored data/ 目录会话侧注入
 - 结论：**FAIL（reject）**。R64 静态契约 5/5 绿，但真 Chromium 构造「A 先发、B 后发、A 响应晚到」后，辅助面板 growthCompare 仍归属 A（stage5 10411→8888），未归属当前展开的 B（stage40 19925）。硬门禁①「展开 B 时 growthCompare/r14Advice 归属 B 非 A」未满足。
 

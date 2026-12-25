@@ -10,7 +10,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException; from fastapi.responses import JSONResponse  # L333/A381 降级 503 仍回同形响应体
 from pydantic import BaseModel
-from typing import Optional
+from typing import Literal, Optional
 
 from ..deps import get_pipeline, raise_internal_error, verify_api_key
 from augmentor import __version__
@@ -45,8 +45,12 @@ class StatusResponse(BaseModel):
 
     `response_cache` 是磁盘响应缓存的只读读数（t339）：命中/未命中、条数与容量。
     没有后端或没启用缓存时为 `None`（不编 0）；缓存目录这类部署路径刻意不回显。
+
+    `status` 收窄成两个字面量（t128）：`ok`，或管道不可用时的 `degraded`
+    （此时 HTTP 也是 503，见 `get_status`）。前端 `types/api.ts` 与
+    `full-schemas.ts` 的 `statusResponseSchema` 与之同值域。
     """
-    status: str
+    status: Literal["ok", "degraded"]
     version: str
     model_default: str
     model_available: bool
@@ -55,6 +59,9 @@ class StatusResponse(BaseModel):
     model_generate_seconds: Optional[float]
     response_cache: Optional[ResponseCacheStats] = None
     dependencies: dict
+    model_state: Optional[str] = None
+    """t108 分类：`unconfigured`（没配模型后端，正常态）/ `unreachable`
+    （读后端时抛错，503）/ `timeout`（读后端超时，503）；健康时为 `None`。"""
 
 
 class HealthResponse(BaseModel):
@@ -83,6 +90,7 @@ class ClearResponseCacheResponse(BaseModel):
 async def get_status():
     """获取服务综合状态；L333/A381：管道不可用回 503，响应体键集不变"""
     degraded = False  # L333/A381：降级标志，唯一写入点在下面 except 里
+    model_state = None  # t108：unconfigured / unreachable / timeout / None
     model_retry_count = model_retry_wait_seconds = None
     model_generate_seconds = None
     response_cache = None
@@ -107,15 +115,18 @@ async def get_status():
                     misses=stats["misses"],
                     hit_rate=stats["hit_rate"],
                 )
+        else:
+            model_state = "unconfigured"  # t108：没配后端是配置态，不是故障
     except Exception as e:
         # 原文只落服务端日志、不进响应体，与 `deps` 的 500 支同一口径；从前这一格连日志都不留
         logger.warning(f"读取管道状态失败，按模型后端不可用回执: {e}")
         degraded, default_model = True, "unknown"
         model_available = False
+        model_state = "timeout" if isinstance(e, TimeoutError) else "unreachable"
 
     status_code = 503 if degraded else 200  # L333/A381
     payload = StatusResponse(
-        status="ok",
+        status="degraded" if degraded else "ok",  # t108：503 不再谎报 ok
         version=__version__,
         model_default=default_model,
         model_available=model_available,
@@ -123,6 +134,7 @@ async def get_status():
         model_generate_seconds=model_generate_seconds,
         response_cache=response_cache,
         dependencies=check_dependencies().to_dict(),
+        model_state=model_state,
     ).model_dump()
     return JSONResponse(status_code=status_code, content=payload)
 

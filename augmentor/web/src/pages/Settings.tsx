@@ -23,7 +23,6 @@ import {
   autoConfigRecommend,
   getApiKey,
   getConfig,
-  getDataFiles,
   getModels,
   setApiKey,
   updateConfig,
@@ -35,6 +34,9 @@ import type {
   ConfigValidationResponse,
   UpdateConfigResponse,
 } from '../types/api'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 
 /**
  * 本页**做了输入控件**的三节
@@ -50,7 +52,14 @@ export default function Settings() {
   const [models, setModels] = useState<string[]>([])
   const [defaultModel, setDefaultModel] = useState('')
   const [loading, setLoading] = useState(false)
-  const [files, setFiles] = useState<string[]>([])
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新）。
+  // failText 沿用旧提示的整句：这里只影响推荐卡，说清「暂无法按数据推荐配置」。
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = useFileOptions({ failText: '文件列表加载失败，暂无法按数据推荐配置' })
   const [recommendFile, setRecommendFile] = useState('')
   const [recommendation, setRecommendation] = useState<AutoConfigResponse | null>(null)
   const [recommending, setRecommending] = useState(false)
@@ -79,6 +88,18 @@ export default function Settings() {
    * 落没落盘要读 `ignored_keys` 与后端那句 `message` 的主干，而这两格都是用户要能回头核对的。
    */
   const [saveResult, setSaveResult] = useState<UpdateConfigResponse | null>(null)
+  /**
+   * 配置首载那一格（t350）
+   *
+   * 失败时不能只弹一句 toast：`config` 留在 null，而表单控件是常驻的、`patch` 对
+   * null 直接丢弃改动，用户会在一张「看起来能编辑」的表单上白改，点保存还会把
+   * 一串 undefined 送上去，换来后端「本次请求未写入任何配置项」的第三档回执。
+   * 所以失败要留一个持久错误面（带重试），并把控件与保存一起停用。
+   */
+  const [configError, setConfigError] = useState<string | null>(null)
+  // t414：模型列表取数的持久错误面（null = 没有错误）
+  const [modelsError, setModelsError] = useState<string | null>(null)
+  const [configLoading, setConfigLoading] = useState(false)
 
   /**
    * 局部更新配置
@@ -96,15 +117,20 @@ export default function Settings() {
   useEffect(() => {
     loadConfig()
     loadModels()
-    loadFiles()
   }, [])
 
   const loadConfig = async () => {
+    setConfigLoading(true)
     try {
       const result = await getConfig()
       setConfig(result)
+      setConfigError(null)
     } catch (err) {
+      const detail = apiErrorDetail(err, '加载配置失败')
+      setConfigError(detail)
       message.error(apiErrorDetail(err, '加载配置失败'))
+    } finally {
+      setConfigLoading(false)
     }
   }
 
@@ -113,18 +139,11 @@ export default function Settings() {
       const result = await getModels()
       setModels(result.models)
       setDefaultModel(result.default)
+      setModelsError(null)
     } catch (err) {
-      message.error(apiErrorDetail(err, '加载模型列表失败'))
-    }
-  }
-
-  const loadFiles = async () => {
-    try {
-      const result = await getDataFiles()
-      setFiles(result.files.map((f) => f.name))
-    } catch (err) {
-      // 只影响推荐卡（配置表单走 loadConfig）；但不能只 console：运营看不到控制台。
-      message.warning(apiErrorDetail(err, '文件列表加载失败，暂无法按数据推荐配置'))
+      // t414：持久错误面代替转瞬 toast —— 下拉空着不再与「后端没有模型」不可区分，
+      // 错误行上的「重试」就地重放这一支。
+      setModelsError(apiErrorDetail(err, '加载模型列表失败'))
     }
   }
 
@@ -192,18 +211,24 @@ export default function Settings() {
   }
 
   const handleSave = async () => {
+    // 首载失败时 config 为 null：按钮已停用，这一支兜住「停用被误删/改」的回归，
+    // 不再把空负载发给后端。
+    if (!config) {
+      message.warning('配置还没加载成功：先重试加载，再保存')
+      return
+    }
     setLoading(true)
     try {
       const result = await updateConfig({
         // 模型列表加载失败时 defaultModel 是空串：照发会把默认模型清空并落盘
         ...(defaultModel ? { default_model: defaultModel } : {}),
-        augmentation: config?.augmentation,
-        quality: config?.quality,
-        dedup: config?.dedup,
-        export: config?.export,
-        vector: config?.vector,
-        rag: config?.rag,
-        multimodal: config?.multimodal,
+        augmentation: config.augmentation,
+        quality: config.quality,
+        dedup: config.dedup,
+        export: config.export,
+        vector: config.vector,
+        rag: config.rag,
+        multimodal: config.multimodal,
       })
       setSaveResult(result)
       // A323：toast 直接读后端那句 `message` —— 页面原先自己拼了第三处措辞，
@@ -259,10 +284,29 @@ export default function Settings() {
 
   return (
     <div>
+      {configError && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="配置加载失败：下面的表单暂时停用，避免改动落空"
+          description={configError}
+          action={
+            <Button size="small" onClick={loadConfig} loading={configLoading}>
+              重试加载
+            </Button>
+          }
+        />
+      )}
       <Card title="模型配置" style={{ marginBottom: 16 }}>
         <Form layout="vertical">
           <Form.Item label="默认模型">
-            <Select value={defaultModel} onChange={setDefaultModel} style={{ width: 300 }}>
+            <Select
+              value={defaultModel}
+              onChange={setDefaultModel}
+              style={{ width: 300 }}
+              disabled={!config}
+            >
               {models.map((model) => (
                 <Select.Option key={model} value={model}>
                   {model}
@@ -270,6 +314,9 @@ export default function Settings() {
               ))}
             </Select>
           </Form.Item>
+          {modelsError && (
+            <ResultError title="加载模型列表失败" detail={modelsError} onRetry={loadModels} />
+          )}
         </Form>
       </Card>
 
@@ -279,6 +326,7 @@ export default function Settings() {
             <Form.Item label="每条种子生成的变体数量">
               <InputNumber
                 value={config?.augmentation?.variants_per_seed}
+                disabled={!config}
                 min={1}
                 max={20}
                 onChange={(value) =>
@@ -295,6 +343,7 @@ export default function Settings() {
             <Form.Item label="并发线程数">
               <InputNumber
                 value={config?.augmentation?.num_threads}
+                disabled={!config}
                 min={1}
                 max={100}
                 onChange={(value) =>
@@ -318,6 +367,7 @@ export default function Settings() {
             <Form.Item label="启用质量检查">
               <Switch
                 checked={config?.quality?.enabled}
+                disabled={!config}
                 onChange={(checked) =>
                   patch((c) => ({ ...c, quality: { ...c.quality, enabled: checked } }))
                 }
@@ -326,6 +376,7 @@ export default function Settings() {
             <Form.Item label="质量阈值">
               <InputNumber
                 value={config?.quality?.threshold}
+                disabled={!config}
                 min={0}
                 max={1}
                 step={0.1}
@@ -347,6 +398,7 @@ export default function Settings() {
             <Form.Item label="启用去重">
               <Switch
                 checked={config?.dedup?.enabled}
+                disabled={!config}
                 onChange={(checked) =>
                   patch((c) => ({ ...c, dedup: { ...c.dedup, enabled: checked } }))
                 }
@@ -355,6 +407,7 @@ export default function Settings() {
             <Form.Item label="相似度阈值">
               <InputNumber
                 value={config?.dedup?.threshold}
+                disabled={!config}
                 min={0}
                 max={1}
                 step={0.1}
@@ -377,7 +430,7 @@ export default function Settings() {
           style={{ marginBottom: 12 }}
           title="这些键本页只能看、不能改"
           description={
-            'export / vector / rag / multimodal 四节在 POST /api/config 的写入清单里，但本页没给它们做输入控件——点「保存配置」是把 GET 取回的原值回送，所以值不会变，要改得直接编辑 config.yaml 再重启。versioning / visualization 两节根本不在写入清单里，送进去只会落进 ignored_keys。这张卡的内容是从 GET 的响应键里扣掉上面三张表单卡之后剩下的，所以后端往响应里加一节会自动出现在这里，不会静默消失。'
+            'export / vector / rag / multimodal 四节在 POST /api/config 的写入清单里，但本页没给它们做输入控件；保存只回送 GET 原值，改动请编辑 config.yaml 并重启。versioning / visualization 两节根本不在写入清单里，发送会落进 ignored_keys。后端往响应里加一节会自动出现在这里。'
           }
         />
         {readonlySections.length === 0 ? (
@@ -399,12 +452,20 @@ export default function Settings() {
       </Card>
 
       <Card title="按数据推荐配置" style={{ marginBottom: 16 }}>
+        <FileOptionsStatus
+          loading={filesLoading}
+          error={filesError}
+          empty={files.length === 0}
+          onReload={reloadFiles}
+          emptyText="还没有数据集：先到「数据管理」上传，再回来按数据推荐配置"
+        />
         <Space wrap style={{ marginBottom: 12 }}>
           <Select
             style={{ width: 300 }}
             value={recommendFile}
             onChange={setRecommendFile}
             placeholder="选择用来观测的数据集"
+            loading={filesLoading}
             options={files.map((f) => ({ value: f, label: f }))}
           />
           <Button loading={recommending} onClick={handleRecommend}>
@@ -447,7 +508,9 @@ export default function Settings() {
                 ))}
               </ul>
             )}
-            <Button onClick={applyRecommendation}>填进上面的表单（不直接保存）</Button>
+            <Button onClick={applyRecommendation} disabled={!config}>
+              填进上面的表单（不直接保存）
+            </Button>
           </>
         ) : (
           <Alert
@@ -575,17 +638,14 @@ export default function Settings() {
           留空即可，填了也不会被拒——服务端那一格看见环境变量为空就直接放过。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          影响面（L233 实测、L236 / L243 / L322 复核；t344 清空响应缓存端点 ⇒ 82 / 30）：契约面 82
-          条操作里有 30 条挂着这道门禁，其中 30 条是页面上已
-          接线的动作——保存配置、上传、导出与批量导出、启动增强、版本创建与回滚、改删单条、
-          六只数据集变换、备份那四只（创建、恢复、删除、清理）、数据集登记、质量画像、迁移与流式、批量翻译、
-          删除断点与读增强报告。key 不对或没填，它们 一律回 401，错误提示会指回这张卡。
+          契约面 83 条操作里有 32 条挂着这道门禁，其中 32 条是页面上已
+          接线的动作（配置、上传导出、增强、版本、数据集与备份读写、血缘登记/建边/注销/删边、翻译、可视化落盘与报告）。
+          key 不对或没填一律回 401，错误提示会指回这张卡。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          唯一一只挂着门禁的**读**操作是「读增强报告」（L322
-          拍的口径）：它回的是落盘路径与逐条失败预览， 任务 id 又能由输入文件名推出来 ⇒
-          不挂门禁等于把那些东西敞开给任何猜得到 id 的人。 开了鉴权以后页面读它也要带这份
-          key——上面那条通道对所有请求生效，所以配了之后照样读得到。
+          唯一一只挂着门禁的**读**操作是「读增强报告」：回落盘路径与失败预览，任务 id
+          可由文件名推出， 不挂门禁会泄漏；开了鉴权后读它也要带
+          key，通道对所有请求生效，配了照样读得到。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
           存哪儿：当前标签页的<strong>内存</strong>，不再明文写入 localStorage。刷新、换浏览器、
@@ -624,7 +684,7 @@ export default function Settings() {
               showIcon
               title={saveResult.message}
               description={
-                '这一句是 POST /api/config 真回的 message，不是本页拼的。success 两边都是 true（它只表示「请求被正常处理」），落没落盘要看这句的主干与下面的 ignored_keys。'
+                'success 两边都是 true（它只表示「请求被正常处理」），落没落盘要看这句的主干与下面的 ignored_keys。'
               }
             />
             <div style={{ marginTop: 8 }}>
@@ -648,13 +708,19 @@ export default function Settings() {
             type="info"
             showIcon
             title="还没保存过"
-            description="点「保存配置」之后，这一格显示后端真回的那份回执（message 与 ignored_keys）。"
+            description="保存后显示 message 与 ignored_keys。"
           />
         )}
       </Card>
 
       <div style={{ marginTop: 16, textAlign: 'right' }}>
-        <Button type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={loading}>
+        <Button
+          type="primary"
+          icon={<SaveOutlined />}
+          onClick={handleSave}
+          loading={loading}
+          disabled={!config}
+        >
           保存配置
         </Button>
       </div>

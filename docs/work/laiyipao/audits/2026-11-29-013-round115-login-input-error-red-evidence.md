@@ -3,7 +3,7 @@
 ## 运行信息
 
 - 命令：cd laiyipao/miniapp && npx vitest run src/styles/r115LoginInputError.contract.test.ts --reporter=verbose
-- 环境：vitest 4.1.12，D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+- 环境：vitest 4.1.12，<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
 - 结果：Test Files 1 failed (1)；Tests 4 failed | 8 passed (12)；Duration 约 250ms；VITEST_RC=1。
 - 完整原始输出见同目录 RED-raw.log。
 

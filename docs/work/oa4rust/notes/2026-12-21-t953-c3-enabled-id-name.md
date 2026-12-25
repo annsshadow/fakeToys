@@ -7,7 +7,7 @@
 ## 1. 9 处逐处取证
 
 扫描口径同 t928/t936：深度感知截取 `Map::from_iter([...])` / `json!({...})` 块，键集恰好 `{enabled, id, name}`。
-脚本（只读，未入库）：`C:\Users\user\AppData\Local\Temp\opencode\scan_enabled.py`。共 9 处，分布 6 个 crate。
+脚本（只读，未入库）：`<HOME>\AppData\Local\Temp\opencode\scan_enabled.py`。共 9 处，分布 6 个 crate。
 
 | # | 位置 | id 来源 | name 来源 | enabled 来源 | enabled 类型 | NULL 语义 |
 |---|---|---|---|---|---|---|

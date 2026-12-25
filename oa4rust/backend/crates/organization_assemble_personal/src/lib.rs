@@ -39,19 +39,27 @@ mod tests_generated;
 mod tests_manual;
 // 安全审计（读 IDOR 批次 2）：个人设置/角色的读归属「本人 OR 管理员」。
 // 归属谓词直接进 SQL 的 WHERE，先授权后取数。
-pub(crate) const PERSON_SETTING_OWNER_PREDICATE: &str = "id = $1 AND (id = $2 OR unique_id = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+pub(crate) fn person_setting_owner_predicate(actor_ph: &str) -> String {
+    let caller = shared::identity::resolve_expr(actor_ph);
+    format!(
+        "id = $1 AND (id = {caller} OR EXISTS(\
+         SELECT 1 FROM auth_person_role pr \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE pr.person_id = {caller} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))"
+    )
+}
 
-pub(crate) const PERSON_ROLE_OWNER_PREDICATE: &str = "m.person_id = $1 AND ($1 = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+pub(crate) fn person_role_owner_predicate(actor_ph: &str) -> String {
+    let caller = shared::identity::resolve_expr(actor_ph);
+    format!(
+        "m.person_id = $1 AND (m.person_id = {caller} OR EXISTS(\
+         SELECT 1 FROM auth_person_role pr \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE pr.person_id = {caller} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))"
+    )
+}
 
 #[axum::debug_handler]
 pub async fn user_setting(
@@ -66,7 +74,8 @@ pub async fn user_setting(
         .query_opt(
             &format!(
                 "SELECT mobile, email, icon, theme, lang FROM auth_person \
-                  WHERE {PERSON_SETTING_OWNER_PREDICATE} LIMIT 1"
+                  WHERE {} LIMIT 1",
+                person_setting_owner_predicate("$2")
             ),
             &[&id, &actor],
         )
@@ -110,7 +119,8 @@ pub async fn user_role_list(
             &format!(
                 "SELECT r.id, r.name FROM x_org_group_member m \
                   JOIN x_org_role r ON m.role_id = r.id \
-                 WHERE {PERSON_ROLE_OWNER_PREDICATE}"
+                 WHERE {}",
+                person_role_owner_predicate("$2")
             ),
             &[&id, &actor],
         )

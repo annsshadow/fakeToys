@@ -34,7 +34,7 @@ npx vitest run src/styles/r107FormErrorA11y.contract.test.ts --reporter=verbose
 ## 逐字 stdout 摘录（完整见同目录 RED-raw.log，168 行 / 12792B）
 
 ```text
-RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+RUN  v4.1.12 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
 
 × src/styles/r107FormErrorA11y.contract.test.ts > R107 表单校验错误 a11y 语义契约 > 缺口：pages/login/login.vue username 错误态语义 5ms
 → pages/login/login.vue username 缺 :aria-invalid 绑定: expected null not to be null

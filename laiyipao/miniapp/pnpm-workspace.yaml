@@ -56,7 +56,7 @@ overrides:
   "ws": 8.23.0
   # postcss-selector-parser：<7.1.6 的二次复杂度 DoS（GHSA-rj75）+ 6.1.0~6.1.2
   # 的 AST 递归 DoS（GHSA-w9m9）。7.1.6 同时满足两条。
-  "postcss-selector-parser": 7.1.6
+  "postcss-selector-parser": 7.1.8
   # follow-redirects 1.16.0 的数组形式 header 绕过跨源凭证剥离
   # （GHSA-q3jh-wrc6-jgq8），补丁 1.16.1 —— 与 dependabot PR #101 同一个修复。
   # 2026-10-31：1.16.1 又命中跨域敏感头数组丢弃（GHSA-74fj-2m2r-c4xm），

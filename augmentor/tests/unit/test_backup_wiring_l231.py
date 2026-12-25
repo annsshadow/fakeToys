@@ -246,7 +246,14 @@ class TestThePageCarriesTheFourOperations:
         page = _page()
         found = re.search(r"rowKey=\{(.*?)\}\n", page)
         assert found, "备份表没有 rowKey ⇒ 同 id 两行会撞 React key"
-        assert "backup_id" in found.group(1) and "timestamp" in found.group(1), found.group(1)
+        expr = found.group(1)
+        if re.fullmatch(r"[A-Za-z_$][\w$]*", expr):
+            helper = re.search(
+                rf"const {re.escape(expr)} = \(row: BackupInfo\) => `([^`]*)`", page
+            )
+            assert helper, f"rowKey 引用了 {expr}，但没找到它的定义"
+            expr = helper.group(1)
+        assert "backup_id" in expr and "timestamp" in expr, expr
 
     def test_the_measured_caveats_stay_on_the_card(self):
         page = _page()

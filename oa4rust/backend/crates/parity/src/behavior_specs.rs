@@ -162,7 +162,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/calendar/event/list/test-id",
         method: "GET",
         handler: "event_list",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     BehaviorSpec {
         crate_name: "cms_assemble_control",
@@ -176,7 +176,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/commend/list/paging/1?doc_id=1",
         method: "GET",
         handler: "commend_list_paging",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     BehaviorSpec {
         crate_name: "cms_core_entity",
@@ -934,14 +934,14 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/correlation/list/doc/test-id",
         method: "GET",
         handler: "correlation_list_doc_docId",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     BehaviorSpec {
         crate_name: "cms_assemble_control",
         route: "/correlation/list/doc/test-id/site/test-id",
         method: "GET",
         handler: "correlation_list_doc_docId_site_site",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     BehaviorSpec {
         crate_name: "cms_assemble_control",
@@ -1018,7 +1018,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/formversion/list/form/test-id",
         method: "GET",
         handler: "formversion_list_form_formId",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     // t272 给 /log 家族加了 handler 层 admin 门：探针会话非 admin → 403，不是 200 列表。
     // 注：注释必须放在 BehaviorSpec 之外，生成器的 SPEC_ENTRY_RE 不允许字段之间夹注释。
@@ -1462,6 +1462,7 @@ pub fn mutation_case_for(spec: &BehaviorSpec) -> &'static str {
         "object_returns_nonempty" => "mutation_object_empty_turns_red",
         "login_returns_token" => "mutation_login_missing_data_turns_red",
         "forbidden_without_permission" => "mutation_forbidden_wrong_status_turns_red",
+        "list_or_gate_denied" => "mutation_list_or_gate_denied_turns_red",
         other => panic!("BehaviorSpec 有未知 behavior: {}", other),
     }
 }
@@ -1605,6 +1606,10 @@ mod tests {
             .iter()
             .filter(|s| s.behavior == "forbidden_without_permission")
             .count();
+        let gate_denied = BEHAVIOR_SPECS
+            .iter()
+            .filter(|s| s.behavior == "list_or_gate_denied")
+            .count();
         // 本次调整（t280）的两个理由：
         // 1) t272 给 cms `/log` 家族 5 条 GET 加了 admin 门，探针会话非 admin ⇒ 403，
         //    不再是 200 列表，故从 list_returns_array 改为 forbidden（-5 array）。
@@ -1612,9 +1617,13 @@ mod tests {
         //    本就是权限门 403，原用 route_exists 只能证明「不是 404」（t274 F1），
         //    现改为严格 403（-2 route，+7 forbidden）。
         // 之前 t270 的调整：calendar list/my 由 list 改为 object。
+        // b1366c146 把 5 条旧 200 列表端点（event_list / commend_list_paging /
+        // correlation_list_doc_docId / correlation_list_doc_docId_site_site /
+        // formversion_list_form_formId）改为 list_or_gate_denied（404/401/403 或错误信封），
+        // 从 list_returns_array 分出（-5 array，+5 gate_denied）。
         assert_eq!(
-            (array, route, token, object, forbidden),
-            (170, 19, 1, 3, 7),
+            (array, route, token, object, forbidden, gate_denied),
+            (165, 19, 1, 3, 7, 5),
             "behavior 分类必须与 Top200 试点表一致"
         );
     }

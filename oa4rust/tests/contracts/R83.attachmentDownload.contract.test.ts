@@ -9,9 +9,10 @@
  * 修法：仅改恒 '#' 分支——raw 为空且 file.id 存在时返回同源 download/{id} 路径。
  * 三点实证：门面 listAttachments GET attachment/list/work/{workId}（R78 已改 work 域）；
  * 后端 routes.rs:780 GET 真注册 + u2_att_json 无 url/link/downloadUrl；
- * download 端点 routes.rs:1257 GET、handler lib.rs:25884-25890 返回真 blob，
- * 普通版无 Session 提取、无 u2_require_admin（manage 版 :25901 才有），
- * router routes.rs:1346 仅 .layer(Extension(pool)) 无全局 auth → 原生 GET 可匿名。
+ * download 端点 routes.rs:1257 GET、handler lib.rs:25884-25890 返回真 blob；
+ * t275/t286 安全收口后普通下载要求会话 + 附件读归属门（u4_require_session /
+ * u4_require_attachment_reader），仅 manage 版要求 u2_require_admin。
+ * router routes.rs:1346 仅 .layer(Extension(pool)) 无全局 auth，门在各 handler。
  * id 域同域：列表 workId 同域（R78），下载用附件自身 id（xid→id）与 download/{id} 同域。
  * 中文文件名后端 attachment_disposition 已 UTF-8 编码（response.rs:292/479）。
  * mock 严格 16 真字段禁塞端点外字段自证（R41-F1/R43-F1）；
@@ -118,7 +119,7 @@ async function mountView() {
 }
 
 describe('R83 PC 审批详情附件下载恒死链修复 + jsdom 活断言', () => {
-  it('1 三点实证：前端死链 → 门面 work 域 → 后端真注册，匿名 GET 可访问', () => {
+  it('1 三点实证：前端死链 → 门面 work 域 → 后端真注册，下载需会话与归属门', () => {
     const text = src()
     expect(text, '附件原生 <a> 链接').toContain(':href="fileUrl(file)"')
     expect(text, 'download 属性消费 fileName').toContain(':download="fileName(file)"')
@@ -131,7 +132,9 @@ describe('R83 PC 审批详情附件下载恒死链修复 + jsdom 活断言', () 
     expect(LIB, 'u2_att_json 无 link').not.toMatch(/\("link"\.to_string\(\)/)
     expect(LIB, 'u2_att_json 无 downloadUrl').not.toMatch(/\("downloadUrl"\.to_string\(\)/)
     const handler = LIB.slice(LIB.indexOf('pub async fn attachment_u2b_download_id('), LIB.indexOf('pub async fn attachment_u2b_download_stream('))
-    expect(handler, '普通下载 handler 无 Session 提取（可匿名 GET）').not.toContain('shared::session::Session')
+    expect(handler, '普通下载 handler 要求会话（t275/t286 安全收口）').toContain('shared::session::Session')
+    expect(handler, '普通下载 handler 先过会话门').toContain('u4_require_session')
+    expect(handler, '普通下载 handler 校附件读归属').toContain('u4_require_attachment_reader')
     expect(handler, '普通下载 handler 无 u2_require_admin').not.toContain('u2_require_admin')
     const manage = LIB.slice(LIB.indexOf('pub async fn attachment_u2b_download_manage('))
     expect(manage.slice(0, 400), 'manage 版才要求 admin').toContain('u2_require_admin')

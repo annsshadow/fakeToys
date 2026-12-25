@@ -161,6 +161,22 @@ afterEach(() => {
 })
 
 describe('System 依赖齐备态', () => {
+  it('运行状态三种字面量各说各话：ok 正常、degraded 降级、缺席未知（t128 ③）', async () => {
+    // 缺陷形状：status 曾是自由字符串，渲染面把非 ok 一律说成「未知」——
+    // 后端的 503 降级回执会被读成「读不到」，用户据此误判该不该重试。
+    spies.getServiceStatus.mockResolvedValue({ ...HEALTHY, status: 'degraded' })
+
+    const { unmount } = render(<System />)
+
+    await waitFor(() => expect(screen.getByText('降级')).toBeInTheDocument())
+    expect(screen.queryByText('未知')).not.toBeInTheDocument()
+    unmount()
+
+    spies.getServiceStatus.mockResolvedValue({ ...HEALTHY, status: undefined })
+    render(<System />)
+    await waitFor(() => expect(screen.getByText('未知')).toBeInTheDocument())
+  })
+
   it('Alert 为 success 并报可用项数，明细表把已安装依赖标绿', async () => {
     spies.getServiceStatus.mockResolvedValue(HEALTHY)
 
@@ -237,6 +253,9 @@ describe('System 模型重试读数（L237 补渲染）', () => {
     expect(statistic(container, '重试等待（秒）')).toBe('无后端')
     expect(statistic(container, '累计生成耗时（秒）')).toBe('无后端')
     expect(statistic(container, '模型重试次数')).not.toBe('0')
+    // t197：区分不只留在代码注释里，页面上要有一句可见的口径
+    expect(screen.getByText(/「无后端」是后端未上报/s)).toBeInTheDocument()
+    expect(screen.getByText(/累计生成耗时只算真实 API 调用的墙上时间/s)).toBeInTheDocument()
   })
 
   it('旧后端根本没下发该键时按「无后端」渲染，不把整页抛崩', async () => {
@@ -319,6 +338,45 @@ describe('System 依赖诊断独立取数（L236 接线）', () => {
 
     expect(await screen.findByText(/必需依赖齐备/)).toBeInTheDocument()
     expect(screen.queryByText(/这份依赖诊断来自不碰管道的那条端点/)).not.toBeInTheDocument()
+  })
+
+  it('首载依赖诊断失败时不得谎称「显示的是上次读数」', async () => {
+    spies.getServiceStatus.mockResolvedValue(HEALTHY)
+    spies.systemDependencies.mockRejectedValue(new Error('dependency endpoint down'))
+
+    render(<System />)
+
+    expect(await screen.findByText('依赖诊断未取到')).toBeInTheDocument()
+    expect(screen.queryByText(/显示的是上次读数/)).not.toBeInTheDocument()
+    // apiErrorDetail 只认 axios 的 response.data.detail；裸 Error 走 fallback，
+    // 不能拿 mock 的 message 当错误消息断言（真实失败也得有可读提示才算闭环）。
+    expect(screen.getAllByText('获取依赖诊断失败').length).toBeGreaterThan(0)
+  })
+
+  it('首载依赖诊断失败时，真实 ApiError 的 detail 原文要显示出来', async () => {
+    spies.getServiceStatus.mockResolvedValue(HEALTHY)
+    spies.systemDependencies.mockRejectedValue({
+      response: { status: 500, data: { detail: '依赖服务 500：注册表损坏' } },
+    })
+
+    render(<System />)
+
+    expect(await screen.findByText('依赖诊断未取到')).toBeInTheDocument()
+    expect(screen.getAllByText(/依赖服务 500：注册表损坏/).length).toBeGreaterThan(0)
+  })
+
+  it('已有读数后刷新失败才提示「显示的是上次读数」', async () => {
+    spies.getServiceStatus.mockResolvedValue(HEALTHY)
+    spies.systemDependencies
+      .mockResolvedValueOnce(DIAG)
+      .mockRejectedValueOnce(new Error('refresh down'))
+
+    render(<System />)
+    await screen.findByText('依赖明细')
+    fireEvent.click(screen.getByRole('button', { name: /刷新依赖诊断/ }))
+
+    expect(await screen.findByText(/显示的是上次读数/)).toBeInTheDocument()
+    expect(screen.getByText('依赖明细')).toBeInTheDocument()
   })
 
   it('卡上那颗刷新只打依赖诊断那条端点，不再重取综合状态', async () => {

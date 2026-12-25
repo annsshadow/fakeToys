@@ -1425,7 +1425,7 @@ mod security_gate_tests {
         let pool = shared::testing::test_pool();
         let body = || Json(serde_json::json!({ "work": "w1", "personList": ["p1"] }));
 
-        let anon_cases: [(&str, Result<(), AppError>); 4] = [
+        let anon_cases: [(&str, Result<(), AppError>); 6] = [
             (
                 "u2::review_create_work",
                 crate::u2::review_create_work(Extension(pool.clone()), None, body())
@@ -1441,6 +1441,18 @@ mod security_gate_tests {
                 )
                 .await
                 .map(|_| ()),
+            ),
+            (
+                "review_create_work (lib.rs)",
+                crate::review_create_work(Extension(pool.clone()), None, body())
+                    .await
+                    .map(|_| ()),
+            ),
+            (
+                "review_create_workcompleted (lib.rs)",
+                crate::review_create_workcompleted(Extension(pool.clone()), None, body())
+                    .await
+                    .map(|_| ()),
             ),
             (
                 "u2::review_init_for_view",
@@ -1466,7 +1478,7 @@ mod security_gate_tests {
             );
         }
 
-        let nonadmin_cases: [(&str, Result<(), AppError>); 3] = [
+        let nonadmin_cases: [(&str, Result<(), AppError>); 5] = [
             (
                 "u2::review_create_work",
                 crate::u2::review_create_work(
@@ -1483,6 +1495,26 @@ mod security_gate_tests {
                     Extension(pool.clone()),
                     Some(Extension(sess("u-r48-nonadmin"))),
                     Json(serde_json::json!({ "workCompleted": "w1", "personList": ["p1"] })),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "review_create_work (lib.rs)",
+                crate::review_create_work(
+                    Extension(pool.clone()),
+                    Some(Extension(sess("u-r48-nonadmin"))),
+                    body(),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "review_create_workcompleted (lib.rs)",
+                crate::review_create_workcompleted(
+                    Extension(pool.clone()),
+                    Some(Extension(sess("u-r48-nonadmin"))),
+                    body(),
                 )
                 .await
                 .map(|_| ()),
@@ -1594,6 +1626,79 @@ mod security_gate_tests {
         c.execute("DELETE FROM x_work WHERE id = $1", &[&work.to_string()])
             .await
             .unwrap();
+    }
+
+    /// t286 ②：建评审的归属门 = admin 或 work 发起人 / work 下任务负责人（参与者）；
+    /// 陌生会话仍 403，且拒绝路径不得落 x_review 行。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn review_create_allows_work_owner_and_participant_real_db() {
+        if !shared::testing::is_db_available().await {
+            eprintln!(
+                "skip: review_create_allows_work_owner_and_participant_real_db (no DATABASE_URL)"
+            );
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let work = format!("r286-{tag}-work");
+        let task = format!("r286-{tag}-task");
+        let owner = format!("u-r286-{tag}-owner");
+        let participant = format!("u-r286-{tag}-participant");
+        let stranger = format!("u-r286-{tag}-stranger");
+        seed_work(&pool, &work, &owner).await;
+        seed_task(&pool, &task, &work, &participant, "active").await;
+        let (admin, role_id) = seed_admin(&pool, &tag).await;
+
+        let create = |who: String| {
+            let pool = pool.clone();
+            let work = work.clone();
+            async move {
+                crate::u2::review_create_work(
+                    Extension(pool),
+                    Some(Extension(sess(&who))),
+                    Json(serde_json::json!({
+                        "work": work,
+                        "personList": ["r286-reviewer"],
+                    })),
+                )
+                .await
+                .map(|_| ())
+            }
+        };
+        let owner_res = create(owner.clone()).await;
+        assert!(
+            owner_res.is_ok(),
+            "work 发起人应可建评审，实际 {owner_res:?}"
+        );
+        let participant_res = create(participant.clone()).await;
+        assert!(
+            participant_res.is_ok(),
+            "work 参与者应可建评审，实际 {participant_res:?}"
+        );
+        let stranger_res = create(stranger.clone()).await;
+        assert!(
+            matches!(stranger_res, Err(AppError::Forbidden)),
+            "陌生会话必须 403，实际 {stranger_res:?}"
+        );
+        let admin_res = create(admin.clone()).await;
+        assert!(admin_res.is_ok(), "admin 应可建评审，实际 {admin_res:?}");
+
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM x_review WHERE work_id = $1", &[&work])
+            .await
+            .unwrap();
+        c.execute(
+            "DELETE FROM x_task WHERE work = $1 OR work_id = $1",
+            &[&work],
+        )
+        .await
+        .unwrap();
+        c.execute("DELETE FROM x_work WHERE id = $1", &[&work])
+            .await
+            .unwrap();
+        drop(c);
+        unseed_admin(&pool, &admin, &role_id).await;
     }
 
     // 四轮 §三.9：宏 `dict_data_fns!` 生成的 16 把 applicationdict 深度路径写
@@ -2044,10 +2149,10 @@ mod security_gate_tests {
     async fn data_delete_routes_reject_without_session() {
         let pool = shared::testing::test_pool();
         let work_id = "r410-w-no-session".to_string();
-        let a = crate::data_work_id_delete(
+        let a = crate::data_delete_work_id(
             Extension(pool.clone()),
             None,
-            axum::extract::Path(("w-ignored".to_string(), work_id.clone())),
+            axum::extract::Path((work_id.clone(), "data-id".to_string())),
         )
         .await
         .map(|_| ());
@@ -2088,10 +2193,10 @@ mod security_gate_tests {
         seed_task(&pool, &task_id, &work_id, "u-r410-assignee", "active").await;
 
         // ① 他人会话打两把删除 → 403，且不留任何写痕迹
-        let r = crate::data_work_id_delete(
+        let r = crate::data_delete_work_id(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(&intruder))),
-            axum::extract::Path(("w-ignored".to_string(), work_id.clone())),
+            axum::extract::Path((work_id.clone(), "data-id".to_string())),
         )
         .await
         .map(|_| ());
@@ -2132,10 +2237,10 @@ mod security_gate_tests {
         assert_eq!(status, "active", "403 之后其下任务状态一格都不许改");
 
         // ② 发起人 → 放行且软删落库
-        let ok = crate::data_work_id_delete(
+        let ok = crate::data_delete_work_id(
             Extension(pool.clone()),
             Some(Extension(sess(&creator))),
-            axum::extract::Path(("w-ignored".to_string(), work_id.clone())),
+            axum::extract::Path((work_id.clone(), "data-id".to_string())),
         )
         .await
         .map(|_| ());
@@ -2156,10 +2261,10 @@ mod security_gate_tests {
         // ③ 空发起人：普通会话 403、admin 200
         let orphan = format!("r410-w-{tag}-orphan");
         seed_work(&pool, &orphan, "").await;
-        let r = crate::data_work_id_delete(
+        let r = crate::data_delete_work_id(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(&intruder))),
-            axum::extract::Path(("w-ignored".to_string(), orphan.clone())),
+            axum::extract::Path((orphan.clone(), "data-id".to_string())),
         )
         .await
         .map(|_| ());
@@ -4280,5 +4385,81 @@ mod b53_gate_tests {
             )
             .await
             .unwrap();
+    }
+}
+
+#[cfg(test)]
+mod t441_read_gate_tests {
+    use axum::extract::{Extension, Path, Query};
+    use deadpool_postgres::tokio_postgres::{Config, NoTls};
+    use deadpool_postgres::{Manager, Pool};
+    use shared::error::AppError;
+
+    fn dead_pool() -> Pool {
+        let mgr = Manager::new(Config::new(), NoTls);
+        Pool::builder(mgr).max_size(1).build().unwrap()
+    }
+
+    /// t441 C2：无会话必须在任何 DB 调用之前 401。
+    /// dead_pool 连不上库：若门插在 SQL 之后，实际会是 Internal 而不是 Unauthorized。
+    #[tokio::test]
+    async fn t441_work_reads_reject_without_session() {
+        let pool = dead_pool();
+        let cases: Vec<(&str, Result<(), AppError>)> = vec![
+            (
+                "get_process_instance",
+                crate::get_process_instance(Extension(pool.clone()), None, Path("w1".to_string()))
+                    .await
+                    .map(|_| ()),
+            ),
+            (
+                "data_job_job",
+                crate::data_job_job(
+                    Extension(pool.clone()),
+                    None,
+                    Path(vec!["j1".to_string(), "x".to_string()]),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "data_job_job_path",
+                crate::data_job_job_path(
+                    Extension(pool.clone()),
+                    None,
+                    Path(("j1".to_string(), "x".to_string())),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "data_work_id",
+                crate::data_work_id(Extension(pool.clone()), None, Path("w1".to_string()))
+                    .await
+                    .map(|_| ()),
+            ),
+            (
+                "work_list",
+                crate::work_list(
+                    Extension(pool.clone()),
+                    None,
+                    Query(std::collections::HashMap::new()),
+                )
+                .await
+                .map(|_| ()),
+            ),
+            (
+                "process_id_complex",
+                crate::process_id_complex(Extension(pool.clone()), None, Path("w1".to_string()))
+                    .await
+                    .map(|_| ()),
+            ),
+        ];
+        for (name, result) in cases {
+            match result {
+                Err(AppError::Unauthorized) => {}
+                other => panic!("{name} 无会话应为 401，实际 {other:?}"),
+            }
+        }
     }
 }

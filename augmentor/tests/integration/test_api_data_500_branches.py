@@ -130,4 +130,4 @@ class TestAnalyzeVisualize500:
     def test_visualize_500(self, data_env, monkeypatch):
         self._break_pipeline(data_env, monkeypatch, "可视化故障")
         client, _ = data_env
-        assert client.get("/api/visualize/d.json").status_code == 500
+        assert client.post("/api/visualize/d.json").status_code == 500

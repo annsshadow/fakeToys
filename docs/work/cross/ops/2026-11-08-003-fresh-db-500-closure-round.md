@@ -221,7 +221,7 @@ F-3（`relation "PP_E_APPLICATION" does not exist` ×2），并暴露 F-5~F-8 �
 语法+格式 + Python 端口算法实跑 + 人工类型/borrow 复审」，编译与测试执行交 CI；③ 沙箱代理
 间歇性阻断 GitHub 写操作（SSH 被关 / HTTPS 握手败 / gh POST EOF，GET 正常），推送重试后恢复。
 `gh` 已于本轮登录（keyring）；FI-002 扫描器为纯 stdlib，本机用 Python 3.12 实跑
-（前序文档记的 `C:/Python314/python.exe` 本机不存在，口径差异在此登记）。
+（前序文档记的 `<PYTHON_HOME>/python.exe` 本机不存在，口径差异在此登记）。
 
 ### 5.2 有库轮次（2026-10-26 深夜，用户启动 Docker 后实跑）
 

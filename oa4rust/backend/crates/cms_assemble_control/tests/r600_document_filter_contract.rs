@@ -79,9 +79,13 @@ async fn call(p: &deadpool_postgres::Pool, manager: bool, body: Option<Value>) -
         .await
         .expect("manager handler")
     } else {
-        cms_assemble_control::document_filter_paging_u3(Extension(p.clone()), b)
-            .await
-            .expect("non-manager handler")
+        cms_assemble_control::document_filter_paging_u3(
+            Extension(p.clone()),
+            Some(Extension(shared::testing::test_session("r600-admin"))),
+            b,
+        )
+        .await
+        .expect("non-manager handler")
     };
     let v = serde_json::to_value(&resp.0).expect("serialize");
     v["data"]

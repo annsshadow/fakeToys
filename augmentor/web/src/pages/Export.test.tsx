@@ -11,7 +11,7 @@
  * DataList / ExportDialog 用替身组件（DataList 暴露一个按钮驱动 onChange 选中文件），
  * 服务层 `importOriginal` 部分替身（`apiErrorDetail` / `bulkErrorDetail` 留真身）。
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
@@ -77,6 +77,57 @@ vi.mock('../components/ExportDialog', () => ({
 }))
 
 import Export from './Export'
+
+/**
+ * t235：文件列表三态。改前 `getDataFiles().then(setAllFiles).catch(toast)`：
+ * 首载失败候选仍为空、真空无指引、没有 loading。
+ */
+describe('Export 文件列表三态（t235）', () => {
+  beforeEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'a.json' }] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原，别漏给后面的用例
+  afterEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'a.json' }] })
+  })
+
+  it('① 首载失败显示持久错误 Alert（带 detail）而不是空态；重试重新取数', async () => {
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'registry unreadable' } },
+    })
+
+    render(<Export />)
+
+    expect(await screen.findByText('加载文件列表失败')).toBeInTheDocument()
+    expect(screen.getByText('registry unreadable')).toBeInTheDocument()
+    expect(screen.queryByText(/还没有可导出的数据集/)).not.toBeInTheDocument()
+
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'a.json' }] })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument())
+  })
+
+  it('② 真空列表给出指引与刷新按钮', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Export />)
+
+    expect(await screen.findByText(/还没有可导出的数据集/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '刷新列表' }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+  })
+
+  it('③ 挂起时既不显示空态也不显示错误', async () => {
+    spies.getDataFiles.mockReturnValue(new Promise(() => {}))
+
+    render(<Export />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    expect(screen.queryByText(/还没有可导出的数据集/)).not.toBeInTheDocument()
+    expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument()
+  })
+})
 
 /** 手动控制的 Promise：用来把「先发后到」的窗口撑开 */
 function deferred<T>() {
@@ -210,5 +261,63 @@ describe('Export 交互闭环（t401）', () => {
     await act(async () => {
       pending.resolve(PREVIEW_PAYLOAD)
     })
+  })
+})
+
+/**
+ * t326：导出格式清单三态。改前 `getExportFormats().then(...).catch(toast)`：
+ * 失败只弹一条 toast，页面无痕、不可重试；空清单也没有任何说明。
+ */
+describe('Export 导出格式清单三态（t326）', () => {
+  // mockReset 清掉上一次遗留的 once 队列：失败用例没消费掉的 once 会漏进下一支
+  beforeEach(() => {
+    spies.getExportFormats.mockReset().mockResolvedValue({ formats: ['jsonl', 'alpaca'] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原，别漏给后面的用例
+  afterEach(() => {
+    spies.getExportFormats.mockReset().mockResolvedValue({ formats: ['jsonl', 'alpaca'] })
+  })
+
+  it('① 首载失败显示错误面（带 detail）并可重试，成功后错误面消失、选项恢复', async () => {
+    spies.getExportFormats.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'formats down' } },
+    })
+
+    render(<Export />)
+
+    expect(await screen.findByText('导出格式清单加载失败')).toBeInTheDocument()
+    expect(screen.getByText('formats down')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('导出格式清单加载失败')).not.toBeInTheDocument())
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: '预览格式' }))
+    expect(await screen.findByRole('option', { name: 'alpaca' })).toBeInTheDocument()
+  })
+
+  it('② 刷新失败保留旧清单，并注明是上次成功读数', async () => {
+    render(<Export />)
+    await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalled())
+
+    spies.getExportFormats.mockRejectedValueOnce({
+      response: { status: 502, data: { detail: 'formats down 2' } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '刷新格式' }))
+
+    expect(await screen.findByText('formats down 2')).toBeInTheDocument()
+    expect(screen.getByText(/上次成功读数/)).toBeInTheDocument()
+    // 旧清单仍在：下拉里还能看到此前的格式
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: '预览格式' }))
+    expect(await screen.findByRole('option', { name: 'alpaca' })).toBeInTheDocument()
+  })
+
+  it('③ 空清单给出明确说明并带重试', async () => {
+    spies.getExportFormats.mockResolvedValue({ formats: [] })
+
+    render(<Export />)
+
+    expect(await screen.findByText(/后端未返回可用的导出格式/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalledTimes(2))
   })
 })

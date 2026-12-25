@@ -26,7 +26,7 @@
 ## 4. 契约 RED→GREEN
 
 契约 `R558.collectKeyboardA11y.contract.test.ts` 共 9 用例：5 核心（retry 两处合并 / 去浏览内容 / 刷新 / 收藏项 / 删除）+ 4 守卫（业务 handler + collectApi + @tap 含 .stop / main.ts R537 / 样式 + calendar:295）。`blockWith2(source,a,b)` 定位开标签并向下扫到 `trimEnd().endsWith(">")`；`a11yAttrs()` 断言 role/tabindex/aria-label/keydown 全到位且复用原 handler。
-RED（git stash 回真父版 `e627b885…`）：EXIT=1，5 failed / 4 passed；GREEN（修复版）：EXIT=0，9 passed。
+RED（git stash 回真父版，旧文件版本 hash `e627b885…`，已不可解析）：EXIT=1，5 failed / 4 passed；GREEN（修复版）：EXIT=0，9 passed。
 
 ## 5. 三 verify（workdir `oa4rust/mobile`，字面 `cd oa4rust && pnpm vitest run mobile/src/pages/...` 不可跑，vitest 根为 `oa4rust/mobile`，用等价命令）
 

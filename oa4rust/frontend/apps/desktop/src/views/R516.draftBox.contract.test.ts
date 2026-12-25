@@ -6,7 +6,7 @@
  * 删除二次确认、路由与导航双登记。
  *
  * 四条独立反证都从真实源文件文本做一次性变异，先证明变异确实发生，再证明对应守卫会失守：
- *  ⑦ listMine 的 POST 改成 GET → 端点守卫必红；
+ *  ⑦ listMine 的 GET 改成 POST → 端点守卫必红；
  *  ⑧ 删除不再弹确认框 → 二次确认守卫必红；
  *  ⑨ 删掉审批组「草稿箱」导航项 → 导航守卫必红；
  *  ⑩ 删掉 main.ts 的 /approval/draft 路由块 → 路由守卫必红。
@@ -104,7 +104,7 @@ beforeEach(() => { calls.length = 0 })
 const D = String.fromCharCode(36)
 const EXPECTED_ENDPOINTS = [
   'put ' + D + '{SURFACE}/draft',
-  'post ' + D + '{SURFACE}/draft/list/my/paging/' + D + '{page}/size/' + D + '{size}',
+  'get ' + D + '{SURFACE}/draft/list/my/paging/' + D + '{page}/size/' + D + '{size}',
   'get ' + D + '{SURFACE}/draft/' + D + '{encodeURIComponent(id)}',
   'delete ' + D + '{SURFACE}/draft/' + D + '{encodeURIComponent(id)}',
 ]
@@ -177,7 +177,7 @@ describe('R516 草稿箱（保存草稿 / 列表 / 继续编辑 / 删除）', ()
     expect(assignBlock).toContain(normSrc('draft: draftService,'))
   })
 
-  it('② 运行时四个方法分别命中 PUT/POST/GET/DELETE 真路由，参数真编码', async () => {
+  it('② 运行时四个方法分别命中 PUT/GET/GET/DELETE 真路由，参数真编码', async () => {
     const facade = await import(FACADE)
     const svc = facade.draftService as any
     await svc.save('标题', 'p-1', '报销流程', { a: 'b' })
@@ -186,7 +186,7 @@ describe('R516 草稿箱（保存草稿 / 列表 / 继续编辑 / 删除）', ()
     await svc.remove('d 2')
     expect(calls).toEqual([
       { verb: 'put', path: '/processplatform/assemble/surface/draft', body: { title: '标题', process: 'p-1', processName: '报销流程', data: { a: 'b' } } },
-      { verb: 'post', path: '/processplatform/assemble/surface/draft/list/my/paging/2/size/10' },
+      { verb: 'get', path: '/processplatform/assemble/surface/draft/list/my/paging/2/size/10' },
       { verb: 'get', path: '/processplatform/assemble/surface/draft/d%2F1' },
       { verb: 'delete', path: '/processplatform/assemble/surface/draft/d%202' },
     ])
@@ -267,11 +267,11 @@ describe('R516 草稿箱（保存草稿 / 列表 / 继续编辑 / 删除）', ()
     }
   })
 
-  it('⑦ 反证一：草稿块里 listMine 的 POST 改成 GET → 端点守卫必红', () => {
+  it('⑦ 反证一：草稿块里 listMine 的 GET 改成 POST → 端点守卫必红', () => {
     expect(draftEndpoints(facadeSrc)).toEqual(EXPECTED_ENDPOINTS)
     const { start, end, block } = draftBlock(facadeSrc)
     expect(block).not.toBe('')
-    const mutatedBlock = block.replace('api.post(', 'api.get(')
+    const mutatedBlock = block.replace('api.get(', 'api.post(')
     expect(mutatedBlock).not.toBe(block)
     const mutated = facadeSrc.slice(0, start) + mutatedBlock + facadeSrc.slice(end)
     expect(draftEndpoints(mutated)).not.toEqual(EXPECTED_ENDPOINTS)

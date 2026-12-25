@@ -233,4 +233,83 @@ mod tests {
             assert!(path.starts_with('/'), "Path must start with /: {}", path);
         }
     }
+
+    // ── t131 B1+B2：Session 作用域的 RBAC ──────────────────────────────────────
+
+    /// 带 Session 的请求必须和主应用共用同一套 RBAC；无 Session 的
+    /// stdio / API-key 传输保持原有信任开关。
+    ///
+    /// RED（修前）：中间件不存在，普通 Session 的 POST /person 直接 200
+    /// 进入 handler；GREEN：403 且 handler 不执行。
+    #[tokio::test]
+    async fn session_scoped_authorize_applies_rbac_only_with_session() {
+        use crate::tool_bridge::session_scoped_authorize;
+        use axum::Router;
+        use axum::body::Body;
+        use axum::http::{Request, StatusCode};
+        use axum::middleware;
+        use axum::routing::post;
+        use shared::db::mock_pool;
+        use shared::session::SessionManager;
+        use tower::ServiceExt;
+
+        async fn stub() -> &'static str {
+            "stub-dispatched"
+        }
+
+        let session_manager = SessionManager::new();
+        let session = session_manager
+            .create_session("normal-user".to_string(), "normal-token".to_string())
+            .await
+            .expect("内存会话创建不应失败");
+        let state = shared::middleware::SecurityState {
+            session_manager,
+            rate_limiter: shared::rate_limit::RateLimiter::new(),
+            pool: mock_pool(),
+        };
+
+        let app = Router::new()
+            .route("/person", post(stub))
+            .layer(middleware::from_fn_with_state(
+                state,
+                session_scoped_authorize,
+            ))
+            .layer(axum::Extension(mock_pool()));
+
+        let with_session = app
+            .clone()
+            .oneshot(
+                Request::post("/person")
+                    .extension(session)
+                    .header("content-type", "application/json")
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            with_session.status(),
+            StatusCode::FORBIDDEN,
+            "普通登录用户不得经 ToolBridge 写入需 admin 的 /person"
+        );
+
+        let without_session = app
+            .oneshot(
+                Request::post("/person")
+                    .header("content-type", "application/json")
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            without_session.status(),
+            StatusCode::OK,
+            "stdio / API-key 传输没有 Session，保持本地信任开关"
+        );
+        let bytes = axum::body::to_bytes(without_session.into_body(), 1024)
+            .await
+            .unwrap();
+        assert_eq!(&bytes[..], b"stub-dispatched");
+    }
 }

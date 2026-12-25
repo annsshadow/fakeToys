@@ -59,7 +59,8 @@ pub async fn group_has_role(
     const SQL: &str = "SELECT EXISTS(SELECT 1 FROM x_org_group_role gr \
          JOIN x_org_group g ON g.id = gr.group_id AND g.deleted_at IS NULL \
          JOIN x_org_role r ON r.id = gr.role_id AND r.deleted_at IS NULL \
-         WHERE (g.id = $1 OR g.name = $1) AND (r.id = ANY($2) OR r.name = ANY($2)))";
+         WHERE gr.deleted_at IS NULL \
+           AND (g.id = $1 OR g.name = $1) AND (r.id = ANY($2) OR r.name = ANY($2)))";
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_one(SQL, &[&group, &roles])

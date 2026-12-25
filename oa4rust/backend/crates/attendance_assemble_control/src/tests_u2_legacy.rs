@@ -40,6 +40,8 @@ mod u2_legacy_tests {
         // 第二十一批：`/dingding/sync/*/start` 是 GET 面写操作（往 `x_attendance_sync_record`
         // 插同步记录），已收 admin 档并挡在读库之前，所以 mock_pool 下读数从 500 变成 401；
         // 逐格钉死两种读数，免得「路由丢失」与「门被摘掉」都读成绿。
+        // t595：`/dingding/sync/list` 与 `/dingding/attendance/list/{id}/next/{count}` 同样
+        // 在读库之前先过会话/管理员档，mock_pool 下无会话读数也从 500 变成 401。
         for (method, uri, expect) in [
             ("DELETE", "/dingding/all", StatusCode::INTERNAL_SERVER_ERROR),
             (
@@ -47,15 +49,11 @@ mod u2_legacy_tests {
                 "/dingding/sync/from/2026-08-01/to/2026-08-07/start",
                 StatusCode::UNAUTHORIZED,
             ),
-            (
-                "GET",
-                "/dingding/sync/list",
-                StatusCode::INTERNAL_SERVER_ERROR,
-            ),
+            ("GET", "/dingding/sync/list", StatusCode::UNAUTHORIZED),
             (
                 "PUT",
                 "/dingding/attendance/list/x/next/20",
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
             ),
         ] {
             let got = status_of(method, &format!("{}{}", BASE, uri)).await;
@@ -102,13 +100,11 @@ mod u2_legacy_tests {
             "/dingdingstatistic/person/unit/u1/2026/08",
             "/dingdingstatistic/unit/u1/2026/08",
         ] {
-            // O2：死池下 503（取连失败）与 500（缺会话扩展）均证明路由可达
-            assert!(
-                matches!(
-                    status_of("GET", &format!("{}{}", BASE, uri)).await,
-                    StatusCode::INTERNAL_SERVER_ERROR | StatusCode::SERVICE_UNAVAILABLE
-                ),
-                "{} not routed",
+            // t563：月度统计改由 Session 门把守，匿名 401 证明路由可达且已加门
+            assert_eq!(
+                status_of("GET", &format!("{}{}", BASE, uri)).await,
+                StatusCode::UNAUTHORIZED,
+                "{} not gated/routed",
                 uri
             );
         }
@@ -117,6 +113,8 @@ mod u2_legacy_tests {
     #[tokio::test]
     async fn u2l_qywx_routes_reachable() {
         // 同上：`/qywx/sync/*/start` 本批收 admin 档，无会话时门先于读库落下 → 401。
+        // t595：`/qywx/sync/list` 与 `/qywx/attendance/list/{id}/next/{count}` 同口径，
+        // mock_pool 下无会话读数从 500 变成 401。
         for (method, uri, expect) in [
             ("DELETE", "/qywx/all", StatusCode::INTERNAL_SERVER_ERROR),
             (
@@ -124,11 +122,11 @@ mod u2_legacy_tests {
                 "/qywx/sync/from/2026-08-01/to/2026-08-07/start",
                 StatusCode::UNAUTHORIZED,
             ),
-            ("GET", "/qywx/sync/list", StatusCode::INTERNAL_SERVER_ERROR),
+            ("GET", "/qywx/sync/list", StatusCode::UNAUTHORIZED),
             (
                 "PUT",
                 "/qywx/attendance/list/x/next/20",
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
@@ -143,17 +141,17 @@ mod u2_legacy_tests {
             (
                 "GET",
                 "/qywxstatistic/person/p1/2026/08",
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
                 "/qywxstatistic/person/unit/u1/2026/08",
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
             ),
             (
                 "GET",
                 "/qywxstatistic/unit/u1/2026/08",
-                StatusCode::INTERNAL_SERVER_ERROR,
+                StatusCode::UNAUTHORIZED,
             ),
         ] {
             let got = status_of(method, &format!("{}{}", BASE, uri)).await;

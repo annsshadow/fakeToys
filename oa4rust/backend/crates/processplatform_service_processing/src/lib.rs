@@ -292,8 +292,11 @@ pub async fn execute_process(
 #[allow(non_snake_case)]
 pub async fn get_process_instance(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(execution_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    u4_require_work_read_access(&pool.0, &session, &execution_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -486,6 +489,63 @@ async fn u4_require_work_owner(
         Some(c) => shared::middleware::require_owner(pool, &session, c).await,
         None => {
             if shared::middleware::is_admin(pool, &session.person_unique).await {
+                Ok(())
+            } else {
+                Err(AppError::Forbidden)
+            }
+        }
+    }
+}
+
+/// t441：读型 work 端点归属门（与 surface `u4_work_read_access` 同口径）：
+/// admin 全量旁路；否则发起人或该 work 下 task 参与人；其余 403。
+async fn u4_require_work_read_access(
+    pool: &Pool,
+    session: &shared::session::Session,
+    work_id: &str,
+) -> Result<(), AppError> {
+    if shared::middleware::is_admin(pool, &session.person_unique).await {
+        return Ok(());
+    }
+    let client = shared::db::acquire(pool).await?;
+    let allowed = client
+        .query_one(
+            "SELECT (EXISTS(SELECT 1 FROM x_work w WHERE w.id = $1 AND w.deleted_at IS NULL AND LOWER(TRIM(w.creator)) = LOWER(TRIM($2))) OR EXISTS(SELECT 1 FROM x_task t WHERE t.work = $1 AND t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($2)))) AS allowed",
+            &[&work_id.to_string(), &session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get::<_, bool>("allowed");
+    if allowed {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden)
+    }
+}
+
+/// t352 IDOR-08：按 `workcompleted_id` 读内容型附件时经 `x_workcompleted.work_id`
+/// 落到所属 work 的归属门（admin ∪ x_work.creator）；解析不到归属 → 仅 admin。
+async fn u4_require_workcompleted_read(
+    pool: &Pool,
+    session: Option<Extension<shared::session::Session>>,
+    work_completed_id: &str,
+) -> Result<(), AppError> {
+    let current = u4_session(session)?;
+    let client = shared::db::acquire(pool).await?;
+    let work_id = client
+        .query_opt(
+            "SELECT work_id FROM x_workcompleted WHERE id = $1",
+            &[&work_completed_id.to_string()],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .and_then(|r| r.get::<_, Option<String>>("work_id"))
+        .map(|w| w.trim().to_string())
+        .filter(|w| !w.is_empty());
+    match work_id.as_deref() {
+        Some(w) => u4_require_work_owner(pool, Some(Extension(current)), w).await,
+        None => {
+            if shared::middleware::is_admin(pool, &current.person_unique).await {
                 Ok(())
             } else {
                 Err(AppError::Forbidden)
@@ -722,11 +782,16 @@ pub(crate) async fn resolve_activity_name<C: deadpool_postgres::GenericClient>(
 }
 
 /// 管理员判定（`$2` = 会话身份）。与写面 `u4_require_actor` 同一张表/同一口径。
-const U4_ADMIN_EXISTS: &str = "EXISTS(SELECT 1 FROM auth_person p \
-      JOIN auth_person_role pr ON pr.person_id = p.id \
-      JOIN auth_role r ON r.id = pr.role_id \
-     WHERE (p.unique_id = $2 OR p.id = $2) \
-       AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)";
+fn u4_admin_exists(actor_ph: &str) -> String {
+    format!(
+        "EXISTS(SELECT 1 FROM auth_person p \
+          JOIN auth_person_role pr ON pr.person_id = p.id \
+          JOIN auth_role r ON r.id = pr.role_id \
+         WHERE {} \
+           AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// 读归属门（`x_task`）：负责人或发起人等于本人、或管理员。归属列空 → 不命中（fail-closed）。
 /// 谓词写进 `WHERE`，行不存在与无权访问由 `u4_row_exists_error` 事后区分。
@@ -741,7 +806,8 @@ async fn u4_task_read_row(
           WHERE t.id = $1 \
             AND (NULLIF(BTRIM(t.person), '') = $2 \
                  OR NULLIF(BTRIM(w.creator), '') = $2 \
-                 OR {U4_ADMIN_EXISTS})"
+                 OR {})",
+        u4_admin_exists("$2")
     );
     client
         .query_opt(&sql, &[&id, &me])
@@ -758,7 +824,8 @@ async fn u4_attachment_read_row(
     let sql = format!(
         "SELECT id, work_id, name, content, creator, create_time FROM x_attachment \
           WHERE id = $1 \
-            AND (NULLIF(BTRIM(creator), '') = $2 OR {U4_ADMIN_EXISTS})"
+            AND (NULLIF(BTRIM(creator), '') = $2 OR {})",
+        u4_admin_exists("$2")
     );
     client
         .query_opt(&sql, &[&id, &me])
@@ -778,7 +845,8 @@ async fn u4_owner_read_row(
 ) -> Result<Option<deadpool_postgres::tokio_postgres::Row>, AppError> {
     let sql = format!(
         "{select_sql} WHERE id = $1 \
-           AND (NULLIF(BTRIM({owner_col}), '') = $2 OR {U4_ADMIN_EXISTS})"
+           AND (NULLIF(BTRIM({owner_col}), '') = $2 OR {})",
+        u4_admin_exists("$2")
     );
     client
         .query_opt(&sql, &[&id, &me])
@@ -1373,8 +1441,11 @@ pub async fn work_v2_id_reroute_p2(
 #[allow(non_snake_case)]
 pub async fn work_id_draft(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t352 IDOR-09：草稿内容按 work 归属门，匿名 401、非发起人 403。
+    u4_require_work_owner(&pool, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2188,8 +2259,12 @@ pub async fn snap_work_workId_type_abandoned(
 #[allow(non_snake_case)]
 pub async fn snap_work_workId_type_snap(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, work_id, _type)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t629（修 t625-1）：snap_data 是 work 内容快照，读口与写口同口径
+    // 取会话并按 x_work.creator 校归属；无会话 401 先于任何 SQL。
+    u4_require_work_owner(&pool.0, session, &work_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2266,6 +2341,7 @@ pub async fn snap_workcompleted_workCompletedId_type_abandonedworkcompleted(
 #[allow(non_snake_case)]
 pub async fn snap_workcompleted_workCompletedId_type_snapworkcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((work_completed_id, _type)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -2278,6 +2354,9 @@ pub async fn snap_workcompleted_workCompletedId_type_snapworkcompleted(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let work_id: String = row.get("work_id");
+    // t629（修 t625-1）：x_workcompleted 本身只是引用，快照内容归属父 work；
+    // 先解析 work_id 再按 x_work.creator 校归属（admin 放行）。
+    u4_require_work_owner(&pool.0, session, &work_id).await?;
     let snap_rows = client
         .query(
             "SELECT id, work_id, snap_type, snap_data, create_time FROM x_snap WHERE work_id = $1 AND snap_type = $2 ORDER BY create_time DESC",
@@ -2539,8 +2618,13 @@ pub async fn touch_touchdelay(
 #[allow(non_snake_case)]
 pub async fn review_create_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(req): Json<serde_json::Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t227 F1：审批链写是系统级数据，与 u2 的同名活路由同档收 admin
+    // （无会话 401、非 admin 403，门在任何 SQL 之前）。此前的死实现在 lib.rs
+    // 里不取会话、reviewer 直取请求体，一旦被挂载就是伪造审批人的活口。
+    crate::u2::require_admin_opt(&pool.0, session.as_ref().map(|e| &e.0)).await?;
     let client = shared::db::acquire(&pool).await?;
     let id = Uuid::new_v4().to_string();
     let work_id: String = req
@@ -2576,8 +2660,10 @@ pub async fn review_create_work(
 #[allow(non_snake_case)]
 pub async fn review_create_workcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Json(req): Json<serde_json::Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    crate::u2::require_admin_opt(&pool.0, session.as_ref().map(|e| &e.0)).await?;
     let client = shared::db::acquire(&pool).await?;
     let id = Uuid::new_v4().to_string();
     let work_completed_id: String = req
@@ -2666,8 +2752,11 @@ pub async fn review_id(
 #[allow(non_snake_case)]
 pub async fn data_job_job(
     pool: Extension<Pool>,
-    axum::extract::Path((job_id, _s1)): axum::extract::Path<(String, String)>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(params): axum::extract::Path<Vec<String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let job_id = params.into_iter().next().unwrap_or_default();
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2677,14 +2766,18 @@ pub async fn data_job_job(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    let work_id: String = row.get("work_id");
+    u4_require_work_read_access(&pool.0, &session, &work_id).await?;
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
 #[allow(non_snake_case)]
 pub async fn data_job_job_path(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((job_id, _path)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2695,6 +2788,7 @@ pub async fn data_job_job_path(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let work_id: String = row.get("work_id");
+    u4_require_work_read_access(&pool.0, &session, &work_id).await?;
     let data_row = client
         .query_opt(
             "SELECT id, title, process, application, work_status FROM x_work WHERE id = $1",
@@ -2716,8 +2810,11 @@ pub async fn data_job_job_path(
 #[allow(non_snake_case)]
 pub async fn data_work_id(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    u4_require_work_read_access(&pool.0, &session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -2734,7 +2831,7 @@ pub async fn data_work_id(
 pub async fn data_work_id_delete(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
-    axum::extract::Path((_s0, id)): axum::extract::Path<(String, String)>,
+    axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u4_require_work_owner(&pool.0, session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
@@ -2749,6 +2846,34 @@ pub async fn data_work_id_delete(
         .query_opt(
             "SELECT id, title, process, application, work_status, creator, create_time, start_time, end_time FROM x_work WHERE id = $1",
             &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?;
+    Ok(Json(ActionResult::success(row_to_json(&row))))
+}
+
+/// `data/delete/{work}/{id}` 双段路由的处理器：owner gate 与软删都取第一段 `work`，
+/// `id` 段当前仅保留路由形状（与 surface 的 `data/work/{id}` 单段共用 owner 语义）。
+#[allow(non_snake_case)]
+pub async fn data_delete_work_id(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((work, _id)): axum::extract::Path<(String, String)>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_work_owner(&pool.0, session, &work).await?;
+    let client = shared::db::acquire(&pool).await?;
+    client
+        .execute(
+            "UPDATE x_work SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL",
+            &[&work],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let row = client
+        .query_opt(
+            "SELECT id, title, process, application, work_status, creator, create_time, start_time, end_time FROM x_work WHERE id = $1",
+            &[&work],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
@@ -2828,8 +2953,15 @@ pub async fn data_work_id_path(
 #[allow(non_snake_case)]
 pub async fn work_list(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    let scope_person = if shared::middleware::is_admin(&pool.0, &session.person_unique).await {
+        String::new()
+    } else {
+        session.person_unique.clone()
+    };
     let application = params.get("application").map(|s| s.as_str()).unwrap_or("");
     let page: u64 = params.get("page").and_then(|s| s.parse().ok()).unwrap_or(1);
     let size: u64 = params
@@ -2841,8 +2973,8 @@ pub async fn work_list(
     let client = shared::db::acquire(&pool).await?;
     let count_row = client
         .query_one(
-            "SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL AND ($1 = '' OR application = $1)",
-            &[&application],
+            "SELECT COUNT(*) FROM x_work WHERE deleted_at IS NULL AND ($1 = '' OR application = $1) AND ($2 = '' OR LOWER(TRIM(creator)) = LOWER(TRIM($2)) OR EXISTS(SELECT 1 FROM x_task t WHERE t.work = x_work.id AND t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($2))))",
+            &[&application, &scope_person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2850,8 +2982,8 @@ pub async fn work_list(
 
     let rows = client
         .query(
-            "SELECT id, title, process, COALESCE(application, '') as application, work_status, creator, to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') as create_time FROM x_work WHERE deleted_at IS NULL AND ($1 = '' OR application = $1) ORDER BY create_time DESC LIMIT $2 OFFSET $3",
-            &[&application, &size, &offset],
+            "SELECT id, title, process, COALESCE(application, '') as application, work_status, creator, to_char(create_time, 'YYYY-MM-DD HH24:MI:SS') as create_time FROM x_work WHERE deleted_at IS NULL AND ($1 = '' OR application = $1) AND ($4 = '' OR LOWER(TRIM(creator)) = LOWER(TRIM($4)) OR EXISTS(SELECT 1 FROM x_task t WHERE t.work = x_work.id AND t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($4)))) ORDER BY create_time DESC LIMIT $2 OFFSET $3",
+            &[&application, &size, &offset, &scope_person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -2902,8 +3034,11 @@ pub async fn work_list(
 #[allow(non_snake_case)]
 pub async fn process_id_complex(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
+    u4_require_work_read_access(&pool.0, &session, &id).await?;
     let client = shared::db::acquire(&pool).await?;
 
     let work_row = client
@@ -3070,8 +3205,12 @@ pub async fn data_workcompleted_id_path(
 #[allow(non_snake_case)]
 pub async fn documentversion_work_work(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((work_id, _s1)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t629（修 t625-1）：x_document_version.content 是 work 文档全文；
+    // 写口 documentversion_create 已校归属，读口补同口径门（无会话 401）。
+    u4_require_work_owner(&pool.0, session, &work_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -3156,6 +3295,7 @@ pub async fn form_suitable_activity_activityId(
 #[allow(non_snake_case)]
 pub async fn job_v2_job_person_person_view(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((job_id, _s1, person, _s3, _s4)): axum::extract::Path<(
         String,
         String,
@@ -3164,6 +3304,7 @@ pub async fn job_v2_job_person_person_view(
         String,
     )>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -3173,13 +3314,17 @@ pub async fn job_v2_job_person_person_view(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
+    let work_id: String = row.get("work_id");
+    u4_require_work_read_access(&pool.0, &session, &work_id).await?;
     Ok(Json(ActionResult::success(row_to_json(&row))))
 }
 
 async fn job_v2_job_projection_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     job_id: String,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
     let row = client
         .query_opt(
@@ -3190,6 +3335,7 @@ async fn job_v2_job_projection_core(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .ok_or(AppError::NotFound)?;
     let work_id: String = row.get("work_id");
+    u4_require_work_read_access(&pool.0, &session, &work_id).await?;
     let tasks = client
         .query(
             "SELECT id, title, activity, activity_token, person, task_status FROM x_task WHERE work = $1 AND task_status = $2",
@@ -3209,17 +3355,19 @@ async fn job_v2_job_projection_core(
 #[allow(non_snake_case)]
 pub async fn job_v2_job_projection(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(job_id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    job_v2_job_projection_core(pool, job_id).await
+    job_v2_job_projection_core(pool, session, job_id).await
 }
 
 #[allow(non_snake_case)]
 pub async fn job_v2_job_projection_p2(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_job, job_id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    job_v2_job_projection_core(pool, job_id).await
+    job_v2_job_projection_core(pool, session, job_id).await
 }
 
 #[allow(non_snake_case)]
@@ -3290,7 +3438,8 @@ pub async fn record_job_job(
             &format!(
                 "SELECT id, work_id, task_id, record_type, content, creator, create_time FROM x_record \
                   WHERE record_type = $1 \
-                    AND (NULLIF(BTRIM(creator), '') = $2 OR {U4_ADMIN_EXISTS})"
+                    AND (NULLIF(BTRIM(creator), '') = $2 OR {})",
+                u4_admin_exists("$2")
             ),
             &[&job_id, &session.person_unique],
         )
@@ -3612,8 +3761,11 @@ pub async fn attachment_id(
 #[allow(non_snake_case)]
 pub async fn attachment_id_work_workId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_s0, _s1, work_id)): axum::extract::Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t352 IDOR-07：附件内容（含 content）按 work 归属门，匿名 401、非发起人 403。
+    u4_require_work_owner(&pool, session, &work_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -3634,8 +3786,11 @@ pub async fn attachment_id_work_workId(
 #[allow(non_snake_case)]
 pub async fn attachment_id_workcompleted_workCompletedId(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((_id, work_completed_id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    // t352 IDOR-08：附件内容按所属 work 归属门，匿名 401、非发起人 403。
+    u4_require_workcompleted_read(&pool, session, &work_completed_id).await?;
     let client = shared::db::acquire(&pool).await?;
     let rows = client
         .query(
@@ -4183,9 +4338,12 @@ pub async fn work_complete(
     // `task_status != 'completed'`），逐条在同一事务内补写已办投影，最后才批量置完成。
     // 顺序不能反：先 UPDATE 再查会查不到任何行 —— 「已办」仍为空；反过来先查后改，
     // 重复调用时第二次查不到未完成任务，也不会给同一任务插第二行。
+    // t140 ②：FOR UPDATE。此前这里不加锁，work_complete 与同 work 的 task_complete
+    // 并发时，后者已插入同一任务的已办投影但尚未提交，前者仍把它当「未完成」再插一行。
+    // 行锁让后者先完成，EvalPlanQual 重估后该任务被排除，不会重复投影。
     let pending_task_ids: Vec<String> = tx
         .query(
-            "SELECT id FROM x_task WHERE work = $1 AND task_status != $2",
+            "SELECT id FROM x_task WHERE work = $1 AND task_status != $2 FOR UPDATE",
             &[&id, &"completed"],
         )
         .await
@@ -4324,6 +4482,25 @@ pub async fn task_complete(
     let session = u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
+    // t140 ①：统一锁序 x_work → x_task（与 work_complete 一致）。此前先锁 task，
+    // 终点分支再锁 work，而 work_complete 先锁 work 再批量锁 task，二者并发会成环，
+    // PostgreSQL 报 40P01 deadlock detected，客户端看到 500。
+    // work 字段不可变，先无锁读出所属 work，锁 work 后再锁 task；task 若在此期间被删，
+    // 下面的 FOR UPDATE 查询会按 NotFound 处理。
+    let work_id_pre: Option<String> = tx
+        .query_opt("SELECT work FROM x_task WHERE id = $1", &[&id])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?
+        .get("work");
+    if let Some(work_id) = work_id_pre.as_deref() {
+        tx.query_opt(
+            "SELECT id FROM x_work WHERE id = $1 FOR UPDATE",
+            &[&work_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    }
     let row = tx
         .query_opt(
             "SELECT id, title, work, activity, activity_token, person, task_status FROM x_task WHERE id = $1 FOR UPDATE",
@@ -4525,8 +4702,11 @@ pub async fn task_reject(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let prev_row = tx
         .query_opt(
-            // 同 task_complete：FOR UPDATE 防两并发 reject 抢同一 completed 任务
-            "SELECT id FROM x_task WHERE work = $1 AND activity_token = $2 AND task_status = $3 LIMIT 1 FOR UPDATE",
+            // 同 task_complete：FOR UPDATE 防两并发 reject 抢同一 completed 任务。
+            // t140 ③：多条已完成任务同属一个 activity_token 时（退回重办），LIMIT 1 无
+            // ORDER BY 取哪条不确定；按最近完成时间取唯一一条，退回对象可预期。
+            "SELECT id FROM x_task WHERE work = $1 AND activity_token = $2 AND task_status = $3 \
+             ORDER BY end_time DESC NULLS LAST, id DESC LIMIT 1 FOR UPDATE",
             &[&work_id, &activity_token, &"completed"],
         )
         .await
@@ -5138,6 +5318,9 @@ mod tests_u2;
 
 #[cfg(test)]
 mod t210_null_row_tests;
+
+#[cfg(test)]
+mod t140_concurrency_tests;
 
 #[cfg(test)]
 mod completed_time_tests;

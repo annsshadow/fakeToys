@@ -17,7 +17,7 @@
  * L234 起多了「配置文件校验」卡（A279 第九批接线），对应下面 `Settings 配置文件校验（L234）`。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -107,6 +107,7 @@ const CONFIG: AppConfig = {
     supported_langs: ['zh', 'en'],
     translate_batch_size: 10,
   },
+  web: { max_upload_bytes: 268435456 },
 }
 
 afterEach(() => {
@@ -115,6 +116,60 @@ afterEach(() => {
   vi.clearAllMocks()
   // key 现在是模块级内存态，跨用例不会自己清零；不清场会漏到下一个用例
   setApiKey('')
+})
+
+/**
+ * t235：文件列表三态（「按数据推荐配置」卡的 Select 是唯一消费者）。
+ * 改前 `getDataFiles().then(setFiles).catch(toast)`：失败时推荐卡只剩一只空下拉，
+ * 与真空不可区分，也没有重试入口。
+ */
+describe('Settings 文件列表三态（t235）', () => {
+  beforeEach(() => {
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原
+  afterEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+
+  it('① 首载失败显示持久错误 Alert（带 detail）而不是空态；重试重新取数', async () => {
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'registry unreadable' } },
+    })
+
+    render(<Settings />)
+
+    expect(await screen.findByText('加载文件列表失败')).toBeInTheDocument()
+    expect(screen.getByText('registry unreadable')).toBeInTheDocument()
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument())
+  })
+
+  it('② 真空列表给出指引与刷新按钮', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Settings />)
+
+    expect(await screen.findByText(/还没有数据集/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '刷新列表' }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+  })
+
+  it('③ 挂起时既不显示空态也不显示错误', async () => {
+    spies.getDataFiles.mockReturnValue(new Promise(() => {}))
+
+    render(<Settings />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+    expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument()
+  })
 })
 
 describe('Settings 读配置与渲染', () => {
@@ -209,6 +264,65 @@ describe('Settings 失败路径的可见性', () => {
     await waitFor(() => expect(document.body.textContent).toContain('quality.threshold 越界'), {
       timeout: 10000,
     })
+  })
+})
+
+/**
+ * t350：首载失败不再只是 toast（承接 t345 M1）
+ *
+ * 旧行为：getConfig 失败后 config 仍是 null，表单却照常可编辑；`patch` 对 null
+ * 直接丢弃，打字/勾选毫无变化；保存按钮照点，updateConfig 收到一串 undefined，
+ * 后端回「本次请求未写入任何配置项」。现在要求：持久错误面 + 重试、控件与保存
+ * 全部停用、点保存不发请求、重试成功后恢复。
+ */
+describe('Settings 首载失败：停用表单、不提交空负载（t350）', () => {
+  it('失败 → 错误面可见、控件与保存停用、点保存不发请求', async () => {
+    spies.getConfig.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'config.yaml 读不了' } },
+    })
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+
+    render(<Settings />)
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /重试加载/ })).toBeTruthy())
+    expect(document.body.textContent).toContain('config.yaml 读不了')
+
+    const spinbuttons = screen.getAllByRole('spinbutton') as HTMLInputElement[]
+    expect(spinbuttons.length).toBe(4)
+    expect(spinbuttons.every((el) => el.disabled)).toBe(true)
+    const switches = screen.getAllByRole('switch') as HTMLButtonElement[]
+    expect(switches.length).toBe(2)
+    expect(switches.every((el) => el.disabled)).toBe(true)
+    // 两个 Select：DOM 顺序第一个是「默认模型」，第二个是推荐卡的数据集下拉
+    // （后者只查文件、不写配置，保持可用；「填进表单」按钮已停用）。
+    const selects = screen.getAllByRole('combobox') as HTMLInputElement[]
+    expect(selects.length).toBe(2)
+    expect(selects[0].disabled).toBe(true)
+
+    const save = screen.getByRole('button', { name: /保存配置/ }) as HTMLButtonElement
+    expect(save.disabled).toBe(true)
+    fireEvent.click(save)
+    expect(spies.updateConfig).not.toHaveBeenCalled()
+  })
+
+  it('重试成功 → 错误面消失、控件恢复可编辑并显示真实值、保存可用', async () => {
+    spies.getConfig.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie'], default: 'ernie' })
+
+    render(<Settings />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /重试加载/ }))
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /重试加载/ })).toBeNull())
+    await waitFor(() => {
+      const spin = screen.getAllByRole('spinbutton') as HTMLInputElement[]
+      expect(spin.map((el) => el.value)).toEqual(['3', '4', '0.7', '0.85'])
+    })
+    const spinbuttons = screen.getAllByRole('spinbutton') as HTMLInputElement[]
+    expect(spinbuttons[0].value).toBe('3')
+    expect(spinbuttons.every((el) => !el.disabled)).toBe(true)
+    const save = screen.getByRole('button', { name: /保存配置/ }) as HTMLButtonElement
+    expect(save.disabled).toBe(false)
   })
 })
 
@@ -421,9 +535,9 @@ describe('Settings 写操作鉴权（L233）', () => {
     // 影响面是 L233 探针在真契约面上量到的两个数，不是估的（L234：21 → 23；L236 接走 translate ⇒ 24，尾巴清空；
     // L243 给清理旧备份加了一只挂门禁的端点 ⇒ 25 / 25，未接线那一档仍为空；
     // L322 给两只 augment 端点各加了一只 ⇒ 27 / 27，未接线那一档仍为空；
-    // t344 清空响应缓存端点 ⇒ 82 / 30）
-    expect(text).toContain('82 条操作里有 30 条挂着这道门禁')
-    expect(text).toContain('30 条是页面上已')
+    // 删边端点 ⇒ 83 / 31；t108 visualize 落盘面改 POST 并挂门禁 ⇒ 83 / 32）
+    expect(text).toContain('83 条操作里有 32 条挂着这道门禁')
+    expect(text).toContain('32 条是页面上已')
     expect(text).toContain('不是登录')
     expect(text).toContain('不替代 HTTPS')
     expect(text).not.toContain('校验通过')
@@ -574,5 +688,43 @@ describe('Settings 配置文件校验（L234）', () => {
     expect(text).toContain('只读配置、不写配置')
     // 这一支的判决通道与本页其余动作不同，卡上必须写着，否则用户会把 200 当成「配置没问题」
     expect(text).toContain('校验不通过也回 200')
+  })
+})
+
+/**
+ * t414：模型列表加载失败要有持久错误面与重试（t411 盘点候选 5）。
+ *
+ * 改前 `loadModels` 的 catch 只弹一条转瞬 toast：默认模型下拉空着，与「后端
+ * 确实没有模型」不可区分，也没有重试入口。这里钉住：失败给持久错误 + 重试，
+ * 重试成功后选项真的回到下拉里、错误面消失。
+ */
+describe('Settings 模型列表失败面（t414）', () => {
+  it('getModels 失败：持久错误可见；重试成功后选项出现、错误消失', async () => {
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'models boom' } },
+    })
+    render(<Settings />)
+
+    expect(await screen.findByText('加载模型列表失败')).toBeInTheDocument()
+    expect(screen.getByText('models boom')).toBeInTheDocument()
+
+    spies.getModels.mockResolvedValueOnce({ models: ['ernie'], default: 'ernie' })
+    // 锚定整名：配置错误条的「重试加载」也含「重试」二字，但 antd 只给两字按钮插空格
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+    await waitFor(() => expect(screen.queryByText('加载模型列表失败')).not.toBeInTheDocument())
+
+    fireEvent.mouseDown(
+      within(screen.getByText('模型配置').closest('.ant-card') as HTMLElement).getByRole(
+        'combobox',
+      ),
+    )
+    await waitFor(() =>
+      expect(
+        Array.from(document.querySelectorAll('.ant-select-item-option-content')).some(
+          (el) => el.textContent === 'ernie',
+        ),
+      ).toBe(true),
+    )
   })
 })

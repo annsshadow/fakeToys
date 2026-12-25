@@ -1,6 +1,6 @@
 #!/bin/bash
 set -u
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D=docs/laiyipao/audits/round41-postdeploy; DATA=$D/data; AB=agent-browser; S=lyp-r41reg4
 $AB close --all >/dev/null 2>&1
 $AB --session "$S" set viewport 1280 800 >/dev/null 2>&1

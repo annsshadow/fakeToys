@@ -15,7 +15,7 @@
 
 ```
 Error: browserContext.close: ENOENT: no such file or directory, open
-  'D:\WORKSPACE\fakeToys\oa4rust\test-results\.playwright-artifacts-1\traces\resources\...'
+  '<WORKSPACE>\oa4rust\test-results\.playwright-artifacts-1\traces\resources\...'
 ```
 
 对照 t551 保存的全套日志，同一条错误也出现在 `content.write create-fail` 上（`...-recording38.network` 之类）。

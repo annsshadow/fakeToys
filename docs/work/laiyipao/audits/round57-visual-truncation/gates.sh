@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-R=D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+R=${WORKSPACE:-$(git rev-parse --show-toplevel)}
 echo GATE_START
 cd "$R/laiyipao/miniapp" && pnpm exec vitest run src/styles/r57VisualTruncation.contract.test.ts 2>&1 | tail -n 14; echo CONTRACT_RC=${PIPESTATUS[0]}
 cd "$R/laiyipao/miniapp" && pnpm test 2>&1 | tail -n 12; echo FULL_RC=${PIPESTATUS[0]}

@@ -12,7 +12,7 @@
 
 ```text
 
- RUN  v4.1.12 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
+ RUN  v4.1.12 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248/laiyipao/miniapp
 
  ❯ src/styles/r98FormEnter.contract.test.ts (9 tests | 3 failed) 14ms
      × signin 兑换码 input 须有 @confirm="doRedeem" 键盘入口 8ms

@@ -68,4 +68,31 @@ describe('皮肤图鉴冷启动加载（R3 遗留）', () => {
     expect(wrapper.text()).not.toContain('皮肤表为空（配置未加载？）')
     expect(wrapper.text()).not.toContain('皮肤表还没加载出来')
   })
+
+  it('t470：/config 失败 → 显示 LoadErrorCard 可重试，不把失败伪装成空表', async () => {
+    const cfg = makeConfig({
+      skins: [{ id: 1, code: 'skin_ember', name: '焰纹战甲', rarity: 'epic', passive: 'fire_burn', descr: '焰系皮肤' }],
+    })
+    fetchConfigIfVersion
+      .mockRejectedValueOnce(new Error('网络中断 503'))
+      .mockResolvedValueOnce({ status: 'modified', config: cfg, serverTimeMs: 0 })
+
+    const { wrapper } = mountPage(Skins, (s) => {
+      s.loggedIn = true
+      s.config = null
+    })
+    await flushPromises()
+
+    const card = wrapper.find('.load-error-card')
+    expect(card.exists()).toBe(true)
+    expect(card.attributes('role')).toBe('alert')
+    expect(card.text()).toContain('皮肤配置加载失败')
+    expect(wrapper.text()).not.toContain('皮肤表为空（配置未加载？）')
+
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(fetchConfigIfVersion).toHaveBeenCalledTimes(2)
+    expect(wrapper.findAll('.rxn.skin')).toHaveLength(1)
+    expect(wrapper.find('.load-error-card').exists()).toBe(false)
+  })
 })

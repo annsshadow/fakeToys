@@ -87,19 +87,53 @@ func TestSettleRejectsWaveOverflow(t *testing.T) {
 func TestSettleRejectsNegativeNumbers(t *testing.T) {
 	gl := GenerateLevel(3)
 	tok := newTestToken(3)
-	for name, mut := range map[string]func(*SettleInput){
-		"负击杀": func(i *SettleInput) { i.Kills = -1 },
-		"负波次": func(i *SettleInput) { i.WaveReached = -1 },
-		"负时长": func(i *SettleInput) { i.DurationMs = -1 },
-		"负发射": func(i *SettleInput) { i.Shots = -1 },
-		"负命中": func(i *SettleInput) { i.Hits = -1 },
-		"负反应": func(i *SettleInput) { i.Reactions = -1 },
+	// t224：每个负数字段钉**具体哨兵**。原来的断言只有 err != nil，
+	// 于是一个返回匿名错误的实现也能过 —— 而匿名错误不在
+	// isSettleRejection 的清单里，语义上的「上报被拒」会变成 500
+	//（battle.go:582-595 记着这个坑的代价）。
+	for name, c := range map[string]struct {
+		mut  func(*SettleInput)
+		want error
+	}{
+		"负击杀": {func(i *SettleInput) { i.Kills = -1 }, ErrTooManyKills},
+		"负波次": {func(i *SettleInput) { i.WaveReached = -1 }, ErrWaveExceeded},
+		"负时长": {func(i *SettleInput) { i.DurationMs = -1 }, ErrTooShort},
+		"负发射": {func(i *SettleInput) { i.Shots = -1 }, ErrInvalidHitRate},
+		"负命中": {func(i *SettleInput) { i.Hits = -1 }, ErrInvalidHitRate},
+		"负反应": {func(i *SettleInput) { i.Reactions = -1 }, ErrTooManyReactions},
 	} {
-		in := winInput(gl)
-		mut(&in)
-		if _, err := ValidateSettle(tok, gl, in, testLimits(), time.Now()); err == nil {
-			t.Errorf("%s：应被拒绝", name)
-		}
+		t.Run(name, func(t *testing.T) {
+			in := winInput(gl)
+			c.mut(&in)
+			if _, err := ValidateSettle(tok, gl, in, testLimits(), time.Now()); !errors.Is(err, c.want) {
+				t.Errorf("应返回 %v，实际 %v", c.want, err)
+			}
+		})
+	}
+}
+
+// TestSettleReplayHashBoundary 钉住 replay_hash 的**精确**边界。
+//
+// t224：此前只有 settle_coverage_test.go 的 4096 字符超界用例，
+// 它离真实上限（maxReplayHashLen=64）太远 —— 把上限改成 63 或 65
+// 它都不会红。64 是列宽也是真实哈希的长度上限。
+//
+// ⚠️ 边界值写**字面量**而不是 maxReplayHashLen：用常量的话，
+// 改常量时用例跟着漂移，等于没测（本用例第一版就是这么写的，
+// 把上限改成 63 依然全绿）。
+func TestSettleReplayHashBoundary(t *testing.T) {
+	gl := GenerateLevel(3)
+	tok := newTestToken(3)
+	in := winInput(gl)
+
+	in.ReplayHash = strings.Repeat("a", 64)
+	if _, err := ValidateSettle(tok, gl, in, testLimits(), time.Now()); err != nil {
+		t.Fatalf("64 字符（上限本身）应接受，实际 %v", err)
+	}
+
+	in.ReplayHash = strings.Repeat("a", 65)
+	if _, err := ValidateSettle(tok, gl, in, testLimits(), time.Now()); !errors.Is(err, ErrInvalidField) {
+		t.Errorf("65 字符应 ErrInvalidField，实际 %v", err)
 	}
 }
 

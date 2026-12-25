@@ -158,11 +158,18 @@ func TestTxMidwayFailures(t *testing.T) {
 	t.Run("StartBattle扣体力失败", func(t *testing.T) {
 		ts := openScratchService(t)
 		uid := ts.newUser(t, ctx)
-		ts.renameTable(t, "user_wallets", "user_wallets_bak")
+		// F1 之后 StartBattle 在事务里先锁钱包行（user_wallets），
+		// 再插 battle_tokens、最后走 grantWallet 扣体力。改名 user_wallets
+		// 会先在「lock wallet」就失败，测不到「token 已插、扣体力失败回滚」。
+		// 改名 wallet_flows 让 grantWallet 里的流水写入失败，才命中该分支。
+		ts.renameTable(t, "wallet_flows", "wallet_flows_bak")
 		_, err := ts.StartBattle(ctx, uid, 1)
-		ts.renameTable(t, "user_wallets_bak", "user_wallets")
+		ts.renameTable(t, "wallet_flows_bak", "wallet_flows")
 		// battle_tokens 插入成功、体力扣减失败 → 整体回滚
 		mustErr(t, err, "grant")
+		if n := ts.scalar(t, ctx, `SELECT COUNT(*) FROM battle_tokens WHERE user_id = $1`, uid); n != 0 {
+			t.Errorf("扣体力失败后 battle_tokens 应整体回滚，实际残留 %d 行", n)
+		}
 	})
 
 	t.Run("SettleBattle写战报失败", func(t *testing.T) {
@@ -265,7 +272,7 @@ func TestTxMidwayFailures(t *testing.T) {
 func TestAuditInsertFailure(t *testing.T) {
 	broken := openBrokenService(t)
 	// 不应 panic；返回值为空（审计刻意不阻塞主流程）
-	broken.Audit(context.Background(), 1, "broken_probe", "t", "10.0.0.1", map[string]any{"k": 1})
+	broken.Audit(context.Background(), 1, "broken_probe", "t", "192.0.2.1", map[string]any{"k": 1})
 }
 
 // TestAdminLoginBroken 故障态管理登录：查询失败走非 ErrNoRows 分支。

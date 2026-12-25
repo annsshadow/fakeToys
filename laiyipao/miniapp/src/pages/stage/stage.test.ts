@@ -588,6 +588,9 @@ describe('stage.vue 关卡页状态化（100 轮打磨）', () => {
   })
 
   it('R54 章节星级进度条随星级渲染', async () => {
+    // M1（t231）：进度条只在星级成功时渲染（失败改显示「星数不可用」），
+    // 所以成功路径必须真的给出成功响应。
+    mockApi.fetchMyStars.mockResolvedValue({ stars: { 1: 1 } })
     const { wrapper } = mountPage(Stage)
     await flushPromises()
     triggerUniHook(wrapper.vm, 'onLoad', {})
@@ -659,5 +662,50 @@ describe('stage.vue 选关即时反馈（第六批 R2）', () => {
     expect(um.mock.pageScrollTo).toHaveBeenCalledWith(
       expect.objectContaining({ selector: '#level-detail' }),
     )
+  })
+})
+
+// ==================== M1 失败态不装空态（t226 审计 / t231）====================
+describe('stage.vue 失败态不装空态（M1）', () => {
+  it('配置加载失败：显示失败卡与重试，不显示「本章节还没有关卡」', async () => {
+    mockApi.fetchConfigIfVersion.mockRejectedValue(new Error('网络断了'))
+    const { wrapper } = mountPage(Stage)
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onLoad', {})
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text).toContain('配置加载失败')
+    expect(text).toContain('重试')
+    expect(text).not.toContain('本章节还没有关卡')
+
+    // 重试要真的能恢复，而不是只换个文案。
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: makeConfig({ levels: [makeLevel({ id: 1, chapter: 1 })] }),
+      serverTimeMs: 0,
+    })
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('配置加载失败')
+    expect(wrapper.findAll('.level-cell').length).toBe(1)
+  })
+
+  it('星级拉取失败：显示「星数不可用」而不是 0 / 总，重试可恢复', async () => {
+    mockApi.fetchMyStars.mockRejectedValue(new Error('网络异常'))
+    const { wrapper } = mountPage(Stage)
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onLoad', {})
+    await flushPromises()
+    const row = wrapper.find('.star-progress')
+    expect(row.exists()).toBe(true)
+    expect(row.text()).toContain('星数不可用')
+    expect(row.text()).not.toMatch(/\b0 \//)
+
+    mockApi.fetchMyStars.mockResolvedValue({ stars: { 1: 2, 2: 3 } })
+    await row.find('[role="button"]').trigger('click')
+    await flushPromises()
+    const after = wrapper.find('.star-progress')
+    expect(after.text()).not.toContain('星数不可用')
+    expect(after.text()).toMatch(/\d+ \/ \d+/)
   })
 })

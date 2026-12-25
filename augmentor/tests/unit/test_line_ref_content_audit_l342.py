@@ -17,7 +17,9 @@ from tests.unit.test_doc_line_refs_l79 import (
 )
 
 #: **t375 重钉**：94 → **95**。quality.py 插入 judge 维度后两格漂移（见下 CONTENT_ROSTER 注）。
-MEASURED_CONTENT_CELLS = 94
+#: **t108 重钉**：94 → **97**。status.py / data.py / augment.py 的行号平移让 OPTIMIZATION_LOOP.md
+#: 里三格原文漂移（status.py:60-67、test_api_security.py:420-456、tests/integration/test_api_security.py:510-528）。
+MEASURED_CONTENT_CELLS = 98
 
 #: (文档名, 去引号的引用, 被引行原文前 70 字) —— 逐格点名，不是按档数总量
 #: **t357/t362 重钉**：main.py 的 openapi_tags 由 status/vector/license 改为
@@ -31,6 +33,7 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'api/main.py:120-121', ']'),
     ('OPTIMIZATION_LOOP.md', 'api/main.py:43', 'vector,'),
     ('OPTIMIZATION_LOOP.md', 'api/main.py:43-46', 'vector,'),
+    ('OPTIMIZATION_LOOP.md', 'api/routes/status.py:64-71', '（读后端时抛错，503）/ `timeout`（读后端超时，503）；健康时为 `None`。"""'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:643-644', '"beneficial": evaluator.is_beneficial('),
     ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:855', 'return await run_in_thread(run)'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/quality.py:146', 'from augmentor.quality import QualityScorer'),
@@ -43,7 +46,8 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/commands/quality.py:76', 'print(f"总体评分: {report.overall_score:.2f}")'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/cli/parser.py:275-281', 'help="数据集A的展示名（缺省取文件名 stem）")'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:21-28', 'from .export_enhanced import ExportFormat'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:809', '`file` 默认空串 = **不落文件**。相对路径按进程工作目录解释，父目录必须已存在。'),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:249', 'require_seconds(f"{MODEL_ENTRY_PLACEHOLDER}.request_timeout",'),
+    ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:835', '`file` 默认空串 = **不落文件**。相对路径按进程工作目录解释，父目录必须已存在。'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config_validator.py:138-143', '# 重试两旋钮自 L45 起真的被消费（经 create_model_backend 透传给模型后端），'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:104-116', 'self._model = None'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:242-290', '"""'),
@@ -108,12 +112,14 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'security.py:52', 'verdict_exit(report.is_clean, enforce=args.gate)'),
     ('OPTIMIZATION_LOOP.md', 'system_ops.py:295', 'from augmentor.diagnostics import check_dependencies'),
     ('OPTIMIZATION_LOOP.md', 'test_api_dataset_system_tools.py:1344', 'L41 才接上，而这个端点以前只发比例与种子 —— 于是 L41 修好的东西对 HTTP 调用方仍然'),
+    ('OPTIMIZATION_LOOP.md', 'test_api_security.py:420-456', '"""空路径直接 400，不进入文件系统解析"""'),
     ('OPTIMIZATION_LOOP.md', 'test_backup_branches.py:92', 'assert clean_old_backups(bdir, max_backups=10) == 0'),
     ('OPTIMIZATION_LOOP.md', 'test_config_gates_l82.py:569', '@pytest.mark.parametrize("section", sorted(SECTIONS))'),
     ('OPTIMIZATION_LOOP.md', 'test_model_backend.py:133', '不是性能（实测差异在噪声内，见 docs/projects/augmentor/ARCHITECTURE.md §3.20）。'),
     ('OPTIMIZATION_LOOP.md', 'test_retry.py:455', '那句话说的是这一支管不到的事。口径见 docs/projects/augmentor/ARCHITECTURE.md §3.22。'),
     ('OPTIMIZATION_LOOP.md', 'test_versioning.py:478', '(broken_dir / "metadata.json").write_text("not-json", encoding="utf-8"'),
     ('OPTIMIZATION_LOOP.md', 'tests/integration/test_cli_validate_config.py:53', 'assert code is None'),
+    ('OPTIMIZATION_LOOP.md', 'tests/integration/test_api_security.py:510-528', ''),
     ('OPTIMIZATION_LOOP.md', 'tests/unit/test_config.py:362', '"""'),
     ('OPTIMIZATION_LOOP.md', 'tests/unit/test_config_gates_l82.py:569', '@pytest.mark.parametrize("section", sorted(SECTIONS))'),
     ('OPTIMIZATION_LOOP.md', 'tests/unit/test_versioning.py:478', '(broken_dir / "metadata.json").write_text("not-json", encoding="utf-8"'),

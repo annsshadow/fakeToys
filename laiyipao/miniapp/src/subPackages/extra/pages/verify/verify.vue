@@ -306,6 +306,10 @@ function r5GoBattles(): void {
 
 function refillBattleId(id: number) {
   battleId.value = String(id)
+  // t498（附带低项）：回填的是另一局的 id，上一局的裁定/错误必须撤下，否则同屏显示两局结论。
+  result.value = null
+  outcome.value = null
+  errMsg.value = ''
 }
 const errMsg = ref('')
 const replaying = ref(false)
@@ -461,21 +465,34 @@ function duration(ms: number): string {
 /** 第六批 R38：取复现信息的在途标记。 */
 const fetching = ref(false)
 
+/** t492（t483-3）：提交/取复现信息的请求序号；切局后旧 verifyReplay 响应不得再写回页面。 */
+let submitSeq = 0
+/** t511（t504-1）：取复现信息自身的请求序号；切局后旧 getReplay 响应不得写进新局页面。 */
+let fetchSeq = 0
+
 async function fetchReplay() {
+  // 切局或重新取复现信息即作废在途的验真提交（其响应只属于上一局）。
+  submitSeq++
   if (fetching.value) return
+  const seq = ++fetchSeq
   errMsg.value = ''
   replayInfo.value = null
   outcome.value = null
   result.value = null
   const id = Number(battleId.value)
-  if (!id || id < 1) {
+  // t498（t496-3）：与 submit 同口径，1.5 / Infinity 这类值不得发请求。
+  if (!Number.isInteger(id) || id < 1) {
     errMsg.value = '请输入有效的 battle_id'
     return
   }
   fetching.value = true
   try {
-    replayInfo.value = await api.getReplay(id)
+    const info = await api.getReplay(id)
+    // t511：请求在途时切局/重取，旧响应只属于上一局，直接丢弃。
+    if (seq !== fetchSeq || Number(battleId.value) !== id) return
+    replayInfo.value = info
   } catch (e) {
+    if (seq !== fetchSeq || Number(battleId.value) !== id) return
     errMsg.value = (e as Error).message
     // ⚠️ 2026-10-21（二轮审计 P2-11）：失败时**清掉上一次的结论** ——
     // 否则页面同时显示「一致 —— 分数可复现」和一行错误，
@@ -487,9 +504,20 @@ async function fetchReplay() {
 }
 
 async function submit(hash: string) {
+  // T489：每次提交先从页面撤下上一次裁定；失败时不能与 errMsg 并存展示旧「验真通过」。
+  result.value = null
+  errMsg.value = ''
   const id = Number(battleId.value)
+  if (!Number.isInteger(id) || id < 1) {
+    errMsg.value = '请输入有效的 battle_id'
+    return
+  }
+  // t492：每次提交取新序号；回写前必须仍是最后一次提交且 battle_id 未变。
+  const seq = ++submitSeq
   try {
-    result.value = await api.verifyReplay(id, hash)
+    const verified = await api.verifyReplay(id, hash)
+    if (seq !== submitSeq || Number(battleId.value) !== id) return
+    result.value = verified
     // G125 记录本次结论（与本地裁定一致即可，不入哈希）
     const matched = result.value?.matched ?? outcome.value?.matched ?? false
     verifyHistory.value = [
@@ -497,6 +525,8 @@ async function submit(hash: string) {
       ...verifyHistory.value.filter((h) => h.id !== id),
     ].slice(0, 8)
   } catch (e) {
+    if (seq !== submitSeq || Number(battleId.value) !== id) return
+    result.value = null
     errMsg.value = (e as Error).message
   }
 }
@@ -504,7 +534,8 @@ async function submit(hash: string) {
 function doReplay() {
   // R285：replaying 同时覆盖 30ms 延迟窗口与 submit() 的 await verifyReplay 在途期；
   // 原仅做按钮文案标记无 return 守卫，在途期再点会启动新 timer 并发第二次验真提交。
-  if (replaying.value) return
+  // t498（t496-1）：与伪造哈希提交互锁（doFalsify 已反向互锁），避免两个入口并发提交。
+  if (replaying.value || falsifying.value) return
   const ri = replayInfo.value
   if (!ri) {
     errMsg.value = '请先取复现信息'
@@ -515,6 +546,8 @@ function doReplay() {
   // 先让 loading 态渲染出来，再做同步重放（约 1 万 tick，毫秒级）
   schedulePending(async () => {
     try {
+      // t511（t504-2）：30ms 延迟窗口内切局/换了复现信息：旧局不得再写结论，也不得以旧 hash 向新局提交。
+      if (replayInfo.value !== ri || Number(battleId.value) !== Number(ri.battle_id)) return
       const r = runReplay(ri, {
         level: ri.level,
         enemies: store.enemyMap,
@@ -539,12 +572,16 @@ function doReplay() {
 const falsifying = ref(false)
 
 async function doFalsify() {
-  if (falsifying.value) return
+  // t491（t483-2）：与重放在途互斥，避免并发提交两次 verifyReplay。
+  if (falsifying.value || replaying.value) return
   if (!replayInfo.value) {
     errMsg.value = '请先取复现信息'
     return
   }
+  // 入口即撤下上一次裁定/错误；submit 内也按调用序清理，防止失败时旧卡与错误并存。
   outcome.value = null
+  result.value = null
+  errMsg.value = ''
   falsifying.value = true
   try {
     await submit('0000000000000000')

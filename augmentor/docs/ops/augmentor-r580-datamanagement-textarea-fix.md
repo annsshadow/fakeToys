@@ -24,9 +24,9 @@
 
 ## 三 verify（workdir augmentor/web，字面命令）
 
-1. \`cd D:/WORKSPACE/fakeToys/augmentor/web && npx vitest run src/pages/R580.dataManagementTextareaA11y.contract.test.ts\` → EXIT=0，7 passed。
-2. \`cd D:/WORKSPACE/fakeToys/augmentor/web && npm run test\` → EXIT=0，28 files passed / 464 tests passed，无 skip。
-3. \`cd D:/WORKSPACE/fakeToys/augmentor/web && npm run typecheck\` → EXIT=0，tsc --noEmit 无错。
+1. \`cd augmentor/web && npx vitest run src/pages/R580.dataManagementTextareaA11y.contract.test.ts\` → EXIT=0，7 passed。
+2. \`cd augmentor/web && npm run test\` → EXIT=0，28 files passed / 464 tests passed，无 skip。
+3. \`cd augmentor/web && npm run typecheck\` → EXIT=0，tsc --noEmit 无错。
 
 ## 真浏览器 CDP 决定性判据
 

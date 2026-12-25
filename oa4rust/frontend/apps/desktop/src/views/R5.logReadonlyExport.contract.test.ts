@@ -51,7 +51,7 @@ function makeRows(n = 25): Array<Record<string, unknown>> {
     operation_level: ['info', 'warn', 'error'][i % 3],
     operation_detail: `detail-${i + 1}`,
     person_id: `p${i + 1}`,
-    ip_address: `10.0.0.${i + 1}`,
+    ip_address: `192.0.2.${i + 1}`,
     create_time: `2026-12-${String(i + 1).padStart(2, '0')} 09:00:00`,
   }))
 }
@@ -194,7 +194,7 @@ describe('R5 日志只读导出：筛选/分页/CSV 三段内增强 + 零写端�
       for (const fake of ['title', 'processName', 'applicationName', 'createTime']) {
         expect(header.split(','), '禁塞端点外字段 ' + fake).not.toContain(fake)
       }
-      expect(first).toBe('r1,app-1,create,info,detail-1,p1,10.0.0.1,2026-12-01 09:00:00')
+      expect(first).toBe('r1,app-1,create,info,detail-1,p1,192.0.2.1,2026-12-01 09:00:00')
     } finally {
       app.unmount()
     }

@@ -36,6 +36,13 @@ def _install_fake_psutil(monkeypatch):
     monkeypatch.setitem(sys.modules, "psutil", fake)
 
 
+def _uninstall_psutil(monkeypatch):
+    """还原 `HAS_PSUTIL` 的「无 psutil」分支（CI core 镜像此前无该依赖）。"""
+    monkeypatch.delitem(sys.modules, "psutil", raising=False)
+    monkeypatch.setattr(mm_module, "psutil", None, raising=False)
+    monkeypatch.setattr(mm_module, "HAS_PSUTIL", False)
+
+
 class TestMemoryMonitorPsutilPath:
     def test_psutil_available_uses_rss(self, monkeypatch):
         _install_fake_psutil(monkeypatch)
@@ -47,8 +54,7 @@ class TestMemoryMonitorPsutilPath:
             assert usage == pytest.approx(200.0)
         finally:
             # 恢复真实（无 psutil）状态
-            monkeypatch.delitem(sys.modules, "psutil", raising=False)
-            importlib.reload(mm_module)
+            _uninstall_psutil(monkeypatch)
             assert mm_module.HAS_PSUTIL is False
 
     def test_get_memory_summary_reflects_flag(self, monkeypatch):
@@ -59,11 +65,14 @@ class TestMemoryMonitorPsutilPath:
             assert summary["monitor_available"] is True
             assert summary["current_usage_mb"] > 0
         finally:
-            monkeypatch.delitem(sys.modules, "psutil", raising=False)
-            importlib.reload(mm_module)
+            _uninstall_psutil(monkeypatch)
 
 
 class TestMemoryTrends:
+    @pytest.fixture(autouse=True)
+    def _without_psutil(self, monkeypatch):
+        _uninstall_psutil(monkeypatch)
+
     def _monitor_with_usages(self, usages):
         monitor = mm_module.MemoryMonitor()
         for u in usages:

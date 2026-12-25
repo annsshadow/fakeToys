@@ -13,6 +13,7 @@ import Battles from './battles.vue'
 import * as api from '@/api/client'
 import { installUniMock } from '../../test/uni-mock'
 import { mountPage } from '../../test/page'
+import { triggerUniHook } from '../../test/uni-app-stub'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock('@/api/client', () => ({
   saveLastUsername: vi.fn(),
   myBattleHistory: vi.fn(),
   myBattleDetail: vi.fn(),
+  fetchBattleEfficiency: vi.fn(),
 }))
 
 const mockApi = vi.mocked(api, true)
@@ -57,6 +59,7 @@ beforeEach(() => {
   mockApi.fetchWallet.mockResolvedValue({ coin: 1, gem: 2, energy: 3, keys: 4, tokens: {} })
   mockApi.myBattleHistory.mockResolvedValue({ items: history() } as any)
   mockApi.myBattleDetail.mockResolvedValue({} as any)
+  mockApi.fetchBattleEfficiency.mockResolvedValue(undefined as any)
 })
 
 afterEach(() => {
@@ -588,5 +591,214 @@ describe('battles.vue 战报详情 AI 反应时间线（R15）', () => {
     })
     expect(wrapper.findAll('.r15-timeline-row').length).toBe(1)
     expect(wrapper.find('.r15-truncated-note').exists()).toBe(false)
+  })
+})
+
+// t226 L3：加载更多失败只弹 toast，列表尾部没有任何持久提示，玩家不知道列表不完整。
+describe('t226 L3：加载更多失败在列表尾部留下失败行并可重试', () => {
+  const row = (id: number) => ({
+    id, result: 'win' as const, stars: 3, level_id: 4, score: 100 + id,
+    kills: 10, leaked: 0, created_at: '2026-11-17T10:00:00Z',
+  })
+  const firstPage = Array.from({ length: 20 }, (_, i) => row(100 - i))
+
+  /** 第一页永远成功；翻页按 failCount 依次失败，之后成功返回最后一页。 */
+  function pagedHistory(failCount: number) {
+    let fails = failCount
+    mockApi.myBattleHistory.mockImplementation((_limit?: number, _offset?: number, _result?: string, cursor?: number) => {
+      if ((cursor ?? 0) === 0) return Promise.resolve({ items: firstPage, next_cursor: 81 } as any)
+      if (fails > 0) {
+        fails -= 1
+        return Promise.reject(new Error('network'))
+      }
+      return Promise.resolve({ items: [row(70)], next_cursor: 0 } as any)
+    })
+  }
+
+  it('第二页失败 → 显示失败行与重试；重试成功后继续追加', async () => {
+    pagedHistory(1)
+    const { wrapper } = mountPage(Battles)
+    await flushPromises()
+    expect(wrapper.find('.load-more').exists()).toBe(true)
+
+    await wrapper.find('.load-more').trigger('click')
+    await flushPromises()
+
+    // 失败必须有持久行（toast 会消失），且不再伪装成普通「加载更多」按钮
+    const retry = wrapper.find('.load-more-retry')
+    expect(retry.exists()).toBe(true)
+    expect(wrapper.text()).toContain('加载更多失败')
+
+    await retry.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('加载更多失败')
+    expect(wrapper.findAll('.battle-row').length).toBe(21)
+  })
+
+  it('重试再次失败 → 失败行保留可继续重试', async () => {
+    pagedHistory(2)
+    const { wrapper } = mountPage(Battles)
+    await flushPromises()
+    await wrapper.find('.load-more').trigger('click')
+    await flushPromises()
+    await wrapper.find('.load-more-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.load-more-retry').exists()).toBe(true)
+  })
+})
+
+// t599：从战斗/验真页返回时页面实例被复用，uni-app 不会重跑 onMounted。
+// 战报与 r20 全量效率必须在 onShow（登录态）重拉，且首进 onShow 不能与 onMounted 重复请求。
+describe('t599：onShow 返回战报页重拉 KPI 与 r20 全量效率', () => {
+  const one = {
+    id: 1, result: 'win' as const, stars: 3, level_id: 4, score: 1234,
+    kills: 20, leaked: 0, created_at: '2026-11-17T10:00:00Z',
+  }
+  const eff = (over: Record<string, unknown>) => ({
+    window_days: 30,
+    window_from: '2026-10-25',
+    window_to: '2026-11-24',
+    battles: 3,
+    shots: 20,
+    hits: 13,
+    accuracy_pct: 65,
+    avg_heat_max: 42.25,
+    leaked_per_battle: 1.5,
+    avg_duration_ms: 61234.5,
+    buckets: [
+      { bucket: '2026-11-23', battles: 1, shots: 8, hits: 4, accuracy_pct: 50 },
+      { bucket: '2026-11-24', battles: 2, shots: 12, hits: 9, accuracy_pct: 75 },
+    ],
+    ai_insight: {},
+    ...over,
+  })
+  const deferred = () => {
+    let resolve!: (value: any) => void
+    let reject!: (reason?: unknown) => void
+    const promise = new Promise<any>((res, rej) => { resolve = res; reject = rej })
+    return { promise, resolve, reject }
+  }
+
+  it('mount 后战报/效率已变，onShow 重拉使 KPI、漏杀比与 r20 诊断刷新', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValue(eff({}) as any)
+    const { wrapper } = mountPage(Battles)
+    await flushPromises()
+    expect(wrapper.find('.r3-kpi-sub').text()).toContain('1 场 · 均分 1234')
+    expect(wrapper.find('.r3-ai-conclusion').text()).toContain('1 场共漏 0/20 只')
+    expect(wrapper.find('.r20-efficiency-row').text()).toContain('命中率 65.0%')
+    expect(wrapper.find('.r20-ai-conclusion').text()).toContain('近 30 天命中率 65.0%，场均漏怪 1.5')
+    expect(mockApi.myBattleHistory).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchBattleEfficiency).toHaveBeenCalledTimes(1)
+
+    // 模拟玩家去战斗/验真页后再返回：同一页面实例，不重新 mount。
+    mockApi.myBattleHistory.mockResolvedValue({ items: history() } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValue(eff({
+      accuracy_pct: 80, leaked_per_battle: 0.4, avg_heat_max: 30, avg_duration_ms: 45000, battles: 5,
+      buckets: [
+        { bucket: '2026-11-23', battles: 2, shots: 10, hits: 7, accuracy_pct: 70 },
+        { bucket: '2026-11-24', battles: 3, shots: 10, hits: 9, accuracy_pct: 90 },
+      ],
+    }) as any)
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(mockApi.myBattleHistory).toHaveBeenCalledTimes(2)
+    expect(mockApi.fetchBattleEfficiency).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.filter-count').text()).toContain('共 2 场')
+    expect(wrapper.find('.r3-kpi-sub').text()).toContain('2 场 · 均分 667')
+    expect(wrapper.find('.r3-kpi-main .r3-kpi-num').text()).toBe('34%')
+    expect(wrapper.find('.r3-ai-conclusion').text()).toContain('2 场共漏 12/35 只（34%）')
+    const row = wrapper.find('.r20-efficiency-row').text()
+    expect(row).toContain('命中率 80.0%')
+    expect(row).toContain('场均漏怪 0.4')
+    expect(row).not.toContain('65.0%')
+    expect(wrapper.find('.r20-ai-conclusion').text()).toContain('近 30 天命中率 80.0%，场均漏怪 0.4')
+  })
+
+  it('首屏 onShow 先于 onMounted 完成时不重复拉取（无首屏双请求）', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValue(eff({}) as any)
+    const { wrapper } = mountPage(Battles)
+    // uni-app 首进顺序 onShow → mounted：此时 onMounted 的首拉还在 await 登录。
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.myBattleHistory).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchBattleEfficiency).toHaveBeenCalledTimes(1)
+  })
+
+  // t605 / t601-F1：暖启动时登录态已恢复，首进 onShow 不能再被 !store.loggedIn 兜底掩盖；
+  // 只有 initialLoadDone 门闸能拦住首进 onShow 与 onMounted 的首拉重复。
+  it('暖启动已登录：mount 后 flush 前触发首进 onShow 仍只拉一轮，列表与 KPI 正常渲染', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValue(eff({}) as any)
+    const { wrapper } = mountPage(Battles, (store) => { store.loggedIn = true })
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.myBattleHistory).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchBattleEfficiency).toHaveBeenCalledTimes(1)
+    expect(wrapper.findAll('.battle-row').length).toBe(1)
+    expect(wrapper.find('.r3-kpi-sub').text()).toContain('1 场 · 均分 1234')
+    expect(wrapper.find('.r20-efficiency-row').text()).toContain('命中率 65.0%')
+  })
+
+  it('未登录时 onShow 不重拉战报/效率', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValue(eff({}) as any)
+    const { wrapper, store } = mountPage(Battles)
+    await flushPromises()
+    store.loggedIn = false
+    mockApi.myBattleHistory.mockResolvedValue({ items: history() } as any)
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.myBattleHistory).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchBattleEfficiency).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.r3-kpi-sub').text()).toContain('1 场 · 均分 1234')
+  })
+
+  it('连续 onShow 时旧 r20 响应后到不得覆盖新值', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValue(eff({}) as any)
+    const { wrapper } = mountPage(Battles, (store) => { store.loggedIn = true })
+    await flushPromises()
+    const oldReq = deferred()
+    const newReq = deferred()
+    mockApi.fetchBattleEfficiency
+      .mockReturnValueOnce(oldReq.promise as any)
+      .mockReturnValueOnce(newReq.promise as any)
+    triggerUniHook(wrapper.vm, 'onShow')
+    triggerUniHook(wrapper.vm, 'onShow')
+    newReq.resolve(eff({ accuracy_pct: 80, leaked_per_battle: 0.4, avg_heat_max: 30, battles: 5 }))
+    await flushPromises()
+    expect(wrapper.find('.r20-efficiency-row').text()).toContain('命中率 80.0%')
+    oldReq.resolve(eff({ accuracy_pct: 10, leaked_per_battle: 9.9, avg_heat_max: 99, battles: 2 }))
+    await flushPromises()
+    const row = wrapper.find('.r20-efficiency-row').text()
+    expect(row).toContain('命中率 80.0%')
+    expect(row).toContain('场均漏怪 0.4')
+    expect(row).not.toContain('10.0%')
+    expect(wrapper.find('.r20-ai-conclusion').text()).toContain('近 30 天命中率 80.0%，场均漏怪 0.4')
+  })
+
+  it('旧 r20 成功响应晚于新请求失败时不得清掉失败态', async () => {
+    mockApi.myBattleHistory.mockResolvedValue({ items: [one] } as any)
+    mockApi.fetchBattleEfficiency.mockResolvedValueOnce(undefined as any)
+    const { wrapper } = mountPage(Battles, (store) => { store.loggedIn = true })
+    await flushPromises()
+    expect(wrapper.find('.r20-efficiency-row').exists()).toBe(false)
+    const oldReq = deferred()
+    const newReq = deferred()
+    mockApi.fetchBattleEfficiency
+      .mockReturnValueOnce(oldReq.promise as any)
+      .mockReturnValueOnce(newReq.promise as any)
+    triggerUniHook(wrapper.vm, 'onShow')
+    triggerUniHook(wrapper.vm, 'onShow')
+    newReq.reject(new Error('r20 boom'))
+    await flushPromises()
+    expect(wrapper.text()).toContain('效率数据加载失败，稍后重试')
+    oldReq.resolve(eff({ accuracy_pct: 10, leaked_per_battle: 9.9, avg_heat_max: 99, battles: 2 }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('效率数据加载失败，稍后重试')
+    expect(wrapper.find('.r20-efficiency-row').exists()).toBe(false)
   })
 })

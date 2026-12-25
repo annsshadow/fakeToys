@@ -2,7 +2,7 @@
 
 - 日期：2026-12-21
 - 任务：t926（unused_columns 续，一次一个 crate，本次自然只落在 `processplatform_assemble_surface` 一个 crate）
-- 前序：t920（`2026-12-21-t920-unused-columns-converge.md`，preview_surface 收窄，unused_columns 65→63）
+- 前序：t920（`2026-12-21-oa4rust-t920-4841df9f-unused-columns-converge.md`，preview_surface 收窄，unused_columns 65→63）
 
 ## 一、选题与旁证
 

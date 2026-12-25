@@ -53,7 +53,7 @@ const BPMNDI_NAMESPACE = 'http://www.omg.org/spec/BPMN/20100524/DI'
 const DC_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DC'
 const DI_NAMESPACE = 'http://www.omg.org/spec/DD/20100524/DI'
 const XSI_NAMESPACE = 'http://www.w3.org/2001/XMLSchema-instance'
-const OA4_EXTENSION_NAMESPACE = 'http://oa4rust.local/schema/bpmn/extension'
+const OA4_EXTENSION_NAMESPACE = 'http://example.test/schema/bpmn/extension'
 
 /** 已由 BPMN 语义/图示承载的节点键；同名扩展字段视为未知扩展。 */
 const CORE_NODE_KEYS = new Set(['id', 'type', 'label', 'x', 'y', 'w', 'h'])

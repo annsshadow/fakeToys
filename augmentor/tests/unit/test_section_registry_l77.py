@@ -108,7 +108,7 @@ def _auto_value(current):
 #: 清单**（`require_choice`），而 `_auto_value` 对字符串的写法是「默认 + `_x`」，
 #: 后缀必然不在清单里 ⇒ `export.default_format` / `rag.default_format` /
 #: `vector.backend` 三档撞 `EXPORT_FORMATS` / `RAG_FORMATS` / `VECTOR_BACKENDS`，
-#: `export.formats` 的 `+["zz"]` 撞的是逐项 `require_choice`。
+#: `export.formats` 的 `+["zz"]` 撞的是逐项 `require_choice`；t164 起 `web.cors_origins` 的 `+["zz"]` 撞 http(s) 源判据。
 #: 反面对照（本轮实测，别把这一族读成「所有新判据都会咬这张表」）：`vector.dimension`
 #: 的 `+1`、`rag.chunk_size`/`chunk_overlap` 的 `+1`、`vector.storage_dir`/`collection`
 #: 的 `+_x`、`multimodal.*_extensions` 的 `+["zz"]` 六档**全部照旧自动通过** ——
@@ -125,6 +125,7 @@ _OVERRIDES = {
     ("export", "formats"): ["jsonl", "csv"],
     ("rag", "default_format"): "langchain",
     ("vector", "backend"): "chromadb",
+    ("web", "cors_origins"): ["https://ui.example"],
 }
 
 

@@ -404,7 +404,10 @@ func (g *RecomputeGate) Decide(ctx context.Context, now time.Time, scope Recompu
 	defer g.mu.Unlock()
 
 	if g.mode == RecomputeOff {
-		return RecomputeDecision{Reason: "重算未启用（SETTLE_RECOMPUTE_MODE=off）"}
+		// ⚠️ Mode 必须如实填 off，不能留零值 ""：
+		// 零值会被 RecordRecompute 当成非法值降成 shadow，
+		// 于是 off 档的台账写成 shadow（t126）。
+		return RecomputeDecision{Mode: RecomputeOff, Reason: "重算未启用（SETTLE_RECOMPUTE_MODE=off）"}
 	}
 
 	// 读**本 scope 自己的**降级状态 —— 不是全局的。

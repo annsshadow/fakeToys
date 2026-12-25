@@ -85,9 +85,12 @@ let releaseSave: ((v: unknown) => void) | null = null
 let releaseDelete: ((v: unknown) => void) | null = null
 let releaseSetCurrent: ((v: unknown) => void) | null = null
 let releaseApplyLoadout: ((v: unknown) => void) | null = null
+let um: ReturnType<typeof installUniMock>
 
 beforeEach(() => {
-  installUniMock()
+  um = installUniMock()
+  // t469：删除预设需二次确认，守卫用例默认确认删除（不覆盖取消分支）。
+  um.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   releaseSave = null
   releaseDelete = null
   releaseSetCurrent = null

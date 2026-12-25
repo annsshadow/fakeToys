@@ -27,8 +27,9 @@ pub(crate) fn owner_scope(creator_col: &str, actor_ph: &str) -> String {
            SELECT 1 FROM auth_person ap \
              JOIN auth_person_role apr ON apr.person_id = ap.id \
              JOIN auth_role ar ON ar.id = apr.role_id \
-            WHERE (ap.unique_id = {actor_ph} OR ap.id = {actor_ph}) \
-              AND ar.name = 'admin' AND ar.deleted_at IS NULL AND ar.disable = false))"
+            WHERE ap.id = {} \
+              AND ar.name = 'admin' AND ar.deleted_at IS NULL AND ar.disable = false))",
+        shared::identity::resolve_expr(actor_ph)
     )
 }
 
@@ -58,14 +59,33 @@ pub(crate) async fn resolve_team_leader(
     if flag.is_empty() {
         return Ok(None);
     }
-    // 1) 会话身份口径优先：unique_id 或 auth_person.id。
-    let auth = client
-        .query_opt(
-            "SELECT unique_id FROM auth_person WHERE (unique_id = $1 OR id = $1) AND deleted_at IS NULL",
-            &[&flag],
-        )
+    // 1) 会话身份口径优先：unique_id 或 auth_person.id。t178：两列独立唯一键，
+    //    先解析再比较；跨列碰撞判歧义并 400，绝不静默取任意一行。
+    let lookup = client
+        .query_one(shared::identity::IDENTITY_LOOKUP_SQL, &[&flag])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let by_unique_id: Option<String> = lookup
+        .try_get("by_unique_id")
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let by_id: Option<String> = lookup
+        .try_get("by_id")
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let auth = match shared::identity::classify(by_unique_id, by_id) {
+        shared::identity::IdentityResolution::Ambiguous => {
+            return Err(AppError::BadRequest(format!(
+                "newLeaderId {flag} is ambiguous: it matches one person's unique_id and another person's id"
+            )));
+        }
+        shared::identity::IdentityResolution::Resolved(person_id) => client
+            .query_opt(
+                "SELECT unique_id FROM auth_person WHERE id = $1 AND deleted_at IS NULL",
+                &[&person_id],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?,
+        shared::identity::IdentityResolution::NotFound => None,
+    };
     if let Some(row) = auth {
         let unique_id: String = row.get(0);
         let org = client

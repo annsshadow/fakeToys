@@ -134,15 +134,20 @@ async fn person_can_manage_event(
 /// 事件读归属谓词：本人 OR 管理员；`cal_calendar.is_public=true` 视为已公开。
 /// 归属链 `cal_event.calendar_id -> cal_calendar.id` 直接进主查询 WHERE，
 /// 先授权后取数；取不到行统一 403，不区分「不存在」与「无权」。
-const EVENT_READ_PREDICATE: &str = "(c.is_public = TRUE \
-     OR NULLIF(BTRIM(e.createor), '') = $2 \
-     OR NULLIF(BTRIM(c.createor), '') = $2 \
-     OR EXISTS(\
-         SELECT 1 FROM auth_person p \
-           JOIN auth_person_role pr ON pr.person_id = p.id \
-           JOIN auth_role r ON r.id = pr.role_id \
-          WHERE (p.unique_id = $2 OR p.id = $2) \
-            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+fn event_read_predicate(actor_ph: &str) -> String {
+    format!(
+        "(c.is_public = TRUE \
+         OR NULLIF(BTRIM(e.createor), '') = {actor_ph} \
+         OR NULLIF(BTRIM(c.createor), '') = {actor_ph} \
+         OR EXISTS(\
+             SELECT 1 FROM auth_person p \
+               JOIN auth_person_role pr ON pr.person_id = p.id \
+               JOIN auth_role r ON r.id = pr.role_id \
+              WHERE {} \
+                AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// O9：日历读面门禁——公开日历全员可读；私有仅属主/管理员。
 async fn person_can_read_calendar(
@@ -271,7 +276,8 @@ pub async fn event_get(
         "SELECT e.id, e.calendar_id, e.title, e.content, e.location, e.start_time, e.end_time, \
          e.all_day, e.visibility, e.status, e.createor \
          FROM cal_event e LEFT JOIN cal_calendar c ON c.id = e.calendar_id \
-         WHERE e.id = $1 AND e.status = 'OPEN' AND {EVENT_READ_PREDICATE}"
+         WHERE e.id = $1 AND e.status = 'OPEN' AND {}",
+        event_read_predicate("$2")
     );
     let row = client
         .query_opt(&sql, &[&id, &session.person_unique])
@@ -913,7 +919,8 @@ pub async fn event_rfc(
     let sql = format!(
         "SELECT e.id, e.title, e.start_time, e.end_time, e.location, e.rfc_text \
          FROM cal_event e LEFT JOIN cal_calendar c ON c.id = e.calendar_id \
-         WHERE e.id = $1 AND e.status = 'OPEN' AND {EVENT_READ_PREDICATE}"
+         WHERE e.id = $1 AND e.status = 'OPEN' AND {}",
+        event_read_predicate("$2")
     );
     let row = client
         .query_opt(&sql, &[&id, &session.person_unique])

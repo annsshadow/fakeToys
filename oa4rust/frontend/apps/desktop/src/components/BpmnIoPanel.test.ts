@@ -121,7 +121,7 @@ describe('BpmnIoPanel', () => {
     mountPanel()
     const input = host.querySelector('[data-testid="bpmn-import-input"]') as HTMLInputElement
     const xml = `<?xml version="1.0"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:oa4="http://oa4rust.local/schema/bpmn/extension" id="d">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:oa4="http://example.test/schema/bpmn/extension" id="d">
   <bpmn:process id="p">
     <bpmn:startEvent id="s1" />
     <bpmn:exclusiveGateway id="gw" />

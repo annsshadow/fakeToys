@@ -1,6 +1,6 @@
 #!/bin/bash
-AB='C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd'
-S=lyp-r8-h5; BASE='http://127.0.0.1:5174/#'; D='docs/laiyipao/audits/round8-after/'; SHOT='D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round8-after/screenshots'
+AB="${AGENT_BROWSER:-agent-browser}"
+S=lyp-r8-h5; BASE='http://127.0.0.1:5174/#'; D='docs/laiyipao/audits/round8-after/'; SHOT='${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round8-after/screenshots'
 run(){ "$AB" --session "$S" "$@" 2>&1; }
 j(){ "$AB" --session "$S" eval --stdin < "$D/$1" 2>&1 | head -1; }
 echo '=== L98 SCREENSHOT ==='

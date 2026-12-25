@@ -292,7 +292,7 @@ mod tests {
             validate_target(&v6).await,
             Err(FetchError::PrivateAddress)
         ));
-        for scheme in ["ftp://example.com/x", "file:///etc/passwd", "gopher://x/y"] {
+        for scheme in ["ftp://example.com/x", "file://etc/passwd", "gopher://x/y"] {
             let u = scheme.parse::<reqwest::Url>().unwrap();
             assert!(matches!(
                 validate_target(&u).await,

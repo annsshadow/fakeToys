@@ -49,7 +49,7 @@
 
 - 含真凭据的 auth-init.js 已删（`ls` 返回 No such file），仅留 auth-init.tpl.js 且仅含 `__LYP_TOKEN__` 占位符。
 - .gitignore:327-328 覆盖 `round26-next-wave-brief/data/` 与 `round26-next-wave-brief/auth-init.js`（git check-ignore 命中，见 REPORT §9）。
-- OPS 精确正则扫描审计目录：JWT 形状 / 带口令 postgres DSN / 私钥或 root@IP / 个人 C:\Users 路径 —— 各 **0 命中**；Go 真值守卫 `go test ./internal/domain/...`（TestNoRealSecretsInRepo 等）独立复跑 exit 0。
+- OPS 精确正则扫描审计目录：JWT 形状 / 带口令 postgres DSN / 私钥或 root@IP / 个人用户目录路径 —— 各 **0 命中**；Go 真值守卫 `go test ./internal/domain/...`（TestNoRealSecretsInRepo 等）独立复跑 exit 0。
 - 不回退：令牌三锚点 `lyp-tokens-v1`/`lyp-tokens-v3-r3`/`lyp-tokens-r6` 保留且无 `--r26-` 新令牌；battle.vue 保留 `showCards`/`class="sheet"`/`hand-card`/`r22-synergy-card` 锚点（R22 协同卡不回退），R15 时间线 / R18-R25 端点与契约未改（契约断言在案）。
 - 判定：**PASS**。
 

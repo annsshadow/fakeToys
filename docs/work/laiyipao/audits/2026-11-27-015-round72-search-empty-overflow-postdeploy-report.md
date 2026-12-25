@@ -1,7 +1,7 @@
 # R72 搜索空态极端值溢出修复 — 部署后真浏览器回归报告
 
 - 任务：t156 / attempt 41853573-ec1d-4fed-9145-b52b81441bc9
-- 工作树：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+- 工作树：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248
 - 起点 HEAD：ea82592a6d0b1993b8918bda4bfef6ffd6781450（R71 收官）
 - 执行日期：2026-11-27（Asia/Shanghai，UTC+8）
 - 结论：**PASS**（带诚实边界）。R72 修复在重建后的 H5 产物上、三视口真 Chromium 注入极端串复验全部通过：极端串不再溢出、关键词完整、XSS 转义、清除搜索复位，回归锚点与门禁无回退。

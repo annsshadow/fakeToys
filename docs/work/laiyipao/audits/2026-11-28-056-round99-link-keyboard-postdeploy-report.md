@@ -2,7 +2,7 @@
 
 - 轮次：R99 五批发布 B5（承接 t249规范→t250实施→t251 QA→t252终审）
 - 任务：same-route-rel（t253），attempt_id=6335beba-02ca-451f-9f3d-93cdd3c97bef
-- 工作目录：D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+- 工作目录：<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248
 - 起点 HEAD：05f2acf30950a377b681c09ae05d988f25eac866；本报告对应 B5 提交
 - 复查对象：生产构建 H5 下 bag/me 页可点 text.link 的 role=button / tabIndex=0 / AX button / 真 Tab 命中 / 焦点环 / Enter 送达 / 零横溢
 

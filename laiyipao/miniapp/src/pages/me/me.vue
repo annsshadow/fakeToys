@@ -19,7 +19,8 @@
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ store.buildRating.total ?? 0 }} 分</text>
           <text class="r3-kpi-label">{{ store.nickname || '玩家' }} · 第 {{ store.maxStage || 1 }} 关</text>
-          <text class="r3-kpi-sub">累计 {{ totalStars }}/{{ totalStarCap }} 星 · 当前存档</text>
+          <text v-if="starsLoadError" class="r3-kpi-sub" style="color: var(--bad)">累计星级加载失败：</text>
+          <text v-else class="r3-kpi-sub">累计 {{ totalStars }}/{{ totalStarCap }} 星 · 当前存档</text>
         </view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ store.maxStage || 1 }}</text><text class="r3-kpi-label">最高关卡</text></view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ store.power }}</text><text class="r3-kpi-label">战力</text></view>
@@ -94,8 +95,8 @@
                 :disabled="nicknameSubmitting"
                 @confirm="submitNickname"
               />
-              <view class="btn btn-mini btn-primary" :class="{ 'btn-disabled': nicknameSubmitting }" @click="submitNickname">{{ nicknameSubmitting ? '提交中…' : '保存' }}</view>
-              <view class="btn btn-mini" @click="cancelEditNickname">取消</view>
+              <view class="btn btn-mini btn-primary" role="button" tabindex="0" :aria-label="nicknameSubmitting ? '昵称提交中' : '保存昵称'" :aria-disabled="nicknameSubmitting" :class="{ 'btn-disabled': nicknameSubmitting }" @click="submitNickname" @keydown.enter="submitNickname" @keydown.space.prevent="submitNickname">{{ nicknameSubmitting ? '提交中…' : '保存' }}</view>
+              <view class="btn btn-mini" role="button" tabindex="0" aria-label="取消修改昵称" @click="cancelEditNickname" @keydown.enter="cancelEditNickname" @keydown.space.prevent="cancelEditNickname">取消</view>
             </view>
             <text
               v-if="nicknameMsg"
@@ -127,14 +128,15 @@
             <text class="dim">{{ store.isGuest ? '游客账号（未绑定微信）' : '账号登录' }}</text>
             <!-- 累计星级：文本 + G79 进度环（比例一眼可见） -->
             <view class="star-progress-line">
-              <svg class="star-ring" viewBox="0 0 100 100" aria-label="累计星级进度">
+              <svg v-if="!starsLoadError" class="star-ring" viewBox="0 0 100 100" aria-label="累计星级进度">
                 <circle class="sr-bg" cx="50" cy="50" r="40" />
                 <circle
                   class="sr-fill" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"
                   :stroke-dasharray="`${starRing.dash} ${starRing.rest}`"
                 />
               </svg>
-              <text class="dim">累计星级 {{ totalStars }} / {{ totalStarCap }}（{{ starRing.pct }}%）</text>
+              <text v-if="starsLoadError" class="dim" style="color: var(--bad)">累计星级加载失败：可重试</text>
+              <text v-else class="dim">累计星级 {{ totalStars }} / {{ totalStarCap }}（{{ starRing.pct }}%）</text>
             </view>
           </view>
         </view>
@@ -157,6 +159,22 @@
           @keydown.enter="meTab = t.key"
           :aria-pressed="meTab === t.key"
         >{{ t.label }}</text>
+      </view>
+
+      <!-- t618：记录/星级加载出错时如实上屏，不与「还没有任何记录」或 0 星混淆。 -->
+      <view v-if="recordsLoadError || starsLoadError" class="card records-load-error" role="alert" style="border-color: var(--bad)">
+        <text class="card-title" style="color: var(--bad)">部分数据加载失败：</text>
+        <text v-if="recordsLoadError" class="muted" style="display: block; color: var(--bad)">记录加载失败：{{ recordsLoadError }}</text>
+        <text v-if="starsLoadError" class="muted" style="display: block; color: var(--bad)">累计星级加载失败：{{ starsLoadError }}</text>
+        <text class="muted" style="display: block; margin-top: 8rpx">这不代表没有数据；请重试后再看记录与星级读数。</text>
+        <view
+          class="btn records-load-error-retry"
+          role="button" tabindex="0"
+          :aria-label="retryingRecords ? '重新加载记录与星级中' : '重新加载记录与星级'"
+          :aria-disabled="retryingRecords"
+          :class="{ 'btn-disabled': retryingRecords }"
+          @click="loadRecords()" @keydown.enter="loadRecords()" @keydown.space.prevent="loadRecords()"
+        >{{ retryingRecords ? '重新加载中…' : '重新加载 →' }}</view>
       </view>
 
       <view v-show="meTab === 'main'" class="card">
@@ -259,10 +277,10 @@
           </view>
         </view>
         <text v-else-if="!defensesLoadError" class="dim">尚未设置防线</text>
-        <view class="btn btn-primary" style="margin-top: 16rpx" @click="saveDefense">
+        <view class="btn btn-primary" role="button" tabindex="0" aria-label="保存当前构筑为防线" style="margin-top: 16rpx" @click="saveDefense" @keydown.enter="saveDefense" @keydown.space.prevent="saveDefense">
           保存当前构筑为防线
         </view>
-        <view v-if="myDefense" class="btn" style="margin-top: 12rpx" @click="toggleShield">
+        <view v-if="myDefense" class="btn" role="button" tabindex="0" :aria-label="shielded ? '关闭 24h 护盾' : '开启 24h 护盾'" :aria-pressed="shielded" style="margin-top: 12rpx" @click="toggleShield" @keydown.enter="toggleShield" @keydown.space.prevent="toggleShield">
           {{ shielded ? '关闭 24h 护盾' : '开启 24h 护盾' }}
         </view>
         <!-- 护盾剩余时间（2026-10-31 新一轮第 33 轮） -->
@@ -274,8 +292,13 @@
         <view
           v-if="myDefense"
           class="btn"
+          role="button"
+          tabindex="0"
+          aria-label="删除防线"
           style="margin-top: 12rpx; color: var(--bad)"
           @click="onDeleteMyDefense"
+          @keydown.enter="onDeleteMyDefense"
+          @keydown.space.prevent="onDeleteMyDefense"
         >
           删除防线
         </view>
@@ -310,9 +333,15 @@
           </view>
           <view
             class="btn"
+            role="button"
+            tabindex="0"
+            :aria-label="(simulating === c.id ? '模拟中' : '挑战') + (c.owner_name ? ' ' + c.owner_name : '')"
+            :aria-disabled="!c.can_challenge || !snapshotOk(c) || !!simulating"
             style="width: 140rpx; height: 64rpx; font-size: 24rpx"
             :class="{ 'btn-disabled': !c.can_challenge || !snapshotOk(c) }"
             @click="challenge(c)"
+            @keydown.enter="challenge(c)"
+            @keydown.space.prevent="challenge(c)"
           >
             {{ simulating === c.id ? '模拟中' : '挑战' }}
           </view>
@@ -324,6 +353,31 @@
         <text class="empty-glyph">🛡️</text>
         <text class="muted">暂时没有其他玩家的防线</text>
         <text class="dim">先保存一套自己的防线，等别人设置后就能在这里挑战。</text>
+      </view>
+
+      <!-- t589：上报失败不等于战败，展示可重试的诚实错误，不伪造战报/回放哈希 -->
+      <view
+        v-if="challengeError"
+        v-show="meTab === 'main'"
+        class="card pop-in"
+        role="alert"
+        style="border-color: var(--bad)"
+      >
+        <text class="card-title">挑战结果提交失败</text>
+        <text class="muted" style="display: block; color: var(--bad)">{{ challengeError }}</text>
+        <text class="dim" style="display: block; margin-top: 8rpx">
+          未获取到服务端确认回执，不展示未经确认的战果或回放哈希。
+        </text>
+        <view
+          class="btn challenge-error-retry"
+          role="button"
+          tabindex="0"
+          :aria-label="simulating ? '模拟中' : '重试挑战'"
+          :aria-disabled="!!simulating"
+          @click="retryChallenge()"
+          @keydown.enter="retryChallenge()"
+          @keydown.space.prevent="retryChallenge()"
+        >{{ simulating ? '模拟中' : '重试挑战' }}</view>
       </view>
 
       <view
@@ -580,7 +634,7 @@
           <text class="muted" style="display: block; margin-bottom: 16rpx">
             定期更换口令，可以防止旧口令泄露后账号被他人登录。
           </text>
-          <button class="btn" style="margin-bottom: 16rpx" @click="changingPassword = true">修改密码</button>
+          <button class="btn" style="margin-bottom: 16rpx" role="button" tabindex="0" aria-label="修改密码" @click="changingPassword = true" @keydown.enter="changingPassword = true" @keydown.space.prevent="changingPassword = true">修改密码</button>
         </view>
         <view v-else class="pwd-form">
           <input
@@ -608,12 +662,18 @@
           />
           <view
             class="btn btn-primary"
+            role="button"
+            tabindex="0"
+            :aria-label="passwordSubmitting ? '密码提交中' : '确认修改密码'"
+            :aria-disabled="passwordSubmitting || !oldPassword || !newPassword"
             :class="{ 'btn-disabled': passwordSubmitting || !oldPassword || !newPassword }"
             @click="submitPassword"
+            @keydown.enter="submitPassword"
+            @keydown.space.prevent="submitPassword"
           >
             {{ passwordSubmitting ? '提交中…' : '确认修改' }}
           </view>
-          <view class="btn" style="margin-top: 12rpx" @click="cancelPassword">取消</view>
+          <view class="btn" role="button" tabindex="0" aria-label="取消修改密码" style="margin-top: 12rpx" @click="cancelPassword" @keydown.enter="cancelPassword" @keydown.space.prevent="cancelPassword">取消</view>
           <text
             v-if="passwordMsg"
             class="muted"
@@ -633,7 +693,7 @@
             当前是游客账号，数据只保存在本机。设置用户名和密码后，
             可以在任何设备登录回同一个账号。
           </text>
-          <button class="btn" style="margin-bottom: 16rpx" @click="upgrading = true">设置账号密码</button>
+          <button class="btn" style="margin-bottom: 16rpx" role="button" tabindex="0" aria-label="设置账号密码" @click="upgrading = true" @keydown.enter="upgrading = true" @keydown.space.prevent="upgrading = true">设置账号密码</button>
         </view>
         <view v-else class="pwd-form">
           <input
@@ -660,12 +720,18 @@
           />
           <view
             class="btn btn-primary"
+            role="button"
+            tabindex="0"
+            :aria-label="upgradeSubmitting ? '升级提交中' : '确认升级账号'"
+            :aria-disabled="upgradeSubmitting || !upgradeUsername || !upgradePassword"
             :class="{ 'btn-disabled': upgradeSubmitting || !upgradeUsername || !upgradePassword }"
             @click="submitUpgrade"
+            @keydown.enter="submitUpgrade"
+            @keydown.space.prevent="submitUpgrade"
           >
             {{ upgradeSubmitting ? '提交中…' : '确认升级' }}
           </view>
-          <view class="btn" style="margin-top: 12rpx" @click="cancelUpgrade">取消</view>
+          <view class="btn" role="button" tabindex="0" aria-label="取消升级账号" style="margin-top: 12rpx" @click="cancelUpgrade" @keydown.enter="cancelUpgrade" @keydown.space.prevent="cancelUpgrade">取消</view>
           <text
             v-if="upgradeMsg"
             class="muted"
@@ -680,7 +746,7 @@
       <text class="muted" style="display: block; margin: 16rpx 0">
         退出后本机的令牌立即失效，并会通知服务端吊销该账号的全部登录会话（其他设备也会被登出）。
       </text>
-      <button class="btn" @click="confirmLogout">退出登录</button>
+      <button class="btn" role="button" tabindex="0" aria-label="退出登录" @click="confirmLogout" @keydown.enter="confirmLogout" @keydown.space.prevent="confirmLogout">退出登录</button>
     </view>
   </view>
 </template>
@@ -828,7 +894,15 @@ const unifiedTimeline = computed(() => {
   return evs.filter((e) => e.at).sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()).slice(0, 20)
 })
 
+/** t618：记录/星级加载失败与在途态，避免把失败伪装成「还没有任何记录」或 0 星。 */
+const loadingRecords = ref(false)
+const retryingRecords = ref(false)
+const recordsLoadError = ref('')
+const starsLoadError = ref('')
+
 const noRecordsYet = computed(() =>
+  !loadingRecords.value &&
+  !recordsLoadError.value &&
   !challengeHistory.value.length &&
   !defenseChallengeHistory.value.length &&
   !battleHistory.value.length &&
@@ -846,6 +920,8 @@ const simulating = ref(0)
 // 双点或交叉点击会重复 POST /defenses/save，且 shield_hours 参数后到覆盖先到。
 const savingDefense = ref(false)
 const lastChallenge = ref<(ChallengeOutcome & { stolen?: Record<string, number> }) | null>(null)
+const challengeError = ref('')
+const challengeRetryTarget = ref<DefenseView | null>(null)
 
 /**
  * 护盾剩余时间文案（2026-10-31 新一轮第 33 轮）。
@@ -906,8 +982,8 @@ async function loadChallengeHistory() {
   try {
     const res = await api.myChallengeHistory()
     challengeHistory.value = res.items ?? []
-  } catch {
-    // 挑战历史是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
 }
 
@@ -916,9 +992,13 @@ async function loadDefenseChallengeHistory() {
   try {
     const res = await api.myDefenseChallenges()
     defenseChallengeHistory.value = res.items ?? []
-  } catch {
-    // 被挑战历史是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
+}
+
+function loadErr(e: unknown): string {
+  return (e as Error)?.message || '请稍后重试'
 }
 
 // 离线收益（第六批 R1）：入口与实现已迁到「签到」页，此处不再重复。
@@ -997,8 +1077,8 @@ async function loadStars() {
   try {
     const r = await api.fetchMyStars()
     totalStars.value = Object.values(r.stars).reduce((sum, n) => sum + n, 0)
-  } catch {
-    // 星级是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    starsLoadError.value = loadErr(e)
   }
 }
 
@@ -1009,8 +1089,8 @@ async function loadBattleHistory() {
   try {
     const res = await api.myBattleHistory()
     battleHistory.value = res.items ?? []
-  } catch {
-    // 战报历史是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
 }
 
@@ -1108,8 +1188,8 @@ async function loadPurchases() {
   try {
     const res = await api.myPurchases()
     purchaseHistory.value = res.items ?? []
-  } catch {
-    // 购买记录是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
 }
 
@@ -1120,8 +1200,8 @@ async function loadRedemptions() {
   try {
     const res = await api.myRedemptions()
     redemptionHistory.value = res.items ?? []
-  } catch {
-    // 兑换记录是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
 }
 
@@ -1142,9 +1222,37 @@ async function loadOrders() {
   try {
     const res = await api.myOrders()
     orderHistory.value = res.items ?? []
-  } catch {
-    // 订单记录是辅助信息，加载失败不打扰主流程
+  } catch (e) {
+    recordsLoadError.value = loadErr(e)
   }
+}
+
+/** t618：记录/星级加载的公共在途守卫与错误收敛。 */
+async function withRecordsGuard(makeRequests: () => Promise<unknown>[]) {
+  if (retryingRecords.value) return
+  retryingRecords.value = true
+  loadingRecords.value = true
+  recordsLoadError.value = ''
+  starsLoadError.value = ''
+  try {
+    await Promise.all(makeRequests())
+  } finally {
+    loadingRecords.value = false
+    retryingRecords.value = false
+  }
+}
+
+/** t618：失败卡片重试入口，复用与 onShow 完全一致的并发请求集。 */
+async function loadRecords() {
+  await withRecordsGuard(() => [
+    loadChallengeHistory(),
+    loadDefenseChallengeHistory(),
+    loadBattleHistory(),
+    loadPurchases(),
+    loadRedemptions(),
+    loadOrders(),
+    loadStars(),
+  ])
 }
 
 const DEFENSE_WORK_CODES = ['slow_belt', 'block_wall', 'tesla_grid']
@@ -1328,9 +1436,42 @@ async function submitNickname() {
  * 而安全相关的提示一旦撒谎就再也不会被相信。
  */
 const loggingOut = ref(false)
-async function confirmLogout() {
+/**
+ * t551：吞掉「打开退出确认框的那次按键」的 keyup（与 battle.vue t533 / shop.vue t393 同一模式）。
+ *
+ * 键盘在退出按钮上按 Enter/Space：keydown 同步打开确认框，同一次按键的 keyup
+ * 会冒泡到弹层的全局确认上，等于「一按就退出」。只吞紧随其后的同一个键的 keyup，
+ * 用户之后再按 Enter 仍能正常确认；弹层关闭时也清理，避免残留监听吞掉后续按键。
+ */
+let swallowKeyupCleanup: (() => void) | null = null
+/** 浏览器与测试工具对键名的写法不一致（'Enter'/'enter'、' '/'Spacebar'），归一后比较。 */
+function normalizeKey(k: string): string {
+  const s = (k || '').toLowerCase()
+  return s === 'spacebar' || s === 'space' ? ' ' : s
+}
+function swallowNextKeyup(key: string): void {
+  if (typeof document === 'undefined') return
+  swallowKeyupCleanup?.()
+  const wanted = normalizeKey(key)
+  const onKeyup = (e: KeyboardEvent) => {
+    if (normalizeKey(e.key) !== wanted) return
+    e.stopPropagation()
+    cleanup()
+  }
+  const cleanup = () => {
+    document.removeEventListener('keyup', onKeyup, true)
+    if (swallowKeyupCleanup === cleanup) swallowKeyupCleanup = null
+  }
+  document.addEventListener('keyup', onKeyup, true)
+  swallowKeyupCleanup = cleanup
+}
+
+async function confirmLogout(keyEvent?: Event) {
   if (loggingOut.value) return
   loggingOut.value = true
+  // t551：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
+  const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
+  if (key === 'enter' || key === ' ') swallowNextKeyup(key)
   const confirmed = await new Promise<boolean>((resolve) => {
     uni.showModal({
       title: '退出登录',
@@ -1341,6 +1482,7 @@ async function confirmLogout() {
       fail: () => resolve(false),
     })
   })
+  swallowKeyupCleanup?.()
   if (!confirmed) {
     loggingOut.value = false
     return
@@ -1644,6 +1786,8 @@ async function challenge(target: DefenseView) {
   const level = await challengeLevel()
   if (!level) return // challengeLevel 已经 toast 过原因
 
+  challengeError.value = ''
+  challengeRetryTarget.value = target
   simulating.value = target.id
   // 让按钮先进入「模拟中」状态再跑同步模拟
   schedulePending(async () => {
@@ -1689,23 +1833,19 @@ async function challenge(target: DefenseView) {
       await loadChallengeHistory()
       await loadDefenseChallengeHistory()
     } catch (e) {
-      lastChallenge.value = {
-        won: false,
-        report: {
-          seed: '0',
-          won: false,
-          duration_ms: 0,
-          hp_left_pct: 100,
-          replay_hash: '0000000000000000',
-          replay_skills: '',
-        },
-        stats: { kills: 0, leaked: 0, waves: 0, score: 0, durationMs: 0, hpLeftPct: 100 },
-        error: (e as Error).message,
-      }
+      // 上报失败 ≠ 战败：不写伪造的 0 战报与全零 replay_hash，给可重试的诚实错误态。
+      lastChallenge.value = null
+      challengeError.value = (e as Error)?.message || '网络异常，请稍后重试'
     } finally {
       simulating.value = 0
     }
   }, 30)
+}
+
+function retryChallenge() {
+  const target = challengeRetryTarget.value
+  if (!target || simulating.value) return
+  void challenge(target)
 }
 
 onMounted(async () => {
@@ -1729,16 +1869,16 @@ onShow(async () => {
       // 从「背包」页改过槽位再回来时，这里重新拉一次权威槽位。
       store.loadLoadout(),
       loadDefenses(),
-      loadChallengeHistory(),
-      // 被挑战记录（2026-10-31 新一轮第 3 轮）。
-      loadDefenseChallengeHistory(),
-      // 离线收益已迁至签到页（第六批 R1）。
-      loadBattleHistory(),
-      loadPurchases(),
-      loadRedemptions(),
-      loadOrders(),
-      // 累计星级（2026-11-01 新一轮第 64 轮）。
-      loadStars(),
+      // t618：六类记录 + 累计星级的失败态与重试入口收敛在 withRecordsGuard。
+      withRecordsGuard(() => [
+        loadChallengeHistory(),
+        loadDefenseChallengeHistory(),
+        loadBattleHistory(),
+        loadPurchases(),
+        loadRedemptions(),
+        loadOrders(),
+        loadStars(),
+      ]),
     ])
   }
 })
@@ -1751,6 +1891,8 @@ onShow(async () => {
  */
 onUnload(() => {
   pageUnloaded = true
+  // t551：页面卸载时清掉可能残留的 keyup 吞键监听（确认框未关闭就离开的场景）。
+  swallowKeyupCleanup?.()
   if (pendingTimer) {
     clearTimeout(pendingTimer)
     pendingTimer = null

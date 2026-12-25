@@ -62,6 +62,8 @@ function threeLayerFamily(): MasteryFamily {
 
 beforeEach(() => {
   um = installUniMock()
+  // t446：重铸是不可逆消耗，默认走「确认」；取消/挂起的用例自行覆盖。
+  um.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
     refresh_token: 'r',
@@ -219,6 +221,27 @@ describe('mastery.vue 专精页', () => {
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '专精加载失败', icon: 'none' })
   })
 
+  it('t447：加载失败显示可重试错误卡，不伪装成「服务端配置尚未下发」', async () => {
+    // 配置里没有专精系（空态文案的触发条件），同时主数据接口失败：
+    // 失败 ≠ 配置没下发，必须给出可辨识的错误与重试入口。
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified', config: makeConfig({ mastery_families: [] }), serverTimeMs: 0,
+    })
+    mockApi.fetchMastery.mockRejectedValue(new Error('专精加载失败'))
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '专精加载失败', icon: 'none' })
+    expect(wrapper.find('.load-error-card').exists()).toBe(true)
+    expect(wrapper.text()).toContain('专精数据加载失败')
+    expect(wrapper.text()).not.toContain('服务端配置尚未下发')
+    // 重试成功后错误卡消失
+    mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [] })
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(mockApi.fetchMastery).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.load-error-card').exists()).toBe(false)
+  })
+
   it('家族 tab：点击切换家族（内联 handler），已投入的家族显示点数徽章（第六批 R61）', async () => {
     mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [11] })
     const { wrapper } = mountPage(Mastery)
@@ -237,6 +260,62 @@ describe('mastery.vue 专精页', () => {
     expect(wrapper.text()).not.toContain('专精树')
     // curName ?? curFamily：找不到家族时显示默认家族键（模板不渲染树所以通过页面状态验证）
     expect(wrapper.text()).not.toContain('烈焰')
+  })
+
+  it('键盘可达：专精节点补 role=button/tabindex=0/动态 aria-label 与 aria-disabled（三态）', async () => {
+    mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [11] })
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    const node = (name: string) => wrapper.findAll('.node').find((n) => n.text().includes(name))!
+    const on = node('燃料压缩')
+    const selectable = node('焰心稳定')
+    const locked = node('烈焰风暴')
+    for (const n of [on, selectable, locked]) {
+      expect(n.attributes('role')).toBe('button')
+      expect(n.attributes('tabindex')).toBe('0')
+      expect(n.attributes('aria-label')).toContain(n.find('.node-name').text())
+    }
+    expect(on.attributes('aria-label')).toContain('已点亮')
+    expect(on.attributes('aria-disabled')).toBe('true')
+    expect(selectable.attributes('aria-label')).toContain('可选')
+    expect(selectable.attributes('aria-disabled')).toBe('false')
+    expect(locked.attributes('aria-label')).toContain('未解锁')
+    expect(locked.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('Enter / Space 点亮可用节点：复用 toggle 并刷新点数与已选', async () => {
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    await wrapper.findAll('.node').find((n) => n.text().includes('燃料压缩'))!.trigger('keydown.enter')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.allocateMastery).toHaveBeenCalledTimes(1)
+    expect(mockApi.allocateMastery).toHaveBeenCalledWith(11)
+    expect(wrapper.text()).toContain('已选 1/2')
+
+    mockApi.allocateMastery.mockResolvedValue({ points: 1, nodes: [11, 12] })
+    await wrapper.findAll('.node').find((n) => n.text().includes('焰心稳定'))!.trigger('keydown.space')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.allocateMastery).toHaveBeenLastCalledWith(12)
+    expect(wrapper.text()).toContain('已选 2/2')
+  })
+
+  it('锁定/已点亮节点按 Enter / Space 不发请求（保持原守卫提示）', async () => {
+    mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [11] })
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    const node = (name: string) => wrapper.findAll('.node').find((n) => n.text().includes(name))!
+    const on = node('燃料压缩')
+    const locked = node('烈焰风暴')
+    await on.trigger('keydown.enter')
+    await on.trigger('keydown.space')
+    await locked.trigger('keydown.enter')
+    await locked.trigger('keydown.space')
+    await flushPromises()
+    expect(mockApi.allocateMastery).not.toHaveBeenCalled()
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '已点亮的节点需通过重置取消', icon: 'none' })
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '请先点亮上一层', icon: 'none' })
   })
 })
 
@@ -260,6 +339,32 @@ describe('mastery.vue 重铸（POST /mastery/reset）', () => {
     await flushPromises()
     return mounted
   }
+
+  it('t446：重铸先确认；取消（含 Enter 路径）不发请求，确认后才重铸', async () => {
+    const { wrapper } = await readyWithTokens(1, [11])
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.reset-row .link').trigger('click')
+    await flushPromises()
+    expect(mockApi.resetMastery).not.toHaveBeenCalled()
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.reset-row .link').trigger('keydown.enter')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    expect(mockApi.resetMastery).not.toHaveBeenCalled()
+    await wrapper.find('.reset-row .link').trigger('click')
+    await flushPromises()
+    expect(mockApi.resetMastery).toHaveBeenCalledTimes(1)
+  })
+
+  it('t446：重铸确认框待决期间连点只弹一次（守卫在弹窗前）', async () => {
+    const { wrapper } = await readyWithTokens(1, [11])
+    um.mock.showModal.mockImplementation(() => {}) // 永不 resolve
+    const link = wrapper.find('.reset-row .link')
+    link.trigger('click')
+    link.trigger('click')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(1)
+  })
 
   it('道具余额来自 /wallet 的 tokens，显示在重铸入口上', async () => {
     const { wrapper } = await readyWithTokens(2)
@@ -339,5 +444,54 @@ describe('mastery.vue 重铸（POST /mastery/reset）', () => {
     release({ reset_cleared: 1, points: 3, nodes: [], layer_limit: 2, base_slots: 4, total_slots: 4 })
     await flushPromises()
     expect(mockApi.resetMastery).toHaveBeenCalledTimes(1)
+  })
+
+  it('键盘可达：重铸入口补 role=button/tabindex=0/动态 aria-label 与 aria-disabled', async () => {
+    const { wrapper } = await readyWithTokens(1, [11])
+    const link = wrapper.find('.reset-row .link')
+    expect(link.attributes('role')).toBe('button')
+    expect(link.attributes('tabindex')).toBe('0')
+    expect(link.attributes('aria-label')).toContain('重铸')
+    expect(link.attributes('aria-label')).toContain('道具 1')
+    expect(link.attributes('aria-disabled')).toBe('false')
+
+    const { wrapper: noToken } = await readyWithTokens(0, [11])
+    const off = noToken.find('.reset-row .link')
+    expect(off.attributes('aria-label')).toContain('道具 0')
+    expect(off.attributes('aria-disabled')).toBe('true')
+    await off.trigger('keydown.enter')
+    await off.trigger('keydown.space')
+    await flushPromises()
+    expect(mockApi.resetMastery).not.toHaveBeenCalled()
+  })
+
+  it('Enter / Space 触发重铸成功：复用 resetMastery 并提示清掉几个', async () => {
+    mockApi.resetMastery.mockResolvedValue({
+      reset_cleared: 2,
+      points: 3,
+      nodes: [],
+      layer_limit: 2,
+      base_slots: 4,
+      total_slots: 4,
+    })
+    const { wrapper } = await readyWithTokens(1, [11, 13])
+    await wrapper.find('.reset-row .link').trigger('keydown.enter')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.resetMastery).toHaveBeenCalledTimes(1)
+    expect(wrapper.findAll('.node.on').length).toBe(0)
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '已重铸，清掉 2 个节点', icon: 'none' })
+  })
+
+  it('Space 触发重铸失败：展示服务端错误且已点亮节点不变', async () => {
+    mockApi.resetMastery.mockRejectedValue({ error: { message: '重铸道具不足' } })
+    const { wrapper } = await readyWithTokens(1, [11])
+    await wrapper.find('.reset-row .link').trigger('keydown.space')
+    await flushPromises()
+    await flushPromises()
+    expect(um.mock.showToast).toHaveBeenCalledWith(
+      { title: '重铸道具不足', icon: 'none', duration: 2500 },
+    )
+    expect(wrapper.findAll('.node.on').length).toBe(1)
   })
 })

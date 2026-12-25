@@ -456,6 +456,18 @@ mod u3_tests {
         let _ = client
             .execute("DELETE FROM x_cms_commend WHERE doc_id = 'u3-doc'", &[])
             .await;
+        // t479: commend/uncommend 现在校验目标文档读权限，补目标文档夹具。
+        let _ = client
+            .execute("DELETE FROM x_cms_data_document WHERE id = 'u3-doc'", &[])
+            .await;
+        client
+            .execute(
+                "INSERT INTO x_cms_data_document (id, title, content, author_id, creator, status) \
+                 VALUES ('u3-doc', 'u3-doc-title', 'u3-doc-content', $1, $1, 'published')",
+                &[&OWNER],
+            )
+            .await
+            .unwrap();
         client
             .execute(
                 "INSERT INTO x_cms_comment (id, doc_id, person_id, content) VALUES ('u3-cmt', 'u3-doc', 'other', 'hi')",
@@ -484,6 +496,9 @@ mod u3_tests {
             .await;
         let _ = client
             .execute("DELETE FROM x_cms_commend WHERE doc_id = 'u3-doc'", &[])
+            .await;
+        let _ = client
+            .execute("DELETE FROM x_cms_data_document WHERE id = 'u3-doc'", &[])
             .await;
     }
 

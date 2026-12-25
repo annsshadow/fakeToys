@@ -111,6 +111,10 @@ func TestRevivedTokenPersistedForSettle(t *testing.T) {
 		t.Error("无复活币时 battle_tokens.revived 应为 false")
 	}
 
+	// t170 F1：同一玩家同时只能有一场进行中的战斗。第一枚凭证模拟已打完
+	// （直接标记 used_at，不放弃——放弃会退币，干扰下面的复活币计数）。
+	ts.exec(t, `UPDATE battle_tokens SET used_at = now() WHERE id = $1`, plain.TokenID)
+
 	// 有复活币：同一事务里扣币并标记 token。
 	ts.grant(t, ctx, uid, map[string]int64{"revive_token": 1})
 	revived, err := ts.StartBattle(ctx, uid, 1)
@@ -152,6 +156,8 @@ func TestReviveTokenSpentOncePerBattle(t *testing.T) {
 		if got, want := reviveBalance(t, ts, ctx, uid), int64(2-i); got != want {
 			t.Errorf("第 %d 场后余额 = %d，期望 %d（发了 2 枚，每场扣 1）", i, got, want)
 		}
+		// t170 F1：一枚进行中的凭证会挡住下一场开局；模拟这一场已打完。
+		ts.exec(t, `UPDATE battle_tokens SET used_at = now() WHERE id = $1`, resp.TokenID)
 	}
 
 	// 第三场没币了：必须静默降级成普通战斗，而不是报错

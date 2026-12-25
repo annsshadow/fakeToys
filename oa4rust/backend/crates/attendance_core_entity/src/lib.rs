@@ -40,14 +40,18 @@ fn require_actor(session: Option<Extension<shared::session::Session>>) -> Result
 /// admin 角色，角色未删且未停用）。本 crate 只有 SeaORM 连接，没有 deadpool Pool，
 /// 故就地实现；查询失败按「非管理员」处理（fail-closed）。
 async fn is_admin_db(db: &DatabaseConnection, person_unique: &str) -> bool {
+    let sql = format!(
+        "SELECT EXISTS(SELECT 1 FROM auth_person p \
+           LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
+           LEFT JOIN auth_role r ON r.id = pr.role_id \
+           WHERE p.id = {} \
+             AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+        shared::identity::resolve_expr("$1")
+    );
     let row = db
         .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
-            "SELECT EXISTS(SELECT 1 FROM auth_person p \
-               LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
-               LEFT JOIN auth_role r ON r.id = pr.role_id \
-               WHERE (p.unique_id = $1 OR p.id = $1) \
-                 AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+            sql,
             vec![person_unique.into()],
         ))
         .await;
@@ -207,13 +211,19 @@ pub async fn record_create(
 
 /// 记录归属谓词：本人 OR 管理员。**写进 SQL WHERE**，不做「先查后判」。
 ///
-/// `$1` = 记录 id，`$2` = 会话人（person_unique）。
-const RECORD_OWNER_PREDICATE: &str = "id = $1 AND (user_id = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+/// `$1` = 记录 id，`actor_ph` = 会话人占位符（person_unique）。
+/// 管理员判定经 `shared::identity`：unique_id 优先，跨列碰撞 fail-closed（t188）。
+fn record_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "id = $1 AND (user_id = {actor_ph} OR EXISTS(\
+         SELECT 1 FROM auth_person p \
+           JOIN auth_person_role pr ON pr.person_id = p.id \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::caller_id_is("p", actor_ph)
+    )
+}
 
 /// 写语句影响 0 行时区分「不存在」(404) 与「无权」(403)。
 /// 变更本身已带 WHERE 条件，此处的读只用于选错误码，不参与授权判定。
@@ -250,7 +260,8 @@ pub async fn record_update(
     // 归属条件在 WHERE 内，非本人且非管理员时影响 0 行（无 TOCTOU 窗口）。
     let sql = format!(
         "UPDATE x_attendance_record SET check_out_time = $3, status = COALESCE($4, status) \
-         WHERE {RECORD_OWNER_PREDICATE} RETURNING id"
+         WHERE {} RETURNING id",
+        record_owner_predicate("$2")
     );
     let updated =
         db.0.query_one_raw(Statement::from_sql_and_values(
@@ -290,8 +301,10 @@ pub async fn record_delete(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let actor = require_actor(session)?;
 
-    let sql =
-        format!("DELETE FROM x_attendance_record WHERE {RECORD_OWNER_PREDICATE} RETURNING id");
+    let sql = format!(
+        "DELETE FROM x_attendance_record WHERE {} RETURNING id",
+        record_owner_predicate("$2")
+    );
     let deleted =
         db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,

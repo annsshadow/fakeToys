@@ -3690,6 +3690,7 @@ dependencies = [
  "serde_yaml",
  "sha2 0.11.3",
  "shared",
+ "syn 2.0.119",
  "tokio",
  "tower",
  "tracing",
@@ -5204,6 +5205,10 @@ dependencies = [
  "tower",
  "tracing",
 ]
+
+[[package]]
+name = "secret_leak_guard"
+version = "0.1.0"
 
 [[package]]
 name = "security-framework"

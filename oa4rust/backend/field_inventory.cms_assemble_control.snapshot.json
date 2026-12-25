@@ -23,10 +23,18 @@
     "dto/category_info_row.rs",
     "dto/commend_row.rs",
     "dto/contract.rs",
+    "dto/deleted_row.rs",
+    "dto/document_cipher_row.rs",
     "dto/file_info_basic_row.rs",
     "dto/file_info_row.rs",
+    "dto/id_created.rs",
+    "dto/id_deleted_row.rs",
+    "dto/id_row.rs",
+    "dto/id_saved.rs",
+    "dto/id_updated.rs",
     "dto/mod.rs",
     "dto/queryview_search_row.rs",
+    "dto/totaled_list_row.rs",
     "lib.rs",
     "queryview_u4.rs",
     "routes.rs"
@@ -202,6 +210,7 @@
       "row_columns": [
         "app_id",
         "definition",
+        "form_id",
         "id",
         "name"
       ],
@@ -217,6 +226,7 @@
       "row_columns": [
         "app_id",
         "definition",
+        "form_id",
         "id",
         "name"
       ],
@@ -954,6 +964,62 @@
       ],
       "unused_columns": []
     },
+    "cms_control_dict_list": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_surface_appdict"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_dict_flag",
+        "app_info_flag",
+        "create_time",
+        "creator",
+        "data_value",
+        "id",
+        "path_levels"
+      ]
+    },
+    "cms_control_form_list": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
+    },
     "cms_gate_owned_read": {
       "route_handler": false,
       "row_columns": [],
@@ -1148,10 +1214,8 @@
       "route_handler": true,
       "row_columns": [],
       "select_columns": [],
-      "select_count": 1,
-      "select_tables": [
-        "x_cms_data_document"
-      ],
+      "select_count": 0,
+      "select_tables": [],
       "serialized_keys": [
         "docId",
         "id"
@@ -1189,7 +1253,8 @@
       ],
       "select_count": 2,
       "select_tables": [
-        "x_cms_comment"
+        "x_cms_comment",
+        "x_cms_data_document"
       ],
       "serialized_keys": [
         "count",
@@ -1825,6 +1890,30 @@
       ],
       "unused_columns": []
     },
+    "document_cipher_filter_list_page_size_size": {
+      "route_handler": true,
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "document_cipher_filter_list_page_size_size_mockputtopost": {
+      "route_handler": true,
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
     "document_cipher_id_permission_read_person_person": {
       "route_handler": false,
       "row_columns": [
@@ -2000,6 +2089,30 @@
       ],
       "unused_columns": []
     },
+    "document_draft_next_u3": {
+      "route_handler": true,
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "document_filter_next_u3": {
+      "route_handler": true,
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
     "document_filter_paging_manager_u3": {
       "route_handler": true,
       "row_columns": [
@@ -2023,6 +2136,30 @@
         "id",
         "name"
       ]
+    },
+    "document_filter_paging_u3": {
+      "route_handler": true,
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
+    },
+    "document_filter_prev_u3": {
+      "route_handler": true,
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": []
     },
     "document_id_view_count": {
       "route_handler": true,
@@ -2053,9 +2190,10 @@
         "*",
         "doc_id",
         "field_name",
-        "field_value"
+        "field_value",
+        "n"
       ],
-      "select_count": 3,
+      "select_count": 4,
       "select_tables": [
         "x_cms_data_document",
         "x_cms_data_document_field"
@@ -2069,7 +2207,8 @@
       "unused_columns": [
         "doc_id",
         "field_name",
-        "field_value"
+        "field_value",
+        "n"
       ]
     },
     "document_notify_u3": {
@@ -2794,6 +2933,34 @@
       "unbacked_keys": [],
       "unused_columns": []
     },
+    "file_metadata_list": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_file"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "content_type",
+        "create_time",
+        "creator",
+        "id",
+        "name",
+        "size"
+      ]
+    },
     "file_u2_create": {
       "route_handler": true,
       "row_columns": [],
@@ -3480,6 +3647,35 @@
       ],
       "unused_columns": []
     },
+    "form_field_list_scoped": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [
+        "config",
+        "create_time",
+        "field_name",
+        "field_type",
+        "form_id",
+        "id",
+        "sort_order"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form",
+        "x_cms_form_field"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "config",
+        "create_time",
+        "field_name",
+        "field_type",
+        "form_id",
+        "id",
+        "sort_order"
+      ]
+    },
     "form_filter_list": {
       "route_handler": false,
       "row_columns": [
@@ -3604,9 +3800,21 @@
     },
     "form_get_with_appinfo_u3": {
       "route_handler": true,
-      "row_columns": [],
+      "row_columns": [
+        "app_id",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
       "select_columns": [
-        "*"
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
       ],
       "select_count": 1,
       "select_tables": [
@@ -3614,7 +3822,10 @@
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
-      "unused_columns": []
+      "unused_columns": [
+        "create_time",
+        "creator"
+      ]
     },
     "form_id": {
       "route_handler": true,
@@ -3764,6 +3975,7 @@
       "row_columns": [
         "app_id",
         "definition",
+        "form_id",
         "id",
         "name"
       ],
@@ -3774,16 +3986,14 @@
         "id",
         "name"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "x_cms_data_document",
         "x_cms_form"
       ],
       "serialized_keys": [],
       "unbacked_keys": [],
-      "unused_columns": [
-        "form_id"
-      ]
+      "unused_columns": []
     },
     "form_runtime_by_id": {
       "route_handler": false,
@@ -3857,10 +4067,14 @@
     "form_submit": {
       "route_handler": true,
       "row_columns": [
-        "definition"
+        "creator",
+        "definition",
+        "status"
       ],
       "select_columns": [
-        "definition"
+        "creator",
+        "definition",
+        "status"
       ],
       "select_count": 1,
       "select_tables": [
@@ -3984,6 +4198,7 @@
       "row_columns": [
         "app_id",
         "definition",
+        "form_id",
         "id",
         "name"
       ],
@@ -3999,6 +4214,7 @@
       "row_columns": [
         "app_id",
         "definition",
+        "form_id",
         "id",
         "name"
       ],
@@ -4038,6 +4254,34 @@
       ],
       "unbacked_keys": [],
       "unused_columns": []
+    },
+    "formversion_list_form_formId": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form_v2"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
     },
     "gate_appdict_writer": {
       "route_handler": false,
@@ -4271,6 +4515,20 @@
       "unbacked_keys": [
         "data"
       ],
+      "unused_columns": []
+    },
+    "list_from_table_columns_legacy": {
+      "route_handler": false,
+      "row_columns": [
+        "count"
+      ],
+      "select_columns": [
+        "count"
+      ],
+      "select_count": 1,
+      "select_tables": [],
+      "serialized_keys": [],
+      "unbacked_keys": [],
       "unused_columns": []
     },
     "list_from_table_filtered": {
@@ -4962,15 +5220,20 @@
     },
     "script_load_u3": {
       "route_handler": true,
-      "row_columns": [],
+      "row_columns": [
+        "creator"
+      ],
       "select_columns": [
+        "creator",
+        "hit",
         "id",
         "imported",
         "name",
         "script_content"
       ],
-      "select_count": 1,
+      "select_count": 3,
       "select_tables": [
+        "x_cms_appinfo",
         "x_cms_script"
       ],
       "serialized_keys": [
@@ -4982,6 +5245,7 @@
         "scripts"
       ],
       "unused_columns": [
+        "hit",
         "id",
         "imported",
         "name",
@@ -5113,6 +5377,7 @@
       ],
       "select_columns": [
         "app_id",
+        "creator",
         "id",
         "imported",
         "name",
@@ -5132,7 +5397,9 @@
         "uniqueName"
       ],
       "unbacked_keys": [],
-      "unused_columns": []
+      "unused_columns": [
+        "creator"
+      ]
     },
     "scriptversion_id": {
       "route_handler": true,
@@ -5266,6 +5533,34 @@
         "deleted"
       ],
       "unused_columns": []
+    },
+    "templateform_list_scoped": {
+      "route_handler": false,
+      "row_columns": [],
+      "select_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_form_v2"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "app_id",
+        "create_time",
+        "creator",
+        "definition",
+        "id",
+        "name",
+        "status"
+      ]
     },
     "templateform_save": {
       "route_handler": true,
@@ -5808,6 +6103,32 @@
       ],
       "unused_columns": []
     },
+    "viewrecord_by_person_u3": {
+      "route_handler": true,
+      "row_columns": [],
+      "select_columns": [
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id",
+        "record_data",
+        "view_id"
+      ],
+      "select_count": 1,
+      "select_tables": [
+        "x_cms_viewrecord"
+      ],
+      "serialized_keys": [],
+      "unbacked_keys": [],
+      "unused_columns": [
+        "create_time",
+        "doc_id",
+        "id",
+        "person_id",
+        "record_data",
+        "view_id"
+      ]
+    },
     "viewrecord_document_docId_has_view": {
       "route_handler": true,
       "row_columns": [
@@ -5962,18 +6283,18 @@
   "schema_version": 1,
   "source": "crates/cms_assemble_control/src",
   "summary": {
-    "handlers": 277,
-    "handlers_with_select": 153,
+    "handlers": 291,
+    "handlers_with_select": 161,
     "handlers_with_serialized_keys": 186,
     "handlers_with_unbacked_keys": 121,
     "routes_registered": 452,
-    "routes_resolved": 202,
-    "routes_unresolved": 250,
-    "selects": 166,
+    "routes_resolved": 212,
+    "routes_unresolved": 240,
+    "selects": 177,
     "serialized_keys": 131,
     "unbacked_keys": 238,
-    "unparsed": 506,
-    "unused_columns": 101
+    "unparsed": 490,
+    "unused_columns": 153
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
@@ -6427,22 +6748,6 @@
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "cms_control_dict_list"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "cms_control_dict_list"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "cms_control_form_list"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "cms_control_form_list"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "cms_control_view_list"
     },
     {
@@ -6464,6 +6769,10 @@
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "cms_gate_document_read"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "cms_gate_fileinfo_read"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -6508,6 +6817,10 @@
     {
       "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
       "scope": "comment_list_id_prev_count_mockputtopost"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "comment_list_legacy"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -6807,22 +7120,6 @@
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "document_cipher_filter_list_page_size_size"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "document_cipher_filter_list_page_size_size"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "document_cipher_filter_list_page_size_size_mockputtopost"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "document_cipher_filter_list_page_size_size_mockputtopost"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "document_cipher_publish_workflow_mock_u3"
     },
     {
@@ -6836,38 +7133,6 @@
     {
       "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
       "scope": "document_cipher_publish_workflow_u3"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "document_draft_next_u3"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "document_draft_next_u3"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "document_filter_next_u3"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "document_filter_next_u3"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "document_filter_paging_u3"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "document_filter_paging_u3"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "document_filter_prev_u3"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "document_filter_prev_u3"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -7019,6 +7284,10 @@
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "fileinfo_list_readable"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "form_definition_from_body"
     },
     {
@@ -7048,14 +7317,6 @@
     {
       "reason": "map.insert 的序列化键不是字面量",
       "scope": "form_submit"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "formversion_list_form_formId"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "formversion_list_form_formId"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -7184,6 +7445,10 @@
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "legacy_key"
+    },
+    {
+      "reason": "无法解析的 SELECT：dynamic SELECT projection (format!/placeholder)",
+      "scope": "list_from_table_columns_legacy"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -7968,14 +8233,6 @@
     {
       "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
       "scope": "viewfieldconfig_list_view_viewId"
-    },
-    {
-      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
-      "scope": "viewrecord_by_person_u3"
-    },
-    {
-      "reason": "路由处理器在本 crate 有定义，但无可归因的数据面（纯转发/helper）",
-      "scope": "viewrecord_by_person_u3"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",

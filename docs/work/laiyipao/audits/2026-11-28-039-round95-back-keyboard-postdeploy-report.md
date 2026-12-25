@@ -1,7 +1,7 @@
 # R95 部署后回归报告：我的页返回按钮键盘可达
 
 > 轮次 R95 ｜ 任务 t225 ｜ attempt_id=cae5088f-5ca2-45c9-a09c-6d64276d2184 ｜ 角色 same-route-rel（release-ops）
-> 工作目录 D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248 ｜ 起点 HEAD=639e77647bb93e3b5ec2c1cceb18031f76c15e85（R94 收官）AB=0/0
+> 工作目录 <WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248 ｜ 起点 HEAD=639e77647bb93e3b5ec2c1cceb18031f76c15e85（R94 收官）AB=0/0
 > 结论：可发布。生产静态构建三视口真 Chromium 回归坐实 —— 真菜单进入「我的」后返回按钮 role=button/tabindex=0，Tab 第 1 次命中且 AX 为 button，Enter 与真实 click 均回到 index；零横溢、非登录页。
 
 ## 1. 五批发布链

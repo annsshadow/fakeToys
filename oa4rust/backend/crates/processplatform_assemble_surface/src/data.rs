@@ -657,23 +657,16 @@ pub async fn data_work_id(
     Ok(Json(ActionResult::success(data)))
 }
 
-#[allow(non_snake_case)]
-pub async fn data_work_id_mockdeletetoget(
-    pool: Extension<Pool>,
-    axum::extract::Path(id): axum::extract::Path<String>,
+/// t508：mockdeletetoget 的唯一实现：门（无会话 401、他人 403）→ 先回读行 → **只删一次** →
+/// 删除影响 0 行才回 work not found。历史缺陷是先删一次再回读（必为 None）再删一次
+/// （必为 0 行），于是恒回 not found，尽管行已被物理删除。
+pub(crate) async fn data_work_mockdelete_core(
+    pool: &Pool,
     session: Option<Extension<shared::session::Session>>,
+    id: String,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
+    u4_require_work_actor(pool, session, &id).await?;
+    let client = shared::db::acquire(pool).await?;
     let row = client
         .query_opt(
             "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
@@ -682,6 +675,10 @@ pub async fn data_work_id_mockdeletetoget(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
+    let Some(row) = row else {
+        return Ok(Json(ActionResult::error("work not found")));
+    };
+
     let result = client
         .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
         .await
@@ -691,13 +688,17 @@ pub async fn data_work_id_mockdeletetoget(
         return Ok(Json(ActionResult::error("work not found")));
     }
 
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    let data = IdTimeRow::from_row(&row);
+    Ok(Json(ActionResult::success(data)))
+}
+
+#[allow(non_snake_case)]
+pub async fn data_work_id_mockdeletetoget(
+    pool: Extension<Pool>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -773,41 +774,7 @@ pub async fn data_work_id_path0_mockdeletetoget(
     axum::extract::Path((id, _path0)): axum::extract::Path<(String, String)>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -883,41 +850,7 @@ pub async fn data_work_id_path0_path1_mockdeletetoget(
     axum::extract::Path((id, _path0, _path1)): axum::extract::Path<(String, String, String)>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -1003,41 +936,7 @@ pub async fn data_work_id_path0_path1_path2_mockdeletetoget(
     )>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -1130,41 +1029,7 @@ pub async fn data_work_id_path0_path1_path2_path3_mockdeletetoget(
     )>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -1260,41 +1125,7 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_mockdeletetoget(
     )>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -1381,41 +1212,7 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_mockdeletetoget(
     >,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -1493,41 +1290,7 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6_mockdeleteto
     axum::extract::Path((id, _path0, _path1, _path2, _path3, _path4, _path5, _path6)): axum::extract::Path<(String, String, String, String, String, String, String, String)>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]
@@ -1603,41 +1366,7 @@ pub async fn data_work_id_path0_path1_path2_path3_path4_path5_path6_path7_mockde
     axum::extract::Path((id, _path0, _path1, _path2, _path3, _path4, _path5, _path6, _path7)): axum::extract::Path<(String, String, String, String, String, String, String, String, String)>,
     session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    u4_require_work_actor(&pool.0, session, &id).await?;
-    let client = shared::db::acquire(&pool).await?;
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_WORK WHERE xid = $1",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let result = client
-        .execute("DELETE FROM PP_C_WORK WHERE xid = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    if result == 0 {
-        return Ok(Json(ActionResult::error("work not found")));
-    }
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("work not found"))),
-    }
+    data_work_mockdelete_core(&pool.0, session, id).await
 }
 
 #[allow(non_snake_case)]

@@ -259,7 +259,7 @@ class TestTheRosterIsWrittenDown:
             "data.py": 2,
             "dataset_tools.py": 14,
             "language.py": 2,
-            "system_ops.py": 16,  # **L338**：14 → 16
+            "system_ops.py": 17,  # **L338**：14 → 17
             "vector.py": 2,
         }
         got = {}
@@ -273,7 +273,7 @@ class TestTheRosterIsWrittenDown:
             if hits:
                 got[path.name] = hits
         assert got == roster, got
-        assert sum(got.values()) == 37, sum(got.values())  # **L338**：35 → 37
+        assert sum(got.values()) == 38, sum(got.values())  # **L338**：35 → 38
 
     def test_no_route_releases_a_narrow_port_yet(self):
         """窄口住在门口上、**没有**挂在任何路由上（逐处证明的结果是「默认名单够用」）"""

@@ -491,8 +491,8 @@ pub const AUTH_EXEMPT_PREFIXES: &[&str] = &[
     "/unit/list/all",
     "/person/nick/name",
     "/calendar/assemble/control/calendar/follow",
-    "/attendance/assemble/control/dingdingstatistic",
-    "/attendance/assemble/control/qywxstatistic",
+    // t563：dingdingstatistic / qywxstatistic 月度人员统计含姓名与迟到/缺勤次数，
+    // 已移出匿名豁免，改由 Session + 人员范围门把守。
     "/meeting/assemble/control/config/system",
 ];
 

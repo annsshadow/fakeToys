@@ -69,7 +69,10 @@
         已从服务端加载 {{ accounts.length }} 个账号<template v-if="serverTotal !== null">（共 {{ serverTotal }} 个）</template>，按登录账号唯一标识升序。
       </p>
       <AsyncState :loading="accountsQuery.isLoading.value" :error="accountsLoadError" @retry="reloadAccounts">
-        <EmptyState v-if="accounts.length === 0" title="暂无账号数据" description="数据源：登录账号（auth_person）" />
+        <div v-if="accountsForbidden" data-testid="am-admin-required">
+          <EmptyState title="需要管理员权限" :description="ADMIN_ONLY_HINT" />
+        </div>
+        <EmptyState v-else-if="accounts.length === 0" title="暂无账号数据" description="数据源：登录账号（auth_person）" />
         <ul v-else class="am-list o2-table-wrap" data-testid="am-list">
           <li v-for="row in pagedAccounts" :key="accountKey(row)" class="o2-table-row">
             <div class="o2-row-lead">
@@ -110,6 +113,7 @@ import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination } from '@oa4r
 import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
+import { ADMIN_ONLY_HINT, isForbiddenError } from './adminAccess'
 type Row = Record<string, unknown>
 function asRows(value: unknown): Row[] {
   const list = (value as any)?.data?.data ?? (value as any)?.data ?? value
@@ -185,7 +189,13 @@ async function loadMore(): Promise<void> {
     loadingMore.value = false
   }
 }
-const accountsLoadError = computed(() => { const e = accountsQuery.error.value; return e instanceof Error ? e.message : '' })
+// t196：403 是「无管理员权限」，不是空列表也不是可重试故障；提示交给 am-admin-required 空态。
+const accountsForbidden = computed(() => isForbiddenError(accountsQuery.error.value))
+const accountsLoadError = computed(() => {
+  if (accountsForbidden.value) return ''
+  const e = accountsQuery.error.value
+  return e instanceof Error ? e.message : ''
+})
 function reloadAccounts(): void { extraAccounts.value = []; lastExtraPageSize.value = 0; loadMoreError.value = ''; void accountsQuery.refetch() }
 // t37：单位名映射。部门列显示单位名称，映射缺失或加载失败时回退 unitId，绝不空白。
 const unitQuery = useQuery({ queryKey: ['r41', 'org', 'units'], queryFn: async () => asRows(await orgPersonService.getDepartmentTree()) })

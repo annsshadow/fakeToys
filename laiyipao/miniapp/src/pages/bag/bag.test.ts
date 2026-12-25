@@ -12,6 +12,7 @@ import Bag from './bag.vue'
 import * as api from '@/api/client'
 import { installUniMock } from '../../test/uni-mock'
 import { mountPage } from '../../test/page'
+import { triggerUniHook } from '../../test/uni-app-stub'
 import { makeConfig, makeSkill } from '../../test/fixtures'
 import type { GameConfig } from '@/api/client'
 
@@ -33,6 +34,7 @@ vi.mock('@/api/client', () => ({
   upgradeSkill: vi.fn(),
   fetchGems: vi.fn(),
   washGem: vi.fn(),
+  synthesizeSkills: vi.fn(),
   equipGem: vi.fn(),
   unequipGem: vi.fn(),
   fetchPresets: vi.fn(),
@@ -151,6 +153,8 @@ function bagConfig(over: Partial<GameConfig> = {}): GameConfig {
 
 beforeEach(() => {
   um = installUniMock()
+  // t446：熔炼/洗练这类不可逆消耗默认走「确认」；取消/挂起的用例自行覆盖。
+  um.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
     refresh_token: 'r',
@@ -192,6 +196,31 @@ afterEach(() => {
 })
 
 describe('bag.vue 背包页', () => {
+  it('M3 主加载失败：显示错误与重试，不装成「还没有可用技能」', async () => {
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: bagConfig({ skills: [], composite_skills: [] }),
+      serverTimeMs: 0,
+    })
+    // Once：失败只发生这一次，不影响后续用例的默认成功桩。
+    mockApi.fetchLoadout.mockRejectedValueOnce(new Error('网络断了'))
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    expect(wrapper.text()).toContain('背包数据加载失败')
+    expect(wrapper.text()).toContain('重试')
+    expect(wrapper.text()).not.toContain('还没有可用技能')
+
+    const before = mockApi.fetchLoadout.mock.calls.length
+    // 重试这次拉到空槽位：本用例的配置刻意没有技能，
+    // 若回 [1,2] 会让槽位渲染引用不存在的技能（那是另一个层面的防护，不在本用例范围）。
+    mockApi.fetchLoadout.mockResolvedValueOnce({ skill_ids: [] })
+    await wrapper.find('.load-error-retry').trigger('click')
+    await flushPromises()
+    expect(mockApi.fetchLoadout.mock.calls.length).toBe(before + 1)
+    expect(wrapper.text()).not.toContain('背包数据加载失败')
+    wrapper.unmount()
+  })
+
   it('道具卡片逐条标明能不能用，下架的写「已下架」', async () => {
     // 第 150 轮。`tokens` 是 `/wallet` 首次有了消费方的那批字段。
     //
@@ -638,6 +667,16 @@ describe('bag.vue 背包页', () => {
     expect(mockApi.saveLoadout).toHaveBeenCalledTimes(calls)
   })
 
+  // R579 键盘可达（t354）：Enter 与点击走同一个 clearSlot。
+  it('R579 槽位「移除」按 Enter 与点击同路径（键盘可达）', async () => {
+    const { wrapper, store } = mountPage(Bag)
+    await flushPromises()
+    await wrapper.findAll('.slot')[0]!.find('.dim').trigger('keydown.enter')
+    await flushPromises()
+    expect(mockApi.saveLoadout).toHaveBeenCalledWith([0, 2, 0, 0])
+    expect(store.loadout).toEqual([0, 2, 0, 0])
+  })
+
   it('边界：skillOf 对空槽返回 undefined；onMounted 对短 loadout 补 0 到 4 槽', async () => {
     // loadLoadout 失败时保留 store 里那份异常短的 loadout（服务端旧数据/异常态），
     // 页面必须自己补齐到 4 槽
@@ -653,6 +692,19 @@ describe('bag.vue 背包页', () => {
     // 空槽下标 → skillOf 早退分支（if (!id) return undefined）
     expect((wrapper.vm as any).skillOf(2)).toBeUndefined()
     expect((wrapper.vm as any).skillOf(0)!.name).toBe('燃烧弹')
+  })
+
+  it('t243 槽位含 allSkills 之外的旧 id → 不崩溃，徽标兜底为「未知技能」', async () => {
+    // 旧存档 / 服务端已下架的技能 id：selected 有值，但技能表里查不到定义。
+    mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [999, 0, 0, 0] } as any)
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const slots = wrapper.findAll('.slot')
+    expect(slots.length).toBe(4)
+    expect(slots[0]!.text()).toContain('未知技能')
+    expect(slots[1]!.text()).toContain('空槽')
+    // 查表本身仍诚实返回 undefined（不伪造技能定义）
+    expect((wrapper.vm as any).skillOf(0)).toBeUndefined()
   })
 
   it('clearSlot 保存失败 → toast 且槽位保持', async () => {
@@ -824,6 +876,41 @@ describe('bag.vue 阵型预设（第 49 轮）', () => {
     expect(wrapper.text()).toContain('套B')
   })
 
+  it('t469：删除预设需二次确认；取消不删除，弹窗待决期间不重复弹，确认后才删（含 Enter 路径）', async () => {
+    mockApi.fetchPresets.mockResolvedValue({ presets: [preset({ id: 1, name: '套A' })] })
+    mockApi.deletePreset.mockResolvedValue({ ok: true })
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const del = wrapper.find('.preset-item .preset-delete')
+
+    // 点击 / Enter 取消：都不得删除
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await del.trigger('click')
+    await flushPromises()
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await del.trigger('keydown.enter')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    expect(mockApi.deletePreset).not.toHaveBeenCalled()
+
+    // 弹窗待决期间连点只弹一次（守卫在弹窗前）
+    let resolvePending: (() => void) | null = null
+    um.mock.showModal.mockImplementation((o: any) => {
+      resolvePending = () => o.success?.({ confirm: true, cancel: false })
+    })
+    del.trigger('click')
+    del.trigger('click')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(3)
+    expect(mockApi.deletePreset).not.toHaveBeenCalled()
+
+    // 挂起的弹窗确认后真正删，且 finally 复位守卫
+    resolvePending!()
+    await flushPromises()
+    expect(mockApi.deletePreset).toHaveBeenCalledTimes(1)
+    expect(mockApi.deletePreset).toHaveBeenCalledWith(1)
+  })
+
   it('空预设名：本地拦截不发请求', async () => {
     mockApi.fetchPresets.mockResolvedValue({ presets: [] })
     const { wrapper } = mountPage(Bag)
@@ -872,6 +959,192 @@ describe('bag.vue 阵型预设（第 49 轮）', () => {
     // 应用后刷新档案（power/rating 以服务端为准）
     expect(mockApi.fetchMe).toHaveBeenCalled()
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '已应用预设', icon: 'none' })
+  })
+
+  it('t445：应用预设中途失败 → 尽力回滚已卸宝石并重拉，不停在旧佩戴态', async () => {
+    mockApi.fetchPresets.mockResolvedValue({
+      presets: [{
+        id: 9, name: '进攻套', is_current: true, created_at: 'x',
+        slots: { skills: [1, 3, 5], equipment: [1, 10], gems: [7, 8] },
+      }],
+    })
+    // 当前已佩戴一颗宝石（id 5）→ 应用时先卸下
+    mockApi.fetchGems.mockResolvedValue({
+      gems: [{ id: 5, gem_id: 1, code: 'g', name: '石', descr: '', quality: 'rare',
+        affixes: [], equipped_slot: '1' }],
+    })
+    mockApi.saveLoadout.mockResolvedValue({ skill_ids: [1, 3, 5] })
+    mockApi.saveEquippedEquipment.mockResolvedValue({ items: [] })
+    const gem = (id: number, gemId: number, slot = '') => ({
+      id, gem_id: gemId, code: 'g', name: '石', descr: '', quality: 'rare' as const,
+      affixes: [], equipped_slot: slot,
+    })
+    mockApi.unequipGem.mockResolvedValue({ gem: gem(5, 1) })
+    // 第一颗新宝石戴上，第二颗失败
+    mockApi.equipGem.mockResolvedValue({ gem: gem(7, 2, '1') })
+    mockApi.equipGem.mockResolvedValueOnce({ gem: gem(7, 2, '1') })
+    mockApi.equipGem.mockRejectedValueOnce(new Error('宝石佩戴失败'))
+
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const fetchesBefore = mockApi.fetchGems.mock.calls.length
+    await wrapper.find('.preset-apply')!.trigger('click')
+    await flushPromises()
+    await flushPromises()
+    await flushPromises()
+
+    expect(mockApi.equipGem).toHaveBeenCalledWith(8) // 确实尝试到第二颗
+    // 失败后：半途戴上的 7 被卸下、原先的 5 被戴回（尽力回滚）
+    expect(mockApi.unequipGem).toHaveBeenCalledWith(7)
+    expect(mockApi.equipGem).toHaveBeenCalledWith(5)
+    // 无条件重拉宝石（应用本身一次 + finally 一次）
+    expect(mockApi.fetchGems.mock.calls.length).toBeGreaterThanOrEqual(fetchesBefore + 2)
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '宝石佩戴失败', icon: 'none' })
+    expect(um.mock.showToast).not.toHaveBeenCalledWith({ title: '已应用预设', icon: 'none' })
+  })
+
+  it('t457：同部位多件装备时，回滚只写已装备件并重拉恢复原状', async () => {
+    const eq = (id: number, slot: string, name: string, equipped: boolean) => ({
+      id, code: 'eq' + id, name, slot, tier: 1, element: 'none', descr: '',
+      base_armor: 1, base_bonus_pct: 0, unlock_level: 0, owned: true, equipped,
+      level: 1, star: 0,
+    })
+    const gemOf = (id: number) => ({
+      id, gem_id: id, code: 'g', name: '石', descr: '', quality: 'rare' as const,
+      affixes: [], equipped_slot: '1',
+    })
+    // 服务端目录：同一部位（weapon）有两件，只有一件已装备
+    const catalog = [
+      eq(1, 'weapon', '旧剑A', true),
+      eq(2, 'weapon', '旧剑B', false),
+      eq(3, 'armor', '旧甲', true),
+      eq(10, 'weapon', '新剑', false),
+    ]
+    const serverItems = (equippedIds: number[]) =>
+      catalog.map((e) => ({ ...e, equipped: equippedIds.includes(e.id) }))
+    mockApi.fetchMyEquipment.mockResolvedValue({ items: serverItems([1, 3]) })
+    // 真服务端语义：同部位只能装一件，重复直接 400
+    mockApi.saveEquippedEquipment.mockImplementation(async (ids: number[]) => {
+      const slots = ids.map((id) => catalog.find((e) => e.id === id)!.slot)
+      if (new Set(slots).size !== slots.length) throw new Error('同部位只能装备一件')
+      return { items: serverItems(ids) }
+    })
+    mockApi.fetchPresets.mockResolvedValue({
+      presets: [{
+        id: 9, name: '进攻套', is_current: true, created_at: 'x',
+        slots: { skills: [1, 3, 5], equipment: [10], gems: [7, 8] },
+      }],
+    })
+    mockApi.saveLoadout.mockResolvedValue({ skill_ids: [1, 3, 5] })
+    mockApi.fetchGems.mockResolvedValue({ gems: [] })
+    mockApi.equipGem
+      .mockResolvedValueOnce({ gem: gemOf(7) })
+      .mockRejectedValueOnce(new Error('宝石佩戴失败'))
+
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const fetchesBefore = mockApi.fetchMyEquipment.mock.calls.length
+    await wrapper.find('.preset-apply')!.trigger('click')
+    await flushPromises()
+    await flushPromises()
+    await flushPromises()
+    await flushPromises()
+
+    // 回滚快照只能含「已装备」件（[1,3]）；带上未佩戴的同部位 2 会被服务端 400 拒绝、回滚被吞
+    expect(mockApi.saveEquippedEquipment).toHaveBeenLastCalledWith([1, 3])
+    // 失败后按服务端真值重拉装备（本用例回滚成功，重拉是 t457 加的收敛动作）
+    expect(mockApi.fetchMyEquipment.mock.calls.length).toBeGreaterThan(fetchesBefore)
+    const row = (name: string) =>
+      wrapper.findAll('.equip-row').find((r) => r.find('.skill-name')?.text() === name)
+    expect(row('旧剑A')!.text()).toContain('已装备')
+    expect(row('旧甲')!.text()).toContain('已装备')
+    expect(row('新剑')!.text()).not.toContain('已装备') // 新剑没被真的戴上
+  })
+
+  it('t446：洗练先确认；取消（含 Enter 路径）不发请求，确认后才洗练', async () => {
+    mockApi.fetchGems.mockResolvedValue({
+      gems: [{
+        id: 7, gem_id: 3, code: 'gem_crit', name: '暴击石', descr: '暴击率提升',
+        quality: 'gold', affixes: [{ affix: 'crit', value: 100 }], equipped_slot: '',
+      }],
+    })
+    mockApi.fetchWallet.mockResolvedValue({
+      coin: 1, gem: 2, energy: 3, keys: 4, tokens: { gem_wash_token: 1 },
+    })
+    mockApi.washGem.mockResolvedValue({
+      gem: {
+        id: 7, gem_id: 3, code: 'gem_crit', name: '暴击石', descr: '', quality: 'gold',
+        affixes: [{ affix: 'crit', value: 155 }], equipped_slot: '',
+      },
+    })
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    // 点击：取消 → 券不被吞
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.owned-gem .gem-wash').trigger('click')
+    await flushPromises()
+    expect(mockApi.washGem).not.toHaveBeenCalled()
+    // Enter 路径：同样先确认，取消不发请求
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.owned-gem .gem-wash').trigger('keydown.enter')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    expect(mockApi.washGem).not.toHaveBeenCalled()
+    // 守卫已复位：确认后才发请求
+    await wrapper.find('.owned-gem .gem-wash').trigger('click')
+    await flushPromises()
+    expect(mockApi.washGem).toHaveBeenCalledTimes(1)
+    expect(mockApi.washGem).toHaveBeenCalledWith(7)
+  })
+
+  it('t446：洗练确认框待决期间连点只弹一次（守卫在弹窗前）', async () => {
+    mockApi.fetchGems.mockResolvedValue({
+      gems: [{
+        id: 7, gem_id: 3, code: 'gem_crit', name: '暴击石', descr: '',
+        quality: 'gold', affixes: [], equipped_slot: '',
+      }],
+    })
+    mockApi.fetchWallet.mockResolvedValue({
+      coin: 1, gem: 2, energy: 3, keys: 4, tokens: { gem_wash_token: 1 },
+    })
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    um.mock.showModal.mockImplementation(() => {}) // 永不 resolve
+    const wash = wrapper.find('.owned-gem .gem-wash')
+    wash.trigger('click')
+    wash.trigger('click')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(1)
+  })
+
+  it('t446：熔炼先确认；取消不发请求，确认后才熔炼（含 Enter 路径）', async () => {
+    mockApi.fetchConfigIfVersion.mockResolvedValue({
+      status: 'modified',
+      config: bagConfig({ recipes: [{ output: 101, a: 1, b: 2, out_tier: 2 }] }),
+      serverTimeMs: 0,
+    })
+    mockApi.fetchMe.mockResolvedValue({
+      user_id: 7,
+      build: { skills: owned(1, 2) },
+      build_rating: null,
+      power: 9,
+    } as any)
+    mockApi.synthesizeSkills.mockResolvedValue({ output: 101 } as any)
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.recipe-row .link').trigger('click')
+    await flushPromises()
+    expect(mockApi.synthesizeSkills).not.toHaveBeenCalled()
+    um.mock.showModal.mockImplementationOnce((o: any) => o.success?.({ confirm: false, cancel: true }))
+    await wrapper.find('.recipe-row .link').trigger('keydown.enter')
+    await flushPromises()
+    expect(um.mock.showModal).toHaveBeenCalledTimes(2)
+    expect(mockApi.synthesizeSkills).not.toHaveBeenCalled()
+    await wrapper.find('.recipe-row .link').trigger('click')
+    await flushPromises()
+    expect(mockApi.synthesizeSkills).toHaveBeenCalledTimes(1)
+    expect(mockApi.synthesizeSkills).toHaveBeenCalledWith(1, 2)
   })
 })
 
@@ -1086,5 +1359,91 @@ describe('bag.vue 预设保存连点守卫（R271）', () => {
     await wrapper.find(SAVE_LINK)!.trigger('click')
     await flushPromises()
     expect(mockApi.saveCurrentPreset).toHaveBeenCalledTimes(2)
+  })
+
+  /**
+   * t673（t668 候选 1）：返回背包必须刷新。
+   *
+   * navigateBack 复用页面实例，不会重跑 onMounted；商城买洗练券/在别处改槽位后
+   * 背包仍是旧快照 —— shop.vue 的注释已经记录了这个真实后果（买了券却提示没有）。
+   */
+  it('t673 onShow：从商城/改槽位返回背包，洗练券/槽位/宝石/装备/预设一起刷新', async () => {
+    mockApi.fetchPresets.mockResolvedValue({ presets: [] })
+    const { wrapper } = mountPage(Bag, (s) => {
+      s.loggedIn = true
+      s.config = bagConfig()
+    })
+    await flushPromises()
+    expect(wrapper.findAll('.slot .slot-name').map((n) => n.text())).toEqual(['燃烧弹', '冰霜弹'])
+
+    const calls = () => ({
+      wallet: mockApi.fetchWallet.mock.calls.length,
+      loadout: mockApi.fetchLoadout.mock.calls.length,
+      gems: mockApi.fetchGems.mock.calls.length,
+      equipment: mockApi.fetchMyEquipment.mock.calls.length,
+      presets: mockApi.fetchPresets.mock.calls.length,
+    })
+    const before = calls()
+
+    // 页面存活期间，服务端事实被商城/装备页/预设页改写。
+    mockApi.fetchWallet.mockResolvedValue({
+      coin: 1, gem: 2, energy: 3, keys: 4,
+      tokens: { gem_wash_token: 2 },
+    })
+    mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [3, 5] })
+    mockApi.fetchGems.mockResolvedValue({
+      gems: [{ id: 9, name: '返回新宝石', quality: 'rare', affixes: [], equipped_slot: null }] as any,
+    })
+    mockApi.fetchMyEquipment.mockResolvedValue({
+      items: [{
+        id: 11, code: 'w_t673', name: '返回新炮', slot: 'weapon', tier: 2,
+        element: 'fire', descr: '返回后刷新', base_armor: 0, base_bonus_pct: 10,
+        unlock_level: 1, owned: true, equipped: true, level: 1, star: 1,
+      }] as any,
+    })
+    mockApi.fetchPresets.mockResolvedValue({
+      presets: [{
+        id: 9, name: '返回新阵型', is_current: false,
+        slots: { skills: [3, 5], equipment: [11], gems: [] },
+      }] as any,
+    })
+
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    const after = calls()
+    expect(after.wallet, '返回后钱包要重拉（洗练券余额）').toBe(before.wallet + 1)
+    expect(after.loadout, '返回后出战槽位要重拉').toBe(before.loadout + 1)
+    expect(after.gems, '返回后宝石要重拉').toBe(before.gems + 1)
+    expect(after.equipment, '返回后装备要重拉').toBe(before.equipment + 1)
+    expect(after.presets, '返回后预设要重拉').toBe(before.presets + 1)
+
+    expect(wrapper.findAll('.slot .slot-name').map((n) => n.text())).toEqual(['穿甲弹', '奇异弹'])
+    expect(wrapper.text()).toContain('返回新宝石')
+    expect(wrapper.text()).toContain('返回新炮')
+    expect(wrapper.text()).toContain('返回新阵型')
+    const washRow = wrapper.findAll('.equip-row').find((r) => r.text().includes('宝石洗练券'))
+    expect(washRow, '道具区应渲染洗练券行').toBeTruthy()
+    expect(washRow!.text()).toContain('×2')
+    wrapper.unmount()
+  })
+
+  it('t673 首屏 onShow 先于 onMounted 完成时，主数据/预设各只拉一次', async () => {
+    mockApi.fetchPresets.mockResolvedValue({ presets: [] })
+    const { wrapper } = mountPage(Bag, (s) => {
+      s.loggedIn = true
+      s.config = bagConfig()
+    })
+    // uni-app 顺序：onShow 可能早于 onMounted 完成；门闸必须挡住这一轮。
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(mockApi.fetchLoadout).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchMe).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchWallet).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchGems).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchMyEquipment).toHaveBeenCalledTimes(1)
+    expect(mockApi.fetchPresets).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 })

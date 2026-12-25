@@ -1,7 +1,7 @@
 #!/bin/bash
 # R41 部署后真浏览器回归：三视口六章字段、CTA、chapter 搜索、十 tab、差异新图
 set -u
-cd "D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248" || exit 1
+cd "${WORKSPACE:-$(git rev-parse --show-toplevel)}" || exit 1
 D=docs/laiyipao/audits/round41-postdeploy; DATA=$D/data; SHOTS=$D/screenshots
 AB=agent-browser; S=lyp-r41pd; BASE=http://127.0.0.1:5175/laiyipao-admin
 init="$PWD/$DATA/admin-auth-init.js"

@@ -81,7 +81,7 @@
 
 ## 4. 实跑证据（本轮，隔离 worktree + Docker PG）
 
-- worktree：`C:/Users/user/AppData/Local/Temp/opencode/t110-wt`（detach HEAD `2ed724c1a`，即 amend 前的 `ed719d220`，代码与 `0602b3d8f` 相同，只多本 note）；库：Docker `lai-t61-pg`（127.0.0.1:55470），`TEST_DATABASE_URL` 指向测试库。
+- worktree：`<TEMP>/opencode/t110-wt`（detach HEAD `2ed724c1a`，即 amend 前的 `ed719d220`，代码与 `0602b3d8f` 相同，只多本 note）；库：Docker `lai-t61-pg`（127.0.0.1:55470），`TEST_DATABASE_URL` 指向测试库。
 - `go test ./internal/httpapi -run TestE2EIDORMatrix -count=1 -v` → **4/4 PASS**（ReadIsolation、IDBearingWrites、PathIDDoubleSided、TokenOnlyWrites，ok 12.667s）。
 - `go test ./internal/httpapi -run "TestSecurityGate$" -count=1 -v` → **30/30 条 [PASS]，0 LEAK，0 UNVERIFIED**（ok 4.994s）。其中：`go|idor|mail-claim` fwd/rev 均 400 且对方邮件未动、adm 401；`battle-replay/verify/detail`、`gems-wash/equip/unequip`、`presets-*`、`wallet-inject`、`orders/purchases/redemptions-list`、`signin-inject` 全部双向拒绝且受害者零变化；admin 幂等键重放同字节、keyset 分页无重无漏。
 - 结论不变：没有高置信、可闭环的鉴权/归属缺口需要本轮修。

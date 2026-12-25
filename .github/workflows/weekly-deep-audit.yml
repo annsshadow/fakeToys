@@ -163,3 +163,51 @@ jobs:
           path: weekly-deep-audit-report.md
           if-no-files-found: error
           retention-days: 90
+
+  gate:
+    name: weekly deep audit gate
+    needs: [deep-audit]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          MATCHED_JSON='false'
+          ALWAYS_ON_JSON='["deep-audit"]'
+          GATED_JSON='[]'
+          OPTIONAL_JSON='[]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          raw_matched = sys.argv[2].strip()
+          matched_value = json.loads(raw_matched) if raw_matched else False
+          if isinstance(matched_value, dict):
+              matched_any = any(str(v).lower() == "true" for v in matched_value.values())
+          else:
+              matched_any = bool(matched_value)
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+          optional = set(json.loads(sys.argv[5]))
+          unknown = set(results) - (always_on | gated | optional)
+          if unknown:
+              print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} skipped (core job)")
+              if name in gated and matched_any and state == "skipped":
+                  failures.append(f"{name} skipped with matching paths")
+
+          if failures:
+              print("::error::workflow gate failed: " + "; ".join(failures))
+              sys.exit(1)
+          print("workflow gate passed")
+          PY

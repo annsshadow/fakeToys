@@ -1,6 +1,6 @@
 #!/bin/bash
-AB='C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd'
-D='D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round12-after'
+AB="${AGENT_BROWSER:-agent-browser}"
+D="${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round12-after"
 PASS=$(grep -oP 'BOOTSTRAP_ADMIN_PASS", "\K[^"]+' laiyipao/server/internal/config/config.go 2>/dev/null | head -1)
 if [ ${#PASS} -ne 10 ]; then echo PASS_LEN_BAD=${#PASS}; fi
 S=lyp-r12-admin

@@ -165,8 +165,12 @@ class TestTheDomainVerdictsAreFourHundreds:
 
     def test_the_malformed_json_file_is_a_client_error(self, client, corpus):
         """坏 JSON 文件（客户端那份文件坏了）⇒ 400 + 那句中文判决（三处逐格点名）"""
-        for path in ("/api/data/load/%s", "/api/analyze/%s", "/api/visualize/%s"):
-            resp = client.get(path % corpus["bad"].name)
+        for path, call in (
+            ("/api/data/load/%s", client.get),
+            ("/api/analyze/%s", client.get),
+            ("/api/visualize/%s", client.post),  # t108：visualize 落盘 ⇒ POST
+        ):
+            resp = call(path % corpus["bad"].name)
             assert resp.status_code == 400, (path, resp.text[:160])
             assert "不是合法 JSON" in resp.json()["detail"], (path, resp.text[:160])
 
@@ -221,7 +225,7 @@ class TestTheDomainVerdictsAreFourHundreds:
         faces = [
             client.get("/api/data/load/subdir"),
             client.get("/api/analyze/subdir"),
-            client.get("/api/visualize/subdir"),
+            client.post("/api/visualize/subdir"),
             client.put("/api/data/update/subdir", params={"index": 0},
                        json={"instruction": "x", "output": "y"}),
             client.delete("/api/data/delete/subdir", params={"index": 0}),

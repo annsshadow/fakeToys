@@ -2,7 +2,7 @@
 set -u
 AB(){ agent-browser --session "$1" "${@:2}"; }
 BASE="http://127.0.0.1:5174/#"
-ROOT="D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round98-form-enter"
+ROOT="${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round98-form-enter"
 cd "$ROOT" || exit 1
 S=r98-d3
 AB $S close --all >/dev/null 2>&1; AB $S open >/dev/null 2>&1; AB $S set viewport 768 1024 >/dev/null 2>&1

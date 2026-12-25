@@ -132,4 +132,45 @@ mod security_gate_tests {
             .await
             .unwrap();
     }
+
+    /// t397 A：`GET /config/system` 返回全量系统参数 name/value，
+    /// 必须收口为「有会话 401 / 非 admin 403 / admin 放行」。
+    /// 门在 `shared::db::acquire` 之前：前两臂用空池，离线即可证。
+    #[tokio::test]
+    async fn t397_config_system_get_requires_admin() {
+        let anon = crate::config_system_config(
+            axum::extract::Extension(shared::testing::mock_pool()),
+            None,
+        )
+        .await
+        .map(|_| ());
+        assert!(
+            matches!(anon, Err(shared::error::AppError::Unauthorized)),
+            "匿名读系统参数必须 401（门先于取库），实得 {anon:?}"
+        );
+
+        let non_admin = crate::config_system_config(
+            axum::extract::Extension(shared::testing::mock_pool()),
+            Some(axum::extract::Extension(non_admin())),
+        )
+        .await
+        .map(|_| ());
+        assert!(
+            matches!(non_admin, Err(shared::error::AppError::Forbidden)),
+            "非 admin 读系统参数必须 403（is_admin 无库 fail-closed），实得 {non_admin:?}"
+        );
+
+        // admin 正控制需要真库与迁移种子（person-admin 绑定 role-admin）。
+        if shared::testing::is_db_available().await {
+            let res = crate::config_system_config(
+                axum::extract::Extension(shared::testing::test_pool()),
+                Some(axum::extract::Extension(shared::testing::test_session(
+                    "person-admin",
+                ))),
+            )
+            .await
+            .map(|_| ());
+            assert!(res.is_ok(), "admin 读系统参数应放行，实得 {res:?}");
+        }
+    }
 }

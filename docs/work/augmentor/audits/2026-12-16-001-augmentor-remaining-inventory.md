@@ -1,7 +1,7 @@
 # augmentor 剩余可做项盘点（只读）与 A349 决策草案
 
 - 日期：2026-12-16
-- 工作树：`D:\WORKSPACE\fakeToys`，分支 `opt1000/laiyipao-r660`，HEAD `c23c2868d`；`git status` 只有未跟踪的 `analyze_maps_tmp.py`
+- 工作树：`<WORKSPACE>`，分支 `opt1000/laiyipao-r660`，HEAD `c23c2868d`；`git status` 只有未跟踪的 `analyze_maps_tmp.py`
 - 主输入：`augmentor/OPTIMIZATION_LOOP_2.md`（`wc -l` 7039 行 / 2127155 字节，`sha256 c3c1e8bcf11ac6e6f6f67bb93d378f01c5635ad4f7067630f384e971ad33f134`）
 - 纪律：只读盘点。只写本文件；未改任何代码、未改 `OPTIMIZATION_LOOP_2.md`、未 `git add/commit/push`。
 

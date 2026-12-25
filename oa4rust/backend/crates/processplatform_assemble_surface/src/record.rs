@@ -31,9 +31,14 @@ pub async fn record_job_job_manage(
 #[allow(non_snake_case)]
 pub async fn record_list_job_job(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(job): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
+    // t416：无会话在任何 db 调用之前 401；job 先解析到 work 再做归属门。
+    let session = u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
+    let work_id = u4_resolve_work_for_job(&client, &job).await?;
+    u4_work_read_access(&pool.0, &client, &session, &work_id).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_record r WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xjob = $1 ORDER BY \"xcreateTime\" DESC",
@@ -53,10 +58,14 @@ pub async fn record_list_job_job(
 #[allow(non_snake_case)]
 pub async fn record_list_job_job_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((job, page, size)): axum::extract::Path<(String, i64, i64)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
+    let session = u4_require_session(session)?;
     let (size, offset) = shared::response::page_window(page, size)?;
     let client = shared::db::acquire(&pool).await?;
+    let work_id = u4_resolve_work_for_job(&client, &job).await?;
+    u4_work_read_access(&pool.0, &client, &session, &work_id).await?;
     let rows = client
         .query(
             "SELECT xid, xjob, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\" FROM x_record r WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xjob = $1 ORDER BY \"xcreateTime\" DESC LIMIT $2::bigint OFFSET $3::bigint",
@@ -102,12 +111,16 @@ pub async fn record_list_workorworkcompleted_workOrWorkCompleted(
 #[allow(non_snake_case)]
 pub(crate) async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     workOrWorkCompleted: String,
     page: i64,
     size: i64,
 ) -> Result<Json<ActionResult<Vec<RecordRow>>>, AppError> {
+    // t416：分页与非分页同族，必须同样有会话+work 归属门。
+    let session = u4_require_session(session)?;
     let (size, offset) = shared::response::page_window(page, size)?;
     let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
             "SELECT xid, xtitle, \"xcreateTime\", \"xupdateTime\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\", COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate')) AS rec WHERE rec.xwork = $1 ORDER BY \"xcreateTime\" DESC LIMIT $2::bigint OFFSET $3::bigint",
@@ -127,10 +140,12 @@ pub(crate) async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_p
 #[allow(non_snake_case)]
 pub async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((workOrWorkCompleted, page, size)): axum::extract::Path<(String, i64, i64)>,
 ) -> Result<Json<ActionResult<Vec<RecordRow>>>, AppError> {
     record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(
         pool,
+        session,
         workOrWorkCompleted,
         page,
         size,
@@ -141,6 +156,7 @@ pub async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_siz
 #[allow(non_snake_case)]
 pub async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_p4(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((workOrWorkCompleted, page, size, _s3)): axum::extract::Path<(
         String,
         i64,
@@ -150,6 +166,7 @@ pub async fn record_list_workorworkcompleted_workOrWorkCompleted_paging_page_siz
 ) -> Result<Json<ActionResult<Vec<RecordRow>>>, AppError> {
     record_list_workorworkcompleted_workOrWorkCompleted_paging_page_size_size_core(
         pool,
+        session,
         workOrWorkCompleted,
         page,
         size,

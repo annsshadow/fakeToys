@@ -88,6 +88,8 @@ function equipmentFixture() {
 
 beforeEach(() => {
   um = installUniMock()
+  // t446：熔炼是不可逆消耗，已加二次确认；本用例测在途防重，默认确认。
+  um.mock.showModal.mockImplementation((o: any) => o.success?.({ confirm: true, cancel: false }))
   mockApi.guestLogin.mockResolvedValue({
     access_token: 'a',
     refresh_token: 'r',

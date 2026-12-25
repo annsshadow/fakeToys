@@ -10,6 +10,8 @@ use deadpool_postgres::Pool;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use shared_db::identity::{IDENTITY_LOOKUP_SQL, IdentityResolution, classify};
+
 use super::constants::*;
 use super::security::{
     SecurityState, client_ip, is_auth_exempt, is_auth_rate_limited, requires_admin,
@@ -52,27 +54,17 @@ pub enum PermissionLevel {
     Forbidden,
 }
 
-/// 请求级 admin 缓存：避免同一请求内多次 is_admin 调用
-#[derive(Clone, Default)]
-pub struct AdminCache {
-    pub cache: HashMap<String, bool>,
-}
-
-impl AdminCache {
-    pub fn get(&self, person_unique: &str) -> Option<bool> {
-        self.cache.get(person_unique).copied()
-    }
-    pub fn set(&mut self, person_unique: String, is_admin: bool) {
-        self.cache.insert(person_unique, is_admin);
-    }
-}
-
-/// 当前用户是否具备 admin 角色：查 auth_person 关联 auth_role（name = 'admin'），
-/// person_unique 可能是 unique_id（login 会话）也可能是 id（bind 会话），
-/// 因此按两者匹配。查询失败时 fail-closed（拒绝）。
+/// 当前用户是否具备 admin 角色：查 auth_person 关联 auth_role（name = 'admin'）。
 ///
-/// 请求级缓存：同一请求内多次调用共享结果，避免重复 DB 查询。
-/// 缓存通过 AdminCache 扩展注入，key 为 person_unique。
+/// person_unique 可能是 unique_id（login 会话）也可能是 id（bind 会话）。
+/// 但 unique_id 与 id 是两个**独立**的唯一索引，值可以碰撞（攻击者的
+/// unique_id 恰好等于管理员的 id）。若用 `unique_id = $1 OR id = $1`
+/// 直接匹配角色，攻击者就会被当成管理员（t115 F2 / t131 B3）。
+///
+/// 因此先解析调用者：unique_id 命中优先；仅当 id 也命中且指向**另一个**
+/// 人时视为歧义并拒绝（fail-closed），绝不 OR 混用。查询失败同样拒绝。
+///
+/// 每次调用都直接查库：不做请求级缓存，避免原始会话串作 key 且无失效路径。
 pub async fn is_admin(pool: &Pool, person_unique: &str) -> bool {
     let client = match pool.get().await {
         Ok(c) => c,
@@ -80,14 +72,27 @@ pub async fn is_admin(pool: &Pool, person_unique: &str) -> bool {
     };
     match client
         .query_one(
-            "SELECT EXISTS(
-                SELECT 1 FROM auth_person p
-                LEFT JOIN auth_person_role pr ON pr.person_id = p.id
-                LEFT JOIN auth_role r ON r.id = pr.role_id
-                WHERE (p.unique_id = $1 OR p.id = $1)
-                  AND r.name = 'admin'
-                  AND r.deleted_at IS NULL
-                  AND r.disable = false
+            "WITH caller AS (
+                 SELECT
+                     (SELECT p.id FROM auth_person p WHERE p.unique_id = $1 LIMIT 1) AS by_unique_id,
+                     (SELECT p.id FROM auth_person p WHERE p.id = $1 LIMIT 1) AS by_id
+             ), resolved AS (
+                 SELECT CASE
+                     WHEN by_unique_id IS NOT NULL
+                          AND by_id IS NOT NULL
+                          AND by_unique_id <> by_id THEN NULL
+                     ELSE COALESCE(by_unique_id, by_id)
+                 END AS person_id
+                 FROM caller
+             )
+             SELECT EXISTS(
+                 SELECT 1 FROM auth_person p
+                 JOIN auth_person_role pr ON pr.person_id = p.id
+                 JOIN auth_role r ON r.id = pr.role_id
+                 WHERE p.id = (SELECT person_id FROM resolved)
+                   AND r.name = 'admin'
+                   AND r.deleted_at IS NULL
+                   AND r.disable = false
              ) AS is_admin",
             &[&person_unique],
         )
@@ -98,9 +103,29 @@ pub async fn is_admin(pool: &Pool, person_unique: &str) -> bool {
     }
 }
 
-/// 当前用户是否具备指定角色：查 auth_person_role 关联 auth_role（name = role_name），
-/// person_unique 即 auth_person.id（会话中存储）。查询失败时 fail-closed（拒绝）。
+/// 把会话身份解析为 `auth_person.id`（t178）：unique_id 优先；unique_id 与 id
+/// 命中不同人时判歧义并拒绝；连接/查询失败同样拒绝。语义与 [`is_admin`] 的
+/// caller/resolved CTE 完全一致（共享 SQL 见 shared_db::identity）。
+async fn resolve_caller_id(pool: &Pool, person_unique: &str) -> Option<String> {
+    let client = pool.get().await.ok()?;
+    let row = client
+        .query_one(IDENTITY_LOOKUP_SQL, &[&person_unique])
+        .await
+        .ok()?;
+    let by_unique_id: Option<String> = row.try_get("by_unique_id").ok()?;
+    let by_id: Option<String> = row.try_get("by_id").ok()?;
+    match classify(by_unique_id, by_id) {
+        IdentityResolution::Resolved(id) => Some(id),
+        _ => None,
+    }
+}
+
+/// 当前用户是否具备指定角色：查 auth_person_role 关联 auth_role（name = role_name）。
+/// 会话身份先解析为 auth_person.id（t178，跨列碰撞 fail-closed），查询失败时拒绝。
 pub(crate) async fn person_has_role(pool: &Pool, person_unique: &str, role_name: &str) -> bool {
+    let Some(person_id) = resolve_caller_id(pool, person_unique).await else {
+        return false;
+    };
     let client = match pool.get().await {
         Ok(c) => c,
         Err(_) => return false,
@@ -115,7 +140,7 @@ pub(crate) async fn person_has_role(pool: &Pool, person_unique: &str, role_name:
                   AND r.deleted_at IS NULL
                   AND r.disable = false
              ) AS has_role",
-            &[&person_unique, &role_name],
+            &[&person_id, &role_name],
         )
         .await
     {
@@ -124,9 +149,12 @@ pub(crate) async fn person_has_role(pool: &Pool, person_unique: &str, role_name:
     }
 }
 
-/// 当前用户是否属于指定用户组：查 auth_person_group，
-/// person_unique 即 auth_person.id。查询失败时 fail-closed（拒绝）。
+/// 当前用户是否属于指定用户组：查 auth_person_group。
+/// 会话身份先解析为 auth_person.id（t178，跨列碰撞 fail-closed），查询失败时拒绝。
 pub(crate) async fn person_has_group(pool: &Pool, person_unique: &str, group_id: &str) -> bool {
+    let Some(person_id) = resolve_caller_id(pool, person_unique).await else {
+        return false;
+    };
     let client = match pool.get().await {
         Ok(c) => c,
         Err(_) => return false,
@@ -140,8 +168,8 @@ pub(crate) async fn person_has_group(pool: &Pool, person_unique: &str, group_id:
                     SELECT 1 FROM auth_group
                     WHERE id = $2 AND deleted_at IS NULL AND disable = false
                 )
-             ) AS has_group",
-            &[&person_unique, &group_id],
+                 ) AS has_group",
+            &[&person_id, &group_id],
         )
         .await
     {
@@ -392,14 +420,15 @@ impl PermissionRegistry {
         registry.register_prefix("/person/nick/name", PermissionLevel::Public);
         registry.register_prefix("/unit/list/all", PermissionLevel::Public);
         registry.register_prefix("/person/list/all", PermissionLevel::Public);
-        // attendance statistic 端点
+        // t563：attendance 月度人员统计返回姓名/迟到/缺勤，降为 Authenticated；
+        // 更长的注册前缀优先于 :326/:329 的 dingding/qywx Public 前缀。
         registry.register_prefix(
             "/attendance/assemble/control/dingdingstatistic",
-            PermissionLevel::Public,
+            PermissionLevel::Authenticated,
         );
         registry.register_prefix(
             "/attendance/assemble/control/qywxstatistic",
-            PermissionLevel::Public,
+            PermissionLevel::Authenticated,
         );
         // 现有管理端点（person/unit/role/group）：注册 Authenticated 保持向后兼容
         registry.register_prefix("/person", PermissionLevel::Authenticated);
@@ -424,6 +453,10 @@ impl PermissionRegistry {
         registry.register_prefix("/organization/bind", PermissionLevel::Authenticated);
         // 通用端点兜底
         registry.register_prefix("/api", PermissionLevel::Authenticated);
+        // MCP HTTP 子应用（/mcp）：内部 ToolBridge 路由不携带调用者身份，
+        // 任何登录用户都能派发 curated 工具（person_create 直通主应用需
+        // admin 的 POST /person）。入口必须整体按 admin 收紧（t131 A1）。
+        registry.register_exact("/mcp", PermissionLevel::Admin);
         registry
     }
 
@@ -820,18 +853,6 @@ mod tests {
         // 不能因为注册了 "/log/" 就把认证入口 "/login" 一起收紧成 Admin。
         assert_ne!(reg.get_permission("/login"), Some(PermissionLevel::Admin));
     }
-
-    #[test]
-    fn admin_cache_roundtrip() {
-        let mut cache = AdminCache::default();
-        assert_eq!(cache.get("u-1"), None);
-        cache.set("u-1".to_string(), true);
-        cache.set("u-2".to_string(), false);
-        assert_eq!(cache.get("u-1"), Some(true));
-        assert_eq!(cache.get("u-2"), Some(false));
-        // 同一请求内重复查 admin 命中缓存，避免重复 DB 查询。
-        assert_eq!(cache.get("u-1"), Some(true));
-    }
 }
 
 #[cfg(test)]
@@ -875,6 +896,19 @@ mod security_audit_registry_tests {
                 "只读端点 {path} 应保持 Public"
             );
         }
+    }
+
+    /// t131 A1：/mcp 是管理员自动化入口，必须与主路由同一 admin 门。
+    ///
+    /// RED（修前）：注册表无 /mcp 条目 → authorize 兜底 Authenticated，
+    /// 任意登录用户都能派发 ToolBridge 工具（t115 F1，person_create 已证实）。
+    #[test]
+    fn mcp_endpoint_is_registered_admin() {
+        assert_eq!(
+            permission_registry().get_permission("/mcp"),
+            Some(PermissionLevel::Admin),
+            "/mcp 必须是 Admin：ToolBridge 内部路由不携带调用者身份"
+        );
     }
 
     // ── 2026-10-29 覆盖率轮：角色/组/admin 判定的真库路径（空库 fail-closed + fixture 命中）──
@@ -1041,6 +1075,259 @@ mod security_audit_registry_tests {
         for sql in [
             "DELETE FROM auth_person_role WHERE person_id LIKE 'cov-adm%'",
             "DELETE FROM auth_person WHERE id LIKE 'cov-adm%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t131 B3：unique_id 与他人 id 是两个独立唯一索引，可以碰撞。
+    ///
+    /// RED（修前）：`WHERE unique_id = $1 OR id = $1` 让 unique_id 恰等于
+    /// 管理员 id 的攻击者被判定为 admin；GREEN：先解析调用者身份，歧义即拒绝。
+    #[tokio::test]
+    async fn is_admin_does_not_confuse_unique_id_with_another_persons_id() {
+        use crate::testing::is_db_available;
+        if !is_db_available().await {
+            eprintln!("SKIP: no database available (set DATABASE_URL)");
+            return;
+        }
+        let pool = crate::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 'cov-ia%'",
+            "DELETE FROM auth_person WHERE id LIKE 'cov-ia%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+
+        // 管理员：id='cov-ia-adm'，unique_id='cov-ia-adm-u'
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('cov-ia-adm', 'cov-ia-adm-u', 'adm', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        // 攻击者：unique_id 恰好等于管理员的 id
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('cov-ia-att', 'cov-ia-adm', 'att', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name) VALUES ('cov-ia-role', 'admin')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ('cov-ia-adm', 'cov-ia-role', '')",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        // 管理员本人按其 unique_id 仍是 admin（反证：不能把门禁整体堵死）
+        assert!(is_admin(&pool, "cov-ia-adm-u").await);
+        // 攻击者的 unique_id 与管理员 id 碰撞：不得因此变成 admin
+        assert!(
+            !is_admin(&pool, "cov-ia-adm").await,
+            "unique_id 与他人 id 碰撞不得提权"
+        );
+        // 攻击者自己的 id 也不是 admin
+        assert!(!is_admin(&pool, "cov-ia-att").await);
+
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 'cov-ia%'",
+            "DELETE FROM auth_role WHERE id LIKE 'cov-ia%'",
+            "DELETE FROM auth_person WHERE id LIKE 'cov-ia%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t178 P0：会话存的是 unique_id（login 会话），而 person_has_role 原先把 $1
+    /// 直接当 auth_person.id 用，正常用户会被误拒。
+    #[tokio::test]
+    async fn person_has_role_resolves_unique_id_to_person_id() {
+        use crate::testing::is_db_available;
+        if !is_db_available().await {
+            eprintln!("SKIP: no database available (set DATABASE_URL)");
+            return;
+        }
+        let pool = crate::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 't178-rg1%'",
+            "DELETE FROM auth_role WHERE id LIKE 't178-rg1%'",
+            "DELETE FROM auth_person WHERE id LIKE 't178-rg1%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('t178-rg1-p1', 't178-rg1-p1-u', 'p1', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name) VALUES ('t178-rg1-role', 't178-rg1-role')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ('t178-rg1-p1', 't178-rg1-role', '')",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        // RED：unique_id 会话在旧实现下直接查 person_id，必 false。
+        assert!(
+            person_has_role(&pool, "t178-rg1-p1-u", "t178-rg1-role").await,
+            "unique_id 会话必须解析到 person_id"
+        );
+        // 反证：按 id 仍可用。
+        assert!(person_has_role(&pool, "t178-rg1-p1", "t178-rg1-role").await);
+        // 不存在的标识/角色不得误放。
+        assert!(!person_has_role(&pool, "t178-rg1-nobody", "t178-rg1-role").await);
+        assert!(!person_has_role(&pool, "t178-rg1-p1-u", "t178-rg1-other").await);
+
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 't178-rg1%'",
+            "DELETE FROM auth_role WHERE id LIKE 't178-rg1%'",
+            "DELETE FROM auth_person WHERE id LIKE 't178-rg1%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t178 P0：unique_id 恰好等于他人 id 时，角色判定不得把碰撞者当成被撞者
+    /// （与 is_admin 的 caller/resolved 口径一致）。
+    #[tokio::test]
+    async fn person_has_role_denies_colliding_unique_id() {
+        use crate::testing::is_db_available;
+        if !is_db_available().await {
+            eprintln!("SKIP: no database available (set DATABASE_URL)");
+            return;
+        }
+        let pool = crate::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 't178-rg2%'",
+            "DELETE FROM auth_role WHERE id LIKE 't178-rg2%'",
+            "DELETE FROM auth_person WHERE id LIKE 't178-rg2%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('t178-rg2-p1', 't178-rg2-p1-u', 'p1', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        // 攻击者：unique_id 等于被撞者的 id。
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('t178-rg2-att', 't178-rg2-p1', 'att', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_role (id, name) VALUES ('t178-rg2-role', 't178-rg2-role')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_role (person_id, role_id, unit_id) VALUES ('t178-rg2-p1', 't178-rg2-role', '')",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        // 反证：被撞者按 unique_id 仍命中自己的角色。
+        assert!(person_has_role(&pool, "t178-rg2-p1-u", "t178-rg2-role").await);
+        // RED：unique_id 与被撞者 id 碰撞 → 歧义 → 拒绝。
+        assert!(
+            !person_has_role(&pool, "t178-rg2-p1", "t178-rg2-role").await,
+            "跨列碰撞不得继承被撞者角色"
+        );
+
+        for sql in [
+            "DELETE FROM auth_person_role WHERE person_id LIKE 't178-rg2%'",
+            "DELETE FROM auth_role WHERE id LIKE 't178-rg2%'",
+            "DELETE FROM auth_person WHERE id LIKE 't178-rg2%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+    }
+
+    /// t178 P0：组判定同样先把会话身份解析成 auth_person.id。
+    #[tokio::test]
+    async fn person_has_group_resolves_unique_id_to_person_id() {
+        use crate::testing::is_db_available;
+        if !is_db_available().await {
+            eprintln!("SKIP: no database available (set DATABASE_URL)");
+            return;
+        }
+        let pool = crate::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        for sql in [
+            "DELETE FROM auth_person_group WHERE person_id LIKE 't178-grp%'",
+            "DELETE FROM auth_group WHERE id LIKE 't178-grp%'",
+            "DELETE FROM auth_person WHERE id LIKE 't178-grp%'",
+        ] {
+            client.execute(sql, &[]).await.unwrap();
+        }
+        client
+            .execute(
+                "INSERT INTO auth_person (id, unique_id, name, password_hash) VALUES ('t178-grp-p1', 't178-grp-p1-u', 'p1', 'x')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_group (id, name) VALUES ('t178-grp-g1', 't178-grp-g1')",
+                &[],
+            )
+            .await
+            .unwrap();
+        client
+            .execute(
+                "INSERT INTO auth_person_group (person_id, group_id) VALUES ('t178-grp-p1', 't178-grp-g1')",
+                &[],
+            )
+            .await
+            .unwrap();
+
+        // RED：unique_id 会话旧实现必 false。
+        assert!(
+            person_has_group(&pool, "t178-grp-p1-u", "t178-grp-g1").await,
+            "unique_id 会话必须解析到 person_id"
+        );
+        // 反证：按 id 仍可用；不存在的组/人不误放。
+        assert!(person_has_group(&pool, "t178-grp-p1", "t178-grp-g1").await);
+        assert!(!person_has_group(&pool, "t178-grp-p1-u", "t178-grp-other").await);
+        assert!(!person_has_group(&pool, "t178-grp-nobody", "t178-grp-g1").await);
+
+        for sql in [
+            "DELETE FROM auth_person_group WHERE person_id LIKE 't178-grp%'",
+            "DELETE FROM auth_group WHERE id LIKE 't178-grp%'",
+            "DELETE FROM auth_person WHERE id LIKE 't178-grp%'",
         ] {
             client.execute(sql, &[]).await.unwrap();
         }

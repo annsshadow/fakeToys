@@ -35,10 +35,14 @@ fn require_session(
 /// 关联表无 creator/owner 列, delete_by_id 属全局关联元数据管理面动作,
 /// 因此采用 admin-only 门; 不用 source_id 当 owner(它是任意对象 id, 非 person_unique)。
 async fn is_admin_db(db: &DatabaseConnection, person_unique: &str) -> bool {
+    let sql = format!(
+        "SELECT EXISTS(SELECT 1 FROM auth_person p LEFT JOIN auth_person_role pr ON pr.person_id = p.id LEFT JOIN auth_role r ON r.id = pr.role_id WHERE p.id = {} AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+        shared::identity::resolve_expr("$1")
+    );
     let row = db
         .query_one_raw(sea_orm::Statement::from_sql_and_values(
             sea_orm::DbBackend::Postgres,
-            "SELECT EXISTS(SELECT 1 FROM auth_person p LEFT JOIN auth_person_role pr ON pr.person_id = p.id LEFT JOIN auth_role r ON r.id = pr.role_id WHERE (p.unique_id = $1 OR p.id = $1) AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+            sql,
             vec![person_unique.into()],
         ))
         .await;

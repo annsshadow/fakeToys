@@ -2,21 +2,38 @@ name: Audit issue sync static checks
 
 on:
   pull_request:
-    paths:
-      - ".github/workflows/weekly-deep-audit.yml"
-      - ".github/workflows/audit-issue-sync-check.yml"
-      - ".github/workflows/pr-audit-intake.yml"
-      - ".github/workflows/pr-incremental-audit.yml"
-      - ".github/codex/prompts/pr-incremental-audit.md"
-      - ".github/scripts/sync-audit-issues.mjs"
-      - "docs/work/cross/audits/weekly-deep-audit-setup.md"
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      matched: ${{ steps.filter.outputs.matched }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: filter
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            matched:
+              - ".github/workflows/weekly-deep-audit.yml"
+              - ".github/workflows/audit-issue-sync-check.yml"
+              - ".github/workflows/pr-audit-intake.yml"
+              - ".github/workflows/pr-incremental-audit.yml"
+              - ".github/codex/prompts/pr-incremental-audit.md"
+              - ".github/scripts/sync-audit-issues.mjs"
+              - "docs/work/cross/audits/weekly-deep-audit-setup.md"
+
   validate-issue-sync:
     name: Validate audit issue sync script
+    needs: changes
+    if: needs.changes.outputs.matched == 'true'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
@@ -38,3 +55,51 @@ jobs:
           ! grep -Eq "ref:.*pull_request\\.head|ref:.*workflow_run\\.head_branch" .github/workflows/pr-incremental-audit.yml
           grep -Fq 'permission-profile: ":read-only"' .github/workflows/pr-incremental-audit.yml
           grep -q "PR diff" .github/codex/prompts/pr-incremental-audit.md
+
+  gate:
+    name: audit issue sync gate
+    needs: [changes, validate-issue-sync]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          MATCHED_JSON='${{ needs.changes.outputs.matched }}'
+          ALWAYS_ON_JSON='["changes"]'
+          GATED_JSON='["validate-issue-sync"]'
+          OPTIONAL_JSON='[]'
+          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          raw_matched = sys.argv[2].strip()
+          matched_value = json.loads(raw_matched) if raw_matched else False
+          if isinstance(matched_value, dict):
+              matched_any = any(str(v).lower() == "true" for v in matched_value.values())
+          else:
+              matched_any = bool(matched_value)
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+          optional = set(json.loads(sys.argv[5]))
+          unknown = set(results) - (always_on | gated | optional)
+          if unknown:
+              print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} skipped (core job)")
+              if name in gated and matched_any and state == "skipped":
+                  failures.append(f"{name} skipped with matching paths")
+
+          if failures:
+              print("::error::workflow gate failed: " + "; ".join(failures))
+              sys.exit(1)
+          print("workflow gate passed")
+          PY

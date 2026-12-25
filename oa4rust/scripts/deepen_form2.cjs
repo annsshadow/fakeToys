@@ -127,7 +127,7 @@ const newMakeField = `function makeField(type: string): FormField {
     email: { label: '邮箱', key: 'email_field', placeholder: 'example@domain.com', pattern: '^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$' },
     phone: { label: '手机号', key: 'phone_field', placeholder: '请输入手机号', pattern: '^1[3-9]\\\\d{9}$' },
     url: { label: '网址', key: 'url_field', placeholder: 'https://...' },
-    ip: { label: 'IP地址', key: 'ip_field', placeholder: '192.168.1.1' },
+    ip: { label: 'IP地址', key: 'ip_field', placeholder: '192.0.2.1' },
     section: { label: '分组标题', key: '' },
     section_end: { label: '分组结束', key: '' },
     row_start: { label: '开始行', key: '' },

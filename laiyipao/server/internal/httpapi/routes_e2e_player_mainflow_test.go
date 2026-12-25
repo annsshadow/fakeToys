@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/laiyipao/server/internal/domain"
+	"github.com/laiyipao/server/internal/service"
 )
 
 // TestE2EPlayerMainFlowLedger 把一条玩家主流程串成真实 HTTP + 真实 DB 的闭环：
@@ -70,6 +71,11 @@ func TestE2EPlayerMainFlowLedger(t *testing.T) {
 
 	// --- 2. 结算：真哈希过 enforce + 战报落库 + 经验/场次到账 ---
 	// 显式上报 kills=10：既让经验增量可精确断言（50+kills），又让账目有非零变化。
+	// H-1 精确比对 kills 的用例在 service 包内；这里只验证主流程账目串联，
+	// 因此切到 shadow 档，允许本用例覆写 kills 做精确经验断言。
+	if err := e.svc.SetRecomputeMode(service.RecomputeShadow); err != nil {
+		t.Fatalf("切 shadow 档失败：%v", err)
+	}
 	settle := e.settleBody(t, tokenID)
 	settle["kills"] = 10
 	status, body = e.post(t, "/api/v1/battle/settle", tok, settle)

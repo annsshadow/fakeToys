@@ -91,6 +91,92 @@ vi.mock('../services/api', async (importOriginal) => {
 
 import Augmentation from './Augmentation'
 
+/**
+ * t235：文件列表三态。6 页曾同为 `getDataFiles().then(setX).catch(toast)`：
+ * 首载失败列表仍是 []（与真空不可区分）、真空无指引、没有 loading、终态刷新失败被吞。
+ * 这一族逐页钉死四条约定，先 RED 再改页面。
+ */
+describe('Augmentation 文件列表三态（t235）', () => {
+  beforeEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+    spies.getCheckpoints.mockResolvedValue({ checkpoints: [] })
+    spies.getProgress.mockResolvedValue({ status: 'no_checkpoint' })
+  })
+
+  // 文件级的 afterEach 只 clearAllMocks（不清实现）：本族设过的 reject / 永挂实现
+  // 会漏给后面的用例，让它们的 Select 永远没有选项。按格显式复原（同文件既有约定）。
+  afterEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+
+  it('① 首载失败显示持久错误 Alert（带 detail）而不是空态；重试真的重新取数', async () => {
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'registry unreadable' } },
+    })
+
+    render(<Augmentation />)
+
+    expect(await screen.findByText('加载文件列表失败')).toBeInTheDocument()
+    expect(screen.getByText('registry unreadable')).toBeInTheDocument()
+    expect(screen.queryByText(/还没有可增强的数据集/)).not.toBeInTheDocument()
+
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'late.jsonl' }] })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+    // 重试成功 ⇒ 持久错误 Alert 消失（下拉选项只在展开时进 DOM，不在这里断言）
+    await waitFor(() => expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument())
+  })
+
+  it('② 真空列表给出指引与刷新按钮', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Augmentation />)
+
+    expect(await screen.findByText(/还没有可增强的数据集/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '刷新列表' }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+  })
+
+  it('③ 挂起时既不显示空态也不显示错误', async () => {
+    spies.getDataFiles.mockReturnValue(new Promise(() => {}))
+
+    render(<Augmentation />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    expect(screen.queryByText(/还没有可增强的数据集/)).not.toBeInTheDocument()
+    expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument()
+  })
+
+  it('④ 终态刷新文件列表失败不再被静默吞掉', async () => {
+    vi.useFakeTimers()
+    spies.getDataFiles.mockResolvedValueOnce({ files: [{ name: 'seed.json' }] })
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'refresh failed' } },
+    })
+    spies.getProgress.mockResolvedValue({
+      task_id: 't-final',
+      total_items: 1,
+      processed_items: 1,
+      failed_items: 0,
+      progress: 1,
+      progress_percent: '100%',
+      elapsed_time: '0:00:01',
+      remaining_time: '0:00:00',
+      start_time: 's',
+      last_update: 'u',
+      avg_quality_score: 0.9,
+    })
+
+    render(<Augmentation />)
+    await vi.advanceTimersByTimeAsync(2100)
+    vi.useRealTimers()
+
+    expect(
+      await screen.findByText('refresh failed', undefined, { timeout: 10000 }),
+    ).toBeInTheDocument()
+  })
+})
+
 afterEach(() => {
   cleanup()
   Modal.destroyAll()
@@ -301,6 +387,25 @@ describe('Augmentation 轮询的停表与重启（L277）', () => {
     await waitFor(() => expect(spies.getProgress).toHaveBeenCalled(), { timeout: 6000 })
   })
 
+  it('启动成功后刷新断点列表（t462）', async () => {
+    spies.getProgress.mockResolvedValue({ status: 'no_checkpoint' })
+    spies.getCheckpoints.mockResolvedValue({ checkpoints: [] })
+
+    const { container } = render(<Augmentation />)
+    await waitFor(() => expect(spies.getCheckpoints).toHaveBeenCalledTimes(1))
+
+    fireEvent.mouseDown(container.querySelector('.ant-select')!)
+    await waitFor(() =>
+      expect(document.querySelector('.ant-select-item-option')).toBeInTheDocument(),
+    )
+    fireEvent.click(document.querySelector('.ant-select-item-option')!)
+    fireEvent.click(screen.getByRole('button', { name: /开始增强/ }))
+
+    await waitFor(() => expect(spies.startAugmentation).toHaveBeenCalledTimes(1))
+    // 改前只有挂载那一拉：启动后新断点已建，列表却停在旧读数。
+    await waitFor(() => expect(spies.getCheckpoints).toHaveBeenCalledTimes(2))
+  })
+
   it('终态带失败条数时提示失败而不是「完成」（无模型时空成功的出口）', async () => {
     vi.useFakeTimers()
     const warn = vi.spyOn(message, 'warning')
@@ -347,6 +452,29 @@ describe('Augmentation 断点列表（L211 接线）', () => {
 
     await waitFor(() => expect(spies.getCheckpoints).toHaveBeenCalled())
     expect(await screen.findByText('暂无断点')).toBeInTheDocument()
+  })
+
+  it('首载失败显示错误面而不是「暂无断点」，重试成功后显示标签', async () => {
+    // 用调用计数而不是 mockRejectedValueOnce：vitest 配置 retry:1，
+    // 重跑同一支用例时 *Once 已被消耗，第二次会假绿成「无错误」。
+    let calls = 0
+    spies.getCheckpoints.mockImplementation(() => {
+      calls += 1
+      return calls === 1
+        ? Promise.reject({ response: { data: { detail: 'checkpoint endpoint down' } } })
+        : Promise.resolve({ checkpoints: ['ck-a'] })
+    })
+
+    render(<Augmentation />)
+
+    expect(await screen.findByText('加载断点列表失败')).toBeInTheDocument()
+    expect(screen.getByText(/checkpoint endpoint down/)).toBeInTheDocument()
+    expect(screen.queryByText('暂无断点')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+
+    expect(await screen.findByText('ck-a')).toBeInTheDocument()
+    expect(screen.queryByText('加载断点列表失败')).not.toBeInTheDocument()
   })
 
   it('第 56 轮（R503）：点断点 Tag 关闭按钮 → 先弹二次确认，取消不删，确定才调删除接口并刷新列表', async () => {
@@ -497,6 +625,51 @@ describe('Augmentation 增强报告（L322）', () => {
     )
     expect(screen.queryByTestId('augment-report')).not.toBeInTheDocument()
   })
+
+  it('报告失败显示持久错误面而不是「暂无报告」，重试成功后渲出回执', async () => {
+    // 调用计数而不是 *Once：vitest retry:1 会重跑用例，*Once 已被消耗会假绿。
+    let calls = 0
+    spies.getAugmentReport.mockImplementation(() => {
+      calls += 1
+      return calls === 1
+        ? Promise.reject({ response: { data: { detail: 'report endpoint down' } } })
+        : Promise.resolve({
+            task_id: 't-report',
+            input_file: 'seed.json',
+            output_file: 'augmented_output.json',
+            input_count: 10,
+            output_count: 9,
+            quality_check: true,
+            dedup: true,
+            parallel: false,
+            vector_index: null,
+            errors: [{ index: 3, error: 'ValueError' }],
+            progress: null,
+            memory_monitor: { rss_mb: 12 },
+            quality_filtered_count: 4,
+            quality_degraded: true,
+            quality_degraded_dimensions: ['relevance'],
+            quality_scoring_mode: 'partial_ngram',
+          })
+    })
+
+    render(<Augmentation />)
+
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText('增强任务的任务 ID'), {
+      target: { value: 't-retry' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /查看报告/ }))
+
+    expect(await screen.findByText('读取增强报告失败')).toBeInTheDocument()
+    expect(screen.getByText(/report endpoint down/)).toBeInTheDocument()
+    expect(screen.queryByText('暂无报告')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+
+    expect(await screen.findByTestId('augment-report')).toBeInTheDocument()
+    expect(screen.queryByText('读取增强报告失败')).not.toBeInTheDocument()
+  })
 })
 
 describe('Augmentation 轮询收敛（第 33 轮）', () => {
@@ -562,5 +735,144 @@ describe('Augmentation 轮询收敛（第 33 轮）', () => {
     expect(spies.getProgress.mock.calls.length).toBeGreaterThanOrEqual(2)
     expect(document.body.textContent).toContain('增强进度10%')
     vi.useRealTimers()
+  })
+
+  it('轮询失败时进度面板标记读数已过期，重试恢复后标记消失（t426）', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    let calls = 0
+    const detail = (processed: number) => ({
+      task_id: 't-stale',
+      total_items: 4,
+      processed_items: processed,
+      failed_items: 0,
+      progress: 0.5,
+      progress_percent: '50%',
+      elapsed_time: '0:00:01',
+      remaining_time: '0:00:01',
+      start_time: 's',
+      last_update: 'u',
+    })
+    // 调用计数而不是 *Once：vitest retry:1 会重跑用例，*Once 已被消耗会假绿。
+    spies.getProgress.mockImplementation(async () => {
+      calls += 1
+      if (calls === 2) throw { response: { data: { detail: 'progress endpoint down' } } }
+      return detail(calls)
+    })
+
+    render(<Augmentation />)
+    await vi.advanceTimersByTimeAsync(2100)
+    // 断言落在卡片内的读数上：antd 的 message 会挂在 document.body 上跨用例存活，
+    // 用 body.textContent 会被上一条残留 toast 污染。
+    await waitFor(() => expect(screen.getByText('已处理: 1')).toBeInTheDocument())
+
+    // 第二拍失败：面板保留旧读数，但必须明示「这是旧读数」。
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await screen.findByText('进度轮询失败')).toBeInTheDocument()
+    expect(screen.getAllByText(/progress endpoint down/).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText(/显示的是上次读数/)).toBeInTheDocument()
+
+    // 失败后表已收，点错误面的「重试」一拍恢复 ⇒ 标记消失、读数更新。
+    fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+    await waitFor(() => expect(screen.queryByText('进度轮询失败')).not.toBeInTheDocument())
+    expect(screen.getByText('已处理: 3')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+})
+
+/**
+ * t622：2s 轮询的 in-flight 互斥与代际守卫。
+ * getProgress 或终态 reloadFiles 慢于 2s 时，旧实现允许下一拍重叠执行：
+ * 旧空/旧低进度响应可覆盖刚拿到的终态进度，终态 reloadFiles 也可能重复触发。
+ */
+describe('Augmentation 轮询 in-flight / seq 守卫（t622）', () => {
+  const detail = (taskId: string, processed: number, progress: number) => ({
+    task_id: taskId,
+    total_items: 10,
+    processed_items: processed,
+    failed_items: 0,
+    progress,
+    progress_percent: `${Math.round(progress * 100)}%`,
+    elapsed_time: '0:00:01',
+    remaining_time: '0:00:01',
+    start_time: 's',
+    last_update: 'u',
+  })
+
+  beforeEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+    spies.getCheckpoints.mockResolvedValue({ checkpoints: [] })
+    spies.startAugmentation.mockResolvedValue({ success: true, message: 'ok', task_id: 'task-1' })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('① 首拍 getProgress 慢于 2s 时，后续拍不并发重入：只发一次请求', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    let resolveFirst!: (value: unknown) => void
+    spies.getProgress.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve
+        }),
+    )
+
+    render(<Augmentation />)
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(spies.getProgress).toHaveBeenCalledTimes(1)
+
+    // 首拍仍在飞：再推进 3 拍，不允许并发打开第二个 getProgress。
+    await vi.advanceTimersByTimeAsync(2100 * 3)
+    expect(spies.getProgress).toHaveBeenCalledTimes(1)
+
+    resolveFirst(detail('t-slow', 2, 0.2))
+    await waitFor(() => expect(screen.getByText('已处理: 2')).toBeInTheDocument())
+  })
+
+  it('② 上一代慢响应后启动新任务：旧响应不得覆盖终态进度，终态只刷一次文件列表', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    let resolveOld!: (value: unknown) => void
+    spies.getProgress.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve
+        }),
+    )
+
+    const { container } = render(<Augmentation />)
+    // 2000ms：上一代慢拍先发出，此后才启动新任务。
+    await vi.advanceTimersByTimeAsync(2100)
+    // 挂载首拍在飞时选文件、先失败一次再成功启动新任务（推进代际）。
+    fireEvent.mouseDown(container.querySelector('.ant-select')!)
+    await waitFor(() =>
+      expect(document.querySelector('.ant-select-item-option')).toBeInTheDocument(),
+    )
+    fireEvent.click(document.querySelector('.ant-select-item-option')!)
+    spies.startAugmentation.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'start failed' } },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /开始增强/ }))
+    await waitFor(() => expect(spies.startAugmentation).toHaveBeenCalledTimes(1))
+    // 等失败回执把 running 放开，按钮才可再点。
+    await waitFor(() => expect(screen.getByRole('button', { name: /开始增强/ })).not.toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: /开始增强/ }))
+    await waitFor(() => expect(spies.startAugmentation).toHaveBeenCalledTimes(2))
+
+    // 新任务那一拍先到终态，刷新一次文件列表。
+    spies.getProgress.mockResolvedValue(detail('t-new', 10, 1))
+    const reloadBaseline = spies.getDataFiles.mock.calls.length
+    // 4000ms：新任务拍到终态。
+    await vi.advanceTimersByTimeAsync(2100)
+    await waitFor(() => expect(screen.getByText('已处理: 10')).toBeInTheDocument())
+    expect(spies.getDataFiles.mock.calls.length).toBe(reloadBaseline + 1)
+
+    // 此时上一代慢响应才回来：不得覆盖终态，也不得再触发刷新。
+    resolveOld(detail('t-old', 2, 0.2))
+    await vi.advanceTimersByTimeAsync(2100 * 3)
+    expect(screen.getByText('已处理: 10')).toBeInTheDocument()
+    expect(screen.getByText('t-new')).toBeInTheDocument()
+    expect(screen.queryByText('已处理: 2')).not.toBeInTheDocument()
+    expect(spies.getDataFiles.mock.calls.length).toBe(reloadBaseline + 1)
   })
 })

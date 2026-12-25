@@ -275,10 +275,11 @@ class TestTheRangesAreOneCopyOnly:
         assert any(str(MAX_OUTPUT_TOKENS_MIN) in e.message for e in errs), \
             "下界文案没带常数值"
 
-    def test_only_request_timeout_accepts_null(self):
-        """`nullable` 那一维只给 `request_timeout`：采样三键的 null 两侧都拒"""
+    def test_only_request_timeout_and_reasoning_effort_accept_null(self):
+        """`nullable` 那一维只给 `request_timeout` 与 `reasoning_effort`：采样三键的 null 两侧都拒"""
         table = ConfigValidator.MODEL_ENTRY_FIELDS
-        assert [k for k, s in table.items() if s.get("nullable")] == ["request_timeout"]
+        assert [k for k, s in table.items() if s.get("nullable")] == [
+            "request_timeout", "reasoning_effort"]
         for key in ("temperature", "top_p", "max_output_tokens"):
             assert _static_errors(key, None), "%s 的 null 在静态面绿灯" % key
 
@@ -320,7 +321,7 @@ class TestShippedConfigAndDefaults:
         plain = ModelConfig(type="openai")
         defaulted = [f.name for f in dataclasses.fields(ModelConfig)
                      if f.default is not dataclasses.MISSING]
-        assert len(defaulted) == 8, "有字段没默认值？`type` 应该是唯一的一个"
+        assert len(defaulted) == 9, "有字段没默认值？`type` 应该是唯一的一个"
         for key in defaulted:
             assert getattr(loaded, key) == getattr(plain, key), \
                 "%s 的加载器回落与 dataclass 默认漂了" % key

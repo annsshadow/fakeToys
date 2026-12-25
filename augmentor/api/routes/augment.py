@@ -84,6 +84,10 @@ class _InflightRun:
 _INFLIGHT: dict[str, _InflightRun] = {}
 _INFLIGHT_LOCK = threading.Lock()
 
+#: t108 后到者最多等先到者这么久（秒）。超时说明先到者卡死，后到者改跑自己那份，
+#: 而不是被一个永不完成的请求永久挂住。测试用 monkeypatch 改小。
+_INFLIGHT_WAIT_SECONDS = 300.0
+
 
 def _run_deduped(task_id: str, options: tuple, output_path: str, run):
     """按 task_id 去重地执行一次增强
@@ -114,7 +118,10 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
             is_leader = False
 
     if not is_leader:
-        leader.done.wait()
+        if not leader.done.wait(_INFLIGHT_WAIT_SECONDS):
+            # t108：先到者卡死（无超时等待曾经会把后到者永久挂住）⇒ 不陪葬，自己跑一遍。
+            # 重复执行至多多打一次模型，远好过一个永远不返回的请求。
+            return run()
         same_path = str(output_path) == leader.output_path
         if (
             leader.error is None
@@ -124,8 +131,18 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
             and (same_path or Path(leader.output_path).exists())
         ):
             if not same_path:
-                with path_lock(Path(output_path)):
-                    shutil.copyfile(leader.output_path, str(output_path))
+                # t108：先写同目录临时文件再原子替换；拷贝失败回退到自己跑，
+                # 目标路径绝不会留下半份产物。
+                try:
+                    with path_lock(Path(output_path)):
+                        tmp = Path(f"{output_path}.inflight.tmp")
+                        try:
+                            shutil.copyfile(leader.output_path, str(tmp))
+                            tmp.replace(Path(output_path))
+                        finally:
+                            tmp.unlink(missing_ok=True)
+                except OSError:
+                    return run()
             return dict(leader.report, output_file=str(output_path))
         return run()
 

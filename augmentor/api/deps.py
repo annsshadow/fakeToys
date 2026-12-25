@@ -58,7 +58,7 @@ def verify_api_key(x_api_key: Optional[str] = Header(None, alias="X-API-Key")) -
     if not expected:
         return
 
-    if not x_api_key or not secrets.compare_digest(x_api_key.encode(), expected.encode()):
+    if not api_key_matches(x_api_key):
         raise HTTPException(status_code=401, detail="缺少或无效的 X-API-Key")
 
 
@@ -592,6 +592,9 @@ def to_http_error(
         # 同族的 NUL 输入在这一档之前已经由 ValueError 支拿到 400，收齐这一形才不再
         # 「同一类输入两种码」。文案固定：原文带部署根绝对路径（A155①）。
         return HTTPException(status_code=400, detail=INVALID_PATH_NAME_DETAIL)
+    if isinstance(exc, UnicodeDecodeError):
+        # t565：非 UTF-8 文件是客户端编码问题 ⇒ 400 固定文案，不回解码器英文原文。
+        return HTTPException(status_code=400, detail=_unicode_decode_detail(exc))
     # 500 档（A155①）：原文只落服务端日志、不进响应体，防部署路径与文件系统状态外泄。
     logger.exception("未分类异常收敛为 500，原文仅留服务端日志、不转发客户端")
     return HTTPException(status_code=500, detail=INTERNAL_ERROR_DETAIL)
@@ -1014,6 +1017,9 @@ def raise_boundary_error(
         # A280 / L314：坏 JSON 文件是**客户端那份文件**的错 ⇒ 400 + 同一句中文判决
         # （与 `to_http_error` 那一档逐字同源 ⇒ 判据住一处；只回行列号，不回原文）。
         raise HTTPException(status_code=400, detail=_json_decode_detail(exc))
+    if isinstance(exc, UnicodeDecodeError):
+        # t565：与 `to_http_error` 同一窄口、同一句固定文案（判据住一处）。
+        raise HTTPException(status_code=400, detail=_unicode_decode_detail(exc))
     if isinstance(exc, DataValidationError) or (
         boundary_types and isinstance(exc, boundary_types)
     ):
@@ -1101,6 +1107,14 @@ def _read_json_with_retry(file_path, *, attempts: int = 3, delay: float = 0.01):
             if i + 1 < attempts:
                 time.sleep(delay)
             continue
+        except UnicodeDecodeError as exc:
+            # t548 / t538-F2：不是 UTF-8 是确定性的客户端文件问题 ⇒ 不重试，
+            # 400 点名文件与编码（与上传端点那句「不是合法的 UTF-8 文本」同口径）。
+            raise HTTPException(
+                status_code=400,
+                detail=(f"数据文件不是 UTF-8 编码：{Path(file_path).name}"
+                        f"（第 {exc.start} 字节起无法解码）"),
+            ) from exc
         try:
             return json.loads(text, parse_constant=_reject_nonfinite)
         except json.JSONDecodeError as exc:
@@ -1140,3 +1154,65 @@ def stage_gates(config) -> dict:
         "active_learning": config.active_learning.enabled,
         "frameworks": config.frameworks.enabled,
     }
+
+
+# ---------------------------------------------------------------------------
+# t164：密钥取值与安全配置（刻意追加在文件末尾，不动上方任何在册引用的行号）
+# ---------------------------------------------------------------------------
+
+
+class SecurityConfigError(RuntimeError):
+    """安全相关配置自相矛盾（空白密钥等）：启动期就该拒绝，而不是静默降级"""
+
+
+def api_key_value() -> Optional[str]:
+    """``AUGMENTOR_API_KEY`` 的有效值
+
+    ``api_key_required`` 判的是「有没有可用密钥」；本函数把「没设」与
+    「设了但是空白」分开：后者是一个手滑的 ``AUGMENTOR_API_KEY=``，
+    改前被 ``.strip()`` 折成「未设置」、鉴权静默关闭。启动期由
+    ``api.main.validate_bind_security`` 之外的 ``api.main`` 导入期检查拒收它。
+
+    Returns:
+        去空白后的密钥；环境变量不存在时返回 None
+
+    Raises:
+        SecurityConfigError: 变量存在但值为空白
+    """
+    raw = os.environ.get(API_KEY_ENV)
+    if raw is None:
+        return None
+    value = raw.strip()
+    if not value:
+        raise SecurityConfigError(
+            f"{API_KEY_ENV} 已设置但为空白：请填入真实密钥，或删除该环境变量"
+            "（零配置只在服务绑定回环地址时可用）"
+        )
+    return value
+
+
+def api_key_matches(supplied: Optional[str]) -> bool:
+    """请求头送来的 ``X-API-Key`` 是否与当前密钥匹配（常量时间）
+
+    全仓唯一的密钥比较点：``WriteTransportGate`` 与 ``verify_api_key`` 都调这里，
+    守卫 ``test_api_key_charset_l269`` 因此仍然只量到一处 ``compare_digest``。
+
+    Args:
+        supplied: 请求头里的密钥；缺省为 None
+
+    Returns:
+        是否匹配；未设密钥时恒为 False（没有可比的值）
+    """
+    expected = api_key_value()
+    if not supplied or not expected:
+        return False
+    return secrets.compare_digest(supplied.encode(), expected.encode())
+
+
+def _unicode_decode_detail(exc: UnicodeDecodeError) -> str:
+    """非 UTF-8 文件的固定判决（``to_http_error`` 与 ``raise_boundary_error`` 共用）
+
+    只回字节偏移：够定位编码坏点，又不外泄解码器英文原文（与 ``_json_decode_detail`` 同纪律）。
+    放在文件末尾是为了不动既有行号（``api/deps.py:525`` 等在册引用零平移）。
+    """
+    return f"数据文件不是 UTF-8 编码（第 {exc.start} 字节起无法解码）"

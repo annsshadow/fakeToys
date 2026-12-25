@@ -81,7 +81,7 @@ func TestSetRedeemEnabledAuditHasBeforeAfter(t *testing.T) {
 	id := r74MakeRedeemCode(t, ts, ctx, code, 5)
 
 	if _, err := ts.AdminSetRedeemCodeEnabled(ctx, id, false,
-		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.9"}); err != nil {
+		AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}); err != nil {
 		t.Fatalf("停用失败：%v", err)
 	}
 
@@ -110,7 +110,7 @@ func TestUpdateRedeemCodeAuditHasBeforeAfter(t *testing.T) {
 
 	newReward := map[string]int{"coin": 99999}
 	if _, err := ts.AdminUpdateRedeemCode(ctx, id, newReward, 50, nil,
-		AdminAuditCtx{AdminID: adminID, IP: "10.0.0.9"}); err != nil {
+		AdminAuditCtx{AdminID: adminID, IP: "192.0.2.1"}); err != nil {
 		t.Fatalf("编辑失败：%v", err)
 	}
 

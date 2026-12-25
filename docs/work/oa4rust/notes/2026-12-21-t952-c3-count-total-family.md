@@ -7,7 +7,7 @@
 ## 1. 逐处取证（全仓，排除 tests/、dto/、`*test*.rs`）
 
 扫描口径与 t928 相同：深度感知地截取 `Map::from_iter([...])` / `json!({...})` 块，键集恰好 `{count, data}` 的才计入。
-脚本（只读，未入库）：`C:\Users\user\AppData\Local\Temp\opencode\scan_count_data.py`。
+脚本（只读，未入库）：`<HOME>\AppData\Local\Temp\opencode\scan_count_data.py`。
 
 | # | file:line | count 来源（类型） | data 来源 | 判定 |
 |---|---|---|---|---|

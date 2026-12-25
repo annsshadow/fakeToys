@@ -3,7 +3,7 @@
 - 任务：t68（laiyipao-dev），复核：t69；t82 收口（复核 t83）
 - 范围：`laiyipao/server`（未改 admin/miniapp 源码）
 - 时间：2026-12-22
-- 工作区：`D:\WORKSPACE\fakeToys`（分支见提交记录；共享树含他人未提交改动，本任务只 add 本人文件）
+- 工作区：`<WORKSPACE>`（分支见提交记录；共享树含他人未提交改动，本任务只 add 本人文件）
 
 ## 1. 现象与依据
 

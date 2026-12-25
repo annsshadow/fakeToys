@@ -75,7 +75,7 @@ describe('processApi.readList 端点', () => {
   it('三个既有方法路径与动词未改', () => {
     expect(servicesSrc).toContain('/processplatform/assemble/surface/task/list/my/paging/')
     expect(servicesSrc).toContain('/processplatform/assemble/surface/taskcompleted/list/my/paging/')
-    expect(servicesSrc).toContain('mapi.post<ProcessWorkRow[]>(')
+    expect(servicesSrc).toContain('mapi.get<ProcessWorkRow[]>(')
     expect(servicesSrc).toContain('/processplatform/assemble/surface/work/list/my/paging/')
   })
 })

@@ -10,7 +10,7 @@
  *
  * 服务层 `importOriginal` 部分替身（`apiErrorDetail` 留真身）；清场口径承前。
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
@@ -50,8 +50,22 @@ vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
   spies.getVersions = vi.fn().mockResolvedValue({
     versions: [
-      { version_id: 'v-1', label: '首版', description: 'd', created_at: 't', item_count: 12 },
-      { version_id: 'v-2', label: '次版', description: 'e', created_at: 't2', item_count: 20 },
+      {
+        version_id: 'v-1',
+        label: '首版',
+        description: 'd',
+        created_at: 't',
+        item_count: 12,
+        parent_version: null,
+      },
+      {
+        version_id: 'v-2',
+        label: '次版',
+        description: 'e',
+        created_at: 't2',
+        item_count: 20,
+        parent_version: 'v-1',
+      },
     ],
   })
   spies.getDataFiles = vi.fn().mockResolvedValue({ files: [{ name: 'seed.json' }] })
@@ -66,6 +80,7 @@ vi.mock('../services/api', async (importOriginal) => {
     created_at: 't',
     item_count: 12,
     metadata: { source: 'seed.json' },
+    parent_version: null,
   })
   spies.getVersionData = vi.fn().mockResolvedValue({
     items: [{ instruction: '租房押金多少', input: '', output: '押金一个月' }],
@@ -97,6 +112,65 @@ vi.mock('../services/api', async (importOriginal) => {
 import Versions from './Versions'
 import { historyRowKey } from '../lib/rowKey'
 
+/**
+ * t235：文件列表三态（建版弹窗的下拉框是唯一消费者）。
+ * 改前 `getDataFiles().then(setFiles).catch(toast)`：失败时弹窗里只剩
+ * 「请选择文件」一项，与真空不可区分，也没有重试入口。
+ */
+describe('Versions 文件列表三态（t235）', () => {
+  const openCreateModal = async () => {
+    fireEvent.click(screen.getByRole('button', { name: /创建版本/ }))
+    await waitFor(() => expect(screen.getByText('选择文件：')).toBeInTheDocument())
+  }
+
+  beforeEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+  // clearAllMocks 不清实现：本族改过的实现要按格复原
+  afterEach(() => {
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+  })
+
+  it('① 首载失败显示持久错误 Alert（带 detail）而不是空态；重试重新取数', async () => {
+    spies.getDataFiles.mockRejectedValue({
+      response: { status: 500, data: { detail: 'registry unreadable' } },
+    })
+
+    render(<Versions />)
+    await openCreateModal()
+
+    expect(await screen.findByText('加载文件列表失败')).toBeInTheDocument()
+    expect(screen.getByText('registry unreadable')).toBeInTheDocument()
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+
+    spies.getDataFiles.mockResolvedValue({ files: [{ name: 'seed.json' }] })
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument())
+  })
+
+  it('② 真空列表给出指引与刷新按钮', async () => {
+    spies.getDataFiles.mockResolvedValue({ files: [] })
+
+    render(<Versions />)
+    await openCreateModal()
+
+    expect(await screen.findByText(/还没有数据集/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '刷新列表' }))
+    await waitFor(() => expect(spies.getDataFiles).toHaveBeenCalledTimes(2))
+  })
+
+  it('③ 挂起时既不显示空态也不显示错误', async () => {
+    spies.getDataFiles.mockReturnValue(new Promise(() => {}))
+
+    render(<Versions />)
+    await openCreateModal()
+
+    expect(screen.queryByText(/还没有数据集/)).not.toBeInTheDocument()
+    expect(screen.queryByText('加载文件列表失败')).not.toBeInTheDocument()
+  })
+})
+
 afterEach(() => {
   cleanup()
   message.destroy()
@@ -111,6 +185,78 @@ describe('Versions 列表渲染', () => {
     expect(screen.getByText('次版')).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()
     expect(screen.getByText('20')).toBeInTheDocument()
+  })
+})
+
+/**
+ * t376：VersionInfo.parent_version 已在 API/TS/schema 契约就位，但页面此前
+ * 未渲染血缘。列表给出可读父版本 ID，null 明确写「初始版本（无父版本）」，
+ * 字段缺失的旧后端另给「父版本未知」，不得谎称初始版本。
+ */
+describe('Versions 父版本继承（t376）', () => {
+  it('列表展示父版本 ID 与初始版本文案，不改变既有列内容', async () => {
+    render(<Versions />)
+
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+    const rows = document.querySelectorAll('tbody tr.ant-table-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].querySelector('[data-testid="parent-version"]')).toHaveTextContent(
+      '初始版本（无父版本）',
+    )
+    expect(rows[1].querySelector('[data-testid="parent-version"]')).toHaveTextContent('v-1')
+    // 既有版本 ID / 标签 / 条数仍完好
+    expect(rows[0].textContent).toContain('v-1')
+    expect(rows[1].textContent).toContain('次版')
+    expect(rows[1].textContent).toContain('20')
+  })
+
+  it('详情弹窗展示父版本继承关系，null 显示初始版本文案', async () => {
+    spies.getVersion
+      .mockResolvedValueOnce({
+        version_id: 'v-2',
+        label: '次版',
+        description: 'e',
+        created_at: 't2',
+        item_count: 20,
+        metadata: {},
+        parent_version: 'v-1',
+      })
+      .mockResolvedValueOnce({
+        version_id: 'v-1',
+        label: '首版',
+        description: 'd',
+        created_at: 't',
+        item_count: 12,
+        metadata: {},
+        parent_version: null,
+      })
+
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+
+    fireEvent.click(screen.getAllByRole('button', { name: /详情/ })[1])
+    expect(await screen.findByTestId('detail-parent-version')).toHaveTextContent('父版本：v-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    fireEvent.click(screen.getAllByRole('button', { name: /详情/ })[0])
+    await waitFor(() =>
+      expect(screen.getByTestId('detail-parent-version')).toHaveTextContent(
+        '父版本：初始版本（无父版本）',
+      ),
+    )
+  })
+
+  it('旧后端不返回 parent_version 时显示未知，不误报为初始版本', async () => {
+    spies.getVersions.mockResolvedValueOnce({
+      versions: [
+        { version_id: 'v-9', label: '旧后端版', description: '', created_at: 't', item_count: 1 },
+      ],
+    })
+
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('旧后端版')).toBeInTheDocument())
+    const row = document.querySelector('tbody tr.ant-table-row') as HTMLElement
+    expect(row.querySelector('[data-testid="parent-version"]')).toHaveTextContent('父版本未知')
   })
 })
 
@@ -610,5 +756,80 @@ describe('Versions 列表刷新并发（乱序响应）', () => {
 
     expect(screen.getByText('新列表')).toBeInTheDocument()
     expect(screen.queryByText('次版')).not.toBeInTheDocument()
+  })
+})
+
+/**
+ * t462：列表加载失败的持久面与旧读数标记。
+ * 改前 catch 里只有一句转瞬的 toast：旧表留在屏幕上却没有任何标记，
+ * 首载失败则是空表 + toast，刷新入口也没有。
+ */
+describe('Versions 列表加载失败（t462）', () => {
+  afterEach(() => {
+    // clearAllMocks 不清实现：本族改过的实现要按格复原。
+    spies.getVersions.mockResolvedValue({
+      versions: [
+        {
+          version_id: 'v-1',
+          label: '首版',
+          description: 'd',
+          created_at: 't',
+          item_count: 12,
+          parent_version: null,
+        },
+        {
+          version_id: 'v-2',
+          label: '次版',
+          description: 'e',
+          created_at: 't2',
+          item_count: 20,
+          parent_version: 'v-1',
+        },
+      ],
+    })
+    spies.deleteVersion.mockResolvedValue({ success: true })
+  })
+
+  it('首载失败显示持久错误面（带 detail 与重试），重试成功后消失', async () => {
+    spies.getVersions.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'versions down' } },
+    })
+
+    render(<Versions />)
+
+    expect(await screen.findByText('加载版本列表失败')).toBeInTheDocument()
+    expect(screen.getByText('versions down')).toBeInTheDocument()
+    // 首载失败没有旧读数：不得打「显示的是上次读数」。
+    expect(screen.queryByText(/显示的是上次读数/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(spies.getVersions).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('首版')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('加载版本列表失败')).not.toBeInTheDocument())
+  })
+
+  it('刷新失败时旧表保留并带旧读数标记，重试成功清除', async () => {
+    render(<Versions />)
+    await waitFor(() => expect(screen.getByText('首版')).toBeInTheDocument())
+
+    // 删除成功会触发一次列表刷新；让这次刷新失败。
+    spies.getVersions.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: 'refresh down' } },
+    })
+    const row = document.querySelectorAll('tbody tr.ant-table-row')[1] as HTMLElement
+    const del = Array.from(row.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('删除'),
+    )!
+    fireEvent.click(del)
+    fireEvent.click(await screen.findByRole('button', { name: /OK|确定/ }))
+
+    expect(await screen.findByText('加载版本列表失败')).toBeInTheDocument()
+    // 旧表没被清掉，且明确标明是旧读数。
+    expect(screen.getByText('首版')).toBeInTheDocument()
+    expect(screen.getByText(/显示的是上次读数/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(screen.queryByText(/显示的是上次读数/)).not.toBeInTheDocument())
+    expect(screen.queryByText('加载版本列表失败')).not.toBeInTheDocument()
   })
 })

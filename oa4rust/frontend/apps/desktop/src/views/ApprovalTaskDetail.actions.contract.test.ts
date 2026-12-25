@@ -22,6 +22,7 @@ const H = vi.hoisted(() => ({
   calls: [] as Array<{ verb: string; path: string; body?: unknown }>,
   pushed: [] as string[],
   postError: '',
+  putError: '',
 }))
 
 vi.mock('vue-router', () => ({
@@ -55,6 +56,7 @@ vi.mock('@oa4rust/sdk', () => ({
     },
     put: (path: string, body?: unknown) => {
       H.calls.push({ verb: 'put', path, body })
+      if (H.putError) return Promise.reject(new Error(H.putError))
       return Promise.resolve({ type: 'success', data: {} })
     },
     delete: (path: string) => {
@@ -88,6 +90,12 @@ function barButtons(host: HTMLElement): HTMLButtonElement[] {
   return Array.from(host.querySelectorAll('.action-bar button')) as HTMLButtonElement[]
 }
 
+function buttonByText(host: HTMLElement, text: string): HTMLButtonElement | undefined {
+  return Array.from(host.querySelectorAll('button')).find((b) =>
+    (b.textContent ?? '').includes(text),
+  ) as HTMLButtonElement | undefined
+}
+
 async function clickBar(host: HTMLElement, text: string): Promise<void> {
   const button = barButtons(host).find((b) => (b.textContent ?? '').includes(text))
   if (!button) throw new Error('未找到动作按钮: ' + text)
@@ -100,6 +108,7 @@ beforeEach(() => {
   H.calls.length = 0
   H.pushed.length = 0
   H.postError = ''
+  H.putError = ''
 })
 afterEach(() => { document.body.innerHTML = '' })
 
@@ -133,6 +142,38 @@ describe('审批详情页动作面', () => {
     const alert = host.querySelector('[role="alert"]')
     expect(alert?.textContent ?? '').toContain('提交失败：权限不足')
     expect(H.pushed, '失败时不应离开详情页').toEqual([])
+    app.unmount()
+  })
+
+  // t122 H1：审批已成功后保存失败，错误域必须与审批失败分开；重试只能保存，不能再次 POST complete。
+  it('H1：审批成功后保存失败，不得再次审批；重试只保存表单', async () => {
+    H.detail = { task_status: 'active', work: 'work-1', formData: { reason: 'old' } }
+    H.putError = '保存被拒绝：服务端原文'
+    const { host, app } = await mountView()
+    const input = host.querySelector('.form-field input') as HTMLInputElement
+    expect(input, '表单字段未渲染').not.toBeNull()
+    input.value = 'new'
+    input.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    await clickBar(host, '审批通过')
+    const completeCalls = () =>
+      H.calls.filter((c) => c.verb === 'post' && c.path === '/task/task-1/complete')
+    expect(completeCalls()).toHaveLength(1)
+    expect(host.textContent).toContain('审批已完成，但表单数据保存失败')
+    expect(
+      barButtons(host).find((b) => (b.textContent ?? '').includes('审批通过'))?.disabled,
+      '审批已提交后审批按钮必须禁用',
+    ).toBe(true)
+    const retry = buttonByText(host, '重试保存表单')
+    expect(retry, '保存失败后必须提供只保存的重试入口').not.toBeUndefined()
+
+    H.putError = ''
+    retry!.click()
+    for (let i = 0; i < 120; i++) { await Promise.resolve(); await nextTick() }
+    expect(completeCalls(), '重试不得再次 POST complete').toHaveLength(1)
+    expect(H.calls.filter((c) => c.verb === 'put')).toHaveLength(2)
+    expect(H.pushed).toEqual(['/approval/todo'])
     app.unmount()
   })
 })

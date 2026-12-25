@@ -481,9 +481,9 @@ class TestTheRulerStandsUpFirst:
         ⇒ 88 / 81 / **80**。
         """
         src = strip_comments(SERVICES_TS.read_text(encoding="utf-8"))
-        assert len(EXPORT_CONST.findall(src)) == 91  # **L338**：两条写入口；T344 再加一只清空响应缓存
-        assert len(API_CALL.findall(src)) == 84  # **L338**；T344 新增 clearResponseCache 一次调用
-        assert len(face["rows"]) + len(face["unannotated"]) + len(face["unresolved"]) == 83  # **L338**；T344 +1
+        assert len(EXPORT_CONST.findall(src)) == 92  # 删边 fetcher +1
+        assert len(API_CALL.findall(src)) == 85  # 删边调用 +1
+        assert len(face["rows"]) + len(face["unannotated"]) + len(face["unresolved"]) == 84
         # 「一块里发多次调用」这一族**不是空集**：A408 把 `getProgress` 改成两臂调用之后，
         # 它就是本尺子里唯一一员多调用。改前这里是空集（那时 `getProgress` 只有一条臂）。
         # 写成具名名单而不是空集：多一员照样红（往任一只 fetcher 里再加一次调用即红）。
@@ -529,7 +529,7 @@ class TestEveryFetcherMatchesItsOwnOperation:
         本轮 **L322** 接走报告那只 ⇒ **80**。契约面 79 条操作**全数有 fetcher**（见
         `test_the_two_fetchers_on_one_operation_are_not_a_scan_artifact`）。
         """
-        assert len(face["rows"]) == 83  # **L338**；T344 新增 clearResponseCache
+        assert len(face["rows"]) == 84  # 删边 fetcher +1
         assert len(face["mismatched"]) == 0
 
     def test_the_two_fetchers_on_one_operation_are_not_a_scan_artifact(self, face):
@@ -546,9 +546,8 @@ class TestEveryFetcherMatchesItsOwnOperation:
         assert a["ts"] == b["ts"]
         ops = [r["op"] for r in face["rows"]]
         assert len(ops) - len(set(ops)) == 1, "同操作多 fetcher 只许这一对"
-        # 契约面 82 条操作**一条都不缺**：83 行 - 1 对重复 = 82 条，正好是契约面的全部
-        # T344 新增 POST /api/cache/response/clear ⇒ 81 → 82。
-        assert len(set(ops)) == 82  # **L338**：契约面 79 → 81；T344 → 82
+        # 契约面 83 条操作**一条都不缺**：84 行 - 1 对重复 = 83 条
+        assert len(set(ops)) == 83  # 删边端点 +1
 
     def test_the_three_a281_targets_are_now_whole(self, face):
         """A281 那三只逐个点名：缺口补齐之后属性集与契约**逐格相等**"""
@@ -633,14 +632,15 @@ class TestTheFreeDictionaryFaceNeedsTheLiveResponse:
     def test_the_live_face_actually_descends_into_the_sections(self):
         """反证：这一层真的比到了节内键，而不是在节名那一层就停了
 
-        数一遍比过的键——十节 + 节内键，总数必须到得了两位数；否则「空集相等」
+        数一遍比过的键——十一节 + 节内键，总数必须到得了两位数；否则「空集相等」
         只是因为递归没下去。
         """
         live = live_config()
         assert set(live) == {
             "default_model", "augmentation", "quality", "dedup", "export",
             "vector", "rag", "multimodal", "versioning", "visualization",
-            "multilingual"}
+            # t128：上传上限 web.max_upload_bytes 随配置读响应回显，多一节
+            "multilingual", "web"}
         nested = sum(len(v) for k, v in live.items() if isinstance(v, dict))
         assert nested >= 17, nested
         # 契约面确实看不见这些键：九节全是自由字典，没有 `properties`
@@ -684,6 +684,8 @@ ADDED_IN_L237 = [
     "    audio_extensions: string[]\n",
     "  model_retry_count: number | null\n",
     "  model_retry_wait_seconds: number | null\n",
+    # t108 追加：StatusResponse.model_state；摘掉才能还原 L237 改前的形状
+    "  model_state?: string | null\n",
     "  ignored_keys?: string[]\n",
     "  versioning: {\n    enabled: boolean\n  }\n"
     "  visualization: {\n    enabled: boolean\n  }\n",
@@ -713,10 +715,11 @@ class TestThePreChangeReadingIsReproducible:
         assert {m["name"]: m["ts_missing"] for m in got["mismatched"]} == {
             "getConfig": ["versioning", "visualization"],
             "updateConfig": ["ignored_keys"],
-            "getServiceStatus": ["model_retry_count", "model_retry_wait_seconds"],
+            # t108 起契约多出 model_state：摘掉类型上的同名键后，这里也要点名它
+            "getServiceStatus": ["model_retry_count", "model_retry_wait_seconds", "model_state"],
         }
         assert all(m["ts_extra"] == [] for m in got["mismatched"])
-        assert sum(len(m["ts_missing"]) for m in got["mismatched"]) == 5
+        assert sum(len(m["ts_missing"]) for m in got["mismatched"]) == 6
 
     def test_layer_two_sees_the_seven_the_contract_cannot(self):
         missing, extra = [], []
@@ -809,14 +812,14 @@ class TestTheRenderingFaceOwnsWhatTheTypesNowCarry:
         assert "Object.keys(config)" in src
 
     def test_the_readonly_card_faces_exactly_the_sections_the_backend_returns(self):
-        """把页面的推导规则套在活响应上，得到的六节要与本轮补齐的那六节逐格相等"""
+        """把页面的推导规则套在活响应上，得到的七节要与本轮补齐的那几节逐格相等"""
         live = live_config()
         form_sections = {"augmentation", "quality", "dedup"}
         echoed = {k for k in live if k != "default_model" and k not in form_sections}
         assert echoed == {
             "export", "vector", "rag", "multimodal", "versioning", "visualization",
-            "multilingual"}
-        # 这六节里的键此刻都在类型面上（不然回显卡渲染出来是 `undefined`）
+            "multilingual", "web"}
+        # 这几节里的键此刻都在类型面上（不然回显卡渲染出来是 `undefined`）
         ts = TsFace(TYPES_TS.read_text(encoding="utf-8"))
         for section in echoed:
             declared = set(parse_inline(ts.fields["AppConfig"][section]))

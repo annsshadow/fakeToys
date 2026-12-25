@@ -111,7 +111,7 @@ class TestVisualizeLandsInsideTheGate:
 
     def test_pipeline_receives_the_root_relative_chart_dir(self, artifact_env):
         """端点必须显式传目录；只传一个入参就是 A407 的旧形状"""
-        response = artifact_env.client.get("/api/visualize/a.json")
+        response = artifact_env.client.post("/api/visualize/a.json")
         assert response.status_code == 200, response.text
 
         assert artifact_env.calls == [
@@ -120,7 +120,7 @@ class TestVisualizeLandsInsideTheGate:
 
     def test_artifacts_land_under_the_root_and_leave_cwd_clean(self, artifact_env):
         """图真落在根下；CWD 下不许出现 visualizations 目录"""
-        response = artifact_env.client.get("/api/visualize/a.json")
+        response = artifact_env.client.post("/api/visualize/a.json")
         assert response.status_code == 200, response.text
 
         assert (artifact_env.root / "visualizations" / "wordcloud.png").read_bytes() == b"png"
@@ -128,7 +128,7 @@ class TestVisualizeLandsInsideTheGate:
 
     def test_receipt_stays_relative_and_never_exposes_the_root(self, artifact_env):
         """整份响应文本里搜不到服务器根目录，值仍是 visualizations/<名>"""
-        response = artifact_env.client.get("/api/visualize/a.json")
+        response = artifact_env.client.post("/api/visualize/a.json")
         payload = response.json()
 
         assert payload["charts"]["wordcloud"] == str(
@@ -170,7 +170,7 @@ class TestPublicChartPaths:
             "_public_chart_paths",
             lambda charts, chart_dir: charts,
         )
-        response = artifact_env.client.get("/api/visualize/a.json")
+        response = artifact_env.client.post("/api/visualize/a.json")
 
         # 直接读值，不读 `json.dumps`：JSON 会把 `\` 转义成 `\\`，子串比对会假阴。
         assert response.status_code == 200, response.text

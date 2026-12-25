@@ -141,7 +141,13 @@
               v-else
               class="link"
               :class="{ 'is-disabled': soldOut(it) }"
+              role="button"
+              tabindex="0"
+              :aria-disabled="soldOut(it) ? 'true' : 'false'"
+              :aria-label="soldOut(it) ? `${it.name} 已售罄` : `购买 ${it.name}`"
               @click="doBuy(it)"
+              @keydown.enter="doBuy(it, $event)"
+              @keydown.space.prevent="doBuy(it, $event)"
             >{{ soldOut(it) ? '已售罄' : '购买' }}</text>
           </view>
         </view>
@@ -185,6 +191,7 @@
  * 后者才是机制闭环。这个页面补的是后者。
  */
 import { onMounted, ref, computed, nextTick } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import * as api from '@/api/client'
 import { useGameStore } from '@/store/game'
 import Icon from '@/components/Icon.vue'
@@ -212,6 +219,10 @@ const justFailedId = ref(0)
 let boughtTimer: ReturnType<typeof setTimeout> | null = null
 let failedTimer: ReturnType<typeof setTimeout> | null = null
 const wallet = ref({ coin: 0, gem: 0, energy: 0, keys: 0 })
+/** t504-3：load 请求序号，只有最后一次发起的 load 能写页面状态。 */
+let loadSeq = 0
+/** t520：钱包写入序号。load 与 retryWallet 都会拉钱包，只有最后发起的那个能写。 */
+let walletSeq = 0
 /** 钱包余额拉取失败原因；非空时钱包条下方显示提示与重试（t975）。 */
 const walletError = ref('')
 /** 钱包单独重试的在途态，防连点。 */
@@ -221,12 +232,16 @@ const walletRetrying = ref(false)
 async function retryWallet(): Promise<void> {
   if (walletRetrying.value) return
   walletRetrying.value = true
+  const seq = ++walletSeq
   try {
     const w = await api.fetchWallet()
+    // t520：期间若有更新的 load / 重试发起，这份旧响应直接丢弃。
+    if (seq !== walletSeq) return
     wallet.value = w
     store.wallet = { ...store.wallet, ...wallet.value }
     walletError.value = ''
   } catch (e) {
+    if (seq !== walletSeq) return
     walletError.value = (e as Error)?.message || '请稍后重试'
   } finally {
     walletRetrying.value = false
@@ -368,6 +383,11 @@ function limitPct(it: ShopItem): number {
 }
 
 async function load() {
+  // t504-3：load 可并发（首次进入、购买成功后重拉、失败后重拉），
+  // 没有序号时先发的旧响应后到，会把新钱包/商品覆盖回旧值。
+  // 只让最后一次发起的 load 写状态。
+  const seq = ++loadSeq
+  const wseq = ++walletSeq
   loading.value = true
   loadError.value = ''
   // 钱包与商品**真正并发**（2026-10-31 实质优化第 30 轮）：
@@ -387,20 +407,22 @@ async function load() {
       }),
     ),
     api.fetchWallet().then(
-      (w): { wallet: typeof wallet.value; ok: boolean } => {
-        walletError.value = ''
-        return { wallet: w, ok: true }
+      (w): { wallet: typeof wallet.value; ok: boolean; error: string } => {
+        return { wallet: w, ok: true, error: '' }
       },
-      (e: Error): { wallet: typeof wallet.value; ok: boolean } => {
+      (e: Error): { wallet: typeof wallet.value; ok: boolean; error: string } => {
         // t975：钱包失败不能静默 —— 余额条会显示 0，与真的没币不可分。
-        walletError.value = e?.message || '请稍后重试'
         return {
           wallet: { coin: 0, gem: 0, energy: 0, keys: 0 },
           ok: false,
+          error: e?.message || '请稍后重试',
         }
       },
     ),
   ])
+
+  // 已被更新的 load 取代：旧响应不得写商品、钱包、错误或 loading。
+  if (seq !== loadSeq) return
 
   items.value = shopResult.items
   loadError.value = shopResult.error
@@ -408,12 +430,18 @@ async function load() {
     // 拉不到商城 ≠ 商城是空的；后者会误导玩家去别处找。
     uni.showToast({ title: shopResult.error, icon: 'none' })
   }
-  if (walletResult.ok) {
-    wallet.value = walletResult.wallet
-    // 全局钱包也必须以服务端为准：商城是洗练石/续战令/专精重置券的唯一发放途径，
-    // 不同步的话从商城 navigateBack 回背包（无 onShow）后，doWash 读的
-    // store.wallet.tokens.gem_wash_token 仍是旧值 —— 买了券却被提示「没有洗练券」。
-    store.wallet = { ...store.wallet, ...wallet.value }
+  // t520：钱包写入也受 walletSeq 约束（retryWallet 可能在本 load 之后发起）。
+  if (wseq === walletSeq) {
+    if (walletResult.ok) {
+      walletError.value = ''
+      wallet.value = walletResult.wallet
+      // 全局钱包也必须以服务端为准：商城是洗练石/续战令/专精重置券的唯一发放途径，
+      // 不同步的话从商城 navigateBack 回背包（无 onShow）后，doWash 读的
+      // store.wallet.tokens.gem_wash_token 仍是旧值 —— 买了券却被提示「没有洗练券」。
+      store.wallet = { ...store.wallet, ...wallet.value }
+    } else {
+      walletError.value = walletResult.error
+    }
   }
   groups.value = CATEGORY_ORDER.map((c) => ({
     key: c.key,
@@ -426,7 +454,38 @@ async function load() {
   loading.value = false
 }
 
-async function doBuy(it: ShopItem) {
+/**
+ * t393：吞掉「打开确认框的那次按键」的 keyup。
+ *
+ * 键盘在购买链接上按 Enter/Space：keydown 同步打开确认框，随后链接被「购买中…」
+ * 加载态替换、焦点落到 body，同一次按键的 keyup 会冒泡到弹层的全局确认上，
+ * 等于「一按就买」。只吞紧随其后的同一个键的 keyup（下一次 keyup 必属同一次按键），
+ * 用户之后再按 Enter 仍能正常确认。弹层关闭时也要清理，避免残留监听吞掉后续按键。
+ */
+let swallowKeyupCleanup: (() => void) | null = null
+/** t393：浏览器与测试工具对键名的写法不一致（'Enter'/'enter'、' '/'Spacebar'），归一后比较。 */
+function normalizeKey(k: string): string {
+  const s = (k || '').toLowerCase()
+  return s === 'spacebar' || s === 'space' ? ' ' : s
+}
+function swallowNextKeyup(key: string): void {
+  if (typeof document === 'undefined') return
+  swallowKeyupCleanup?.()
+  const wanted = normalizeKey(key)
+  const onKeyup = (e: KeyboardEvent) => {
+    if (normalizeKey(e.key) !== wanted) return
+    e.stopPropagation()
+    cleanup()
+  }
+  const cleanup = () => {
+    document.removeEventListener('keyup', onKeyup, true)
+    if (swallowKeyupCleanup === cleanup) swallowKeyupCleanup = null
+  }
+  document.addEventListener('keyup', onKeyup, true)
+  swallowKeyupCleanup = cleanup
+}
+
+async function doBuy(it: ShopItem, keyEvent?: Event) {
   if (buyingId.value !== 0) return
   if (soldOut(it)) return
   // ⚠️ 守卫必须在 showModal **之前**置位（同 battle.vue 放弃局的做法）：
@@ -435,16 +494,33 @@ async function doBuy(it: ShopItem) {
   // 服务端按两笔成交，玩家被扣两次币。取消时也必须复位，否则按钮卡在「购买中」。
   buyingId.value = it.id
   // 购买二次确认（2026-11-01 新一轮第 91 轮）：消耗货币，防止误点误购。
-  const confirmed = await new Promise<boolean>((resolve) => {
-    uni.showModal({
-      title: '确认购买',
-      content: `购买「${it.name}」？将花费 ${priceText(it)}。（${affordHint(it)}）`,
-      confirmText: '购买',
-      cancelText: '取消',
-      success: (r) => resolve(!!r.confirm),
-      fail: () => resolve(false),
+  // t432：两次确认。平台弹层默认把 Enter 映射到确认按钮，单次确认等于「打开即成交」
+  // （t393 只能吞掉打开弹层的那一次 keyup）。第一次确认只推进到「确认支付」，第二次才成交。
+  const ask = async (title: string, content: string, confirmText: string, cancelText: string) => {
+    const ok = await new Promise<boolean>((resolve) => {
+      uni.showModal({
+        title,
+        content,
+        confirmText,
+        cancelText,
+        success: (r) => resolve(!!r.confirm),
+        fail: () => resolve(false),
+      })
     })
-  })
+    swallowKeyupCleanup?.()
+    return ok
+  }
+  // t393：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
+  const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
+  if (key === 'enter' || key === ' ') swallowNextKeyup(key)
+  const first = await ask(
+    '确认购买',
+    `购买「${it.name}」？将花费 ${priceText(it)}。（${affordHint(it)}）`,
+    '继续',
+    '取消',
+  )
+  const confirmed =
+    first && (await ask('确认支付', `再确认一次：花 ${priceText(it)} 购买「${it.name}」？`, '确认购买', '放弃'))
   if (!confirmed) buyingId.value = 0
   if (!confirmed) return
   try {
@@ -476,9 +552,16 @@ async function doBuy(it: ShopItem) {
   }
 }
 
+/** 首屏 onMounted 与 onShow 同时到达；用 initialLoadDone 挡首屏重复请求。 */
+let initialLoadDone = false
+onShow(() => {
+  if (initialLoadDone) void load()
+})
+
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   await load()
+  initialLoadDone = true
 })
 
 /** R3 FilterBar：只过滤展示分组，不改动服务端下发的 groups 数据与购买逻辑。 */

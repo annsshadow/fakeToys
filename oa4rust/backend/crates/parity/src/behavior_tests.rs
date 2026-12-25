@@ -237,7 +237,8 @@ parity_test!(
     method: GET,
     handler: event_list,
     test_name: parity_behavior__calendar__event_list,
-    behavior: "list_returns_array",
+    behavior: "list_or_gate_denied",
+    session: shared::testing::test_session("person-admin"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
@@ -261,7 +262,8 @@ parity_test!(
     method: GET,
     handler: commend_list_paging,
     test_name: parity_behavior__cms_assemble_control__commend_list_paging,
-    behavior: "list_returns_array",
+    behavior: "list_or_gate_denied",
+    session: shared::testing::test_session("person-admin"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
@@ -456,6 +458,7 @@ parity_test!(
     handler: folder_list_top,
     test_name: parity_behavior__file__folder_list_top,
     behavior: "list_returns_array",
+    session: shared::testing::test_session("person-admin"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
@@ -468,6 +471,7 @@ parity_test!(
     handler: folder_list_with_folder,
     test_name: parity_behavior__file__folder_list_with_folder,
     behavior: "list_returns_array",
+    session: shared::testing::test_session("parity-probe"),
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
@@ -556,4 +560,3 @@ parity_test!(
     router_args: (shared::testing::test_pool()),
     body: String::new(),
 );
-

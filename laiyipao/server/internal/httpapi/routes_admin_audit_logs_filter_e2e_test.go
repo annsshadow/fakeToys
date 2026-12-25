@@ -23,9 +23,9 @@ func TestE2EAdminAuditLogsFilter(t *testing.T) {
 	// 三条审计：不同 action / 时间
 	if _, err := e.pool.Exec(context.Background(),
 		`INSERT INTO admin_audit_logs (admin_id, username, action, target, ip, detail, created_at)
-		 VALUES (1, 'admin', 'update_redeem', 'a', '10.1.1.1', '{}'::jsonb, $1),
-		        (1, 'ops', 'ban_user', 'b', '10.1.1.2', '{}'::jsonb, $2),
-		        (1, 'admin', 'update_redeem', 'c', '10.1.1.3', '{}'::jsonb, $3)`,
+		 VALUES (1, 'admin', 'update_redeem', 'a', '192.0.2.1', '{}'::jsonb, $1),
+		        (1, 'ops', 'ban_user', 'b', '192.0.2.2', '{}'::jsonb, $2),
+		        (1, 'admin', 'update_redeem', 'c', '192.0.2.3', '{}'::jsonb, $3)`,
 		now.Add(-3*time.Hour), now.Add(-2*time.Hour), now.Add(-1*time.Hour)); err != nil {
 		t.Fatalf("插入审计日志失败：%v", err)
 	}
@@ -110,19 +110,19 @@ func TestE2EAdminAuditLogsFilter(t *testing.T) {
 	}
 
 	// t27：IP 精确过滤；非法 IP 直接 400（拼错地址不能伪装成「空结果」）。
-	status, body = e.get(t, "/api/v1/admin/audit-logs?limit=100&ip=10.1.1.2", adminTok)
+	status, body = e.get(t, "/api/v1/admin/audit-logs?limit=100&ip=192.0.2.2", adminTok)
 	if status != fiber.StatusOK {
 		t.Fatalf("ip 筛选应 200，实际 %d %v", status, body)
 	}
 	if totalIP, ok := body["total"].(float64); !ok || totalIP != 1 {
-		t.Errorf("ip=10.1.1.2 应 1 条，实际 %v", body["total"])
+		t.Errorf("ip=192.0.2.2 应 1 条，实际 %v", body["total"])
 	}
-	status, body = e.get(t, "/api/v1/admin/audit-logs?limit=100&ip=10.9.9.9", adminTok)
+	status, body = e.get(t, "/api/v1/admin/audit-logs?limit=100&ip=192.0.2.4", adminTok)
 	if status != fiber.StatusOK {
 		t.Fatalf("ip 不命中筛选应 200，实际 %d %v", status, body)
 	}
 	if totalMiss, ok := body["total"].(float64); !ok || totalMiss != 0 {
-		t.Errorf("ip=10.9.9.9 不应命中，实际 %v", body["total"])
+		t.Errorf("ip=192.0.2.4 不应命中，实际 %v", body["total"])
 	}
 	// 半截 IP 不是「合法但空结果」，而是输入错误 → 400。
 	status, body = e.get(t, "/api/v1/admin/audit-logs?limit=100&ip=10.1.1.", adminTok)

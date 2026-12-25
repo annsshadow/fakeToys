@@ -85,7 +85,7 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/service/processing/attachment/workcompleted/{id}/{workCompletedId}", get(crate::attachment_id_workcompleted_workCompletedId))
         .route("/processplatform/service/processing/data/{job}/{job}", get(crate::data_job_job))
         .route("/processplatform/service/processing/data/path/{job}/{job}", get(crate::data_job_job_path))
-        .route("/processplatform/service/processing/data/delete/{work}/{id}", post(crate::data_work_id_delete))
+        .route("/processplatform/service/processing/data/delete/{work}/{id}", post(crate::data_delete_work_id))
         .route("/processplatform/service/processing/data/path/delete/{work}/{id}", post(crate::data_work_id_path_delete))
         .route("/processplatform/service/processing/data/workcompleted/{id}", get(crate::data_workcompleted_id))
         .route("/processplatform/service/processing/data/workcompleted/path/{id}", get(crate::data_workcompleted_id_path))

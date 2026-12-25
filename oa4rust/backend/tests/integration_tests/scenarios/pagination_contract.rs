@@ -167,20 +167,20 @@ pub async fn pagination_contract_flow() {
         ("1999801", "20", "draft page=1999801"),
     ] {
         let url = draft(page, size);
-        let (st, body) = call(&client, reqwest::Method::POST, &url, &auth).await;
+        let (st, body) = call(&client, reqwest::Method::GET, &url, &auth).await;
         eprintln!("[pagination-contract] {ctx}: status={st} body={body}");
         assert_bad_request(st, &body, ctx);
     }
 
     for (page, ctx) in [("1999800", "draft page=1999800"), ("0", "draft page=0")] {
         let url = draft(page, "20");
-        let (st, body) = call(&client, reqwest::Method::POST, &url, &auth).await;
+        let (st, body) = call(&client, reqwest::Method::GET, &url, &auth).await;
         eprintln!("[pagination-contract] {ctx}: status={st}");
         assert_ok_row_count(st, &body, ctx);
     }
 
     let url = draft("0", "201");
-    let (st, body) = call(&client, reqwest::Method::POST, &url, &auth).await;
+    let (st, body) = call(&client, reqwest::Method::GET, &url, &auth).await;
     eprintln!("[pagination-contract] draft size=201: status={st} body={body}");
     assert_bad_request(st, &body, "draft size=201");
 

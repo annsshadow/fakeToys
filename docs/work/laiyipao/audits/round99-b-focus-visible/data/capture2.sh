@@ -1,8 +1,8 @@
 #!/bin/bash
 AB=agent-browser
-D=/d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round99-b-focus-visible/data
-SH=/d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round99-b-focus-visible/screenshots
-LOG=/d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round99-b-focus-visible/data/capture.log
+D=${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round99-b-focus-visible/data
+SH=${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round99-b-focus-visible/screenshots
+LOG=${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round99-b-focus-visible/data/capture.log
 URL=http://127.0.0.1:5174/#/pages
 : > "$LOG"
 emit() { echo "$1" | tee -a "$LOG"; }
@@ -29,5 +29,5 @@ for VP in "390 844" "768 1024" "1280 800"; do
     capture "$1" "$2" "$PG"
   done
 done
-python /d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round99-b-focus-visible/data/parse.py < "$LOG" > /d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248/docs/laiyipao/audits/round99-b-focus-visible/data/parsed.txt 2>&1
+python ${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round99-b-focus-visible/data/parse.py < "$LOG" > ${WORKSPACE:-$(git rev-parse --show-toplevel)}/docs/laiyipao/audits/round99-b-focus-visible/data/parsed.txt 2>&1
 echo R99_FULL_DONE

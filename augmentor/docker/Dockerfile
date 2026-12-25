@@ -70,4 +70,8 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://localhost:8000/api/health || exit 1
 
+# 容器内必须绑 0.0.0.0 才能被端口映射到（出厂 web.host 的回环默认只适用于本机运行，
+# 见 config.yaml）。因此容器部署必须注入 AUGMENTOR_API_KEY：没有密钥时
+# WriteTransportGate 对所有非回环对端的写请求回 403（t164/t251）。
+# uvicorn 直启路径拿不到这里的绑定地址，validate_bind_security 不会替你拒启。
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

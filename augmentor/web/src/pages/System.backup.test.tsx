@@ -411,6 +411,69 @@ describe('System 恢复与删除', () => {
     await waitFor(() => expect(document.body.textContent).toContain('已删除备份 mybak'))
     await waitFor(() => expect(spies.listBackups.mock.calls.length).toBeGreaterThan(callsBefore))
   })
+
+  it('恢复在飞时同行删除被禁用且不发请求，同 id 另一行不串扰，结束后恢复可点', async () => {
+    let resolveRestore!: (value: typeof RESTORE_OK) => void
+    spies.restoreBackup.mockImplementation(
+      () =>
+        new Promise<typeof RESTORE_OK>((resolve) => {
+          resolveRestore = resolve
+        }),
+    )
+    render(<System />)
+    await waitBackups()
+
+    fireEvent.change(screen.getByLabelText('恢复目标文件名'), {
+      target: { value: 'r.json' },
+    })
+    fireEvent.click(screen.getAllByRole('button', { name: '恢复备份 mybak' })[0])
+    fireEvent.click(await screen.findByRole('button', { name: /^恢\s*复$/ }))
+    await waitFor(() => expect(spies.restoreBackup).toHaveBeenCalledTimes(1))
+
+    const deletes = screen.getAllByRole('button', { name: '删除备份 mybak' })
+    expect(deletes).toHaveLength(2)
+    // 恢复覆盖目标文件的同一拍，同行的删除必须禁点（连确认框都不许弹出）
+    await waitFor(() => expect((deletes[0] as HTMLButtonElement).disabled).toBe(true))
+    fireEvent.click(deletes[0])
+    expect(spies.deleteBackup).not.toHaveBeenCalled()
+    // 存量索引里同 id 的第二行是另一条记录，忙态按行键隔离，不串扰
+    expect((deletes[1] as HTMLButtonElement).disabled).toBe(false)
+
+    await act(async () => {
+      resolveRestore(RESTORE_OK)
+    })
+    await waitFor(() => expect((deletes[0] as HTMLButtonElement).disabled).toBe(false))
+  })
+
+  it('删除在飞时同行恢复被禁用且不发请求，同 id 另一行不串扰，结束后恢复可点', async () => {
+    let resolveDelete!: (value: { success: boolean }) => void
+    spies.deleteBackup.mockImplementation(
+      () =>
+        new Promise<{ success: boolean }>((resolve) => {
+          resolveDelete = resolve
+        }),
+    )
+    render(<System />)
+    await waitBackups()
+
+    fireEvent.change(screen.getByLabelText('恢复目标文件名'), {
+      target: { value: 'r.json' },
+    })
+    fireEvent.click(screen.getAllByRole('button', { name: '删除备份 mybak' })[0])
+    fireEvent.click(await screen.findByRole('button', { name: /OK|确定/ }))
+    await waitFor(() => expect(spies.deleteBackup).toHaveBeenCalledTimes(1))
+
+    const restores = screen.getAllByRole('button', { name: '恢复备份 mybak' })
+    await waitFor(() => expect((restores[0] as HTMLButtonElement).disabled).toBe(true))
+    fireEvent.click(restores[0])
+    expect(spies.restoreBackup).not.toHaveBeenCalled()
+    expect((restores[1] as HTMLButtonElement).disabled).toBe(false)
+
+    await act(async () => {
+      resolveDelete({ success: true })
+    })
+    await waitFor(() => expect((restores[0] as HTMLButtonElement).disabled).toBe(false))
+  })
 })
 
 describe('System 备份卡的诚实口径（L231 实测，L243 两面翻正）', () => {
@@ -605,5 +668,45 @@ describe('System 备份面的失败只降级自己', () => {
     await waitFor(() => expect(document.body.textContent).toContain('获取数据文件列表失败'), {
       timeout: 10000,
     })
+  })
+})
+
+describe('只读面刷新失败：保留旧读数并标明不是本次结果（t241 S1/S2，A 模式）', () => {
+  it('向量库刷新失败保留旧统计并标「上次读数」，重试成功后标记消失', async () => {
+    render(<System />)
+    await waitBackups()
+    expect(await screen.findByText('向量条数')).toBeInTheDocument()
+
+    spies.getVectorStatus.mockRejectedValueOnce({ response: { data: { detail: '向量服务 503' } } })
+    fireEvent.click(screen.getByRole('button', { name: '刷新向量库状态' }))
+    await waitFor(() => expect(document.body.textContent).toContain('向量库状态刷新失败'))
+    expect(document.body.textContent).toContain('向量服务 503')
+    expect(document.body.textContent).toContain('显示的是上次读数')
+    // 旧读数不许被一次失败扔掉
+    expect(screen.getByText('向量条数')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(document.body.textContent).not.toContain('显示的是上次读数'))
+    expect(screen.getByText('向量条数')).toBeInTheDocument()
+  })
+
+  it('备份列表刷新失败保留旧表格并标「上次读数」，重试成功后标记消失', async () => {
+    const { container } = render(<System />)
+    await waitBackups()
+    const rowsBefore = container.querySelectorAll('.ant-table-tbody tr.ant-table-row').length
+    expect(rowsBefore).toBeGreaterThanOrEqual(3)
+
+    spies.listBackups.mockRejectedValueOnce({ response: { data: { detail: '备份服务 500' } } })
+    fireEvent.click(screen.getByRole('button', { name: '刷新备份列表' }))
+    await waitFor(() => expect(document.body.textContent).toContain('备份列表刷新失败'))
+    expect(document.body.textContent).toContain('备份服务 500')
+    // 正向钉住标记本身：只在重试后断言标记消失，若标记从未出现也会假绿
+    expect(document.body.textContent).toContain('显示的是上次读数')
+    // 旧表格不许被一次失败扔掉：刷新前后的行数一致
+    expect(container.querySelectorAll('.ant-table-tbody tr.ant-table-row').length).toBe(rowsBefore)
+    expect(screen.getByText('backup_20261011_175833')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(document.body.textContent).not.toContain('显示的是上次读数'))
   })
 })

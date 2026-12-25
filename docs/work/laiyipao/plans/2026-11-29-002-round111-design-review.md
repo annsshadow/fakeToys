@@ -3,7 +3,7 @@
 - 轮次：R111（tokens.css:66 补一行 `--accent-ink: #ff8659`）｜终审：same-route-reviewer｜任务 t330｜attempt 8a8490b4-c9ab-41cd-877e-a34babe7866a
 - reviewedTask：t328（same-route-ui 实施）｜QA：t329｜侦察：ROUND111_A_VISUAL_RECON.md
 - 基线 HEAD：前缀 `d23ea384…`（完整值见任务分配；报告落盘不改变该 commit，避免自引悖论）。全程未变，tracked diff 仅 `.gitignore` + `tokens.css`。
-- 工作目录：`D:/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248`
+- 工作目录：`<WORKSPACE>/.agents/worktrees/dsh-d0bc4721-3248`
 
 ## 总裁定：verdict = pass
 

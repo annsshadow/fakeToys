@@ -127,12 +127,15 @@ func TestE2EReplaySkillsMustMatchBuild(t *testing.T) {
 	if status == 200 {
 		t.Errorf("伪造底伤的 replay_skills 被放行了（200）—— 这是本测试最想抓的那一种")
 	}
+	// 结算被拒时 token 未被消费，清掉在途凭证，否则下一步开战会被挡。
+	e.exec(t, `DELETE FROM battle_tokens WHERE user_id = $1 AND used_at IS NULL`, uid)
 
 	// ---- 3) 换一个不存在的技能 id → 必须被拒 ----
 	status, _, _ = settle(t, e, tokStr, "0:999999:100000:1:20")
 	if status == 200 {
 		t.Errorf("伪造技能 id 的 replay_skills 被放行了（200）")
 	}
+	e.exec(t, `DELETE FROM battle_tokens WHERE user_id = $1 AND used_at IS NULL`, uid)
 
 	// ---- 4) **等长**篡改底伤 → 必须被拒 ----
 	//
@@ -147,6 +150,7 @@ func TestE2EReplaySkillsMustMatchBuild(t *testing.T) {
 		if status == 200 {
 			t.Errorf("等长篡改底伤的 replay_skills 被放行了（200）—— 说明只比了长度")
 		}
+		e.exec(t, `DELETE FROM battle_tokens WHERE user_id = $1 AND used_at IS NULL`, uid)
 	} else {
 		t.Log("S 段里没有多位数底伤，跳过等长篡改用例")
 	}

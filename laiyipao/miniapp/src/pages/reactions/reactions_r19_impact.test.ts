@@ -75,6 +75,7 @@ async function mountPage(impact: unknown = impactFixture()) {
   })
   mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [1, 2] })
   if (impact === 'reject') mockApi.fetchMyReactionDamageImpact.mockRejectedValue(new Error('网络错误'))
+  else if (impact instanceof Error) mockApi.fetchMyReactionDamageImpact.mockRejectedValue(impact)
   else mockApi.fetchMyReactionDamageImpact.mockResolvedValue(impact as never)
   const wrapper = mount(Reactions, { global: { plugins: [pinia] } })
   await flushPromises()
@@ -127,7 +128,7 @@ describe('R19 玩家反应伤害贡献卡', () => {
     wrapper.unmount()
   })
 
-  it('空态：items=[] 与 API 失败均走逐字空态，不显示 NaN/undefined', async () => {
+  it('空态：items=[] 与 404 端点未铺开走逐字空态，不显示 NaN/undefined', async () => {
     const empty = await mountPage({ ...impactFixture(), items: [], excluded_old_battles: 0 })
     expect(empty.find('.r19-rdi-empty').exists()).toBe(true)
     expect(empty.find('.r19-rdi-empty').text()).toBe('近 30 天无逐次反应伤害记录')
@@ -137,10 +138,35 @@ describe('R19 玩家反应伤害贡献卡', () => {
     expect(empty.text()).toContain('已排除 0 条无逐次记录的旧战报')
     empty.unmount()
 
-    const failed = await mountPage('reject')
-    expect(failed.find('.r19-rdi-empty').exists()).toBe(true)
-    expect(failed.text()).not.toContain('NaN')
-    failed.unmount()
+    // t569：404 表示端点尚未铺开，仍走空态（不冒充加载失败）。
+    const notFound = await mountPage(Object.assign(new Error('not found'), { status: 404 }))
+    expect(notFound.find('.r19-rdi-empty').exists()).toBe(true)
+    expect(notFound.find('.r19-rdi-empty').text()).toBe('近 30 天无逐次反应伤害记录')
+    expect(notFound.find('.load-error-card').exists()).toBe(false)
+    notFound.unmount()
+  })
+
+  it('t569：网络/5xx 失败给可重试错误卡，不谎报无记录、不显示已排除 0 条，重试成功恢复', async () => {
+    for (const status of [0, 500]) {
+      const failErr = Object.assign(new Error(`请求失败 HTTP ${status}`), { status })
+      const wrapper = await mountPage(failErr)
+      expect(wrapper.find('.load-error-card').exists()).toBe(true)
+      expect(wrapper.find('.load-error-card').attributes('role')).toBe('alert')
+      expect(wrapper.text()).toContain(`请求失败 HTTP ${status}`)
+      expect(wrapper.text()).not.toContain('近 30 天无逐次反应伤害记录')
+      expect(wrapper.text()).not.toContain('已排除')
+      expect(wrapper.text()).not.toContain('NaN')
+      expect(wrapper.text()).not.toContain('undefined')
+
+      mockApi.fetchMyReactionDamageImpact.mockResolvedValue(impactFixture() as never)
+      await wrapper.find('.load-error-retry').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.load-error-card').exists()).toBe(false)
+      expect(wrapper.findAll('.r19-rdi-row').length).toBe(2)
+      expect(wrapper.text()).toContain('已排除 2 条无逐次记录的旧战报')
+      wrapper.unmount()
+    }
   })
 
   it('占比为 0 时显示 0.0% 不产生 NaN', async () => {

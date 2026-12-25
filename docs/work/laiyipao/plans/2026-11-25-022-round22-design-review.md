@@ -65,7 +65,7 @@
 
 - auth-init.js：`ops_stat` 确认 exists=false / revision=absent（含真 token 的脚本已删）；模板 `auth-init.tpl.js` 仅用 `__LYP_TOKEN__` 占位符，探针只做 localStorage 注入与错误收集。
 - .gitignore:311-312 已忽略 `round22-card-reaction-synergy/data/` 与 `round22-card-reaction-synergy/auth-init.js`；qa-before.dump 位于被忽略的 data/ 内，不入库。
-- 零真值扫描：对审计目录的可读文本 grep（Bearer/长 JWT 字面量/C:\Users/ssh-rsa/PRIVATE KEY 等模式）已扫描部分 **0 命中**，唯一命中是 REPORT.md 自身描述扫描模式的说明文字；dump 为二进制导致扫描器返回 partial（保守行为），已扫描文本无泄露。
+- 零真值扫描：对审计目录的可读文本 grep（Bearer/长 JWT 字面量/用户目录/PRIVATE KEY 等模式）已扫描部分 **0 命中**，唯一命中是 REPORT.md 自身描述扫描模式的说明文字；dump 为二进制导致扫描器返回 partial（保守行为），已扫描文本无泄露。
 - 令牌锚点（本人独立 grep）：`tokens.css` 保留 `--lyp-token-version: lyp-tokens-v1`、`--lyp-r3-version: lyp-tokens-v3-r3`、`--lyp-r6-version: lyp-tokens-r6`，**无 `--r22-` 新令牌**。
 - 不回退：SPEC §7 明确 R15-R21 时间线/验真/伤害贡献/效率/关卡教练契约一律不动，本轮零后端、零结算改动；契约测试守卫 battle.vue 选卡基线（REACTION_PAIRS/elementName/showCards/hand/takeCard/discardCard）保留。
 

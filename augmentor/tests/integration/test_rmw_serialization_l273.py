@@ -255,14 +255,12 @@ def _seed(tmp_path: Path, name: str = "race.json", items: Optional[List[Dict]] =
     return name
 
 
-#: L277 起 `api/main.py` 上多了 `WriteTransportGate`（未配 `AUGMENTOR_API_KEY` 时，
-#: `/api/` 的写方法只允许从受信传输进来：回环地址、Unix 套接字、或 ASGI 测试夹具给出的
-#: `testserver` 一类固定主机名）。本文件的夹具是 `httpx.ASGITransport(base_url="http://t")`，
-#: 它写进 `scope["server"]` 的是 `("t", None)` —— 既不是回环也不在那份名单里 ⇒ 匿名写请求
-#: 会在**进路由之前**拿 403，RMW 那三格一个字都量不到（实测读数：20 支全 403）。
+#: L277 起 `api/main.py` 上多了 `WriteTransportGate`（t164 起按连接对端地址判本机，
+#: 并校验 Host / Origin）。本文件的夹具是 `httpx.ASGITransport`：对端地址是回环，
+#: 但 base_url 的主机名就是 `Host` 头 —— 写成 `t` 这种非本机名时，防 DNS rebinding
+#: 判据会在**进路由之前**给 403，RMW 那三格一个字都量不到。
 #:
-#: 处置刻意不走「把 base_url 换成 testserver」那条捷径：那是靠闸的**测试豁免**档过关，
-#: 而本文件要的是「写请求真的进到路由、真的在锁里做读-改-写」。这里按生产契约把鉴权开起来
+#: 处置：base_url 用闸认可的夹具主机名 `testserver`，并按生产契约把鉴权开起来
 #: （设密钥 + 每支请求带 `X-API-Key`），闸与路由依赖两侧同时成立，判据一档没放松。
 WRITE_KEY = "l273-rmw-gate-key"
 
@@ -274,7 +272,7 @@ def _authorize(monkeypatch) -> None:
 
 def _gather(request):
     async def go():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t",
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver",
                                      headers={"X-API-Key": WRITE_KEY}) as c:
             return await asyncio.gather(*[request(c, i) for i in range(N_CONCURRENT)])
     return asyncio.run(go())
@@ -282,7 +280,7 @@ def _gather(request):
 
 def _single(request):
     async def go():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t",
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver",
                                      headers={"X-API-Key": WRITE_KEY}) as c:
             return await request(c)
     return asyncio.run(go())

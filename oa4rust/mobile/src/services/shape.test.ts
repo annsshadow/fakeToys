@@ -38,7 +38,7 @@ vi.mock('./http', () => ({
       return Promise.resolve({ success: true, data: {} })
     },
   },
-  getApiBase: () => 'http://o2.local:5432',
+  getApiBase: () => 'http://example.test:5432',
   setApiBase: () => {},
 }))
 
@@ -60,7 +60,7 @@ describe('authApi request shapes', () => {
       verb: 'post',
       path: '/authentication/login',
       body: { credential: 'u', password: 'p' },
-      options: { requireAuth: false, discardResponse: true },
+      options: { requireAuth: false },
     })
   })
 
@@ -103,9 +103,9 @@ describe('processApi request shapes', () => {
       path: '/processplatform/assemble/surface/taskcompleted/list/my/paging/2/size/10',
     })
     await processApi.startedList(1, 10)
-    // 我发起的仅注册 POST
+    // 我发起的规范读形状为 GET（t282；POST 兼容保留）
     expect(last()).toMatchObject({
-      verb: 'post',
+      verb: 'get',
       path: '/processplatform/assemble/surface/work/list/my/paging/1/size/10',
     })
   })
@@ -177,8 +177,8 @@ describe('fileApi + attachment request shapes', () => {
   })
 
   it('download URL builders join the configured apiBase (native/offline targets)', () => {
-    expect(fileApi.fileDownloadUrl('f-1')).toBe('http://o2.local:5432/file/assemble/control/file/f-1/download')
-    expect(fileApi.attachmentDownloadUrl('a-1')).toBe('http://o2.local:5432/attachment/a-1/download')
+    expect(fileApi.fileDownloadUrl('f-1')).toBe('http://example.test:5432/file/assemble/control/file/f-1/download')
+    expect(fileApi.attachmentDownloadUrl('a-1')).toBe('http://example.test:5432/attachment/a-1/download')
   })
 })
 

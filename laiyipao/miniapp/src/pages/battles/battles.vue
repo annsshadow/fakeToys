@@ -170,6 +170,8 @@
       </view>
       <view v-else-if="r20Error" class="r20-efficiency-empty" role="status" aria-live="polite">
         <text>效率数据加载失败，稍后重试</text>
+        <!-- M7（t231）：失败态给可点的重试，而不是让玩家只能刷新整页。 -->
+        <text class="r20-eff-retry" role="button" tabindex="0" @click="loadR20Efficiency()" @keydown.enter="loadR20Efficiency()">重新加载 →</text>
       </view>
 
       <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
@@ -355,7 +357,10 @@
 
       <!-- 加载更早战报（2026-11-01 新一轮第 55 轮） -->
       <view v-if="hasMore" class="load-more" role="button" tabindex="0" aria-label="加载更多" @click="loadMore" @keydown.enter="loadMore" @keydown.space.prevent="loadMore">
-        {{ loadingMore ? '加载中…' : '加载更多' }}
+        <!-- t226 L3：失败不能只靠会消失的 toast；同一按钮就地显示失败态，点击即重试 -->
+        <text v-if="loadMoreError">加载更多失败 ·</text>
+        <text v-if="loadMoreError" class="load-more-retry">重试 →</text>
+        <text v-if="!loadMoreError">{{ loadingMore ? '加载中…' : '加载更多' }}</text>
       </view>
     <!-- R14 §C.3：复用 R7 两步确认浮层；首次点击只预览，确认才写入 -->
     <view v-if="r14CompareOpen" class="r7-compare-mask" role="dialog" aria-modal="true" aria-label="当前 vs 推荐·确认替换" ref="r14CompareRef" @keydown.esc="closeR14Compare" @keydown.tab="trapR14CompareTab" @click="closeR14Compare">
@@ -385,7 +390,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import type { BattleHistoryItem, BattleDetail, BattleEfficiency, BattleEfficiencyBucket } from '@/api/client'
@@ -401,6 +406,8 @@ const store = useGameStore()
 const items = ref<BattleHistoryItem[]>([])
 const loading = ref(false)
 const loadingMore = ref(false)
+// t226 L3：加载更多失败的持久状态（列表尾部失败行），成功或重新加载后复位。
+const loadMoreError = ref(false)
 /**
  * 列表加载失败原因；空串 = 最近一次加载成功。
  *
@@ -478,6 +485,7 @@ async function reload(): Promise<void> {
   // 这里必须复位 loadingMore —— 否则旧 loadMore 被 seq 守卫丢弃时，它的 finally
   // 因 seq 已过期不会复位忙标志，按钮会永久停在「加载中…」且后续无法再翻页。
   loadingMore.value = false
+  loadMoreError.value = false
   loading.value = true
   loadError.value = ''
   try {
@@ -1028,9 +1036,10 @@ async function loadMore() {
     // 同上：末页恰好满 20 条时 next_cursor=0，不应继续显示加载更多。
     hasMore.value = (res.next_cursor ?? 0) > 0
     nextCursor.value = res.next_cursor ?? 0
+    loadMoreError.value = false
   } catch {
-    // 加载更多失败：按钮保留可重试，同时给一次即时反馈（不再静默）。
-    uni.showToast({ title: '加载更多失败，请重试', icon: 'none' })
+    // t226 L3：失败给列表尾部持久行（含重试），不再只靠会消失的 toast。
+    loadMoreError.value = true
   } finally {
     if (seq === listReqSeq) loadingMore.value = false
   }
@@ -1047,11 +1056,16 @@ function r20Num(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
+// t605 / t601-F2：onShow 可连续触发 r20 重拉，仅最新序号的响应可写入数据或错误态。
+let r20ReqSeq = 0
 async function loadR20Efficiency(): Promise<void> {
+  const seq = ++r20ReqSeq
+  r20Error.value = false
   try {
     // 老测试可能只 mock 了部分 api 导出；缺函数时诚实不渲染，绝不本地造数。
     if (typeof api.fetchBattleEfficiency !== 'function') return
     const raw = await api.fetchBattleEfficiency(30)
+    if (seq !== r20ReqSeq) return
     if (!raw || typeof raw !== 'object') return
     const rawBuckets = Array.isArray(raw.buckets) ? raw.buckets : []
     const buckets: BattleEfficiencyBucket[] = rawBuckets
@@ -1079,7 +1093,7 @@ async function loadR20Efficiency(): Promise<void> {
       ai_insight: raw.ai_insight && typeof raw.ai_insight === 'object' ? raw.ai_insight : {},
     }
   } catch {
-    r20Error.value = true
+    if (seq === r20ReqSeq) r20Error.value = true
   }
 }
 
@@ -1102,9 +1116,23 @@ const r20Ai = computed(() => {
   return { conclusion: `近 30 天命中率 ${acc.toFixed(1)}%，场均漏怪 ${leak.toFixed(1)}，平均峰值热量 ${heat.toFixed(1)}；${trend}，${advice}。` }
 })
 
+/**
+ * t599：uni-app 从战斗/验真页返回时复用页面实例，不会重跑 onMounted。
+ * 首屏由 onMounted 拉取；首进 onShow 早于 onMounted，用门闸避免首屏双请求。
+ * 返回时仅登录态重拉战报列表（沿用 listReqSeq 丢弃陈旧响应）与 r20 全量效率。
+ */
+let initialLoadDone = false
+
 onMounted(async () => {
   if (!store.loggedIn) await store.login()
   await reload()
+  await loadR20Efficiency()
+  initialLoadDone = true
+})
+
+onShow(() => {
+  if (!initialLoadDone || !store.loggedIn) return
+  void reload()
   void loadR20Efficiency()
 })
 </script>
@@ -1422,6 +1450,12 @@ onMounted(async () => {
   background: var(--panel);
   border: 1rpx solid var(--border);
   border-radius: 12rpx;
+}
+
+/* t226 L3：加载更多失败的持久行（与普通按钮区分，重试可聚焦） */
+.load-more-retry {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* 结果筛选（2026-11-01 新一轮第 74 轮） */

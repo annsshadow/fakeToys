@@ -36,7 +36,7 @@ SELECT count(*) FROM x_portal_widget;                       -- 0
 ```
 
 - `x_portal` **一行都没有**，`id/alias/name` 都没有 `default`；迁移目录里也没有 `INSERT INTO x_portal`（0 命中）。
-- 因此前端 [`PortalApp.vue:437`](../../frontend/apps/desktop/src/views/PortalApp.vue#L437) 用 `portal/default` 当作门户标识，**本身就是错的**：`x_portal_page.portal_id` 存的是门户 id，而 `default` 不是任何门户的 id。
+- 因此前端 `PortalApp.vue:437` 用 `portal/default` 当作门户标识，**本身就是错的**：`x_portal_page.portal_id` 存的是门户 id，而 `default` 不是任何门户的 id。
 - 按裁定 A.3：**停止**，不改前端、不用 `default` 当默认值、不编造门户 id。页面创建的前置条件是先有一个真实门户行；当前部署没有，所以这两条无法通过“前端带真实 portalId”转绿。
 
 ### B. hotpic：`application='default'` / `infoId='0'` 不存在 → 登记为未完成功能（空壳）（**已被下方 A′ 取代**）
@@ -90,18 +90,18 @@ SELECT application, info_id, count(*) FROM x_hotpic GROUP BY 1,2 ORDER BY 3 DESC
 
 | # | 端点 | 前端入口（文件:行 · 页面 · 按钮） | 缺的字段 | 字段业务来源 | 前端现有能力 |
 |---|---|---|---|---|---|
-| 1 | `POST /api/hotpic/create/hotpic` | [`HotpicApp.vue:24`](../../frontend/apps/desktop/src/views/HotpicApp.vue#L24) · 热帖管理 ·「建热图」→ `:125-126` | `application`、`infoId` | 外部系统（该热图所属业务应用 + 应用内信息条目 id） | **无**（整页没有 application/infoId 输入；仅 `:96-97` 深度读里硬编码 `'default'`/`'0'`） |
-| 2 | `GET /api/hotpic_assemble_control/create/hotpic` | [`HotpicApp.vue:23`](../../frontend/apps/desktop/src/views/HotpicApp.vue#L23) ·「孪生端点」→ `:273` | `application`、`infoId` | 同上 | **无**（裸 GET，无 query/body） |
-| 3 | `POST /api/hotpic/assemble/control/user/hotpic` | [`HotpicApp.vue:27`](../../frontend/apps/desktop/src/views/HotpicApp.vue#L27) ·「建用户热图」→ `:133-134` | `application`、`infoId` | 同上 | **无**（只 `prompt` 了 title） |
-| 4 | `POST /api/hotpic/assemble/control/update/control/config` | [`HotpicApp.vue:26`](../../frontend/apps/desktop/src/views/HotpicApp.vue#L26) ·「存配置」→ `:131` | `application`、`infoId` | 同上 | **无**（发空 body `{}`） |
-| 5 | `GET /api/hotpic_assemble_control/update/control/config` | [`HotpicApp.vue:23`](../../frontend/apps/desktop/src/views/HotpicApp.vue#L23) ·「孪生端点」→ `:274` | `application`、`infoId` | 同上 | **无**（裸 GET） |
-| 6 | `POST /api/portal/assemble/designer/page` | [`PortalApp.vue:30`](../../frontend/apps/desktop/src/views/PortalApp.vue#L30) · 门户管理 ·「建页面」→ `:296-302` | `portalId` | 父资源上下文（页面所属门户） | **无**（body 只有 `name/category/content`；页面列表 `:437` 还写死门户 flag `default`） |
-| 7 | `POST /api/portal/assemble/designer/page/create` | [`PortalPageDesignerApp.vue:11`](../../frontend/apps/desktop/src/views/PortalPageDesignerApp.vue#L11) · 门户页面设计器 ·「+ 新建」→ 弹窗 `:54`「保存」→ `:247-251` | `portalId` | 父资源上下文（页面所属门户） | **无**（表单 `:48-50` / `PageForm` `:73-77` 只有 name/category/content） |
+| 1 | `POST /api/hotpic/create/hotpic` | `HotpicApp.vue:24` · 热帖管理 ·「建热图」→ `:125-126` | `application`、`infoId` | 外部系统（该热图所属业务应用 + 应用内信息条目 id） | **无**（整页没有 application/infoId 输入；仅 `:96-97` 深度读里硬编码 `'default'`/`'0'`） |
+| 2 | `GET /api/hotpic_assemble_control/create/hotpic` | `HotpicApp.vue:23` ·「孪生端点」→ `:273` | `application`、`infoId` | 同上 | **无**（裸 GET，无 query/body） |
+| 3 | `POST /api/hotpic/assemble/control/user/hotpic` | `HotpicApp.vue:27` ·「建用户热图」→ `:133-134` | `application`、`infoId` | 同上 | **无**（只 `prompt` 了 title） |
+| 4 | `POST /api/hotpic/assemble/control/update/control/config` | `HotpicApp.vue:26` ·「存配置」→ `:131` | `application`、`infoId` | 同上 | **无**（发空 body `{}`） |
+| 5 | `GET /api/hotpic_assemble_control/update/control/config` | `HotpicApp.vue:23` ·「孪生端点」→ `:274` | `application`、`infoId` | 同上 | **无**（裸 GET） |
+| 6 | `POST /api/portal/assemble/designer/page` | `PortalApp.vue:30` · 门户管理 ·「建页面」→ `:296-302` | `portalId` | 父资源上下文（页面所属门户） | **无**（body 只有 `name/category/content`；页面列表 `:437` 还写死门户 flag `default`） |
+| 7 | `POST /api/portal/assemble/designer/page/create` | `PortalPageDesignerApp.vue:11` · 门户页面设计器 ·「+ 新建」→ 弹窗 `:54`「保存」→ `:247-251` | `portalId` | 父资源上下文（页面所属门户） | **无**（表单 `:48-50` / `PageForm` `:73-77` 只有 name/category/content） |
 
 > 上表 #1–#5 为**历史登记**：2026-11-05 二次裁定后已按「全局热点图」模型转可用（见 A′），
 > 缺省不再 400，而是落 `('' ,'')` 全局行；只有半截参数仍 400。#6–#7（portal page）保持 400。
 
-> 对照：同 crate 的组件设计器 [`PortalWidgetDesignerApp.vue:40`](../../frontend/apps/desktop/src/views/PortalWidgetDesignerApp.vue#L40) 有「门户 ID」输入框（`form.portalId`，`:107` 初始化），说明前端**有能力**做这件事，只是页面这一支没做。
+> 对照：同 crate 的组件设计器 `PortalWidgetDesignerApp.vue:40` 有「门户 ID」输入框（`form.portalId`，`:107` 初始化），说明前端**有能力**做这件事，只是页面这一支没做。
 
 ## 逐条说明
 
@@ -157,7 +157,7 @@ SELECT application, info_id, count(*) FROM x_hotpic GROUP BY 1,2 ORDER BY 3 DESC
   缺省写全局行、任意视图可读；真实请求读回开发库 **51 行**（`count=51`）。半截参数仍 400。
 - portal page 2 条：**保持 400，不动**——`x_portal` 没有任何行（也就没有 `default`），迁移无
   `INSERT INTO x_portal` = 门户功能没有数据底座。依赖：**先有门户创建流程与至少一条真实门户行，才谈页面创建**。
-  前端 [`PortalApp.vue:437`](../../frontend/apps/desktop/src/views/PortalApp.vue#L437) 写死的 `portal/default`
+  前端 `PortalApp.vue:437` 写死的 `portal/default`
   单独登记为**错误常量**（不是待办默认值）。
 - 这些条目不占基线（基线 0 行），不影响棘轮；它们是产品层面的待补项，不是回归。
 - 在来源确定前，保持 400，不写占位 id。
@@ -166,7 +166,7 @@ SELECT application, info_id, count(*) FROM x_hotpic GROUP BY 1,2 ORDER BY 3 DESC
 
 | # | 端点 | 前端入口（文件:行） | 缺的字段 | 字段业务来源 | 前端现有能力 |
 |---|---|---|---|---|---|
-| 8 | `POST /api/processplatform/service/processing/timer/start` | [`ProcessManagerApp.vue:682`](../../frontend/apps/desktop/src/views/ProcessManagerApp.vue#L682) · 流程实例建/执行/取消/网关分叉/定时器 ·「定时器」按钮 → `:682` | `workId`、`fireAt` | 当前流程实例 id + 用户选择的触发时刻 | **无**（`api.post(..., {})` 发空 body，两个字段都没有） |
+| 8 | `POST /api/processplatform/service/processing/timer/start` | `ProcessManagerApp.vue:682` · 流程实例建/执行/取消/网关分叉/定时器 ·「定时器」按钮 → `:682` | `workId`、`fireAt` | 当前流程实例 id + 用户选择的触发时刻 | **无**（`api.post(..., {})` 发空 body，两个字段都没有） |
 
 - 后端现状：once 任务已真实可用（真实 POST → 200、回库正确、到期恰好执行一次、重启恢复）。
   缺参时返回 **400**（明确报错），不是 500。

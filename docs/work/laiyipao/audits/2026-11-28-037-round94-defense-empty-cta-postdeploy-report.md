@@ -79,7 +79,7 @@ QA 六图基线（全不同）：390-before=c65aeebc / 390-after=2563f674 / 768-
 | Go TestNoRealSecretsInRepo（本轮实跑） | **SKIP 非 PASS**（读不到 `.local.keys` —— 真值扫描这条守卫**没有执行**，不是「通过了」） | 0 |
 | git diff --check | 通过 | 0 |
 
-`TestNoRealSecretsInRepo` 逐字输出：`secrets_leak_test.go:182: 读不到 D:\WORKSPACE\fakeToys\.agents\worktrees\dsh-d0bc4721-3248\laiyipao\deploy\.local.keys —— 真值扫描这条守卫**没有执行**，不是「通过了」`。本报告如实标注为 SKIP，不把它计入「通过」。
+`TestNoRealSecretsInRepo` 逐字输出：`secrets_leak_test.go:182: 读不到 <WORKSPACE>\.agents\worktrees\dsh-d0bc4721-3248\laiyipao\deploy\.local.keys —— 真值扫描这条守卫**没有执行**，不是「通过了」`。本报告如实标注为 SKIP，不把它计入「通过」。
 
 ## 七、诚实边界
 

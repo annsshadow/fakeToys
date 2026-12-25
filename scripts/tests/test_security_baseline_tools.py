@@ -161,6 +161,30 @@ class SbomDiscoveryTest(unittest.TestCase):
             self.assertIn("npm:left-pad@1.0.0", refs)
             self.assertIn("npm:@dcloudio/uni-app@3.0.0", refs)
 
+    def test_pnpm_lock_with_conflict_markers_falls_back_to_regex(self) -> None:
+        """上游锁文件带冲突标记时，SBOM 生成不得崩溃，应退化提取所有包键。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._make_repo(tmp)
+            (root / "pnpm-lock.yaml").write_text(
+                "packages:\n"
+                "<<<<<<< HEAD\n"
+                "  'left-pad@1.3.0':\n"
+                "    resolution: {}\n"
+                "=======\n"
+                "  '/@scope/right-pad@2.0.0':\n"
+                "    resolution: {}\n"
+                ">>>>>>> origin/main\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+
+            result = self._run_sbom(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            refs = self._components(root)
+            self.assertIn("npm:left-pad@1.3.0", refs)
+            self.assertIn("npm:@scope/right-pad@2.0.0", refs)
+            self.assertIn("退化为正则提取", result.stderr)
+
 
 class SbomDiffGateTest(unittest.TestCase):
     """sbom-diff-gate：只对**新增**开红；删除不阻塞；参数错误仍是 2。"""

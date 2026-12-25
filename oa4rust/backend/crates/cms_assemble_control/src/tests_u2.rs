@@ -149,9 +149,10 @@ mod u2_tests {
             status_of("DELETE", "/comment/c-1").await,
             StatusCode::INTERNAL_SERVER_ERROR
         );
+        // 列表已带会话门（t417）：无会话在 handler 内 401，不再落到死池。
         assert_eq!(
             status_of("PUT", "/comment/list/1/size/10").await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_ne!(
             status_of("POST", "/comment/list/1/size/10/mockputtopost").await,
@@ -620,7 +621,8 @@ mod u2_tests {
         assert_eq!(json["type"], "success");
         let comment_id = json["data"]["id"].as_str().unwrap().to_string();
 
-        let (status, json) = call("PUT", "/comment/list/1/size/50", None, None).await;
+        let (status, json) =
+            call("PUT", "/comment/list/1/size/50", None, Some(session(OWNER))).await;
         assert_eq!(status, StatusCode::OK, "paging: {json}");
         assert!(json["data"]["count"].as_i64().unwrap() >= 1);
         assert_eq!(json["data"]["page"], 1);
@@ -700,7 +702,17 @@ mod u2_tests {
         assert_eq!(fetched["data"]["definition"], definition);
         assert!(fetched["data"].get("app_id").is_none());
 
-        let (_, listed) = call("GET", &format!("/form/list/app/{app_id}"), None, None).await;
+        // t573: /form/list/app/{appId} 已收口到 Session + creator/admin；匿名 401、属主可读。
+        let (anon_status, _) = call("GET", &format!("/form/list/app/{app_id}"), None, None).await;
+        assert_eq!(anon_status, StatusCode::UNAUTHORIZED);
+        let (listed_status, listed) = call(
+            "GET",
+            &format!("/form/list/app/{app_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(listed_status, StatusCode::OK);
         let listed_form = listed["data"]
             .as_array()
             .unwrap()
@@ -709,7 +721,17 @@ mod u2_tests {
             .unwrap();
         assert_eq!(listed_form["definition"], definition);
 
-        let (_, desktop) = call("GET", &format!("/form/v2/{form_id}"), None, None).await;
+        // t607: /form/v2 运行时读口返回 x_cms_form.definition，需 Session + 属主/发布态门。
+        let (anon_v2_status, _) = call("GET", &format!("/form/v2/{form_id}"), None, None).await;
+        assert_eq!(anon_v2_status, StatusCode::UNAUTHORIZED);
+        let (desktop_status, desktop) = call(
+            "GET",
+            &format!("/form/v2/{form_id}"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(desktop_status, StatusCode::OK, "desktop: {desktop}");
         assert_eq!(desktop["data"]["form"]["definition"], definition);
         assert_eq!(desktop["data"]["form"]["hasMobile"], true);
         assert!(desktop["data"]["relatedFormMap"].is_object());
@@ -718,7 +740,17 @@ mod u2_tests {
             serde_json::from_str(desktop["data"]["form"]["data"].as_str().unwrap()).unwrap();
         assert_eq!(desktop_data, definition["pcData"]);
 
-        let (_, mobile) = call("GET", &format!("/form/v2/{form_id}/mobile"), None, None).await;
+        let (anon_v2_mobile_status, _) =
+            call("GET", &format!("/form/v2/{form_id}/mobile"), None, None).await;
+        assert_eq!(anon_v2_mobile_status, StatusCode::UNAUTHORIZED);
+        let (mobile_status, mobile) = call(
+            "GET",
+            &format!("/form/v2/{form_id}/mobile"),
+            None,
+            Some(session(OWNER)),
+        )
+        .await;
+        assert_eq!(mobile_status, StatusCode::OK, "mobile: {mobile}");
         let mobile_data: serde_json::Value =
             serde_json::from_str(mobile["data"]["form"]["data"].as_str().unwrap()).unwrap();
         assert_eq!(mobile_data, definition["mobileData"]);
@@ -794,7 +826,19 @@ mod u2_tests {
         assert_eq!(json["data"]["saved"], true);
 
         let (status, json) = call("GET", &format!("/appconfig/{app_id}"), None, None).await;
-        assert_eq!(status, StatusCode::OK, "appconfig get: {json}");
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "t397: 匿名读 appconfig 必须 401: {json}"
+        );
+        let (status, json) = call(
+            "GET",
+            &format!("/appconfig/{app_id}"),
+            None,
+            Some(session("person-admin")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "appconfig admin get: {json}");
         assert_eq!(json["data"]["maxDocs"], 5);
 
         let _ = test_pool()
@@ -1456,13 +1500,13 @@ mod u2_tests {
         assert_eq!(empty["category_name"], "");
         assert_eq!(empty["category_id"], "");
 
-        // 非 manager 端点不在本单范围：仍返回 SELECT * 原样行；
-        // manager 行必须 = 原行全部键值 + 仅新增的 category_name。
+        // t664：非 manager 端点已加 Session 门 + 安全列投影（不再 SELECT *）。
+        // 管理员会话仍可读 200，且只返回白名单列（content/deleted_at 不再出现）。
         let (status, json) = call(
             "PUT",
             "/document/filter/list/1/size/50",
             Some(json!({})),
-            None,
+            Some(session(ADMIN)),
         )
         .await;
         assert_eq!(status, StatusCode::OK, "plain filter: {json}");
@@ -1474,7 +1518,11 @@ mod u2_tests {
                 .unwrap_or_else(|| panic!("row {id} not in plain list: {json}"));
             assert!(
                 plain_row.get("category_name").is_none(),
-                "plain document_filter_paging_u3 must stay untouched: {plain_row}"
+                "plain document_filter_paging_u3 must not add category_name: {plain_row}"
+            );
+            assert!(
+                plain_row.get("content").is_none() && plain_row.get("deleted_at").is_none(),
+                "t664 plain list must use safe projection: {plain_row}"
             );
             let manager_row = find(id);
             for (key, value) in plain_row.as_object().unwrap() {
@@ -1484,19 +1532,20 @@ mod u2_tests {
                     "existing key {key} changed for {id}: {manager_row}"
                 );
             }
-            let extra: Vec<&str> = manager_row
-                .as_object()
-                .unwrap()
-                .keys()
-                .filter(|k| plain_row.get(*k).is_none())
-                .map(String::as_str)
-                .collect();
-            assert_eq!(
-                extra,
-                vec!["category_name"],
-                "only category_name may be added: {manager_row}"
-            );
         }
+        // 无会话的旧口径（200）已收口：必须 401。
+        let (status, _) = call(
+            "PUT",
+            "/document/filter/list/1/size/50",
+            Some(json!({})),
+            None,
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED,
+            "t664 plain list requires session"
+        );
 
         cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
     }
@@ -1640,5 +1689,160 @@ mod u2_tests {
         }
 
         cleanup(&test_pool().get().await.unwrap(), &cleanup_sqls).await;
+    }
+
+    // ── t238：三个具名读端点必须过属主/读权限门（t237 证据）───────────
+    const T238_OWNER: &str = "t238-owner";
+    const T238_STRANGER: &str = "t238-stranger";
+
+    #[tokio::test]
+    async fn t238_named_read_endpoints_reject_cross_user() {
+        if !is_db_available().await {
+            eprintln!("skipping t238_named_read_endpoints_reject_cross_user: db not reachable");
+            return;
+        }
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(
+                &client,
+                &[
+                    "DELETE FROM x_cms_data_document_field WHERE doc_id = 't238-doc'",
+                    "DELETE FROM x_cms_data_document WHERE id = 't238-doc'",
+                    "DELETE FROM x_cms_file WHERE app_id = 't238-app'",
+                    "DELETE FROM x_cms_script WHERE app_id = 't238-sapp'",
+                ],
+            )
+            .await;
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document (id, title, creator) \
+                     VALUES ('t238-doc', 't238 doc', $1)",
+                    &[&T238_OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_data_document_field (id, doc_id, field_name, field_value) \
+                     VALUES ('t238-field', 't238-doc', 'phone', 't238-canary')",
+                    &[],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_file (id, app_id, name, size, content_type, content_base64, creator) \
+                     VALUES ('t238-file', 't238-app', 'secret.txt', 6, 'text/plain', 'c2VjcmV0', $1)",
+                    &[&T238_OWNER],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_script (id, app_id, name, unique_name, script_content, imported, creator) \
+                     VALUES ('t238-script', 't238-sapp', 'secret', 't238-unique', 'console.log(1)', true, $1)",
+                    &[&T238_OWNER],
+                )
+                .await
+                .unwrap();
+        }
+
+        for (uri, what) in [
+            (
+                "/document/t238-doc/document/data".to_string(),
+                "document data",
+            ),
+            (
+                "/file/t238-app/appInfo/x/content".to_string(),
+                "file content",
+            ),
+            (
+                // t286：按路由声明的 {uniqueName}/app/{flag} 顺序传参。
+                "/script/t238-unique/app/t238-sapp/imported".to_string(),
+                "script imported",
+            ),
+        ] {
+            let (status, json) = call("GET", &uri, None, Some(session(T238_OWNER))).await;
+            assert_eq!(status, StatusCode::OK, "owner must read {what}: {uri}");
+            assert_eq!(json["type"], "success", "owner envelope for {what}: {json}");
+            let (status, _) = call("GET", &uri, None, Some(session(T238_STRANGER))).await;
+            assert_eq!(
+                status,
+                StatusCode::FORBIDDEN,
+                "stranger must not read {what}: {uri}"
+            );
+        }
+    }
+
+    /// t286 ⑤：无 creator 的历史 file/script 行策略 = 仅 admin（fail-closed）。
+    /// 迁移后计数为 0（x_cms_file / x_cms_script 各 1 行 seed，均带 creator），
+    /// 故不引入 app 级回退；此测试钉住该策略，防止未来静默放宽或收窄。
+    #[tokio::test]
+    async fn t286_script_without_creator_is_admin_only_real_db() {
+        if !is_db_available().await {
+            eprintln!(
+                "skipping t286_script_without_creator_is_admin_only_real_db: db not reachable"
+            );
+            return;
+        }
+        const ADMIN: &str = "t286-admin";
+        const USER: &str = "t286-user";
+        const SCRIPT: &str = "t286-script-nocreator";
+        let cleanup_sqls = [
+            "DELETE FROM x_cms_script WHERE id = 't286-script-nocreator'",
+            "DELETE FROM auth_person_role WHERE person_id = 't286-admin'",
+            "DELETE FROM auth_person WHERE id = 't286-admin'",
+            "DELETE FROM auth_role WHERE id = 't286-admin-role'",
+        ];
+        {
+            let client = test_pool().get().await.unwrap();
+            cleanup(&client, &cleanup_sqls).await;
+            client
+                .execute(
+                    "INSERT INTO auth_role (id, name) VALUES ('t286-admin-role', 'admin')",
+                    &[],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person (id, unique_id, name, password_hash) \
+                     VALUES ($1, $1, 'T286 Admin', 't286-fixture-noop')",
+                    &[&ADMIN],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO auth_person_role (person_id, role_id, unit_id) \
+                     VALUES ($1, 't286-admin-role', 't286-unit')",
+                    &[&ADMIN],
+                )
+                .await
+                .unwrap();
+            client
+                .execute(
+                    "INSERT INTO x_cms_script \
+                     (id, app_id, name, unique_name, script_content, imported, creator) \
+                     VALUES ($1, 't286-app', 'nocreator', 't286-unique', 'console.log(1)', false, NULL)",
+                    &[&SCRIPT],
+                )
+                .await
+                .unwrap();
+        }
+        let uri = format!("/script/{SCRIPT}");
+        let (status, _) = call("GET", &uri, None, Some(session(USER))).await;
+        assert_eq!(
+            status,
+            StatusCode::FORBIDDEN,
+            "无 creator 行对非 admin 必须 403"
+        );
+        let (status, _) = call("GET", &uri, None, None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "无 creator 行对匿名必须 403");
+        let (status, json) = call("GET", &uri, None, Some(session(ADMIN))).await;
+        assert_eq!(status, StatusCode::OK, "admin 可读无 creator 行: {json}");
+        assert_eq!(json["type"], "success", "admin envelope: {json}");
+        let client = test_pool().get().await.unwrap();
+        cleanup(&client, &cleanup_sqls).await;
     }
 }

@@ -181,8 +181,9 @@ fn device_list_source_guard() {
         f.contains("require_session(session)"),
         "device_list must gate session before DB access"
     );
+    // t178：谓词常量改为函数（管理员身份经 shared::identity 解析），锚点随符号改名。
     assert!(
-        f.contains("DEVICE_LIST_OWNER_PREDICATE"),
+        f.contains("device_list_owner_predicate"),
         "device_list must use scoped owner predicate"
     );
     assert!(

@@ -60,7 +60,10 @@ func openScratchService(t *testing.T) *testService {
 	if _, err := seeder.Run(ctx, db.Pool.Raw()); err != nil {
 		t.Fatalf("scratch 库种子失败：%v", err)
 	}
-	return &testService{Service: New(db, cfg), db: db}
+	svc := New(db, cfg)
+	// 与 openTestService 同口径：默认 shadow，enforce 用例显式声明（t126）。
+	svc.initRecomputeGateWith(RecomputeShadow)
+	return &testService{Service: svc, db: db}
 }
 
 // scratchPrefix 是本包一次性库的命名前缀。

@@ -30,7 +30,6 @@ import {
   bulkErrorDetail,
   isTimeoutError,
   getConfig,
-  getDataFiles,
   loadData,
   updateDataItem,
   deleteDataItem,
@@ -45,6 +44,10 @@ import {
   convertToRag,
   translateDataset,
 } from '../services/api'
+import { parsePageParam, useUrlState } from '../hooks/useUrlState'
+import { useFileOptions } from '../hooks/useFileOptions'
+import FileOptionsStatus from '../components/FileOptionsStatus'
+import ResultError from '../components/ResultError'
 import type {
   AggregateResponse,
   ConvertResponse,
@@ -169,8 +172,10 @@ function FileGuard({
 }
 
 export default function DataManagement() {
-  const [files, setFiles] = useState<DataFileInfo[]>([])
-  const [selectedFile, setSelectedFile] = useState<string>('')
+  // t121：dataset/page 镜像到 URL 查询串（?dataset=...&page=...）：
+  // 刷新、后退、收藏都能回到同一个视图；路由外（单测）url.active=false，全部 no-op。
+  const url = useUrlState()
+  const [selectedFile, setSelectedFile] = useState<string>(() => url.get('dataset') ?? '')
   // 刷新文件列表时按稳定键（文件名）保留用户的选择：loadFiles 也被上传成功复用，
   // 旧实现无条件 setSelectedFile(files[0]) 会把选择静默跳走（t516）。
   const selectedFileRef = useRef(selectedFile)
@@ -181,13 +186,20 @@ export default function DataManagement() {
   /** `items` 每一行在盘上文件里的下标，写端点只认这一格（分页/搜索后与行号不等） */
   const [rowIndices, setRowIndices] = useState<number[]>([])
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(() => parsePageParam(url.get('page')))
   const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(false)
+  // 写动作按动作键记账（t583）：8 张变换/翻译写卡与演示数据各占一格，快请求先回只删
+  // 自己那格，不清掉仍在飞的慢动作（尤其是按 token 计费的翻译）的 loading。
+  const busyRef = useRef<Set<string>>(new Set())
+  const [busyActions, setBusyActions] = useState<ReadonlySet<string>>(new Set())
+  const syncBusy = () => setBusyActions(new Set(busyRef.current))
   // 列表读自己的忙态（t488）：与写动作共用一只时，翻页/搜索的列表重取先回会把
   // 仍在飞的写动作的 loading 一起清掉（写按钮提前可点 ⇒ 可重复提交）。
   const [listLoading, setListLoading] = useState(false)
+  // 主表取数失败时保留持久错误面与重试入口（t466）：失败即清掉上一份行与条数，
+  // 避免表格顶着新文件名显示旧文件的数据；成功前不清 total，分页控件不闪断。
+  const [dataError, setDataError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadFormat, setUploadFormat] = useState('')
   const [editModalVisible, setEditModalVisible] = useState(false)
@@ -199,58 +211,75 @@ export default function DataManagement() {
   // 没选中时禁用并提示，而不是让按钮点下去再报「需要选中源文件」。
   const noFileSelected = !selectedFile
 
-  const loadFiles = useCallback(async () => {
-    try {
-      // 这里必须用 all_files 档：本页就是上传落点，文件名由用户决定，
-      // 默认档（只列 train_data*.json）会让刚上传成功的文件在表格里消失。
-      const result = await getDataFiles()
-      setFiles(result.files)
-      const current = selectedFileRef.current
-      if (!current) {
-        // 首次进入（或本来就没选）：沿用旧口径，默认选第一份。
-        if (result.files.length > 0) setSelectedFile(result.files[0].name)
-        return
+  // t235：文件列表统一走三态取数（loading/error/空态指引 + 刷新）。
+  // 成功后的选择维护沿用 t516/t121 的既有逻辑；它必须在取数落地后才跑，
+  // 所以挂在 onLoaded 上而不是再抄一份。
+  const handleFilesLoaded = useCallback((list: DataFileInfo[]) => {
+    const current = selectedFileRef.current
+    if (!current) {
+      // 首次进入（或本来就没选）：沿用旧口径，默认选第一份。
+      if (list.length > 0) {
+        setSelectedFile(list[0].name)
+        // 程序性选中不占历史：replace，避免用户按一次后退才真正离开本页（t121）。
+        url.set({ dataset: list[0].name }, { replace: true })
       }
-      // 选中的文件还在就保持不动：刷新列表可能只是多了新产物，不是丢了选择。
-      if (result.files.some((file) => file.name === current)) return
-      // 真的没了：清空并明说，别让表格继续显示一份盘上已不存在的文件。
-      message.warning(`选中的文件「${current}」已不在列表里，已清空选择`)
-      setSelectedFile('')
-      setData([])
-      setRowIndices([])
-      setTotal(0)
-    } catch (err) {
-      message.error(apiErrorDetail(err, '加载文件列表失败'))
+      return
     }
+    // 选中的文件还在就保持不动：刷新列表可能只是多了新产物，不是丢了选择。
+    if (list.some((file) => file.name === current)) return
+    // 真的没了：清空并明说，别让表格继续显示一份盘上已不存在的文件。
+    message.warning(`选中的文件「${current}」已不在列表里，已清空选择`)
+    setSelectedFile('')
+    setData([])
+    setRowIndices([])
+    setTotal(0)
+    setDataError(null)
+    // 地址栏里的 dataset 也必须跟着清，否则刷新后又把死文件名带回来（t121）。
+    url.set({ dataset: null }, { replace: true })
+    // url 的 get/set 每次 location 变化都是新对象；放进依赖会让本回调在每次
+    // 地址栏更新后换身份、连带重跑文件列表请求（t121 实测的循环）。这里只借用其稳定语义。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // 名字仍叫 loadFiles：上传/转换等 8 处成功回调复用它，语义就是「刷新文件列表」。
+  const {
+    files,
+    loading: filesLoading,
+    error: filesError,
+    reload: loadFiles,
+  } = useFileOptions({ onLoaded: handleFilesLoaded })
 
   // 列表请求序号：切文件 / 翻页 / 搜索时，先发后到的旧响应不能覆盖新结果
   // （同一类竞态在共享组件 DataList 里由 previewSeq 守着，这一页自己那份列表也要守）。
   const listSeq = useRef(0)
+  // 列表是否已经真实取回过一次：clamp 必须等它，否则深链 ?page=2 在首个响应
+  // 回来前（total=0 ⇒ maxPage=1）就被拉回第 1 页（t121）。用 state 而不是 ref：
+  // 首个响应里 total 可能与初始值一样推出同一个 maxPage，ref 不会触发 effect 重跑，
+  // 越界页就永远卡着（浏览器实测 second.json?page=2 只发了一次 page=2 请求）。
+  const [listLoaded, setListLoaded] = useState(false)
 
   const loadDataList = useCallback(async () => {
     const seq = ++listSeq.current
     setListLoading(true)
+    setDataError(null)
     try {
       const result = await loadData(selectedFile, page, pageSize, search)
       if (seq !== listSeq.current) return
+      setListLoaded(true)
       setData(result.items)
       setRowIndices(result.indices)
       setTotal(result.total)
     } catch (err) {
-      if (seq === listSeq.current) message.error(apiErrorDetail(err, '加载数据失败'))
+      if (seq === listSeq.current) {
+        setData([])
+        setRowIndices([])
+        setTotal(0)
+        setDataError(apiErrorDetail(err, '加载数据失败'))
+        setListLoaded(false)
+      }
     } finally {
       if (seq === listSeq.current) setListLoading(false)
     }
   }, [selectedFile, page, pageSize, search])
-
-  // effect 必须放在被调用函数的声明之后，否则 react-hooks 会报
-  // 「Cannot access variable before it is declared」。
-  // 依赖数组里放函数本身（而不是它读取的每个值）是安全的：useCallback 的依赖
-  // 恰好就是这几个值，函数身份只在它们变化时才变，effect 的触发时机与改动前一致。
-  useEffect(() => {
-    loadFiles()
-  }, [loadFiles])
 
   useEffect(() => {
     if (selectedFile) {
@@ -262,8 +291,25 @@ export default function DataManagement() {
   // 否则请求打到一个不存在的页，表格变空而用户不知道要手动点回去（T119）。
   const maxPage = Math.max(1, Math.ceil(total / pageSize))
   useEffect(() => {
-    if (page > maxPage) setPage(maxPage)
-  }, [page, maxPage])
+    // 首个响应回来前不动：深链页码还没被证实越界（见 listLoaded 注释）。
+    if (!listLoaded) return
+    if (page > maxPage) {
+      setPage(maxPage)
+      // clamp 是纠正不是操作：replace，别在历史里留下一个不存在的页（t121）。
+      url.set({ page: maxPage === 1 ? null : maxPage }, { replace: true })
+    }
+  }, [page, maxPage, url, listLoaded])
+
+  // 后退 / 前进 / 手改地址栏：URL 是外部权威，把 dataset/page 拉回 state。
+  // 只在真连着 URL 时生效；写入方（下面的 select/分页/loadFiles）已经先改了 state，
+  // 这里读到同值就什么都不做，不会来回打架（t121）。
+  useEffect(() => {
+    if (!url.active) return
+    const dataset = url.get('dataset') ?? ''
+    const nextPage = parsePageParam(url.get('page'))
+    setSelectedFile((prev) => (prev === dataset ? prev : dataset))
+    setPage((prev) => (prev === nextPage ? prev : nextPage))
+  }, [url])
 
   // 正在导出的「格式:动作」键集合：ref 权威 + state 渲染派生。
   // 交叉导出时先回的一只只删自己那格，不清掉另一格式的 loading。
@@ -299,6 +345,23 @@ export default function DataManagement() {
    *   `beforeUpload`，直传会把这个数组当成格式声明发出去。
    */
   const handleUpload = async (file: File, format = uploadFormat) => {
+    // t128：上传前用 file.size 预检 —— 超限就地给可读提示，不先把整包发出去再收 413。
+    // 上限来自 GET /api/config 的只读 web 节；还没取到（null）就跳过，交给后端权威判据。
+    if (maxUploadBytes !== null && file.size > maxUploadBytes) {
+      // 与真实上传失败走同一只判决包装器：本地判词也按服务端的 detail 信封交出去，
+      // 页面里不留一处裸 message.error（A162 的同构扫描）。
+      const err = {
+        response: {
+          data: {
+            detail:
+              `文件 ${(file.size / 1024 / 1024).toFixed(1)} MiB 超过服务端上限 ` +
+              `${(maxUploadBytes / 1024 / 1024).toFixed(1)} MiB（web.max_upload_bytes），已在上传前拦下`,
+          },
+        },
+      }
+      message.error(bulkErrorDetail(err, '上传失败'))
+      return false
+    }
     setUploading(true)
     try {
       await uploadData(file, format)
@@ -325,10 +388,10 @@ export default function DataManagement() {
    * 喂给 `uploadData`（上传端点只吃 multipart，不能直接收 JSON body）。
    */
   const handleLoadDemo = async () => {
-    // 防重入：这颗按钮做的是「取演示数据 + 上传」两次写，此前既没绑 loading 也没有
-    // 入口守卫，连点两下就是两份上传。与同页其它写按钮共用同一只 loading。
-    if (loading) return
-    setLoading(true)
+    // 防重入：这颗按钮做的是「取演示数据 + 上传」两次写，有任何写动作在飞就不再放行。
+    if (busyRef.current.size > 0) return
+    busyRef.current.add('demo')
+    syncBusy()
     try {
       const items = await getDemoData()
       const file = new File([JSON.stringify(items, null, 2)], 'demo_data.json', {
@@ -341,7 +404,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '加载演示数据失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('demo')
+      syncBusy()
     }
   }
 
@@ -435,7 +499,9 @@ export default function DataManagement() {
       message.warning('格式转换需要选中源文件并点名输出文件名')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('convert')) return
+    busyRef.current.add('convert')
+    syncBusy()
     try {
       // `convertSource` 是空串（「自动」）时服务层会把这一格整个丢掉，
       // 让「省略」与「显式声明」在 API 面上保持两种形状。
@@ -449,7 +515,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '格式转换失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('convert')
+      syncBusy()
     }
   }
 
@@ -458,14 +525,17 @@ export default function DataManagement() {
       message.warning('合并至少要勾一个输入文件并点名输出文件名')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('merge')) return
+    busyRef.current.add('merge')
+    syncBusy()
     try {
       setMergeResult(await mergeDatasets(mergeInputs, mergeOut, { deduplicate: mergeDedup }))
       loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, '合并失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('merge')
+      syncBusy()
     }
   }
 
@@ -474,7 +544,9 @@ export default function DataManagement() {
       message.warning('分割需要选中源文件并点名输出目录')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('split')) return
+    busyRef.current.add('split')
+    syncBusy()
     try {
       // 比例用 `?? undefined` 而不是 `|| undefined`：`0` 是有意义的档位
       // （实测 `1.0/0/0` 回 `6/0/0` 且三段键都在），清空输入才是「交回服务端默认」。
@@ -493,7 +565,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '分割失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('split')
+      syncBusy()
     }
   }
 
@@ -530,10 +603,15 @@ export default function DataManagement() {
   // 多语言是否启用：GET /api/config 的 multilingual 节（L327 起整节只读回显）。
   // `null` = 还没读到 / 读失败 ⇒ **不拦**（让后端去判），只有明确读到 false 才禁用。
   const [multilingualEnabled, setMultilingualEnabled] = useState<boolean | null>(null)
+  /** 服务端上传上限（t128）：取不到就跳过预检，绝不拿猜的值误杀合法上传 */
+  const [maxUploadBytes, setMaxUploadBytes] = useState<number | null>(null)
 
   useEffect(() => {
     getConfig()
-      .then((cfg) => setMultilingualEnabled(cfg.multilingual?.enabled ?? true))
+      .then((cfg) => {
+        setMultilingualEnabled(cfg.multilingual?.enabled ?? true)
+        setMaxUploadBytes(cfg.web?.max_upload_bytes ?? null)
+      })
       .catch(() => setMultilingualEnabled(true))
   }, [])
 
@@ -542,7 +620,9 @@ export default function DataManagement() {
       message.warning('采样需要选中源文件并点名输出文件名')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('sample')) return
+    busyRef.current.add('sample')
+    syncBusy()
     try {
       // 数值格一律 `?? undefined` 而不是 `|| undefined`：`0` 是有意义的档位（实测 `size=0`
       // ⇒ 200 并在盘上留一份 `[]`），清空输入才是「这一格不发」。
@@ -559,7 +639,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '采样失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('sample')
+      syncBusy()
     }
   }
 
@@ -593,7 +674,9 @@ export default function DataManagement() {
       }
       datasets[sourceName] = fileName
     }
-    setLoading(true)
+    if (busyRef.current.has('aggregate')) return
+    busyRef.current.add('aggregate')
+    syncBusy()
     try {
       setAggResult(
         await aggregateDatasets(datasets, aggOut, {
@@ -605,7 +688,8 @@ export default function DataManagement() {
     } catch (err) {
       message.error(apiErrorDetail(err, '聚合失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('aggregate')
+      syncBusy()
     }
   }
 
@@ -614,14 +698,17 @@ export default function DataManagement() {
       message.warning('RAG 转换需要选中源文件并点名输出文件名')
       return
     }
-    setLoading(true)
+    if (busyRef.current.has('rag')) return
+    busyRef.current.add('rag')
+    syncBusy()
     try {
       setRagResult(await convertToRag(selectedFile, ragOut, { format: ragFormat }))
       loadFiles()
     } catch (err) {
       message.error(apiErrorDetail(err, 'RAG 转换失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('rag')
+      syncBusy()
     }
   }
 
@@ -634,6 +721,7 @@ export default function DataManagement() {
    *    且模型调用 0 次（A322 改前那一档回的是 200），页面这道闸只是让用户少跑一个来回。
    */
   const handleTranslate = async () => {
+    if (busyRef.current.has('translate')) return
     if (!selectedFile || !trOut) {
       message.warning('翻译需要选中源文件并点名输出文件名：这条路径按 token 计费，产物必须留得住')
       return
@@ -646,7 +734,8 @@ export default function DataManagement() {
       message.warning('先勾上「我知道这会逐条调用模型」')
       return
     }
-    setLoading(true)
+    busyRef.current.add('translate')
+    syncBusy()
     try {
       setTrResult(
         await translateDataset(selectedFile, {
@@ -661,7 +750,8 @@ export default function DataManagement() {
       setTrResult(null)
       message.error(apiErrorDetail(err, '翻译失败'))
     } finally {
-      setLoading(false)
+      busyRef.current.delete('translate')
+      syncBusy()
     }
   }
 
@@ -723,6 +813,15 @@ export default function DataManagement() {
 
   return (
     <div>
+      {/* t235：文件列表三态 —— 失败不再冒充「没有数据」，空列表给出上传指引 */}
+      <FileOptionsStatus
+        loading={filesLoading}
+        error={filesError}
+        empty={files.length === 0}
+        onReload={loadFiles}
+        emptyText="还没有数据集：上传第一份数据后即可在这里选择"
+        style={{ marginBottom: 12 }}
+      />
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
         <Space>
           <select
@@ -732,6 +831,8 @@ export default function DataManagement() {
               setSelectedFile(e.target.value)
               // 切文件是换数据集：沿用上一份文件的页码会请求到空页（T116）
               setPage(1)
+              // 用户主动切换：push 一条历史，后退能回到上一份文件（t121）。
+              url.set({ dataset: e.target.value, page: null })
             }}
             style={{ padding: '4px 8px', borderRadius: 4 }}
           >
@@ -746,6 +847,10 @@ export default function DataManagement() {
             onSearch={(value) => {
               setSearch(value)
               setPage(1)
+              // 搜索词不进 URL（不可深链），页码复位就必须同步清掉地址栏里的旧页，
+              // 否则「URL→state」同步会把它又拉回去；用 replace，不为不可恢复的
+              // 搜索动作留历史（t121）。
+              url.set({ page: null }, { replace: true })
             }}
             style={{ width: 300 }}
           />
@@ -775,7 +880,11 @@ export default function DataManagement() {
               上传数据
             </Button>
           </Upload>
-          <Button icon={<PlayCircleOutlined />} loading={loading} onClick={handleLoadDemo}>
+          <Button
+            icon={<PlayCircleOutlined />}
+            loading={busyActions.has('demo')}
+            onClick={handleLoadDemo}
+          >
             加载演示数据
           </Button>
           <FileGuard blocked={noFileSelected}>
@@ -835,6 +944,14 @@ export default function DataManagement() {
         loading={listLoading}
         pagination={false}
       />
+      {dataError ? (
+        <ResultError
+          title="加载数据失败"
+          detail={dataError}
+          onRetry={loadDataList}
+          style={{ marginTop: 12 }}
+        />
+      ) : null}
 
       <div style={{ marginTop: 16, textAlign: 'right' }}>
         <Pagination
@@ -847,6 +964,8 @@ export default function DataManagement() {
           onChange={(p, ps) => {
             setPage(p)
             setPageSize(ps)
+            // 翻页同属视图切换：push，后退回到上一页（t121）。
+            url.set({ dataset: selectedFile || null, page: p === 1 ? null : p })
           }}
         />
       </div>
@@ -927,7 +1046,11 @@ export default function DataManagement() {
             style={{ width: 220 }}
           />
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleConvert} loading={loading} disabled={noFileSelected}>
+            <Button
+              onClick={handleConvert}
+              loading={busyActions.has('convert')}
+              disabled={noFileSelected}
+            >
               转换选中的文件
             </Button>
           </FileGuard>
@@ -977,7 +1100,11 @@ export default function DataManagement() {
               去重
             </Checkbox>
             <FileGuard blocked={noFileSelected}>
-              <Button onClick={handleMerge} loading={loading} disabled={noFileSelected}>
+              <Button
+                onClick={handleMerge}
+                loading={busyActions.has('merge')}
+                disabled={noFileSelected}
+              >
                 合并勾选的文件
               </Button>
             </FileGuard>
@@ -1060,7 +1187,11 @@ export default function DataManagement() {
               先打乱
             </Checkbox>
             <FileGuard blocked={noFileSelected}>
-              <Button onClick={handleSplit} loading={loading} disabled={noFileSelected}>
+              <Button
+                onClick={handleSplit}
+                loading={busyActions.has('split')}
+                disabled={noFileSelected}
+              >
                 分割选中的文件
               </Button>
             </FileGuard>
@@ -1160,7 +1291,11 @@ export default function DataManagement() {
             style={{ width: 220 }}
           />
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleSample} loading={loading} disabled={noFileSelected}>
+            <Button
+              onClick={handleSample}
+              loading={busyActions.has('sample')}
+              disabled={noFileSelected}
+            >
               采样选中的文件
             </Button>
           </FileGuard>
@@ -1252,7 +1387,7 @@ export default function DataManagement() {
             >
               <Button
                 onClick={handleAggregate}
-                loading={loading}
+                loading={busyActions.has('aggregate')}
                 disabled={noFileSelected || aggSelected.length === 0}
               >
                 聚合勾选的来源
@@ -1329,7 +1464,7 @@ export default function DataManagement() {
             style={{ width: 220 }}
           />
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleRag} loading={loading} disabled={noFileSelected}>
+            <Button onClick={handleRag} loading={busyActions.has('rag')} disabled={noFileSelected}>
               转成 RAG 格式
             </Button>
           </FileGuard>
@@ -1394,7 +1529,7 @@ export default function DataManagement() {
           <FileGuard blocked={noFileSelected}>
             <Button
               onClick={handleTranslate}
-              loading={loading}
+              loading={busyActions.has('translate')}
               disabled={!trAck || noFileSelected || multilingualEnabled === false}
             >
               翻译并落盘

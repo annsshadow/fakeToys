@@ -58,14 +58,14 @@ CI 注释 `:77-78` 已意识到"11 个包并行打同一个 PG 会到 340s+"，�
 - **RED**（临时删 CI 命令的 `-p 1`）：
   ```
   --- FAIL: TestFullGoTestCommandIsSerial (0.00s)
-      scratchdb_test.go:273: CI server job: D:\WORKSPACE\fakeToys\.github\workflows\laiyipao-ci.yml 的全量测试命令缺少 "go test ./... -p 1" —— 多包并行会重演 40P01 deadlock，见 note 053 §2.1
+      scratchdb_test.go:273: CI server job: <WORKSPACE>\.github\workflows\laiyipao-ci.yml 的全量测试命令缺少 "go test ./... -p 1" —— 多包并行会重演 40P01 deadlock，见 note 053 §2.1
   RED_EXIT=1
   ```
 - **GREEN**（还原 CI 的 `-p 1`）：`--- PASS: TestFullGoTestCommandIsSerial`，`GREEN_EXIT=0`。
 - **注入反证**（临时删 README 命令的 `-p 1`，验证守卫不是只盯 CI）：
   ```
   --- FAIL: TestFullGoTestCommandIsSerial (0.00s)
-      scratchdb_test.go:273: README test command: D:\WORKSPACE\fakeToys\laiyipao\README.md 的全量测试命令缺少 "go test ./... -p 1"
+      scratchdb_test.go:273: README test command: <WORKSPACE>\laiyipao\README.md 的全量测试命令缺少 "go test ./... -p 1"
   COUNTER_EXIT=1
   ```
 - **还原逐字一致**：守卫文件 SHA256 `002C365C0AA7F85353B3960EACC3FDCB66D3860DC5E8D02E93EF1F5B605EC087` 注入前后相同；README 还原后 `RESTORE_EXIT=0`。

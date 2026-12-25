@@ -33,6 +33,15 @@ pub struct EmpowerInfo {
     pub updated_at: Option<String>,
 }
 
+/// t196：授权列表的对外展示项。原始人员 id 只作为前端 key，界面展示 person_name。
+#[derive(Debug, Serialize)]
+pub struct EmpowerInfoNamed {
+    #[serde(flatten)]
+    pub info: EmpowerInfo,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub person_name: Option<String>,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct EmpowerUpdateRequest {
     pub role_id: Option<String>,
@@ -535,7 +544,7 @@ pub async fn list_current_person(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
     headers: HeaderMap,
-) -> Result<Json<ActionResult<Vec<EmpowerInfo>>>, AppError> {
+) -> Result<Json<ActionResult<Vec<EmpowerInfoNamed>>>, AppError> {
     let current_person = resolve_current_person_unique(&session_manager, &headers).await?;
     let client = shared::db::acquire(&pool).await?;
 
@@ -551,23 +560,27 @@ pub async fn list_current_person(
 
     let rows = client
         .query(
-            "SELECT id, from_person, to_person, role_id, enabled, created_at, updated_at \
+            "SELECT id, from_person, to_person, role_id, enabled, created_at, updated_at, \
+             (SELECT p.name FROM auth_person p WHERE p.unique_id = x_empower.to_person LIMIT 1) AS person_name \
              FROM x_empower WHERE from_person = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100",
             &[&current_person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<EmpowerInfo> = rows
+    let data: Vec<EmpowerInfoNamed> = rows
         .iter()
-        .map(|row| EmpowerInfo {
-            id: row.get("id"),
-            from_person: row.get("from_person"),
-            to_person: row.get("to_person"),
-            role_id: row.get("role_id"),
-            enabled: row.get("enabled"),
-            created_at: row.get("created_at"),
-            updated_at: row.get("updated_at"),
+        .map(|row| EmpowerInfoNamed {
+            info: EmpowerInfo {
+                id: row.get("id"),
+                from_person: row.get("from_person"),
+                to_person: row.get("to_person"),
+                role_id: row.get("role_id"),
+                enabled: row.get("enabled"),
+                created_at: row.get("created_at"),
+                updated_at: row.get("updated_at"),
+            },
+            person_name: row.get("person_name"),
         })
         .collect();
 
@@ -581,7 +594,7 @@ pub async fn list_current_person_enable(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
     headers: HeaderMap,
-) -> Result<Json<ActionResult<Vec<EmpowerInfo>>>, AppError> {
+) -> Result<Json<ActionResult<Vec<EmpowerInfoNamed>>>, AppError> {
     let current_person = resolve_current_person_unique(&session_manager, &headers).await?;
     let client = shared::db::acquire(&pool).await?;
 
@@ -597,23 +610,27 @@ pub async fn list_current_person_enable(
 
     let rows = client
         .query(
-            "SELECT id, from_person, to_person, role_id, enabled, created_at, updated_at \
+            "SELECT id, from_person, to_person, role_id, enabled, created_at, updated_at, \
+             (SELECT p.name FROM auth_person p WHERE p.unique_id = x_empower.to_person LIMIT 1) AS person_name \
              FROM x_empower WHERE from_person = $1 AND enabled = true AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100",
             &[&current_person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<EmpowerInfo> = rows
+    let data: Vec<EmpowerInfoNamed> = rows
         .iter()
-        .map(|row| EmpowerInfo {
-            id: row.get("id"),
-            from_person: row.get("from_person"),
-            to_person: row.get("to_person"),
-            role_id: row.get("role_id"),
-            enabled: row.get("enabled"),
-            created_at: row.get("created_at"),
-            updated_at: row.get("updated_at"),
+        .map(|row| EmpowerInfoNamed {
+            info: EmpowerInfo {
+                id: row.get("id"),
+                from_person: row.get("from_person"),
+                to_person: row.get("to_person"),
+                role_id: row.get("role_id"),
+                enabled: row.get("enabled"),
+                created_at: row.get("created_at"),
+                updated_at: row.get("updated_at"),
+            },
+            person_name: row.get("person_name"),
         })
         .collect();
 
@@ -627,7 +644,7 @@ pub async fn list_to(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
     headers: HeaderMap,
-) -> Result<Json<ActionResult<Vec<EmpowerInfo>>>, AppError> {
+) -> Result<Json<ActionResult<Vec<EmpowerInfoNamed>>>, AppError> {
     let current_person = resolve_current_person_unique(&session_manager, &headers).await?;
     let client = shared::db::acquire(&pool).await?;
 
@@ -643,23 +660,27 @@ pub async fn list_to(
 
     let rows = client
         .query(
-            "SELECT id, from_person, to_person, role_id, enabled, created_at, updated_at \
+            "SELECT id, from_person, to_person, role_id, enabled, created_at, updated_at, \
+             (SELECT p.name FROM auth_person p WHERE p.unique_id = x_empower.from_person LIMIT 1) AS person_name \
              FROM x_empower WHERE to_person = $1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100",
             &[&current_person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<EmpowerInfo> = rows
+    let data: Vec<EmpowerInfoNamed> = rows
         .iter()
-        .map(|row| EmpowerInfo {
-            id: row.get("id"),
-            from_person: row.get("from_person"),
-            to_person: row.get("to_person"),
-            role_id: row.get("role_id"),
-            enabled: row.get("enabled"),
-            created_at: row.get("created_at"),
-            updated_at: row.get("updated_at"),
+        .map(|row| EmpowerInfoNamed {
+            info: EmpowerInfo {
+                id: row.get("id"),
+                from_person: row.get("from_person"),
+                to_person: row.get("to_person"),
+                role_id: row.get("role_id"),
+                enabled: row.get("enabled"),
+                created_at: row.get("created_at"),
+                updated_at: row.get("updated_at"),
+            },
+            person_name: row.get("person_name"),
         })
         .collect();
 
@@ -673,7 +694,7 @@ pub async fn list_to_enable(
     pool: Extension<Pool>,
     session_manager: Extension<SessionManager>,
     headers: HeaderMap,
-) -> Result<Json<ActionResult<Vec<EmpowerInfo>>>, AppError> {
+) -> Result<Json<ActionResult<Vec<EmpowerInfoNamed>>>, AppError> {
     let current_person = resolve_current_person_unique(&session_manager, &headers).await?;
     let client = shared::db::acquire(&pool).await?;
 
@@ -689,23 +710,27 @@ pub async fn list_to_enable(
 
     let rows = client
         .query(
-            "SELECT id, from_person, to_person, role_id, enabled, created_at, updated_at \
+            "SELECT id, from_person, to_person, role_id, enabled, created_at, updated_at, \
+             (SELECT p.name FROM auth_person p WHERE p.unique_id = x_empower.from_person LIMIT 1) AS person_name \
              FROM x_empower WHERE to_person = $1 AND enabled = true AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100",
             &[&current_person],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let data: Vec<EmpowerInfo> = rows
+    let data: Vec<EmpowerInfoNamed> = rows
         .iter()
-        .map(|row| EmpowerInfo {
-            id: row.get("id"),
-            from_person: row.get("from_person"),
-            to_person: row.get("to_person"),
-            role_id: row.get("role_id"),
-            enabled: row.get("enabled"),
-            created_at: row.get("created_at"),
-            updated_at: row.get("updated_at"),
+        .map(|row| EmpowerInfoNamed {
+            info: EmpowerInfo {
+                id: row.get("id"),
+                from_person: row.get("from_person"),
+                to_person: row.get("to_person"),
+                role_id: row.get("role_id"),
+                enabled: row.get("enabled"),
+                created_at: row.get("created_at"),
+                updated_at: row.get("updated_at"),
+            },
+            person_name: row.get("person_name"),
         })
         .collect();
 

@@ -37,25 +37,34 @@ fn require_session(
 /// 不做「先查后判」；`creator` 为 NULL 时不命中（fail-closed）。
 ///
 /// `$1` = 行 id，`$2` = 会话人（person_unique）。
-const CREATOR_OWNER_PREDICATE: &str = "id = $1 AND (creator = $2 OR EXISTS(\
-     SELECT 1 FROM auth_person p \
-       JOIN auth_person_role pr ON pr.person_id = p.id \
-       JOIN auth_role r ON r.id = pr.role_id \
-      WHERE (p.unique_id = $2 OR p.id = $2) \
-        AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))";
+fn creator_owner_predicate(actor_ph: &str) -> String {
+    format!(
+        "id = $1 AND (creator = {actor_ph} OR EXISTS(\
+         SELECT 1 FROM auth_person p \
+           JOIN auth_person_role pr ON pr.person_id = p.id \
+           JOIN auth_role r ON r.id = pr.role_id \
+          WHERE p.id = {} \
+            AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        shared::identity::resolve_expr(actor_ph)
+    )
+}
 
 /// 管理员判定：与 `shared::middleware::is_admin` 同一条 SQL（unique_id 或 id 命中
 /// admin 角色，角色未删且未停用）。本 crate 只有 SeaORM 连接，没有 deadpool Pool，
 /// 故就地实现；查询失败按「非管理员」处理（fail-closed）。
 async fn is_admin_db(db: &DatabaseConnection, person_unique: &str) -> bool {
+    let sql = format!(
+        "SELECT EXISTS(SELECT 1 FROM auth_person p \
+           LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
+           LEFT JOIN auth_role r ON r.id = pr.role_id \
+           WHERE p.id = {} \
+             AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+        shared::identity::resolve_expr("$1")
+    );
     let row = db
         .query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
-            "SELECT EXISTS(SELECT 1 FROM auth_person p \
-               LEFT JOIN auth_person_role pr ON pr.person_id = p.id \
-               LEFT JOIN auth_role r ON r.id = pr.role_id \
-               WHERE (p.unique_id = $1 OR p.id = $1) \
-                 AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false) AS is_admin",
+            sql,
             vec![person_unique.into()],
         ))
         .await;
@@ -653,7 +662,7 @@ pub async fn file_get(
     // 读 IDOR：creator OR admin，写进 SQL WHERE；creator 为 NULL 不命中（fail-closed）。
     let model = general_file::Entity::find()
         .filter(sea_orm::sea_query::Expr::cust_with_values(
-            CREATOR_OWNER_PREDICATE,
+            creator_owner_predicate("$2"),
             [id.clone(), actor],
         ))
         .one(&db.0)
@@ -699,7 +708,8 @@ pub async fn file_update(
     // 归属条件在 WHERE 内：非本人且非管理员时影响 0 行（无 TOCTOU 窗口）。
     let sql = format!(
         "UPDATE x_general_file SET name = $3, mime_type = $4 \
-         WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
+         WHERE {} RETURNING id",
+        creator_owner_predicate("$2")
     );
     let updated =
         db.0.query_one_raw(Statement::from_sql_and_values(
@@ -749,7 +759,10 @@ pub async fn file_delete(
         .one(&db.0)
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let sql = format!("DELETE FROM x_general_file WHERE {CREATOR_OWNER_PREDICATE} RETURNING id");
+    let sql = format!(
+        "DELETE FROM x_general_file WHERE {} RETURNING id",
+        creator_owner_predicate("$2")
+    );
     let deleted =
         db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
@@ -785,7 +798,7 @@ pub async fn file_download(
     // 读 IDOR：creator OR admin，写进 SQL WHERE；creator 为 NULL 不命中（fail-closed）。
     let model = general_file::Entity::find()
         .filter(sea_orm::sea_query::Expr::cust_with_values(
-            CREATOR_OWNER_PREDICATE,
+            creator_owner_predicate("$2"),
             [id.clone(), actor],
         ))
         .one(&db.0)
@@ -881,7 +894,7 @@ pub async fn invoice_get(
     // 读 IDOR：creator OR admin，写进 SQL WHERE；creator 为 NULL 不命中（fail-closed）。
     let model = general_invoice::Entity::find()
         .filter(sea_orm::sea_query::Expr::cust_with_values(
-            CREATOR_OWNER_PREDICATE,
+            creator_owner_predicate("$2"),
             [id.clone(), actor],
         ))
         .one(&db.0)
@@ -938,7 +951,8 @@ pub async fn invoice_update(
     // 归属条件在 WHERE 内：非本人且非管理员时影响 0 行（无 TOCTOU 窗口）。
     let sql = format!(
         "UPDATE x_general_invoice SET number = $3, date = $4, amount = $5, status = $6 \
-         WHERE {CREATOR_OWNER_PREDICATE} RETURNING id"
+         WHERE {} RETURNING id",
+        creator_owner_predicate("$2")
     );
     let updated =
         db.0.query_one_raw(Statement::from_sql_and_values(
@@ -992,7 +1006,10 @@ pub async fn invoice_delete(
         .one(&db.0)
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let sql = format!("DELETE FROM x_general_invoice WHERE {CREATOR_OWNER_PREDICATE} RETURNING id");
+    let sql = format!(
+        "DELETE FROM x_general_invoice WHERE {} RETURNING id",
+        creator_owner_predicate("$2")
+    );
     let deleted =
         db.0.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,

@@ -57,6 +57,16 @@ vi.mock('@/api/client', () => ({
   fetchMyEquipment: vi.fn(),
   fetchMastery: vi.fn(),
   updateNickname: vi.fn(),
+  // t551：退出登录确认框（POST /me/logout 由页面在确认后调用）。
+  logout: vi.fn(),
+  // t618：记录/星级加载（此前未 mock，调用抛 TypeError 被空 catch 吞掉）。
+  myChallengeHistory: vi.fn(),
+  myDefenseChallenges: vi.fn(),
+  myBattleHistory: vi.fn(),
+  myPurchases: vi.fn(),
+  myRedemptions: vi.fn(),
+  myOrders: vi.fn(),
+  fetchMyStars: vi.fn(),
 }))
 
 vi.mock('@/game/defense', async (importOriginal) => {
@@ -155,6 +165,14 @@ beforeEach(() => {
   // 标准战场（第 1 关，含 waves）。第 150 轮起它走 GET /api/v1/levels/:1 按需取 ——
   // /config 的关卡是摘要，没有 waves，而引擎开局必须读它。
   mockApi.fetchLevel.mockResolvedValue(makeLevel({ id: 1, waves: [{ wave_index: 0, spawns: [] }] }) as any)
+  // t618：默认全部成功且空表，保证既有用例不受影响；失败分支由单项用例覆写。
+  mockApi.myChallengeHistory.mockResolvedValue({ items: [] } as any)
+  mockApi.myDefenseChallenges.mockResolvedValue({ items: [] } as any)
+  mockApi.myBattleHistory.mockResolvedValue({ items: [] } as any)
+  mockApi.myPurchases.mockResolvedValue({ items: [] } as any)
+  mockApi.myRedemptions.mockResolvedValue({ items: [] } as any)
+  mockApi.myOrders.mockResolvedValue({ items: [] } as any)
+  mockApi.fetchMyStars.mockResolvedValue({ stars: {} } as any)
   runChallengeMock.mockReturnValue(outcome())
 })
 
@@ -339,6 +357,59 @@ describe('me.vue 我的页', () => {
     expect(wrapper.text()).toContain('关闭 24h 护盾')
   })
 
+  it('护盾开关键盘可达：Enter 与点击走同一条 toggleShield（t347）', async () => {
+    mockApi.fetchDefenses.mockResolvedValue({
+      mine: defenseView({ shielded_until: undefined }),
+      candidates: [],
+      attempt_limit: 3,
+      mine_attempts_today: 0,
+    } as any)
+    mockApi.saveDefense.mockResolvedValue({
+      defense: defenseView({ shielded_until: '2999-01-02T00:00:00Z' }),
+    } as any)
+    const { wrapper } = mountPage(Me)
+    await flushPromises()
+    const shieldBtn = wrapper.findAll('.btn').find((b) => b.text().includes('开启 24h 护盾'))!
+    expect(shieldBtn.attributes('role')).toBe('button')
+    expect(shieldBtn.attributes('tabindex')).toBe('0')
+    expect(shieldBtn.attributes('aria-pressed')).toBe('false')
+    await shieldBtn.trigger('keydown.enter')
+    await flushPromises()
+    expect(mockApi.saveDefense).toHaveBeenCalledWith(
+      expect.objectContaining({ shield_hours: 24 }),
+    )
+    expect(wrapper.text()).toContain('关闭 24h 护盾')
+  })
+
+  it('修改密码取消键盘可达：Enter 关闭表单（t347）', async () => {
+    const { wrapper } = mountPage(Me, (st) => {
+      st.loggedIn = true
+      st.isGuest = false
+    })
+    await flushPromises()
+    const openBtn = wrapper.findAll('.btn').find((b) => b.text().trim() === '修改密码')!
+    await openBtn.trigger('click')
+    expect(wrapper.find('.pwd-form').exists()).toBe(true)
+    const cancel = wrapper.findAll('.pwd-form [role="button"]').find((b) => b.text().includes('取消'))!
+    await cancel.trigger('keydown.enter')
+    expect(wrapper.find('.pwd-form').exists()).toBe(false)
+  })
+
+  it('t533 原生 <button> 键盘可达：「修改密码」按 Enter 进入表单（与点击同一路径）', async () => {
+    // uni-app H5 把 <button> 渲染成不可聚焦的 <uni-button> 自定义元素：
+    // 只有补 role/tabindex + keydown 复用 @click 表达式，键盘用户才能操作。
+    const { wrapper } = mountPage(Me, (st) => {
+      st.loggedIn = true
+      st.isGuest = false
+    })
+    await flushPromises()
+    const openBtn = wrapper.findAll('.btn').find((b) => b.text().trim() === '修改密码')!
+    expect(openBtn.attributes('role')).toBe('button')
+    expect(openBtn.attributes('tabindex')).toBe('0')
+    await openBtn.trigger('keydown.enter')
+    expect(wrapper.find('.pwd-form').exists()).toBe(true)
+  })
+
   it('挑战成功：本地模拟后上报，展示战报与窃取资源、刷新钱包与防线', async () => {
     const { wrapper, store } = mountPage(Me)
     await flushPromises()
@@ -450,15 +521,51 @@ describe('me.vue 我的页', () => {
     expect(wrapper.text()).toContain('未能攻破')
   })
 
-  it('上报失败 → 页面兜底构造失败战报并展示错误', async () => {
-    mockApi.challengeDefense.mockRejectedValue(new Error('上报失败'))
+  it('t589：上报失败不伪造 0 战报/假 hash，给诚实错误与可重试入口', async () => {
+    mockApi.challengeDefense.mockRejectedValueOnce(new Error('上报失败'))
     const { wrapper } = mountPage(Me)
     await flushPromises()
     await wrapper.findAll('.cand .btn')[0]!.trigger('click')
     await vi.advanceTimersByTimeAsync(30)
     await flushPromises()
-    expect(wrapper.text()).toContain('未能攻破')
-    expect(wrapper.text()).toContain('上报失败')
+
+    // 旧兜底会写 seed '0'、全零 replay_hash、0/0 击杀的假「未能攻破」战报
+    expect(wrapper.text()).not.toContain('0000000000000000')
+    expect(wrapper.text()).not.toContain('未能攻破')
+    expect(wrapper.text()).not.toContain('0 / 0')
+
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('上报失败')
+    const retry = wrapper.find('.challenge-error-retry')
+    expect(retry.exists()).toBe(true)
+
+    // 点重试：清掉错误态，重新走 challenge 上报并展示真实战报
+    await retry.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+    await flushPromises()
+    expect(mockApi.challengeDefense).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.challenge-error-retry').exists()).toBe(false)
+    expect(wrapper.text()).toContain('攻破防线')
+    expect(wrapper.text()).toContain('aaaabbbb')
+  })
+
+  it('t589：已有旧战果时再挑战上报失败，旧战果与假战败都不残留', async () => {
+    const { wrapper } = mountPage(Me)
+    await flushPromises()
+    await wrapper.findAll('.cand .btn')[0]!.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+    await flushPromises()
+    expect(wrapper.text()).toContain('aaaabbbb')
+
+    mockApi.challengeDefense.mockRejectedValueOnce(new Error('二次上报超时'))
+    await wrapper.findAll('.cand .btn')[0]!.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+    await flushPromises()
+    expect(wrapper.text()).toContain('二次上报超时')
+    expect(wrapper.text()).not.toContain('aaaabbbb')
+    expect(wrapper.text()).not.toContain('0000000000000000')
+    expect(wrapper.text()).not.toContain('未能攻破')
   })
 
   it('挑战守卫：无出战技能 / 无关卡数据 / 不可挑战的候选', async () => {
@@ -661,5 +768,101 @@ describe('me.vue 我的页', () => {
     await flushPromises()
     expect(mockApi.updateNickname).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('昵称最长 64 个字符')
+  })
+
+  // ── t551：退出登录确认框的 keyup 双触发（与 t533 放弃本局同源）──────────
+  it('t551 键盘退出：打开确认框的那次 Enter 不得在 keyup 时直接登出', async () => {
+    // 平台弹层默认把 Enter 映射到确认按钮：keydown 打开确认框后，
+    // 同一次按键的 keyup 若不被吞掉，等于「一按就退出登录」。
+    mockApi.logout.mockResolvedValue({ serverNotified: true } as any)
+    let pendingConfirm: ((ok: boolean) => void) | null = null
+    um.mock.showModal.mockImplementation((opts: any) => {
+      pendingConfirm = (ok: boolean) => opts.success?.({ confirm: ok, cancel: !ok })
+    })
+    const confirmOnKeyup = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && pendingConfirm) {
+        const fn = pendingConfirm
+        pendingConfirm = null
+        fn(true)
+      }
+    }
+    document.addEventListener('keyup', confirmOnKeyup)
+    try {
+      const { wrapper } = mountPage(Me)
+      await flushPromises()
+      const logoutBtn = wrapper.findAll('button').find((b) => b.text().includes('退出登录'))!
+      await logoutBtn.trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      expect(pendingConfirm, '确认框应已打开').not.toBeNull()
+      expect(mockApi.logout).not.toHaveBeenCalled()
+      // 同一次按键的 keyup 冒泡到弹层全局确认（真实浏览器行为）
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.logout, '同一次按键的 keyup 不得直接登出').not.toHaveBeenCalled()
+      expect(pendingConfirm, '确认框应保持打开，等待用户再次确认').not.toBeNull()
+      // 用户再次按 Enter：这次才是真正的确认
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.logout).toHaveBeenCalledTimes(1)
+    } finally {
+      document.removeEventListener('keyup', confirmOnKeyup)
+    }
+  })
+
+  // ── t618：记录/星级加载失败不得伪装「还没有任何记录」或 0 星 ──────────
+  it('t618 记录加载失败：上屏 role=alert 错误与重试，不显示假「还没有任何记录」；重试成功后恢复真空气态', async () => {
+    mockApi.myChallengeHistory.mockRejectedValue(new Error('网络 503'))
+    const { wrapper } = mountPage(Me)
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    const alert = wrapper.find('[role="alert"].records-load-error')
+    expect(alert.exists(), '记录失败必须有可见 role=alert 错误卡').toBe(true)
+    expect(alert.text()).toContain('记录加载失败')
+    expect(alert.text()).toContain('网络 503')
+    expect(wrapper.text()).not.toContain('还没有任何记录')
+
+    const retry = alert.find('.records-load-error-retry')
+    expect(retry.exists()).toBe(true)
+    // 在途重入守卫：连续两次点击只发一次请求
+    const calls = mockApi.myChallengeHistory.mock.calls.length
+    let finishRetry!: () => void
+    mockApi.myChallengeHistory.mockImplementationOnce(
+      () => new Promise((resolve) => { finishRetry = () => resolve({ items: [] }) })
+    )
+    await retry.trigger('click')
+    await retry.trigger('click')
+    expect(mockApi.myChallengeHistory).toHaveBeenCalledTimes(calls + 1) // 两次点击只发一次重试
+    finishRetry()
+    await flushPromises()
+    expect(wrapper.find('[role="alert"].records-load-error').exists()).toBe(false)
+    // 重试成功后确实无数据，才显示真空气态
+    ;(wrapper.vm as any).meTab = 'records'
+    await flushPromises()
+    expect(wrapper.text()).toContain('还没有任何记录')
+  })
+
+  it('t618 累计星级加载失败：不显示假 0 星与 0% 环，给错误与重试；成功后读数恢复', async () => {
+    mockApi.fetchMyStars.mockRejectedValue(new Error('星级服务 502'))
+    const { wrapper } = mountPage(Me)
+    await flushPromises()
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    const alert = wrapper.find('[role="alert"].records-load-error')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('累计星级加载失败')
+    expect(alert.text()).toContain('星级服务 502')
+    expect(wrapper.text()).not.toContain('累计 0/')
+    expect(wrapper.text()).not.toContain('累计星级 0 /')
+    expect(wrapper.find('.star-ring').exists(), '失败时不得渲染 0% 进度环').toBe(false)
+
+    mockApi.fetchMyStars.mockResolvedValue({ stars: { 1: 2 } } as any)
+    await alert.find('.records-load-error-retry').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"].records-load-error').exists()).toBe(false)
+    expect(wrapper.text()).toContain('累计星级 2 / 3（67%）')
+    expect(wrapper.find('.star-ring').exists()).toBe(true)
   })
 })

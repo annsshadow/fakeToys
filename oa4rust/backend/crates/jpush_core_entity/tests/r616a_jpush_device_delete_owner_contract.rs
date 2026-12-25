@@ -164,8 +164,10 @@ async fn source_guard_owner_gate_present() {
         3,
         "device_list + device_get + device_delete must keep session value"
     );
+    // t178：谓词由常量改为函数（管理员身份经 shared::identity 解析，不再 OR 两列），
+    // 守卫锚点随符号改名，语义仍为「device_list 有归属门」。
     assert!(
-        src.contains("DEVICE_LIST_OWNER_PREDICATE"),
+        src.contains("fn device_list_owner_predicate"),
         "device_list owner gate (R626a)"
     );
     let dd = src
@@ -192,8 +194,9 @@ async fn source_guard_owner_gate_present() {
         "device_get + device_delete must call device_read_allowed"
     );
     assert!(
-        src.contains("const DEVICE_READ_OWNER_PREDICATE"),
-        "owner predicate unchanged"
+        src.contains("fn device_read_owner_predicate")
+            && src.contains("shared::identity::resolve_expr"),
+        "owner predicate (t178: no unique_id/id OR union)"
     );
     assert!(
         src.matches("Err(AppError::NotFound)").count() >= 2,

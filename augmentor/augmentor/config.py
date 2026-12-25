@@ -90,6 +90,9 @@ MAX_OUTPUT_TOKENS_MIN = 1
 # 更不是 type，它是「默认用哪个条目名」的指针（`load_config` 里
 # `name == 'default'` 直接跳过）。这两个混淆是本条缺陷存在的原因。
 MODEL_TYPES = ("baidu", "openai", "ollama", "claude", "gemini")
+# OpenAI 兼容后端的推理强度档（qwen3.5-4b 等推理模型默认把 max_tokens 全花在
+# reasoning_content、content 为空；显式 `none` 才直接出正文）。
+REASONING_EFFORT_CHOICES = ("none", "low", "medium", "high")
 # 模型条目的消息占位前缀（A120 / L75）。`ModelConfig.__post_init__` 不知道自己挂在
 # 哪个条目名下 —— 条目名是 `load_config` 那一层的局部变量，而 dataclass 手里只有
 # `self`。改前两面的不对称是：静态面按点分路径报错、天然带条目名，运行时那一律写死
@@ -188,6 +191,8 @@ class ModelConfig:
     # 走的是 `conf.get(..., None)` 而非 `_load_section`，没有「写了键没给值」的
     # 混淆面（那个判据在 `augmentation` 节由 `_reject_null_fields` 守）。
     request_timeout: Optional[float] = None
+    # 仅 OpenAI 兼容后端透传；`None` 时不进请求体，其它后端不受影响。
+    reasoning_effort: Optional[str] = None
 
     def __post_init__(self):
         """模型条目的取值判据（L71 / A74 + L72 / A113 + L74 / A115 + L75 / A114）。
@@ -243,6 +248,13 @@ class ModelConfig:
         lo, hi = REQUEST_TIMEOUT_RANGE
         require_seconds(f"{MODEL_ENTRY_PLACEHOLDER}.request_timeout",
                         self.request_timeout, minimum=lo, maximum=hi)
+        if self.reasoning_effort is not None:
+            if (not isinstance(self.reasoning_effort, str)
+                    or self.reasoning_effort not in REASONING_EFFORT_CHOICES):
+                raise DataValidationError(
+                    f"{MODEL_ENTRY_PLACEHOLDER}.reasoning_effort 不支持: "
+                    f"{self.reasoning_effort!r}（支持: {', '.join(REASONING_EFFORT_CHOICES)}）"
+                )
 
 
 @dataclass
@@ -715,7 +727,9 @@ class FrameworkConfig:
 class WebConfig:
     """Web UI 配置"""
     port: int = 8000
-    host: str = "0.0.0.0"
+    # t164：默认只绑回环。零配置可用（A347）只在本机成立；要让局域网/容器访问，
+    # 显式写 0.0.0.0 并配 AUGMENTOR_API_KEY（否则写操作仍被传输闸限制在本机）。
+    host: str = "127.0.0.1"
     static_dir: str = "web/dist"
     # 跨源默认**一个也不放行**：随包 UI 与后端同源（axios `baseURL: '/api'`、vite dev
     # 用 proxy），所以 CORS 头只对第三方浏览器客户端有意义。实测 starlette 1.6.0 在
@@ -775,6 +789,18 @@ class WebConfig:
         require_string("web.host", self.host)
         require_string("web.static_dir", self.static_dir)
         require_string_list("web.cors_origins", self.cors_origins)
+        # t164：CORS 白名单只收精确的 http(s) 源。`"*"` 让任意站点跨源读写本 API，
+        # 非 http(s) 源（file://、扩展协议）交给 starlette 只会静默不匹配。
+        for origin in self.cors_origins:
+            if origin.strip() == "*":
+                raise DataValidationError(
+                    "web.cors_origins 不允许 \"*\"：任意站点都能跨源访问本 API；"
+                    "请显式列出前端源的完整 origin（如 https://ui.example）"
+                )
+            if not origin.strip().lower().startswith(("http://", "https://")):
+                raise DataValidationError(
+                    f"web.cors_origins 的每一项必须是 http(s) 源，当前是 {origin!r}"
+                )
         if not isinstance(self.cors_credentials, bool):
             raise DataValidationError(
                 f"web.cors_credentials 必须是布尔值，当前是 "
@@ -1003,7 +1029,7 @@ def _load_section(raw_config: Dict, key: str, config_class: type) -> Any:
     - **值 / 类型漂移 = 0**：68 个共有键逐键比 `==` 与 `type()`，两档都无差异；
       另有 15 个键的表默认是 list/dict 字面量、字段侧用 `default_factory` —— 值相等
       （所以不算漂移），但改后由工厂答 ⇒ 少一份「每次调用新建字面量」的隐式约定
-      （`test_config.py:504` 钉过的那一维：把字面量提到模块级就会变成跨实例共享对象，
+      （`test_config.py:510` 钉过的那一维：把字面量提到模块级就会变成跨实例共享对象，
       删掉表之后这个风险面直接不存在）。
     - **行为等价 120/120**：20 节 × 六档输入（整节不在 / 节写成 `null` / 空映射 /
       一个键在场 / 一个键在场且给 `null` / 带一个不认识的键），改前的复刻函数与本函数

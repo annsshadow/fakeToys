@@ -1,5 +1,5 @@
 #!/bin/bash
-AB="C:/Users/user/AppData/Local/Microsoft/WinGet/Packages/OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe/node-v24.20.0-win-x64/agent-browser.cmd"
+AB="${AGENT_BROWSER:-agent-browser}"
 S=lyp-r7-admin; BASE="http://127.0.0.1:5175/laiyipao-admin/#"; D="."
 run(){ $AB --session "$S" "$@" 2>&1; }
 echo "BEFORE: $(run get url | head -1)"

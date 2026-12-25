@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd /d/WORKSPACE/fakeToys/.agents/worktrees/dsh-d0bc4721-3248
+cd ${WORKSPACE:-$(git rev-parse --show-toplevel)}
 echo '=== TOKENS THREE ANCHORS =='
 grep -nE -- "--lyp-token-version|--lyp-r3-version|--lyp-r6-version" laiyipao/miniapp/src/styles/tokens.css | head -5
 echo '=== R60 KEYBOARD COUNTS =='

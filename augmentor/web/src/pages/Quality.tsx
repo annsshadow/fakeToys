@@ -21,6 +21,7 @@ import {
 } from 'antd'
 import DataList from '../components/DataList'
 import QualityChart from '../components/QualityChart'
+import ResultError from '../components/ResultError'
 import {
   apiErrorDetail,
   evaluateQuality,
@@ -134,6 +135,17 @@ export default function Quality() {
   const [gatePassRate, setGatePassRate] = useState<number | null>(null)
   const [gateWeights, setGateWeights] = useState<(number | null)[]>([null, null, null, null])
   const [gate, setGate] = useState<HealthGateResponse | null>(null)
+  // 每个动作各自的失败面（t241 Q1，B 模式）：动作结果绑定输入（文件/阈值/预设），
+  // 失败时旧结果必须清空，错误只能留在这一格自己的 Alert 里，不能与旧读数并存。
+  // key = 动作名，value = 标题（failText）与逐字段细节。
+  const [actionErrors, setActionErrors] = useState<
+    Record<string, { title: string; detail: string }>
+  >({})
+  // 重试就是「拿上一次的参数再发一次」：闭包按动作存，成功或换文件即作废。
+  const retryRef = useRef<Record<string, () => void>>({})
+  // 文件代际：换数据集就把在飞请求全部作废，避免旧任务的成功/错误回填到新文件上。
+  // （t597-2 / t604：handleFileChange 只清了结果/错误面/retryRef，没作废已发出的请求。）
+  const fileGenRef = useRef(0)
 
   const gateWeightsFilled = gateWeights.filter((w): w is number => typeof w === 'number')
   // 权重「要么四个全填、要么全留空」：只填一两个后端会 400「权重必须包含 4 个元素」。
@@ -141,6 +153,20 @@ export default function Quality() {
   // 而不是让用户点一下再收一句 400。
   const gateWeightsPartial =
     gateWeightsFilled.length > 0 && gateWeightsFilled.length < HEALTH_WEIGHT_LABELS.length
+
+  // 动作名 → 该动作结果的清空函数：失败时旧读数不能留在页面上冒充新结果
+  const clearByAction: Record<string, () => void> = {
+    evaluate: () => setEvaluation(null),
+    dedup: () => setDedup(null),
+    report: () => setReport(null),
+    clean: () => setCleaning(null),
+    annotate: () => setAnnotation(null),
+    benchmark: () => setBenchmark(null),
+    outliers: () => setOutliers(null),
+    profile: () => setProfiling(null),
+    validate: () => setValidation(null),
+    gate: () => setGate(null),
+  }
 
   /**
    * 跑一个质量任务并把结果交给对应的 setState
@@ -159,12 +185,34 @@ export default function Quality() {
       return
     }
     if (busyRef.current.has(action)) return
+    const generation = fileGenRef.current
     busyRef.current.add(action)
     syncBusy()
     try {
-      onDone(await task())
+      const result = await task()
+      if (fileGenRef.current !== generation) return
+      onDone(result)
+      // 成功即清掉这一格的旧错误（错误面与结果互斥）
+      setActionErrors((prev) => {
+        if (!(action in prev)) return prev
+        const next = { ...prev }
+        delete next[action]
+        return next
+      })
+      delete retryRef.current[action]
     } catch (err) {
+      // 过期错误同样丢弃：不写错误面、不写 retryRef、不弹 toast，更不能清掉新文件的结果
+      if (fileGenRef.current !== generation) return
+      clearByAction[action]?.()
+      retryRef.current[action] = () => {
+        void run(task, onDone, failText, action)
+      }
+      // 页面内的 Alert 是主通道；toast 保留作即时提示（与 Dashboard 的补充 toast 同口径）
       message.error(apiErrorDetail(err, failText))
+      setActionErrors((prev) => ({
+        ...prev,
+        [action]: { title: failText, detail: apiErrorDetail(err, failText) },
+      }))
     } finally {
       // 只摘自己那一格：先完成的那只不许清掉仍在飞的动作。
       busyRef.current.delete(action)
@@ -180,6 +228,7 @@ export default function Quality() {
    */
   const handleFileChange = (next: string) => {
     if (next === file) return
+    fileGenRef.current += 1
     setFile(next)
     setEvaluation(null)
     setDedup(null)
@@ -191,6 +240,9 @@ export default function Quality() {
     setProfiling(null)
     setValidation(null)
     setGate(null)
+    // 身份变了：错误面与重试闭包都指向旧文件，必须一起清掉
+    setActionErrors({})
+    retryRef.current = {}
   }
 
   // t534：List → Listy（antd v6 弃用 List）。Listy 是虚拟列表 API，本页两份名单都很小，
@@ -427,6 +479,17 @@ export default function Quality() {
         </Space>
       </Card>
 
+      {/* 动作失败面：与结果互斥（失败时对应结果已被清空），每格独立可重试 */}
+      {Object.entries(actionErrors).map(([action, entry]) => (
+        <ResultError
+          key={action}
+          title={entry.title}
+          detail={entry.detail}
+          onRetry={retryRef.current[action]}
+          style={{ marginBottom: 16 }}
+        />
+      ))}
+
       {evaluation && (
         <Row gutter={16} style={{ marginBottom: 16 }}>
           <Col span={6}>
@@ -462,7 +525,7 @@ export default function Quality() {
           type="info"
           showIcon
           title="这份数据能不能进下游训练：先打健康分，再用三条默认规则判定"
-          description="三条规则是 pass_rate ≥ 阈值（error）、duplicate_rate ≤ 阈值（error）、completeness ≥ 阈值（warning）。健康分本身不参与门禁判决——它只回答「这批数据整体好不好」，verdict 只由上面三条规则算出来，所以「等级 healthy」与「门禁 failed」可以同时为真。"
+          description="三条规则：pass_rate ≥ 阈值（error）、duplicate_rate ≤ 阈值（error）、completeness ≥ 阈值（warning）。健康分本身不参与门禁判决，「等级 healthy」与「门禁 failed」可同时为真。"
         />
         <Space wrap>
           <span>文本字段</span>
@@ -931,7 +994,7 @@ export default function Quality() {
                     showIcon
                     type={gateVerdictCopy.type}
                     title={`门禁判定：${gate.gate.verdict}（passed = ${String(gate.gate.passed)}）`}
-                    description={`${gateVerdictCopy.text}。gate.passed 与「verdict 不是 failed」同义：verdict 是 warned 时它仍然是 true，所以别把它当「干净」读。`}
+                    description={gateVerdictCopy.text}
                   />
                   <Row gutter={16} style={{ marginBottom: 16 }}>
                     <Col span={6}>

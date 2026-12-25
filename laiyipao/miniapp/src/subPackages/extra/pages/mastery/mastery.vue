@@ -35,6 +35,14 @@
         <text class="r3-ai-basis">依据：{{ r3AiMastery.basis }}</text>
         <text class="r3-ai-cta" role="button" @click="r3FocusMastery(r3AiMastery.family)" tabindex="0" @keydown.enter="r3FocusMastery(r3AiMastery.family)">切到该系树 →</text>
       </view>
+      <!-- t447：主数据加载失败 ≠ 服务端没下发配置。失败时给可重试错误卡，
+           不要把网络错误/500 伪装成「配置尚未下发」。 -->
+      <LoadErrorCard
+        v-else-if="!loading && loadError"
+        title="专精数据加载失败"
+        :message="loadError"
+        @retry="load()"
+      />
       <view v-else-if="!loading && !families.length" class="r3-empty" aria-live="polite" role="status">
         <view class="r3-empty-slot">AI</view>
         <text class="r3-empty-title">还没有专精系数据</text>
@@ -66,7 +74,13 @@
           <text
             class="link"
             :class="{ 'link-off': resetting || selected.length === 0 || resetTokens <= 0 }"
+            role="button"
+            tabindex="0"
+            :aria-disabled="resetting || selected.length === 0 || resetTokens <= 0 ? 'true' : 'false'"
+            :aria-label="`重铸专精，重铸道具 ${resetTokens}，已点亮 ${selected.length} 个节点`"
             @click="resetMastery"
+            @keydown.enter="resetMastery"
+            @keydown.space.prevent="resetMastery"
           >
             <view v-if="resetting" class="spinner" style="display: inline-block" />
             {{ resetting ? '重铸中…' : '重铸' }}
@@ -155,7 +169,13 @@
                 locked: isLocked(n),
                 selectable: !selected.includes(n.id) && !isLocked(n),
               }"
+              role="button"
+              tabindex="0"
+              :aria-disabled="selected.includes(n.id) || isLocked(n) || allocBusy || resetting ? 'true' : 'false'"
+              :aria-label="`${n.name} ${selected.includes(n.id) ? '已点亮' : isLocked(n) ? '未解锁' : '可选'} +${n.value}`"
               @click="toggle(n)"
+              @keydown.enter="toggle(n)"
+              @keydown.space.prevent="toggle(n)"
             >
               <!-- 已点亮勾选标（100 轮打磨 R15）：三态此前只有底色差别，
                    已选与可选在深色背景下几乎不可分。加角标一眼可辨。 -->
@@ -177,11 +197,14 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
+import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import type { MasteryNode } from '@/game/types'
 
 /** 加载中（2026-10-21 P6-1）：数据没到之前页面不能是空白 ——
  * 空白与「你什么都没有」长得一模一样，玩家不知道该等还是该重试。 */
 const loading = ref(false)
+/** t447：主数据加载失败的原因；与「配置为空」分开，模板据此显示可重试错误卡。 */
+const loadError = ref('')
 const store = useGameStore()
 const points = ref(0)
 const selected = ref<number[]>([])
@@ -347,11 +370,15 @@ async function toggle(n: MasteryNode) {
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const res = await api.fetchMastery()
     points.value = res.points
     selected.value = res.nodes ?? []
   } catch (e) {
+    // t447：区分主数据加载失败与配置为空——失败要让玩家看到可重试的错误，
+    // 而不是被引导去相信「服务端配置尚未下发」。
+    loadError.value = (e as Error).message
     uni.showToast({ title: (e as Error).message, icon: 'none' })
   } finally {
     loading.value = false
@@ -378,8 +405,21 @@ async function resetMastery() {
     uni.showToast({ title: '当前没有已点亮的节点', icon: 'none' })
     return
   }
+  // t446：重铸会吞掉稀有道具并清空全部节点，先确认。守卫必须在弹窗前
+  // （同 shop.vue doBuy）：弹窗 await 期间 resetting 若还是 false，连点会弹多个框。
   resetting.value = true
   try {
+    const ok = await new Promise<boolean>((resolve) => {
+      uni.showModal({
+        title: '确认重铸',
+        content: `重铸将清空全部 ${selected.value.length} 个已点亮节点并消耗 1 个重铸道具（点数不变），确认？`,
+        confirmText: '重铸',
+        cancelText: '取消',
+        success: (res) => resolve(!!res.confirm),
+        fail: () => resolve(false),
+      })
+    })
+    if (!ok) return
     const res = await api.resetMastery()
     points.value = res.points
     selected.value = res.nodes ?? []

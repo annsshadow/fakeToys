@@ -21,6 +21,7 @@ import Shop from './shop.vue'
 import * as api from '@/api/client'
 import { installUniMock } from '../../../../test/uni-mock'
 import { mountPage } from '../../../../test/page'
+import { triggerUniHook } from '../../../../test/uni-app-stub'
 
 vi.mock('@/api/client', () => ({
   guestLogin: vi.fn(),
@@ -265,5 +266,184 @@ describe('shop.vue 限购进度条（R17）', () => {
     const full = wrapper.find('.limit-fill.ok-pulse')
     expect(full.exists()).toBe(true)
     expect(full.classes()).toContain('full')
+  })
+})
+
+describe('shop.vue 购买链接键盘可达（t378）', () => {
+  it('购买链接具备 role=button / tabindex=0 / 动态 aria-label 与 aria-disabled', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    const links = wrapper.findAll('.shop-row .link')
+    expect(links.length).toBeGreaterThan(1)
+
+    const buy = links[0]!
+    expect(buy.attributes('role')).toBe('button')
+    expect(buy.attributes('tabindex')).toBe('0')
+    expect(buy.attributes('aria-disabled')).toBe('false')
+    expect(buy.attributes('aria-label')).toContain('购买')
+    expect(buy.attributes('aria-label')).toContain('随机宝石')
+
+    const soldOutLink = links[1]!
+    expect(soldOutLink.attributes('role')).toBe('button')
+    expect(soldOutLink.attributes('tabindex')).toBe('0')
+    expect(soldOutLink.attributes('aria-disabled')).toBe('true')
+    expect(soldOutLink.attributes('aria-label')).toContain('已售罄')
+  })
+
+  it('Enter 触发购买：与点击走同一条 doBuy 链路', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    await wrapper.findAll('.shop-row').at(0)!.find('.link')!.trigger('keydown.enter')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '购买成功', icon: 'none' })
+  })
+
+  it('Space 触发购买：与 Enter 同语义', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    await wrapper.findAll('.shop-row').at(0)!.find('.link')!.trigger('keydown.space')
+    await flushPromises()
+    await flushPromises()
+    expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+  })
+
+  it('售罄链接按 Enter / Space 不发请求', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    const soldOutLink = wrapper.findAll('.shop-row').at(1)!.find('.link')!
+    await soldOutLink.trigger('keydown.enter')
+    await soldOutLink.trigger('keydown.space')
+    await flushPromises()
+    expect(mockApi.buyItem).not.toHaveBeenCalled()
+  })
+
+  it('t393 打开确认框的那次 Enter 不得在 keyup 时成交（确认框保持打开）', async () => {
+    // 不自动确认：模拟真实弹层——只有用户再次按 Enter（keyup 冒泡到弹层）才确认。
+    // 自动确认的 mock 会掩盖「同一次按键既打开又确认」的缺陷。
+    let pendingConfirm: ((v: boolean) => void) | null = null
+    um.mock.showModal.mockImplementation((opts: any) => {
+      pendingConfirm = (v: boolean) => opts.success?.({ confirm: v, cancel: !v })
+    })
+    const confirmOnKeyup = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && pendingConfirm) {
+        const fn = pendingConfirm
+        pendingConfirm = null
+        fn(true)
+      }
+    }
+    document.addEventListener('keyup', confirmOnKeyup)
+    try {
+      const { wrapper } = mountPage(Shop)
+      await flushPromises()
+      const link = wrapper.findAll('.shop-row').at(0)!.find('.link')!
+      await link.trigger('keydown.enter')
+      await flushPromises()
+      expect(pendingConfirm, '确认框应已打开').not.toBeNull()
+      expect(mockApi.buyItem).not.toHaveBeenCalled()
+      // 同一次按键的 keyup：链接已被「购买中」加载态替换、焦点落到 body，
+      // keyup 冒泡到弹层的全局确认（真实浏览器行为）
+      document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.buyItem, '同一次按键的 keyup 不得成交').not.toHaveBeenCalled()
+      expect(pendingConfirm, '确认框应保持打开，等待用户再次确认').not.toBeNull()
+      // 用户再次按 Enter：t432 后这只是第一次确认 → 进入第二次确认，仍不成交
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      expect(mockApi.buyItem, 't432 第一次确认不得成交').not.toHaveBeenCalled()
+      expect(pendingConfirm, '应出现第二次确认').not.toBeNull()
+      // 第三次 Enter 才是最终确认
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+      await flushPromises()
+      await flushPromises()
+      expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+    } finally {
+      document.removeEventListener('keyup', confirmOnKeyup)
+    }
+  })
+
+  describe('购买二次确认（t432：Enter 不得一步成交）', () => {
+    it('第一次确认只推进到「确认支付」，第二次确认才成交', async () => {
+      const dialogs: any[] = []
+      um.mock.showModal.mockImplementation((opts: any) => {
+        dialogs.push(opts)
+      })
+      const { wrapper } = mountPage(Shop)
+      await flushPromises()
+      const link = wrapper.findAll('.shop-row').at(0)!.find('.link')!
+      await link.trigger('keydown.enter')
+      await flushPromises()
+      expect(dialogs.length, '应打开第一次确认').toBe(1)
+      expect(dialogs[0].confirmText).toBe('继续')
+      // 平台默认把 Enter 映射到确认按钮：第一次确认不得扣币
+      dialogs[0].success({ confirm: true, cancel: false })
+      await flushPromises()
+      expect(mockApi.buyItem, '第一次确认不得成交').not.toHaveBeenCalled()
+      expect(dialogs.length, '应打开第二次确认').toBe(2)
+      expect(dialogs[1].confirmText).toBe('确认购买')
+      dialogs[1].success({ confirm: true, cancel: false })
+      await flushPromises()
+      expect(mockApi.buyItem).toHaveBeenCalledTimes(1)
+      expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+    })
+
+    it('任一次确认点「取消/放弃」都不成交，且守卫复位可再次发起', async () => {
+      const dialogs: any[] = []
+      um.mock.showModal.mockImplementation((opts: any) => {
+        dialogs.push(opts)
+      })
+      const { wrapper } = mountPage(Shop)
+      await flushPromises()
+      const link = wrapper.findAll('.shop-row').at(0)!.find('.link')!
+      await link.trigger('keydown.enter')
+      await flushPromises()
+      dialogs[0].success({ confirm: true, cancel: false })
+      await flushPromises()
+      expect(dialogs.length).toBe(2)
+      dialogs[1].success({ confirm: false, cancel: true })
+      await flushPromises()
+      expect(mockApi.buyItem).not.toHaveBeenCalled()
+      // 取消后 buyingId 复位：再点一次能重新打开确认
+      await link.trigger('keydown.enter')
+      await flushPromises()
+      expect(dialogs.length).toBe(3)
+    })
+  })
+
+  it('t657：从其它页返回触发 onShow 后刷新钱包余额与今日已购限次进度（旧实现必红）', async () => {
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    expect(mockApi.fetchShop).toHaveBeenCalledTimes(1)
+    // store.login() 自身也会拉一次钱包，这里按首屏后的实际调用数为基线
+    const walletCalls = mockApi.fetchWallet.mock.calls.length
+    expect(wrapper.find('.wallet-bar .res-pill .mono').text()).toBe('290')
+    expect(wrapper.findAll('.shop-row').at(0)!.find('.limit-text').text()).toContain('今日已购 0/3')
+
+    const next = shopList()
+    next[0]!.bought_today = 2
+    mockApi.fetchShop.mockResolvedValue(next as any)
+    mockApi.fetchWallet.mockResolvedValue({ coin: 41000, gem: 77, energy: 5, keys: 4, tokens: {} })
+
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+
+    expect(mockApi.fetchShop).toHaveBeenCalledTimes(2)
+    expect(mockApi.fetchWallet).toHaveBeenCalledTimes(walletCalls + 1)
+    expect(wrapper.find('.wallet-bar .res-pill .mono').text()).toBe('77')
+    expect(wrapper.findAll('.shop-row').at(0)!.find('.limit-text').text()).toContain('今日已购 2/3')
+  })
+
+  it('t657：首屏 onMounted + onShow 同时到达只请求一次，避免双请求', async () => {
+    const { wrapper } = mountPage(Shop)
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.fetchShop).toHaveBeenCalledTimes(1)
+    const walletCalls = mockApi.fetchWallet.mock.calls.length
+
+    triggerUniHook(wrapper.vm, 'onShow')
+    await flushPromises()
+    expect(mockApi.fetchShop).toHaveBeenCalledTimes(2)
+    expect(mockApi.fetchWallet).toHaveBeenCalledTimes(walletCalls + 1)
   })
 })

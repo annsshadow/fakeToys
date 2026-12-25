@@ -93,7 +93,7 @@ mod u2_tests {
         );
         assert_eq!(
             status_of("GET", "/message/assemble/communicate/ws/count/person").await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of(
@@ -101,11 +101,11 @@ mod u2_tests {
                 "/message/assemble/communicate/ws/list/person/current/node"
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", "/message/assemble/communicate/ws/list/person").await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
     }
 
@@ -216,7 +216,11 @@ mod u2_tests {
 
     #[tokio::test]
     async fn u2_ws_count_person_fails_internal_without_db() {
-        let r = ws_count_person(axum::extract::Extension(mock_pool())).await;
+        let r = ws_count_person(
+            axum::extract::Extension(mock_pool()),
+            Some(axum::extract::Extension(test_session())),
+        )
+        .await;
         assert!(matches!(r, Err(AppError::Unavailable(_))));
     }
 
