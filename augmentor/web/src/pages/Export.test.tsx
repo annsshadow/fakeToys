@@ -290,9 +290,7 @@ describe('Export 导出格式清单三态（t326）', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
     await waitFor(() => expect(spies.getExportFormats).toHaveBeenCalledTimes(2))
-    await waitFor(() =>
-      expect(screen.queryByText('导出格式清单加载失败')).not.toBeInTheDocument(),
-    )
+    await waitFor(() => expect(screen.queryByText('导出格式清单加载失败')).not.toBeInTheDocument())
     fireEvent.mouseDown(screen.getByRole('combobox', { name: '预览格式' }))
     expect(await screen.findByRole('option', { name: 'alpaca' })).toBeInTheDocument()
   })

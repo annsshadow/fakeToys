@@ -41,8 +41,12 @@ export default function DataList({
 }: DataListProps) {
   // t325：文件列表三态走共享 hook；外部传入 fileOptions 时复用页面那一份取数
   const ownOptions = useFileOptions({ autoLoad: !fileOptions })
-  const { names: files, loading: filesLoading, error: filesError, reload: reloadFiles } =
-    fileOptions ?? ownOptions
+  const {
+    names: files,
+    loading: filesLoading,
+    error: filesError,
+    reload: reloadFiles,
+  } = fileOptions ?? ownOptions
   const [items, setItems] = useState<DataItem[]>([])
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')

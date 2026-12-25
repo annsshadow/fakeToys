@@ -328,9 +328,7 @@ describe('Security PII 模式清单三态（t326）', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
     await waitFor(() => expect(screen.getByText('email')).toBeInTheDocument())
-    await waitFor(() =>
-      expect(screen.queryByText('PII 模式清单加载失败')).not.toBeInTheDocument(),
-    )
+    await waitFor(() => expect(screen.queryByText('PII 模式清单加载失败')).not.toBeInTheDocument())
   })
 
   it('② 刷新失败保留旧标签，并注明是上次成功读数', async () => {

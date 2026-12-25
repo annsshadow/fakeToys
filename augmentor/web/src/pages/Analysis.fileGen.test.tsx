@@ -171,12 +171,14 @@ async function pickSelectByPlaceholder(container: HTMLElement, placeholder: stri
             s.classList.contains('ant-select-single') &&
             s.querySelector('.ant-select-content')?.getAttribute('title') === '',
         )
-      : selects.find(
-          (s) => s.querySelector('.ant-select-placeholder')?.textContent === placeholder,
-        )
+      : selects.find((s) => s.querySelector('.ant-select-placeholder')?.textContent === placeholder)
   if (!select) throw new Error(`缺少 Select：${placeholder}`)
   await waitDropdownsClosed()
-  fireEvent.mouseDown(select.querySelector('.ant-select-selector') || select.querySelector('.ant-select-content') || select)
+  fireEvent.mouseDown(
+    select.querySelector('.ant-select-selector') ||
+      select.querySelector('.ant-select-content') ||
+      select,
+  )
   await pickFromVisibleDropdown(label)
 }
 
@@ -421,9 +423,7 @@ describe('Analysis 11 动作过期响应均丢弃（t666）', () => {
       await waitFor(() => expect(spies.analyzeData).toHaveBeenCalledWith('b.jsonl'))
       const staleDetail = `stale-${action.name}-detail-9527`
       d.reject({ response: { data: { detail: staleDetail } } })
-      await waitFor(() =>
-        expect(button(action.button).className).not.toContain('ant-btn-loading'),
-      )
+      await waitFor(() => expect(button(action.button).className).not.toContain('ant-btn-loading'))
 
       expect(document.body.textContent).not.toContain(action.errorTitle)
       expect(document.body.textContent).not.toContain(staleDetail)
@@ -451,9 +451,7 @@ describe('Analysis 11 动作过期响应均丢弃（t666）', () => {
       await pickFile(container, 'b.jsonl')
       await waitFor(() => expect(spies.analyzeData).toHaveBeenCalledWith('b.jsonl'))
       d.resolve(action.success)
-      await waitFor(() =>
-        expect(button(action.button).className).not.toContain('ant-btn-loading'),
-      )
+      await waitFor(() => expect(button(action.button).className).not.toContain('ant-btn-loading'))
 
       expect(document.body.textContent).not.toContain(action.marker)
       expect(document.body.textContent).not.toContain(action.errorTitle)

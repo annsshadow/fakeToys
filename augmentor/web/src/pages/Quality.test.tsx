@@ -529,7 +529,9 @@ describe('Quality 换文件作废在飞请求（t597-2 / t604）', () => {
     fireEvent.click(screen.getByTestId('pick-file'))
     fireEvent.click(screen.getByRole('button', { name: /质量评估/ }))
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /质量评估/ }).className).toContain('ant-btn-loading'),
+      expect(screen.getByRole('button', { name: /质量评估/ }).className).toContain(
+        'ant-btn-loading',
+      ),
     )
 
     fireEvent.click(screen.getByTestId('pick-file-b'))

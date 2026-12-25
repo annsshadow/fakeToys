@@ -294,10 +294,7 @@ export default function Versions() {
     // 已经是详情视图（换了一行）就 replace：一组详情只占一条历史，关闭时一次后退
     // 就能回到列表，而不是退回上一只详情弹窗。
     const alreadyOpen = url.get('version') !== null
-    url.set(
-      { version: versionId },
-      { replace: alreadyOpen, state: { detailFromList: true } },
-    )
+    url.set({ version: versionId }, { replace: alreadyOpen, state: { detailFromList: true } })
   }
 
   const handleShowDetail = (versionId: string) =>

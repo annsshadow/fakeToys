@@ -98,7 +98,10 @@ describe('R578 数据增强页 6 控件可访问名', () => {
   it('守卫6：业务 handler/state 零改', () => {
     // t235：文件列表取数收进 useFileOptions（页面里只剩稳定的 reloadFiles 别名），
     // 这里改钉共享层仍然走 getDataFiles 并映射成文件名，页面仍然接的是它。
-    const fileHook = readFileSync(resolve(import.meta.dirname, '../hooks/useFileOptions.ts'), 'utf8')
+    const fileHook = readFileSync(
+      resolve(import.meta.dirname, '../hooks/useFileOptions.ts'),
+      'utf8',
+    )
     expect(fileHook.includes('await getDataFiles()')).toBe(true)
     expect(fileHook.includes('names: files.map((f) => f.name)')).toBe(true)
     expect(src.includes('reload: reloadFiles')).toBe(true)

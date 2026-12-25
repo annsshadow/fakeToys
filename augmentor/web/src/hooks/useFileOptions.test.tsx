@@ -89,8 +89,9 @@ describe('useFileOptions 三态', () => {
   })
 
   it('并发 reload 只有最后一发的响应能落地（先发后到的旧响应作废）', async () => {
-    let resolveFirst: (v: { files: { name: string; size: number; modified: number }[] }) => void =
-      () => {}
+    let resolveFirst: (v: {
+      files: { name: string; size: number; modified: number }[]
+    }) => void = () => {}
     spies.getDataFiles.mockImplementationOnce(
       () =>
         new Promise((resolve) => {

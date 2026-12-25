@@ -437,11 +437,7 @@ export default function Augmentation() {
             />
           </div>
           {reportError ? (
-            <ResultError
-              title="读取增强报告失败"
-              detail={reportError}
-              onRetry={loadReport}
-            />
+            <ResultError title="读取增强报告失败" detail={reportError} onRetry={loadReport} />
           ) : report ? (
             <div data-testid="augment-report">
               <Space orientation="vertical">

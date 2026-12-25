@@ -26,12 +26,7 @@ describe('FileOptionsStatus 三态', () => {
   it('① 失败时显示持久错误 Alert 与 detail，重试按钮真的回调', () => {
     const onReload = vi.fn()
     render(
-      <FileOptionsStatus
-        loading={false}
-        error="registry unreadable"
-        empty
-        onReload={onReload}
-      />,
+      <FileOptionsStatus loading={false} error="registry unreadable" empty onReload={onReload} />,
     )
     expect(screen.getByText('加载文件列表失败')).toBeInTheDocument()
     expect(screen.getByText('registry unreadable')).toBeInTheDocument()

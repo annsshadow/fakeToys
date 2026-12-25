@@ -181,9 +181,9 @@ export default function Multimodal() {
               <Form.Item name="audio" label="音频路径">
                 <Input placeholder="例如 data/audio/sample.wav" />
               </Form.Item>
-            <Button type="primary" htmlType="submit" loading={processLoading}>
-              处理
-            </Button>
+              <Button type="primary" htmlType="submit" loading={processLoading}>
+                处理
+              </Button>
             </Form>
 
             {processError && (

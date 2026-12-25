@@ -249,7 +249,9 @@ describe('Analysis 文件列表空态（t3）', () => {
     render(<Analysis />)
 
     expect(await screen.findByText('还没有可分析的数据集')).toBeInTheDocument()
-    expect(screen.getByText('先到「数据管理」上传或生成数据集，再回来刷新列表。')).toBeInTheDocument()
+    expect(
+      screen.getByText('先到「数据管理」上传或生成数据集，再回来刷新列表。'),
+    ).toBeInTheDocument()
     // 空态不是分析结果：统计卡一张都不该出现
     expect(screen.queryByText('总数据量')).not.toBeInTheDocument()
   })

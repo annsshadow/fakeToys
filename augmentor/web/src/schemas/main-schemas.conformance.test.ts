@@ -676,9 +676,8 @@ describe('手写 TS 类型 ↔ zod schema 同形（t128 三处低危契约）', 
   it('AugmentProgressDetail.avg_quality_score：TS 可缺席 ⇔ zod 允许缺席', () => {
     const tsField = tsInterfaceField('AugmentProgressDetail', 'avg_quality_score')
     expect(tsField, 'types/api.ts 里找不到 AugmentProgressDetail.avg_quality_score').not.toBeNull()
-    const zodOptional = augmentProgressDetailSchema.shape.avg_quality_score.safeParse(
-      undefined,
-    ).success
+    const zodOptional =
+      augmentProgressDetailSchema.shape.avg_quality_score.safeParse(undefined).success
     expect(tsField!.optional, 'TS 与 zod 对 avg_quality_score 可缺席性的声明不一致').toBe(
       zodOptional,
     )

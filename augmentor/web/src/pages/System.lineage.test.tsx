@@ -190,13 +190,11 @@ afterEach(() => {
   spies.deleteDependencyDataset
     .mockClear()
     .mockResolvedValue({ deleted: true, dataset_id: '8c7f0201' })
-  spies.deleteDependencyEdge
-    .mockClear()
-    .mockResolvedValue({
-      deleted: true,
-      source_dataset: '8c7f0201',
-      target_dataset: 'ghost12345',
-    })
+  spies.deleteDependencyEdge.mockClear().mockResolvedValue({
+    deleted: true,
+    source_dataset: '8c7f0201',
+    target_dataset: 'ghost12345',
+  })
 })
 
 /** 等已登记数据集落地（挂载即取，所以只需等第一条的名字渲染出来） */
@@ -721,7 +719,9 @@ describe('System 血缘卡的诚实口径', () => {
     expect(screen.getByText(/同名再登记回 409/s)).toBeInTheDocument()
     expect(screen.getByText(/描述与标签随登记持久化/s)).toBeInTheDocument()
     expect(screen.getAllByText(/白名单外 403/s).length).toBeGreaterThan(0)
-    expect(screen.getByText(/数据文件的顶层必须是 JSON 数组|顶层非 JSON 数组 400/s)).toBeInTheDocument()
+    expect(
+      screen.getByText(/数据文件的顶层必须是 JSON 数组|顶层非 JSON 数组 400/s),
+    ).toBeInTheDocument()
     // t197 ②：注册表落点、CLI 与 SDK 默认差异、只读端点不建目录，至少留一句
     expect(screen.getByText(/registry_path 由服务端定/s)).toBeInTheDocument()
     expect(screen.getByText(/只读端点不建目录/s)).toBeInTheDocument()
@@ -797,9 +797,7 @@ describe('System 血缘刷新请求序号（t582）', () => {
     const stale = new Promise<typeof GRAPH_DANGLING>((resolve) => {
       releaseStale = resolve
     })
-    spies.getDependencyGraph
-      .mockReturnValueOnce(stale)
-      .mockResolvedValue(GRAPH_EMPTY)
+    spies.getDependencyGraph.mockReturnValueOnce(stale).mockResolvedValue(GRAPH_EMPTY)
 
     render(<System />)
     await waitDatasets()

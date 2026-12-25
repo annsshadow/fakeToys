@@ -415,7 +415,10 @@ describe('System 恢复与删除', () => {
   it('恢复在飞时同行删除被禁用且不发请求，同 id 另一行不串扰，结束后恢复可点', async () => {
     let resolveRestore!: (value: typeof RESTORE_OK) => void
     spies.restoreBackup.mockImplementation(
-      () => new Promise<typeof RESTORE_OK>((resolve) => { resolveRestore = resolve }),
+      () =>
+        new Promise<typeof RESTORE_OK>((resolve) => {
+          resolveRestore = resolve
+        }),
     )
     render(<System />)
     await waitBackups()
@@ -445,7 +448,10 @@ describe('System 恢复与删除', () => {
   it('删除在飞时同行恢复被禁用且不发请求，同 id 另一行不串扰，结束后恢复可点', async () => {
     let resolveDelete!: (value: { success: boolean }) => void
     spies.deleteBackup.mockImplementation(
-      () => new Promise<{ success: boolean }>((resolve) => { resolveDelete = resolve }),
+      () =>
+        new Promise<{ success: boolean }>((resolve) => {
+          resolveDelete = resolve
+        }),
     )
     render(<System />)
     await waitBackups()

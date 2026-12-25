@@ -55,7 +55,9 @@ const CLEAN = {
 
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
-  spies.getDataFiles = vi.fn().mockResolvedValue({ files: [{ name: 'a.json' }, { name: 'b.jsonl' }] })
+  spies.getDataFiles = vi
+    .fn()
+    .mockResolvedValue({ files: [{ name: 'a.json' }, { name: 'b.jsonl' }] })
   spies.analyzeData = vi.fn().mockResolvedValue({
     coverage_analysis: {},
     statistics: {
@@ -132,7 +134,11 @@ describe('Analysis 动作失败清旧结果并可重试（t241 A1，B 模式）'
 
     // 重试：成功后错误面消失、结果回来
     spies.cleanData.mockResolvedValueOnce(CLEAN)
-    fireEvent.click(Array.from(document.querySelectorAll('button')).find((b) => /重\s*试/.test(b.textContent || ''))!)
+    fireEvent.click(
+      Array.from(document.querySelectorAll('button')).find((b) =>
+        /重\s*试/.test(b.textContent || ''),
+      )!,
+    )
     await waitFor(() => expect(document.body.textContent).toContain('原始 7'))
     expect(document.body.textContent).not.toContain('数据清洗失败')
     expect(spies.cleanData).toHaveBeenCalledTimes(3)

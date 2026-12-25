@@ -714,7 +714,11 @@ describe('Settings 模型列表失败面（t414）', () => {
     fireEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }))
     await waitFor(() => expect(screen.queryByText('加载模型列表失败')).not.toBeInTheDocument())
 
-    fireEvent.mouseDown(within(screen.getByText('模型配置').closest('.ant-card') as HTMLElement).getByRole('combobox'))
+    fireEvent.mouseDown(
+      within(screen.getByText('模型配置').closest('.ant-card') as HTMLElement).getByRole(
+        'combobox',
+      ),
+    )
     await waitFor(() =>
       expect(
         Array.from(document.querySelectorAll('.ant-select-item-option-content')).some(

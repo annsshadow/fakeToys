@@ -315,11 +315,7 @@ export default function Settings() {
             </Select>
           </Form.Item>
           {modelsError && (
-            <ResultError
-              title="加载模型列表失败"
-              detail={modelsError}
-              onRetry={loadModels}
-            />
+            <ResultError title="加载模型列表失败" detail={modelsError} onRetry={loadModels} />
           )}
         </Form>
       </Card>
@@ -647,8 +643,9 @@ export default function Settings() {
           key 不对或没填一律回 401，错误提示会指回这张卡。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          唯一一只挂着门禁的**读**操作是「读增强报告」：回落盘路径与失败预览，任务 id 可由文件名推出，
-          不挂门禁会泄漏；开了鉴权后读它也要带 key，通道对所有请求生效，配了照样读得到。
+          唯一一只挂着门禁的**读**操作是「读增强报告」：回落盘路径与失败预览，任务 id
+          可由文件名推出， 不挂门禁会泄漏；开了鉴权后读它也要带
+          key，通道对所有请求生效，配了照样读得到。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
           存哪儿：当前标签页的<strong>内存</strong>，不再明文写入 localStorage。刷新、换浏览器、

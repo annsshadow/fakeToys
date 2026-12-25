@@ -265,8 +265,11 @@ export const BULK_REQUEST_TIMEOUT_MS = 30 * 60 * 1000
  * 让用户去对一台自己没填过的输入框是错的方向。
  */
 export const apiErrorDetail = (error: unknown, fallback: string): string => {
-  const response = (error as { response?: { status?: number; data?: { detail?: unknown }; headers?: Record<string, unknown> } })
-    ?.response
+  const response = (
+    error as {
+      response?: { status?: number; data?: { detail?: unknown }; headers?: Record<string, unknown> }
+    }
+  )?.response
   const detail = response?.data?.detail
   let text = fallback
   if (typeof detail === 'string') {

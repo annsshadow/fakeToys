@@ -880,7 +880,11 @@ export default function DataManagement() {
               上传数据
             </Button>
           </Upload>
-          <Button icon={<PlayCircleOutlined />} loading={busyActions.has('demo')} onClick={handleLoadDemo}>
+          <Button
+            icon={<PlayCircleOutlined />}
+            loading={busyActions.has('demo')}
+            onClick={handleLoadDemo}
+          >
             加载演示数据
           </Button>
           <FileGuard blocked={noFileSelected}>
@@ -1042,7 +1046,11 @@ export default function DataManagement() {
             style={{ width: 220 }}
           />
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleConvert} loading={busyActions.has('convert')} disabled={noFileSelected}>
+            <Button
+              onClick={handleConvert}
+              loading={busyActions.has('convert')}
+              disabled={noFileSelected}
+            >
               转换选中的文件
             </Button>
           </FileGuard>
@@ -1092,7 +1100,11 @@ export default function DataManagement() {
               去重
             </Checkbox>
             <FileGuard blocked={noFileSelected}>
-              <Button onClick={handleMerge} loading={busyActions.has('merge')} disabled={noFileSelected}>
+              <Button
+                onClick={handleMerge}
+                loading={busyActions.has('merge')}
+                disabled={noFileSelected}
+              >
                 合并勾选的文件
               </Button>
             </FileGuard>
@@ -1175,7 +1187,11 @@ export default function DataManagement() {
               先打乱
             </Checkbox>
             <FileGuard blocked={noFileSelected}>
-              <Button onClick={handleSplit} loading={busyActions.has('split')} disabled={noFileSelected}>
+              <Button
+                onClick={handleSplit}
+                loading={busyActions.has('split')}
+                disabled={noFileSelected}
+              >
                 分割选中的文件
               </Button>
             </FileGuard>
@@ -1275,7 +1291,11 @@ export default function DataManagement() {
             style={{ width: 220 }}
           />
           <FileGuard blocked={noFileSelected}>
-            <Button onClick={handleSample} loading={busyActions.has('sample')} disabled={noFileSelected}>
+            <Button
+              onClick={handleSample}
+              loading={busyActions.has('sample')}
+              disabled={noFileSelected}
+            >
               采样选中的文件
             </Button>
           </FileGuard>

@@ -304,7 +304,9 @@ describe('数据分析', () => {
   it('analyzeData / visualizeData 把文件名拼进路径', async () => {
     // 后端三个分析字段都是 Dict[str, Any]，内层不做严格断言
     // visualize 已改为 POST（t108）⇒ 两个 verb 各自排队，不能共用 respondWithSequence 的槽位
-    instance.get.mockResolvedValueOnce({ data: { coverage_analysis: {}, statistics: {}, dedup_report: {} } })
+    instance.get.mockResolvedValueOnce({
+      data: { coverage_analysis: {}, statistics: {}, dedup_report: {} },
+    })
     instance.post.mockResolvedValueOnce({ data: { charts: {} } })
 
     await api.analyzeData('a.json')
@@ -774,9 +776,7 @@ describe('apiErrorDetail', () => {
   })
 
   it('429 没有 Retry-After 或头不是数字：不编造等待时间', () => {
-    expect(api.apiErrorDetail({ response: { status: 429, data: {} } }, '操作失败')).toBe(
-      '操作失败',
-    )
+    expect(api.apiErrorDetail({ response: { status: 429, data: {} } }, '操作失败')).toBe('操作失败')
     expect(
       api.apiErrorDetail(
         { response: { status: 429, headers: { 'retry-after': 'soon' }, data: {} } },

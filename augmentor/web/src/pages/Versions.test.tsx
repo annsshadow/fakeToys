@@ -805,9 +805,7 @@ describe('Versions 列表加载失败（t462）', () => {
     fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
     await waitFor(() => expect(spies.getVersions).toHaveBeenCalledTimes(2))
     expect(await screen.findByText('首版')).toBeInTheDocument()
-    await waitFor(() =>
-      expect(screen.queryByText('加载版本列表失败')).not.toBeInTheDocument(),
-    )
+    await waitFor(() => expect(screen.queryByText('加载版本列表失败')).not.toBeInTheDocument())
   })
 
   it('刷新失败时旧表保留并带旧读数标记，重试成功清除', async () => {

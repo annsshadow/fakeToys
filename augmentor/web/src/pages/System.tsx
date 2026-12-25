@@ -751,7 +751,9 @@ export default function System() {
           <Col span={6}>
             <Statistic
               title="运行状态"
-              value={status?.status === 'ok' ? '正常' : status?.status === 'degraded' ? '降级' : '未知'}
+              value={
+                status?.status === 'ok' ? '正常' : status?.status === 'degraded' ? '降级' : '未知'
+              }
               styles={{ content: { color: status?.status === 'ok' ? '#3f8600' : '#cf1322' } }}
             />
           </Col>
@@ -820,7 +822,9 @@ export default function System() {
           </Col>
         </Row>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          累计生成耗时只算真实 API 调用的墙上时间，不含缓存命中与退避等待；「无后端」是后端未上报（管道或模型后端缺失），与后端在、读数为 0 不折。
+          累计生成耗时只算真实 API
+          调用的墙上时间，不含缓存命中与退避等待；「无后端」是后端未上报（管道或模型后端缺失），与后端在、读数为
+          0 不折。
         </div>
         <Row gutter={16} style={{ marginTop: 16 }}>
           <Col span={6}>
@@ -904,11 +908,7 @@ export default function System() {
                 type="warning"
                 showIcon
                 style={{ marginBottom: 16 }}
-                title={
-                  deps === null
-                    ? '依赖诊断未取到'
-                    : '依赖诊断刷新失败，显示的是上次读数'
-                }
+                title={deps === null ? '依赖诊断未取到' : '依赖诊断刷新失败，显示的是上次读数'}
                 description={depsError}
               />
             )}
@@ -929,46 +929,46 @@ export default function System() {
             />
 
             {diag && (
-            <Row gutter={16}>
-              <Col span={12}>
-                <Card title="依赖明细">
-                  <Table
-                    size="small"
-                    rowKey="name"
-                    pagination={false}
-                    columns={[
-                      { title: '依赖', dataIndex: 'name' },
-                      {
-                        title: '状态',
-                        dataIndex: 'available',
-                        width: 100,
-                        render: (available: boolean) => (
-                          <Tag color={available ? 'green' : 'red'}>
-                            {available ? '已安装' : '未安装'}
+              <Row gutter={16}>
+                <Col span={12}>
+                  <Card title="依赖明细">
+                    <Table
+                      size="small"
+                      rowKey="name"
+                      pagination={false}
+                      columns={[
+                        { title: '依赖', dataIndex: 'name' },
+                        {
+                          title: '状态',
+                          dataIndex: 'available',
+                          width: 100,
+                          render: (available: boolean) => (
+                            <Tag color={available ? 'green' : 'red'}>
+                              {available ? '已安装' : '未安装'}
+                            </Tag>
+                          ),
+                        },
+                      ]}
+                      dataSource={installedRows}
+                    />
+                  </Card>
+                </Col>
+                <Col span={12}>
+                  <Card title="降级功能">
+                    {(diag.degraded_features || []).length > 0 ? (
+                      <Space wrap>
+                        {diag.degraded_features.map((feature) => (
+                          <Tag key={feature} color="orange">
+                            {feature}
                           </Tag>
-                        ),
-                      },
-                    ]}
-                    dataSource={installedRows}
-                  />
-                </Card>
-              </Col>
-              <Col span={12}>
-                <Card title="降级功能">
-                  {(diag.degraded_features || []).length > 0 ? (
-                    <Space wrap>
-                      {diag.degraded_features.map((feature) => (
-                        <Tag key={feature} color="orange">
-                          {feature}
-                        </Tag>
-                      ))}
-                    </Space>
-                  ) : (
-                    <Alert type="success" showIcon title="没有功能因依赖缺失而降级" />
-                  )}
-                </Card>
-              </Col>
-            </Row>
+                        ))}
+                      </Space>
+                    ) : (
+                      <Alert type="success" showIcon title="没有功能因依赖缺失而降级" />
+                    )}
+                  </Card>
+                </Col>
+              </Row>
             )}
           </>
         )}
@@ -1023,11 +1023,7 @@ export default function System() {
             </Space>
           </>
         ) : vectorError ? null : (
-          <Alert
-            type="warning"
-            showIcon
-            title="向量库状态未取到"
-          />
+          <Alert type="warning" showIcon title="向量库状态未取到" />
         )}
       </Card>
 
@@ -1191,12 +1187,7 @@ export default function System() {
             ]}
           />
         ) : backupsError ? null : (
-          <Alert
-            type="warning"
-            showIcon
-            style={{ marginTop: 12 }}
-            title="备份列表未取到"
-          />
+          <Alert type="warning" showIcon style={{ marginTop: 12 }} title="备份列表未取到" />
         )}
 
         {verifyRows ? (
@@ -1233,16 +1224,24 @@ export default function System() {
         ) : null}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          源文件与恢复目标共用白名单：越界绝对路径 403「路径超出允许的数据目录范围」，含 .. 400「路径包含非法组件」，空目标 400「文件路径 不能为 空」。候选下拉取自 /api/data/list?all_files=true（默认档只列 train_data*.json）；白名单外路径可手填。
+          源文件与恢复目标共用白名单：越界绝对路径 403「路径超出允许的数据目录范围」，含 ..
+          400「路径包含非法组件」，空目标 400「文件路径 不能为 空」。候选下拉取自
+          /api/data/list?all_files=true（默认档只列 train_data*.json）；白名单外路径可手填。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          备份 id 即创建时填的名称（留空由服务端生成）。同名备份会覆盖同一份文件，索引同步更新；删除按 id 一次全清（含旧索引遗留同名行）。
+          备份 id
+          即创建时填的名称（留空由服务端生成）。同名备份会覆盖同一份文件，索引同步更新；删除按 id
+          一次全清（含旧索引遗留同名行）。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-           恢复前校验 checksum（sha256）：不匹配它现在**会拦** 409，一个字节都不写；回执落点键为 output_path。「校验完整性」对索引登记的每一行逐份哈希，点一次查一次，零字节文件按丢失计。
+          恢复前校验 checksum（sha256）：不匹配它现在**会拦** 409，一个字节都不写；回执落点键为
+          output_path。「校验完整性」对索引登记的每一行逐份哈希，点一次查一次，零字节文件按丢失计。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          「清理旧备份」与「校验完整性」现已有 HTTP 入口：前者写操作需 X-API-Key（配置管理 → 写操作鉴权），后者只读。「保留份数」送的是保留条数，页面把下限钉在 1。backup_dir 落在白名单首个根目录下的 .backups，与备份这一族端点同一份；CLI 自 L244 起也是六档，verify 判负退出码 1。
+          「清理旧备份」与「校验完整性」现已有 HTTP 入口：前者写操作需 X-API-Key（配置管理 →
+          写操作鉴权），后者只读。「保留份数」送的是保留条数，页面把下限钉在 1。backup_dir
+          落在白名单首个根目录下的 .backups，与备份这一族端点同一份；CLI 自 L244 起也是六档，verify
+          判负退出码 1。
         </div>
       </Card>
 
@@ -1499,8 +1498,8 @@ export default function System() {
           .dependency_registry；只读端点不建目录。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          校验问题报悬空端点（missing_source / missing_target）与依赖成环（cycle）；为 0 才表示无问题。
-          写操作需 X-API-Key（配置管理 → 写操作鉴权），错误体统一是一句中文。
+          校验问题报悬空端点（missing_source / missing_target）与依赖成环（cycle）；为 0
+          才表示无问题。 写操作需 X-API-Key（配置管理 → 写操作鉴权），错误体统一是一句中文。
         </div>
       </Card>
 
@@ -1629,16 +1628,20 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          「触发告警」为 0 只说明未触三个阈值（completeness 0.7 / diversity 0.4 / consistency 0.7），不是「质量合格」；字段缺失、重复、长度见下方自动化测试。告警正文是服务端英文原文。
+          「触发告警」为 0 只说明未触三个阈值（completeness 0.7 / diversity 0.4 / consistency
+          0.7），不是「质量合格」；字段缺失、重复、长度见下方自动化测试。告警正文是服务端英文原文。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
           空数组数据集回 metrics 空对象，指标显示「-」：0 与「没算」是两件事。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          自动化测试恒为五条（格式 / 字段 / 质量 / 多样性 / 重复检查），通过率 0–1 乘 100 显示；suite 这一格页面**不送**（只认 default）。说明列明细是服务端截断过的，列出的条数不等于总数。
+          自动化测试恒为五条（格式 / 字段 / 质量 / 多样性 / 重复检查），通过率 0–1 乘 100
+          显示；suite 这一格页面**不送**（只认
+          default）。说明列明细是服务端截断过的，列出的条数不等于总数。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          两支都不写盘、不挂鉴权，但都是 POST，这一族没有只读 GET；源文件受白名单管（不存在 404、越界 403、含 .. 400、缺必填 422）。
+          两支都不写盘、不挂鉴权，但都是 POST，这一族没有只读 GET；源文件受白名单管（不存在
+          404、越界 403、含 .. 400、缺必填 422）。
         </div>
       </Card>
 
@@ -1799,16 +1802,21 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          两支都写盘、挂鉴权：设 AUGMENTOR_API_KEY 时回 401「缺少或无效的 X-API-Key」，key 存于「配置管理 → 写操作鉴权」；产物已存在时整份覆盖，没有 409、也没有「已存在」提示。
+          两支都写盘、挂鉴权：设 AUGMENTOR_API_KEY 时回 401「缺少或无效的 X-API-Key」，key
+          存于「配置管理 → 写操作鉴权」；产物已存在时整份覆盖，没有 409、也没有「已存在」提示。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          「被丢掉」= 读入 − 写出：processed 各档实测都等于读入条数（计「看过」而非「改动」）；四档取舍为 none 5 / quality 2 / dedup 3 / clean 5，clean 一条不丢，改写内容（仅 instruction 全角转半角、剥首尾空白）。
+          「被丢掉」= 读入 − 写出：processed
+          各档实测都等于读入条数（计「看过」而非「改动」）；四档取舍为 none 5 / quality 2 / dedup 3
+          / clean 5，clean 一条不丢，改写内容（仅 instruction 全角转半角、剥首尾空白）。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          产物格式与扩展名不一致时以格式为准、扩展名不改；chunk_size 最小 1，0 与 -1 都是 400「chunk_size 必须是不小于 1 的整数」。流式不调模型，同步返回报告。
+          产物格式与扩展名不一致时以格式为准、扩展名不改；chunk_size 最小 1，0 与 -1 都是
+          400「chunk_size 必须是不小于 1 的整数」。流式不调模型，同步返回报告。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          迁移会改字段名，且规则清单留空等于三条全用（不是「不迁移」）；flatten_conversations 对无 conversations 字段的数据静默无操作。回执路径为服务端解析后的绝对路径。
+          迁移会改字段名，且规则清单留空等于三条全用（不是「不迁移」）；flatten_conversations 对无
+          conversations 字段的数据静默无操作。回执路径为服务端解析后的绝对路径。
         </div>
       </Card>
     </div>

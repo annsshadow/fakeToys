@@ -38,7 +38,7 @@ export default function Dashboard() {
   // 字段缺失的过渡期才回退旧口径（首项），与 Versions.tsx 的取值口径对齐。
   const currentVersion = versionList
     ? versionList.some((v) => v.current !== undefined)
-      ? versionList.find((v) => v.current)?.version_id ?? null
+      ? (versionList.find((v) => v.current)?.version_id ?? null)
       : versionList.length
         ? versionList[0].version_id
         : null
@@ -61,9 +61,7 @@ export default function Dashboard() {
                     },
                   }}
                 />
-                <div style={{ color: '#888', fontSize: 12 }}>
-                  版本 {health.data.version || '-'}
-                </div>
+                <div style={{ color: '#888', fontSize: 12 }}>版本 {health.data.version || '-'}</div>
                 {health.error ? (
                   <ResultError
                     title="服务健康检查失败"
@@ -75,11 +73,7 @@ export default function Dashboard() {
                 ) : null}
               </>
             ) : health.error ? (
-              <ResultError
-                title="服务健康检查失败"
-                detail={health.error}
-                onRetry={health.run}
-              />
+              <ResultError title="服务健康检查失败" detail={health.error} onRetry={health.run} />
             ) : null}
           </Card>
         </Col>
@@ -166,11 +160,7 @@ export default function Dashboard() {
             style={{ marginTop: 16 }}
             loading={models.loading && !models.data}
             extra={
-              <Button
-                size="small"
-                aria-label="刷新模型列表"
-                onClick={() => void models.run()}
-              >
+              <Button size="small" aria-label="刷新模型列表" onClick={() => void models.run()}>
                 刷新
               </Button>
             }

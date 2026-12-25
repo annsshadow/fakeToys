@@ -171,7 +171,9 @@ describe('Augmentation 文件列表三态（t235）', () => {
     await vi.advanceTimersByTimeAsync(2100)
     vi.useRealTimers()
 
-    expect(await screen.findByText('refresh failed', undefined, { timeout: 10000 })).toBeInTheDocument()
+    expect(
+      await screen.findByText('refresh failed', undefined, { timeout: 10000 }),
+    ).toBeInTheDocument()
   })
 })
 
@@ -853,9 +855,7 @@ describe('Augmentation 轮询 in-flight / seq 守卫（t622）', () => {
     fireEvent.click(screen.getByRole('button', { name: /开始增强/ }))
     await waitFor(() => expect(spies.startAugmentation).toHaveBeenCalledTimes(1))
     // 等失败回执把 running 放开，按钮才可再点。
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /开始增强/ })).not.toBeDisabled(),
-    )
+    await waitFor(() => expect(screen.getByRole('button', { name: /开始增强/ })).not.toBeDisabled())
     fireEvent.click(screen.getByRole('button', { name: /开始增强/ }))
     await waitFor(() => expect(spies.startAugmentation).toHaveBeenCalledTimes(2))
 

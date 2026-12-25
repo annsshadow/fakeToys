@@ -229,7 +229,9 @@ describe('Multimodal B 模式：失败清空旧结果 + 错误面 + 重试（t24
     await waitFor(() => expect(screen.getByText('640 × 480')).toBeInTheDocument())
 
     await waitFor(() => expect(busyButton(/处.*理/).className).not.toContain('ant-btn-loading'))
-    spies.processMultimodal.mockRejectedValueOnce({ response: { data: { detail: '视觉服务 503' } } })
+    spies.processMultimodal.mockRejectedValueOnce({
+      response: { data: { detail: '视觉服务 503' } },
+    })
     fireEvent.click(busyButton(/处.*理/))
     await waitFor(() => expect(document.body.textContent).toContain('多模态处理失败'))
     expect(document.body.textContent).toContain('视觉服务 503')

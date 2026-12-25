@@ -170,7 +170,12 @@ export default function Security() {
   const runAudit = () =>
     run(() => auditDataset(file, referenceFile || undefined), setAudit, '就绪审计失败', 'audit')
   const runLeakage = () =>
-    run(() => checkLeakage(trainFile, testFile, fuzzyThreshold), setLeakage, '泄漏检测失败', 'leakage')
+    run(
+      () => checkLeakage(trainFile, testFile, fuzzyThreshold),
+      setLeakage,
+      '泄漏检测失败',
+      'leakage',
+    )
 
   const fileOptions = files.map((name) => ({ label: name, value: name }))
 
@@ -236,9 +241,7 @@ export default function Security() {
               就绪审计
             </Button>
           </Space>
-          {!file && (
-            <div style={{ marginTop: 8 }}>先在顶部选择数据集，脱敏 / 审计按钮才可用。</div>
-          )}
+          {!file && <div style={{ marginTop: 8 }}>先在顶部选择数据集，脱敏 / 审计按钮才可用。</div>}
         </div>
       </Card>
 
@@ -423,7 +426,9 @@ export default function Security() {
                     </Button>
                   </Space>
                   {(!trainFile || !testFile) && (
-                    <div style={{ marginTop: 8 }}>先选择训练集与测试集两个数据集，检测按钮才可用。</div>
+                    <div style={{ marginTop: 8 }}>
+                      先选择训练集与测试集两个数据集，检测按钮才可用。
+                    </div>
                   )}
                 </Card>
 

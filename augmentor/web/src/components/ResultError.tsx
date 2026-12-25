@@ -47,7 +47,9 @@ export default function ResultError({
       title={
         <Space size={8} wrap>
           <span>{title}</span>
-          {staleAt ? <Tag color="orange">显示的是上次读数（{formatReadingTime(staleAt)}）</Tag> : null}
+          {staleAt ? (
+            <Tag color="orange">显示的是上次读数（{formatReadingTime(staleAt)}）</Tag>
+          ) : null}
           {extra}
         </Space>
       }
@@ -55,7 +57,13 @@ export default function ResultError({
         <>
           {detail && detail !== title ? <div>{detail}</div> : null}
           {onRetry ? (
-            <Button size="small" style={{ marginTop: 4 }} onClick={() => { void onRetry() }}>
+            <Button
+              size="small"
+              style={{ marginTop: 4 }}
+              onClick={() => {
+                void onRetry()
+              }}
+            >
               {retryText}
             </Button>
           ) : null}

@@ -167,7 +167,12 @@ export default function Export() {
 
   return (
     <div>
-      <DataList value={file} onChange={handleFileChange} previewSize={3} fileOptions={fileOptions} />
+      <DataList
+        value={file}
+        onChange={handleFileChange}
+        previewSize={3}
+        fileOptions={fileOptions}
+      />
 
       <Card title="格式预览" style={{ marginBottom: 16 }}>
         {/* t326：清单取数失败/为空不再只有 toast，错误面带 detail 与重试，旧清单保留 */}
