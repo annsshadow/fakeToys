@@ -1238,8 +1238,9 @@ export default function System() {
           output_path。「校验完整性」对索引登记的每一行逐份哈希，点一次查一次，零字节文件按丢失计。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          「清理旧备份」与「校验完整性」现已有 HTTP 入口：前者写操作需 X-API-Key（配置管理 →
-          写操作鉴权），后者只读。「保留份数」送的是保留条数，页面把下限钉在 1。backup_dir
+          「清理旧备份」与「校验完整性」现已有 HTTP 入口：前者写操作需 X-API-Key
+          （配置管理 → 写操作鉴权），后者只读。「保留份数」送的是保留条数，页面把下限钉在 1。
+          backup_dir
           落在白名单首个根目录下的 .backups，与备份这一族端点同一份；CLI 自 L244 起也是六档，verify
           判负退出码 1。
         </div>
@@ -1802,8 +1803,8 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          两支都写盘、挂鉴权：设 AUGMENTOR_API_KEY 时回 401「缺少或无效的 X-API-Key」，key
-          存于「配置管理 → 写操作鉴权」；产物已存在时整份覆盖，没有 409、也没有「已存在」提示。
+          两支都写盘、挂鉴权：设 AUGMENTOR_API_KEY 时回 401「缺少或无效的 X-API-Key」，
+          key 存于「配置管理 → 写操作鉴权」；产物已存在时整份覆盖，没有 409、也没有「已存在」提示。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
           「被丢掉」= 读入 − 写出：processed

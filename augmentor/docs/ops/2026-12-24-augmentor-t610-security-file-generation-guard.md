@@ -28,7 +28,7 @@ t604 台账 §5 指出同族缺陷（t597 候选 2）：`Security.tsx` 的 `hand
 - RED（反证）：把 `Security.tsx` 临时覆盖回父版（`git show HEAD:augmentor/web/src/pages/Security.tsx`），运行 `npx vitest run src/pages/Security.test.tsx -t 'Security 换文件代际守卫'` → `Test Files 1 failed (1)`、`Tests 3 failed | 14 skipped (17)`，三条新增用例全部失败。
 - GREEN（修改版 `Security.tsx` SHA-256：`efac3134ff975614c56fdcf2f0339fb532fb311e2b88184f7da26a644d9fd186`）：还原后 `sha256sum` 与修改版完全一致（`SHA256_MATCH`）；`npx vitest run src/pages/Security.test.tsx src/pages/Security.staleResult.test.tsx` → 2 文件 18 tests passed，EXIT=0。
 - 类型与静态检查：`cd augmentor/web && npx tsc --noEmit` EXIT=0；`npx eslint src/pages/Security.tsx src/pages/Security.test.tsx` EXIT=0。
-- 分组提交：仅 `git add` 本人改动路径后提交，未暂存未跟踪的 `augmentor/web/pnpm-lock.yaml` 或其他人在途文件。
+- 分组提交：仅 `git add` 本人改动路径后提交，未暂存 `augmentor/web/package-lock.json` 或其他人在途文件。
 
 ## 5. 遗留风险与边界
 

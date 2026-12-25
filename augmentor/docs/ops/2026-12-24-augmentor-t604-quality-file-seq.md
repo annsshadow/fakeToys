@@ -26,4 +26,4 @@ t597 巡检候选 2（P1）：`augmentor/web/src/pages/Quality.tsx` 的 `run` �
 
 - 同族缺陷 `augmentor/web/src/pages/Security.tsx` 的 `run` / `handleFileChange` 同样无文件代际守卫（换文件只清 `sanitized`/`audit`，在飞任务的 `onDone(await task())`、`setActionErrors`、`setActionDoneAt` 仍可能回填到新文件）；按任务边界仅记录，不在本轮修改。
 - 本轮为定向 vitest + 静态检查，未跑全量前端套件与真实浏览器端到端流程；`busyRef` 按 action 记账意味着同文件同动作在旧请求未结算前仍不可并发提交（既有语义，未改）。
-- 未碰 `augmentor/web/pnpm-lock.yaml` 及任何非 `augmentor/` 目录；工作区既有其它目录改动非本任务所为。
+- 未碰 `augmentor/web/package-lock.json` 及任何非 `augmentor/` 目录；工作区既有其它目录改动非本任务所为。

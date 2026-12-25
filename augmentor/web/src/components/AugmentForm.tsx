@@ -79,7 +79,7 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
       // 失败不能永久静默：进度面板会停在上一次读数，用户会以为任务还在跑。
       if (pollErrorShownRef.current) return
       pollErrorShownRef.current = true
-      message.error(detail)
+      message.error(apiErrorDetail(err, '获取增强进度失败'))
     }
   }, [])
 

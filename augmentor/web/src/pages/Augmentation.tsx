@@ -200,7 +200,7 @@ export default function Augmentation() {
       // 与同功能的 AugmentForm.tsx:70-75 同款：去重后透出后端 detail 文案。
       if (!pollErrorShownRef.current) {
         pollErrorShownRef.current = true
-        message.error(detail)
+        message.error(apiErrorDetail(err, '获取增强进度失败'))
       }
       // A408：点名读法在「那个任务还没建断点」时回 404 —— 运行中就继续等
       // （断点是增强开始后很快建起来的）；不在运行就收表，别让表一直挂着。

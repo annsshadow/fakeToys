@@ -25,4 +25,4 @@ t580 巡检 C2（依赖诊断页优先）：`augmentor/web/src/pages/System.tsx`
 ## 遗留风险
 
 - 本轮按用户暂停指令只做最小收口，未跑全量 vitest/pytest 与真实浏览器端到端流程；依赖诊断的其余竞态面（例如 `handleDeleteEdge` 使用 state `deletingEdge` 而非 ref）仍属窄窗口弱观察，未在本轮处理。
-- 未改动 `augmentor/web/pnpm-lock.yaml` 及任何非 augmentor/ 目录；工作区既有其它目录改动与未跟踪锁文件非本任务所为，由队长统一处理。
+- 未改动 `augmentor/web/package-lock.json` 及任何非 augmentor/ 目录；工作区既有其它目录改动与未跟踪锁文件非本任务所为，由队长统一处理。

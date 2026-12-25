@@ -128,7 +128,7 @@ export default function Settings() {
     } catch (err) {
       const detail = apiErrorDetail(err, '加载配置失败')
       setConfigError(detail)
-      message.error(detail)
+      message.error(apiErrorDetail(err, '加载配置失败'))
     } finally {
       setConfigLoading(false)
     }

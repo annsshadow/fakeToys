@@ -9,7 +9,7 @@
 - 同页 `ResultError` 已用于其它读口的持久错误与重试，按既有口径对齐；`checkedResponse` 已把后端 `detail` 汇入 `apiErrorDetail`，不再吞异常。
 
 ## 参考依据
-- `augmentor/web/src/components/ResultError.tsx`、`augmentor/web/src/services/api.ts`（`loadData`/`apiErrorDetail`）、`augmentor/web/src/pages/ExportDialog.tsx`（持久错误面既有实践）。
+- `augmentor/web/src/components/ResultError.tsx`、`augmentor/web/src/services/api.ts`（`loadData`/`apiErrorDetail`）、`augmentor/web/src/components/ExportDialog.tsx`（持久错误面既有实践）。
 
 ## 验证
 - RED→GREEN：新增用例 RED `1 failed`（找不到「加载数据失败」）→ GREEN `1 passed`。
