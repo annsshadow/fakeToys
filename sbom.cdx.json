@@ -14050,6 +14050,12 @@
       "version": "7.1.6"
     },
     {
+      "bom-ref": "npm:postcss-selector-parser@7.1.8",
+      "type": "library",
+      "name": "postcss-selector-parser",
+      "version": "7.1.8"
+    },
+    {
       "bom-ref": "npm:postcss-value-parser@4.2.0",
       "type": "library",
       "name": "postcss-value-parser",
