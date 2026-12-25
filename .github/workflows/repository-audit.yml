@@ -2,6 +2,7 @@ name: Repository audit
 
 on:
   pull_request:
+    branches-ignore: ["__ci_diag__"]
   schedule:
     # 周一 03:17 UTC 盘点；05:00 UTC 深度审计由 deep-audit job 顺序执行。
     - cron: "17 3 * * 1"
