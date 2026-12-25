@@ -328,6 +328,9 @@ export default function Analysis() {
   // 请求序号：切换文件时旧的 analyzeData 响应若晚于新的到达，不能覆盖新文件的分析读数
   // （与 Versions/DataList/DataManagement 同款；t616）。
   const analysisSeq = useRef(0)
+  // 文件代际：切文件时已发出的动作请求，其成功/失败回执都属于旧文件，不能写进新文件
+  // 的结果面或错误面（Quality/Security 同款；t666）。
+  const fileGenRef = useRef(0)
 
   const loadAnalysis = useCallback(async () => {
     const seq = ++analysisSeq.current
@@ -356,6 +359,9 @@ export default function Analysis() {
     // 身份变了：错误面与重试闭包都指向旧文件，必须一起清掉
     setActionErrors({})
     retryRef.current = {}
+    // 递增文件代际，作废在旧文件上挂着的动作请求（clean/benchmark/visualize/profile/
+    // evaluate/search/semantic/stats/features/compare/impact）。
+    fileGenRef.current += 1
     setSelectedFile(next)
     setAnalysis(null)
     setCleaning(null)
@@ -408,10 +414,14 @@ export default function Analysis() {
       return
     }
     if (!beginAction('clean')) return
+    const generation = fileGenRef.current
     try {
-      setCleaning(await cleanData(selectedFile))
+      const result = await cleanData(selectedFile)
+      if (fileGenRef.current !== generation) return
+      setCleaning(result)
       clearActionError('clean')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.clean()
       failAction('clean', '数据清洗失败', err, handleClean)
     } finally {
@@ -425,10 +435,14 @@ export default function Analysis() {
       return
     }
     if (!beginAction('benchmark')) return
+    const generation = fileGenRef.current
     try {
-      setBenchmark(await runBenchmark(selectedFile))
+      const result = await runBenchmark(selectedFile)
+      if (fileGenRef.current !== generation) return
+      setBenchmark(result)
       clearActionError('benchmark')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.benchmark()
       failAction('benchmark', '基准测试失败', err, handleBenchmark)
     } finally {
@@ -442,11 +456,14 @@ export default function Analysis() {
       return
     }
     if (!beginAction('visualize')) return
+    const generation = fileGenRef.current
     try {
       const result = await visualizeData(selectedFile)
+      if (fileGenRef.current !== generation) return
       setCharts(result.charts)
       clearActionError('visualize')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.visualize()
       failAction('visualize', '图表生成失败', err, handleVisualize)
     } finally {
@@ -460,10 +477,14 @@ export default function Analysis() {
       return
     }
     if (!beginAction('profile')) return
+    const generation = fileGenRef.current
     try {
-      setProfile(await languageProfile(selectedFile))
+      const result = await languageProfile(selectedFile)
+      if (fileGenRef.current !== generation) return
+      setProfile(result)
       clearActionError('profile')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.profile()
       failAction('profile', '语言画像失败', err, handleProfile)
     } finally {
@@ -479,10 +500,14 @@ export default function Analysis() {
       return
     }
     if (!beginAction('evaluate')) return
+    const generation = fileGenRef.current
     try {
-      setEvaluation(await evaluateDataset(selectedFile, referenceFile))
+      const result = await evaluateDataset(selectedFile, referenceFile)
+      if (fileGenRef.current !== generation) return
+      setEvaluation(result)
       clearActionError('evaluate')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.evaluate()
       failAction('evaluate', '批量评估失败', err, handleEvaluate)
     } finally {
@@ -502,10 +527,14 @@ export default function Analysis() {
       return
     }
     if (!beginAction('search')) return
+    const generation = fileGenRef.current
     try {
-      setSearchResult(await searchDataset(selectedFile, searchQuery, { method: searchMethod }))
+      const result = await searchDataset(selectedFile, searchQuery, { method: searchMethod })
+      if (fileGenRef.current !== generation) return
+      setSearchResult(result)
       clearActionError('search')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.search()
       failAction('search', '内容检索失败', err, handleSearch)
     } finally {
@@ -525,15 +554,17 @@ export default function Analysis() {
       return
     }
     if (!beginAction('semantic')) return
+    const generation = fileGenRef.current
     try {
-      setSemanticResult(
-        await semanticSearch(selectedFile, semanticQuery, {
-          topK: semanticTopK,
-          textKey: semanticTextKey,
-        }),
-      )
+      const result = await semanticSearch(selectedFile, semanticQuery, {
+        topK: semanticTopK,
+        textKey: semanticTextKey,
+      })
+      if (fileGenRef.current !== generation) return
+      setSemanticResult(result)
       clearActionError('semantic')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.semantic()
       failAction('semantic', '语义检索失败', err, handleSemantic)
     } finally {
@@ -547,12 +578,14 @@ export default function Analysis() {
       return
     }
     if (!beginAction('stats')) return
+    const generation = fileGenRef.current
     try {
       // 一个都没勾 ⇒ 连 `fields` 这个键都不发（服务层传 undefined，JSON 序列化会丢掉它），
       // 让契约默认值 `None` 去决定「看全部字段」。实测 `fields: []` 与缺省等价，但缺省才是权威。
       const result = await datasetStats(selectedFile, {
         fields: statsFields.length ? statsFields : undefined,
       })
+      if (fileGenRef.current !== generation) return
       setStats(result)
       clearActionError('stats')
       // 可选字段清单只从**未限定字段**的那次回执刷新：勾了 `output` 再跑，回执里就只剩
@@ -561,6 +594,7 @@ export default function Analysis() {
         setStatFieldUniverse(Object.keys(result.field_statistics))
       }
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.stats()
       failAction('stats', '字段统计失败', err, handleStats)
     } finally {
@@ -574,10 +608,14 @@ export default function Analysis() {
       return
     }
     if (!beginAction('features')) return
+    const generation = fileGenRef.current
     try {
-      setFeatures(await detectFeatures(selectedFile))
+      const result = await detectFeatures(selectedFile)
+      if (fileGenRef.current !== generation) return
+      setFeatures(result)
       clearActionError('features')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.features()
       failAction('features', '特征普查失败', err, handleFeatures)
     } finally {
@@ -593,14 +631,16 @@ export default function Analysis() {
       return
     }
     if (!beginAction('compare')) return
+    const generation = fileGenRef.current
     try {
-      setComparison(
-        await compareDatasets(selectedFile, compareFile, {
-          keyFields: compareKeyFields.length ? compareKeyFields : undefined,
-        }),
-      )
+      const result = await compareDatasets(selectedFile, compareFile, {
+        keyFields: compareKeyFields.length ? compareKeyFields : undefined,
+      })
+      if (fileGenRef.current !== generation) return
+      setComparison(result)
       clearActionError('compare')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.compare()
       failAction('compare', '双集对比失败', err, handleCompare)
     } finally {
@@ -616,15 +656,17 @@ export default function Analysis() {
       return
     }
     if (!beginAction('impact')) return
+    const generation = fileGenRef.current
     try {
-      setImpact(
-        await assessImpact(selectedFile, afterFile, {
-          textField: impactField,
-          minScaleGain: minScaleGain,
-        }),
-      )
+      const result = await assessImpact(selectedFile, afterFile, {
+        textField: impactField,
+        minScaleGain: minScaleGain,
+      })
+      if (fileGenRef.current !== generation) return
+      setImpact(result)
       clearActionError('impact')
     } catch (err) {
+      if (fileGenRef.current !== generation) return
       clearByAction.impact()
       failAction('impact', '影响评估失败', err, handleImpact)
     } finally {
