@@ -7,7 +7,7 @@
 # Python 依赖升级（2026-11-29）：下限对齐 PyPI 最新稳定版；保留主版本上限防破坏性大版本。
 
 requests>=2.34.2,<3.0.0
-pyyaml>=6.0.4,<7.0.0
+pyyaml>=6.0.5,<7.0.0
 # 配置保存的 round-trip 加载器（A152②）：`yaml.safe_dump` 不回写注释，而
 # 出厂 config.yaml 的注释里住的是判据本身；缺它时 save_config 降级为整份
 # safe_dump 并记 warning（见 augmentor/config.py 的 _dump_roundtrip_document）。
@@ -17,10 +17,10 @@ ruamel.yaml>=0.19.1,<1.0.0
 numpy>=2.5.5,<3.0.0
 
 fastapi>=0.168.1,<1.0.0
-uvicorn>=0.55.0,<1.0.0
+uvicorn>=0.58.0,<1.0.0
 # 平台代码使用 pydantic v2 的 model_dump()，必须锁 v2
 pydantic>=2.14.4,<3.0.0
-python-multipart>=0.0.34
+python-multipart>=0.0.37
 # 异步引擎的原生 httpx 后端（AU-P1 的运行时依赖，第 26 轮）：
 # `use_async=True` 时 5 个模型后端都走 `httpx.AsyncClient`；此前 httpx 只声明在
 # requirements-dev.txt（测试链），Docker 默认镜像（core）里缺它 → 每次异步调用

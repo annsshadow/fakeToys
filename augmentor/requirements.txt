@@ -2,7 +2,7 @@
 
 # ============ 核心依赖 ============
 requests>=2.34.2,<3.0.0
-pyyaml>=6.0.4,<7.0.0
+pyyaml>=6.0.5,<7.0.0
 numpy>=2.5.5,<3.0.0
 
 # ============ 模型相关 ============
@@ -19,10 +19,10 @@ matplotlib>=3.11.2,<4.0.0
 
 # ============ Web UI / API ============
 fastapi>=0.168.1,<1.0.0
-uvicorn>=0.55.0,<1.0.0
+uvicorn>=0.58.0,<1.0.0
 # 平台代码使用 pydantic v2 的 model_dump()，必须锁 v2
 pydantic>=2.14.4,<3.0.0
-python-multipart>=0.0.34
+python-multipart>=0.0.37
 
 # ============ 旧版脚本 enhanceTXT.py 专用 ============
 # nlpaug / nlpcda 只被 archive/enhanceTXT.py（旧版脚本，不在包内）引用 ——
@@ -31,7 +31,7 @@ python-multipart>=0.0.34
 # ============ 多模型后端 (可选) ============
 # 注意：gemini 后端走 httpx REST（augmentor/models/gemini.py），不 import
 # google-generativeai —— 该依赖已从清单移除（零消费，第 36 轮）。
-anthropic>=2.21.0
+anthropic>=2.23.0
 
 # ============ 向量数据库 (可选) ============
 # chromadb 1.x 仍提供 PersistentClient/Client 入口（源码调用面未变）。
