@@ -1,3 +1,5 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // t196：/org/accounts 与 /org/directory 不在 /admin 路由下，而后端人员管理类接口对普通账号返回 403。
 // 页面保持可打开（普通用户不白屏），但必须把「无权限」与「真的没有数据」区分开，不能假装空列表。
 export const ADMIN_ONLY_HINT =

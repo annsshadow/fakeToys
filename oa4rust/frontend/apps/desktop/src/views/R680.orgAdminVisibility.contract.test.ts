@@ -1,3 +1,5 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * R680 / t196：person/{flag} 等管理类接口收敛后，/org/accounts 与 /org/directory 不在 /admin
  * 路由下，普通账号会收到 403。契约：

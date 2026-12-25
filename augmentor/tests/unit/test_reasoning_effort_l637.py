@@ -1,3 +1,6 @@
+# Copyright (C) 2026 annsshadow
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """t637：OpenAI 推理档位 reasoning_effort 透传与运行依赖完整性守卫。
 
 背景：captain 用 qwen3.5-4b 实测，默认 reasoning 把 max_tokens=64 全耗在

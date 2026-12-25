@@ -4,6 +4,7 @@
 //! 1) share_list_att_share_shareId_folder_folderId（含 folder 委托别名）须校验 shareId 与目录归属；
 //! 2) folder_id / folder2_id 须 require_session + require_owner；
 //! 3) editor_list 须 require_session + 非 admin 仅返回本人 person。
+//!
 //! 变异可区分：B 的 200/403 响应不得含 A 的 canary；有效分享 token 仍可访问属主目录。
 
 use axum::{
