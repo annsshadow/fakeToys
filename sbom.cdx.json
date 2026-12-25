@@ -10444,10 +10444,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/eslint-plugin@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/eslint-plugin@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/eslint-plugin",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/parser@8.75.0",
@@ -10456,10 +10456,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/parser@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/parser@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/parser",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/project-service@8.75.0",
@@ -10468,10 +10468,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/project-service@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/project-service@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/project-service",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/scope-manager@8.75.0",
@@ -10480,10 +10480,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/scope-manager@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/scope-manager@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/scope-manager",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/tsconfig-utils@8.75.0",
@@ -10492,10 +10492,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/tsconfig-utils@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/tsconfig-utils@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/tsconfig-utils",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/type-utils@8.75.0",
@@ -10504,10 +10504,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/type-utils@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/type-utils@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/type-utils",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/types@8.75.0",
@@ -10516,10 +10516,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/types@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/types@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/types",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/typescript-estree@8.75.0",
@@ -10528,10 +10528,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/typescript-estree@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/typescript-estree@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/typescript-estree",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/utils@8.75.0",
@@ -10540,10 +10540,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/utils@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/utils@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/utils",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@typescript-eslint/visitor-keys@8.75.0",
@@ -10552,10 +10552,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:@typescript-eslint/visitor-keys@8.76.0",
+      "bom-ref": "npm:@typescript-eslint/visitor-keys@8.77.0",
       "type": "library",
       "name": "@typescript-eslint/visitor-keys",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:@unocss/autocomplete@66.13.0",
@@ -14956,10 +14956,10 @@
       "version": "8.75.0"
     },
     {
-      "bom-ref": "npm:typescript-eslint@8.76.0",
+      "bom-ref": "npm:typescript-eslint@8.77.0",
       "type": "library",
       "name": "typescript-eslint",
-      "version": "8.76.0"
+      "version": "8.77.0"
     },
     {
       "bom-ref": "npm:typescript@5.9.3",

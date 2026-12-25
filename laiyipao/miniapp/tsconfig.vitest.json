@@ -8,7 +8,7 @@
     // 把 `expect` / `it` 这些全局名删掉了（`globals: true` 在 vitest.config.ts 里）。
     "types": ["node", "vitest/globals"],
     "module": "ESNext",
-    // 本仓库 typescript 实测 5.9.3（2026-12-10），Bundler 从 TS 5.0 起可用。
+    // Bundler 从 TS 5.0 起可用（TS 6 下 Node10 解析与 baseUrl 已弃用）。
     // 用 Node 解析时 @vitejs/plugin-vue 的 exports-only 类型（dist/index.d.mts）
     // 解析不到（vitest.config.ts(5,17) TS2307）；Bundler 才认 package exports。
     "moduleResolution": "Bundler",
