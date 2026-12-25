@@ -164,9 +164,70 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  deep-audit:
+    name: AI-assisted repository deep audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: 100.113.114.71
+
+      - name: Verify Magpie is reachable over Tailscale
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${MAGPIE_BASE_URL:-}"
+
+      - name: Request short-lived Magpie gateway key
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
+
+      - name: Run read-only Codex audit
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11
+        with:
+          openai-api-key: ${{ steps.magpie-key.outputs.api_key }}
+          permission-profile: ":read-only"
+          safety-strategy: drop-sudo
+
+      - name: Validate and publish report summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s weekly-deep-audit-report.md
+
+      - name: Sync confirmed findings to GitHub Issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/sync-audit-issues.mjs
+
+      - name: Upload deep audit report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: weekly-deep-audit-report
+          path: weekly-deep-audit-report.md
+          if-no-files-found: error
+          retention-days: 90
+
   gate:
     name: repository audit gate
-    needs: [changes, audit]
+    needs: [changes, audit, deep-audit]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -175,7 +236,7 @@ jobs:
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
           MATCHED_JSON='${{ needs.changes.outputs.matched }}'
-          ALWAYS_ON_JSON='["audit"]'
+          ALWAYS_ON_JSON='["audit", "deep-audit"]'
           GATED_JSON='[]'
           OPTIONAL_JSON='["changes"]'
           python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
