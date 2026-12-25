@@ -63,6 +63,6 @@ pr-audit.yml:
     audit: matched
 repository-audit.yml:
   # 定时/手动轨 audit 必跑；PR 上 changes 才有 diff 基准，故 changes 可跳过。
-  always_on: [audit]
-  gated: [deep-audit]
+  always_on: [audit, deep-audit]
+  gated: []
   optional: [changes]

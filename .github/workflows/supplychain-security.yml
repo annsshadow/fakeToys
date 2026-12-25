@@ -27,6 +27,7 @@ jobs:
       npm: ${{ steps.filter.outputs.npm }}
       pip: ${{ steps.filter.outputs.pip }}
       rust: ${{ steps.filter.outputs.rust }}
+      matched: ${{ toJSON(fromJSON(steps.filter.outputs.matched || '{}')) }}
     steps:
       # paths-filter 要在仓库里跑 git diff：没有 checkout 时它会以
       # "not a git repository" 失败，整个 changes job 变红。

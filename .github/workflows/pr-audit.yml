@@ -31,7 +31,7 @@ jobs:
               - "**"
             sync:
               - ".github/workflows/pr-audit.yml"
-              - ".github/workflows/weekly-deep-audit.yml"
+              - ".github/workflows/repository-audit.yml"
               - ".github/codex/prompts/pr-incremental-audit.md"
               - ".github/scripts/sync-audit-issues.mjs"
               - "docs/work/cross/audits/weekly-deep-audit-setup.md"
@@ -285,6 +285,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m pip install --quiet PyYAML
           python3 - <<'PY'
           import pathlib, sys
           import yaml

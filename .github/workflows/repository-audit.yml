@@ -315,6 +315,7 @@ jobs:
 
   deep-audit:
     name: AI-assisted repository deep audit
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -474,8 +475,8 @@ jobs:
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
           MATCHED_JSON='${{ needs.changes.outputs.matched }}'
-          ALWAYS_ON_JSON='["audit"]'
-          GATED_JSON='["deep-audit"]'
+          ALWAYS_ON_JSON='["audit", "deep-audit"]'
+          GATED_JSON='[]'
           OPTIONAL_JSON='["changes"]'
           python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
           import json, sys
