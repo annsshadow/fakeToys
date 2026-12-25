@@ -44,7 +44,7 @@
 
 | 子项目 | 一句话 | 技术栈 | 规模 |
 | --- | --- | --- | --- |
-| 🦀 **[oa4rust](oa4rust/)** | Rust 企业级 OA 系统与三端前端 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 75 crate（74 member + 根包） |
+| 🦀 **[oa4rust](oa4rust/)** | Rust 企业级 OA 系统与三端前端 | Rust · Axum · Vue3 · uni-app · PostgreSQL | 76 crate（75 member + 根包） |
 | 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 710 `.go` · 61 表 · 42 迁移 |
 | 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 83 端点 · 单测 1.1 万+ |
 | ✅ **[auto-checkin](auto-checkin/)** | 大模型公益站自动签到面板 | Node · Playwright · Express | 2 站点 · 8 文件覆盖棘轮 |
@@ -125,7 +125,7 @@ node scripts/check-warnings.mjs --only rust,admin
 
 | 子项目 | 门禁 |
 |--------|------|
-| oa4rust 后端（Rust） | `Cargo.toml` 的 `[workspace.lints.rust] warnings = "deny"`（74 个 workspace member 均 `[lints] workspace = true`；连同根包共 75 个 `Cargo.toml`），CI 另有 `cargo clippy -- -D warnings` |
+| oa4rust 后端（Rust） | `Cargo.toml` 的 `[workspace.lints.rust] warnings = "deny"`（75 个 workspace member 均 `[lints] workspace = true`；连同根包共 76 个 `Cargo.toml`），CI 另有 `cargo clippy -- -D warnings` |
 | oa4rust desktop / mobile | CI 构建后由 `scripts/assert-no-warnings.sh` 断言日志无 `(!)` / `[lightningcss` / `warning:` |
 | laiyipao server（Go） | `go vet` + `gofmt -l`（有输出即失败） |
 | laiyipao admin / miniapp | 同上，构建日志断言 |
@@ -143,7 +143,7 @@ node scripts/check-warnings.mjs --only rust,admin
 | 1 | `rust-lints` | oa4rust/backend 全部成员继承 `deny(warnings)` |
 | 2 | `admin-config-drift` | laiyipao admin 枚举映射与服务端白名单一致 |
 | 3 | `script-paths` | 各项引用的本地脚本存在且已入库（防空转） |
-| 4 | `rust` | oa4rust/backend（Rust，74 workspace member / 连同根包 75 个 `Cargo.toml`） |
+| 4 | `rust` | oa4rust/backend（Rust，75 workspace member / 连同根包 76 个 `Cargo.toml`） |
 | 5 | `desktop` | oa4rust desktop（Vue + Vite） |
 | 6 | `mobile` | oa4rust mobile（uni-app H5 + 微信小程序） |
 | 7 | `go` | laiyipao/server（Go） |
@@ -175,7 +175,7 @@ node scripts/check-warnings.mjs --only rust,admin
 oa4rust 是一套面向企业的 OA 系统实现，追求更强的性能、内存安全与更低的资源占用。
 
 **架构特点**
-- 后端：Axum + Tokio 异步栈，PostgreSQL 持久化，**75 个 crate** 的 Cargo workspace
+- 后端：Axum + Tokio 异步栈，PostgreSQL 持久化，**76 个 crate** 的 Cargo workspace
 - 前端：pnpm workspace 统一管理桌面端（Vue3 + Vite）和移动端（uni-app）
 - 类型驱动 SDK：统一 API 客户端服务两端，跨账号缓存隔离保护
 - 质量保障：TypeScript strict 模式、Vitest 单测、Playwright E2E、三端契约守卫
@@ -308,7 +308,7 @@ pytest tests/ -q          # 172 passed
 
 ```
 fakeToys/
-├── oa4rust/          # 🦀 Rust OA 后端 + 前端双端（75 crates + Vue3 + uni-app）
+├── oa4rust/          # 🦀 Rust OA 后端 + 前端双端（76 crates + Vue3 + uni-app）
 ├── laiyipao/         # 💥 塔防元素反应游戏（Go server + uni-app + Vue admin）
 ├── augmentor/        # 🧪 AI 数据增强工具（Python + FastAPI + React）
 ├── auto-checkin/     # ✅ 自动签到面板（Node + Playwright）
