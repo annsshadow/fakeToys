@@ -33,6 +33,58 @@ async fn snap_work_read_access<C: deadpool_postgres::GenericClient>(
     }
 }
 
+/// t688：游标列表的锚点归属门，复用 `snap_work_read_access` 口径。
+/// 锚点不存在或 `xwork` 为空时非 admin fail-closed 403，避免无归属行被列举。
+async fn snap_anchor_read_access<C: deadpool_postgres::GenericClient>(
+    pool: &Pool,
+    client: &C,
+    session: &shared::session::Session,
+    anchor_id: &str,
+) -> Result<(), AppError> {
+    let work_id: Option<String> = client
+        .query_opt(
+            "SELECT \"xwork\" FROM \"pp_c_snap\" WHERE id = $1",
+            &[&anchor_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .map(|row| row.get("xwork"));
+    snap_work_read_access(pool, Some(client), session, work_id.as_deref()).await
+}
+
+/// t688：与 `u4_work_read_access` 同口径的结果行归属过滤。
+/// admin 全量放行；非 admin 仅保留 `xwork` 属于本人创建的 work 或本人任务的 snap，
+/// `xwork` 为空的行无归属可判，fail-closed 不返回。
+async fn snap_filter_rows_by_work_access(
+    pool: &Pool,
+    session: &shared::session::Session,
+    rows: Vec<deadpool_postgres::tokio_postgres::Row>,
+) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
+    if shared::middleware::is_admin(pool, &session.person_unique).await {
+        return Ok(rows);
+    }
+    let client = shared::db::acquire(pool).await?;
+    let allowed: std::collections::HashSet<String> = client
+        .query(
+            "SELECT w.id AS work_id FROM x_work w WHERE w.deleted_at IS NULL AND LOWER(TRIM(w.creator)) = LOWER(TRIM($1)) \
+             UNION SELECT t.work AS work_id FROM x_task t WHERE t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($1))",
+            &[&session.person_unique],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .into_iter()
+        .map(|row| row.get::<_, String>("work_id"))
+        .collect();
+    Ok(rows
+        .into_iter()
+        .filter(|row| {
+            row.get::<_, Option<String>>("xwork")
+                .as_deref()
+                .is_some_and(|w| allowed.contains(w))
+        })
+        .collect())
+}
+
 #[allow(non_snake_case)]
 pub async fn snap_u2_get(
     pool: Extension<Pool>,
@@ -176,9 +228,20 @@ pub async fn snap_u2_restore(
 #[allow(non_snake_case)]
 pub async fn snap_u2_list_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let rows = u2_snap_page(&pool, &id, count, false).await?;
+    let session = u4_require_session(session)?;
+    {
+        let client = shared::db::acquire(&pool).await?;
+        snap_anchor_read_access(&pool, &client, &session, &id).await?;
+    }
+    let rows = snap_filter_rows_by_work_access(
+        &pool,
+        &session,
+        u2_snap_page(&pool, &id, count, false).await?,
+    )
+    .await?;
     let data: Vec<Value> = rows.iter().map(u2_snap_json).collect();
     let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
@@ -191,9 +254,20 @@ pub async fn snap_u2_list_next_count(
 #[allow(non_snake_case)]
 pub async fn snap_u2_list_prev_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let mut rows = u2_snap_page(&pool, &id, count, true).await?;
+    let session = u4_require_session(session)?;
+    {
+        let client = shared::db::acquire(&pool).await?;
+        snap_anchor_read_access(&pool, &client, &session, &id).await?;
+    }
+    let mut rows = snap_filter_rows_by_work_access(
+        &pool,
+        &session,
+        u2_snap_page(&pool, &id, count, true).await?,
+    )
+    .await?;
     rows.reverse();
     let data: Vec<Value> = rows.iter().map(u2_snap_json).collect();
     let count = data.len() as i64;
@@ -242,32 +316,48 @@ pub async fn snap_u2_list_prev_count_manage(
 #[allow(non_snake_case)]
 pub async fn snap_u2_work_type_snap(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool, &client, &session, &work).await?;
     u2_snap_by_type(&pool, "xwork", &work, "snap").await
 }
 
 #[allow(non_snake_case)]
 pub async fn snap_u2_work_type_abandoned(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool, &client, &session, &work).await?;
     u2_snap_by_type(&pool, "xwork", &work, "abandoned").await
 }
 
 #[allow(non_snake_case)]
 pub async fn snap_u2_work_type_suspend(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool, &client, &session, &work).await?;
     u2_snap_by_type(&pool, "xwork", &work, "suspend").await
 }
 
 #[allow(non_snake_case)]
 pub async fn snap_u2_workcompleted_type_snapworkcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work_completed): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool, &client, &session, &work_completed).await?;
     u2_snap_by_type(
         &pool,
         r#""xworkCompleted""#,
@@ -280,8 +370,12 @@ pub async fn snap_u2_workcompleted_type_snapworkcompleted(
 #[allow(non_snake_case)]
 pub async fn snap_u2_workcompleted_type_abandonedworkcompleted(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(work_completed): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = u4_require_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    u4_work_read_access(&pool, &client, &session, &work_completed).await?;
     u2_snap_by_type(
         &pool,
         r#""xworkCompleted""#,
@@ -303,57 +397,106 @@ pub async fn snap_id_mockdeletetoget(
 #[allow(non_snake_case)]
 pub async fn snap_list_my_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
-    let rows = u2_snap_list_offset(&pool, page, size, None).await?;
+    let session = u4_require_session(session)?;
+    let rows =
+        u2_snap_list_offset(&pool, page, size, Some(("xperson", &session.person_unique))).await?;
     Ok(u2_snap_page_json(&rows))
 }
 
 #[allow(non_snake_case)]
 pub async fn snap_list_my_filter_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
 ) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
     // POST 过滤变体：与分页变体同查询（crate 既有约定：Wi 过滤体不参与 SQL）
-    let rows = u2_snap_list_offset(&pool, page, size, None).await?;
+    let session = u4_require_session(session)?;
+    let rows =
+        u2_snap_list_offset(&pool, page, size, Some(("xperson", &session.person_unique))).await?;
     Ok(u2_snap_page_json(&rows))
 }
 
 #[allow(non_snake_case)]
 pub async fn snap_list_id_next_count_application_applicationFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count, application_flag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
-    let rows = u2_snap_cursor_filtered(&pool, &id, count, false, "xapplication", &application_flag)
-        .await?;
+    let session = u4_require_session(session)?;
+    {
+        let client = shared::db::acquire(&pool).await?;
+        snap_anchor_read_access(&pool, &client, &session, &id).await?;
+    }
+    let rows = snap_filter_rows_by_work_access(
+        &pool,
+        &session,
+        u2_snap_cursor_filtered(&pool, &id, count, false, "xapplication", &application_flag)
+            .await?,
+    )
+    .await?;
     Ok(u2_snap_cursor_response(rows, false))
 }
 
 #[allow(non_snake_case)]
 pub async fn snap_list_id_prev_count_application_applicationFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count, application_flag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
-    let rows =
-        u2_snap_cursor_filtered(&pool, &id, count, true, "xapplication", &application_flag).await?;
+    let session = u4_require_session(session)?;
+    {
+        let client = shared::db::acquire(&pool).await?;
+        snap_anchor_read_access(&pool, &client, &session, &id).await?;
+    }
+    let rows = snap_filter_rows_by_work_access(
+        &pool,
+        &session,
+        u2_snap_cursor_filtered(&pool, &id, count, true, "xapplication", &application_flag).await?,
+    )
+    .await?;
     Ok(u2_snap_cursor_response(rows, true))
 }
 
 #[allow(non_snake_case)]
 pub async fn snap_list_id_next_count_process_processFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count, process_flag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
-    let rows = u2_snap_cursor_filtered(&pool, &id, count, false, "xprocess", &process_flag).await?;
+    let session = u4_require_session(session)?;
+    {
+        let client = shared::db::acquire(&pool).await?;
+        snap_anchor_read_access(&pool, &client, &session, &id).await?;
+    }
+    let rows = snap_filter_rows_by_work_access(
+        &pool,
+        &session,
+        u2_snap_cursor_filtered(&pool, &id, count, false, "xprocess", &process_flag).await?,
+    )
+    .await?;
     Ok(u2_snap_cursor_response(rows, false))
 }
 
 #[allow(non_snake_case)]
 pub async fn snap_list_id_prev_count_process_processFlag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((id, count, process_flag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<Vec<SnapRow>>>, AppError> {
-    let rows = u2_snap_cursor_filtered(&pool, &id, count, true, "xprocess", &process_flag).await?;
+    let session = u4_require_session(session)?;
+    {
+        let client = shared::db::acquire(&pool).await?;
+        snap_anchor_read_access(&pool, &client, &session, &id).await?;
+    }
+    let rows = snap_filter_rows_by_work_access(
+        &pool,
+        &session,
+        u2_snap_cursor_filtered(&pool, &id, count, true, "xprocess", &process_flag).await?,
+    )
+    .await?;
     Ok(u2_snap_cursor_response(rows, true))
 }
 
