@@ -455,7 +455,7 @@ def generate_route_test_single(
         handler: {rust_safe_name(handler_name_from_test(test_name))},
         test_name: {test_name},
         behavior: "{behavior}",
-        session: shared::testing::test_session("parity-probe"),
+        session: shared::testing::test_session("person-admin"),
         router_args: ({build_args(router_params)}),
         body: String::new(),
     );"""

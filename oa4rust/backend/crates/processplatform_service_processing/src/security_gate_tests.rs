@@ -2149,7 +2149,7 @@ mod security_gate_tests {
     async fn data_delete_routes_reject_without_session() {
         let pool = shared::testing::test_pool();
         let work_id = "r410-w-no-session".to_string();
-        let a = crate::data_work_id_delete(
+        let a = crate::data_delete_work_id(
             Extension(pool.clone()),
             None,
             axum::extract::Path((work_id.clone(), "data-id".to_string())),
@@ -2193,7 +2193,7 @@ mod security_gate_tests {
         seed_task(&pool, &task_id, &work_id, "u-r410-assignee", "active").await;
 
         // ① 他人会话打两把删除 → 403，且不留任何写痕迹
-        let r = crate::data_work_id_delete(
+        let r = crate::data_delete_work_id(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(&intruder))),
             axum::extract::Path((work_id.clone(), "data-id".to_string())),
@@ -2237,7 +2237,7 @@ mod security_gate_tests {
         assert_eq!(status, "active", "403 之后其下任务状态一格都不许改");
 
         // ② 发起人 → 放行且软删落库
-        let ok = crate::data_work_id_delete(
+        let ok = crate::data_delete_work_id(
             Extension(pool.clone()),
             Some(Extension(sess(&creator))),
             axum::extract::Path((work_id.clone(), "data-id".to_string())),
@@ -2261,7 +2261,7 @@ mod security_gate_tests {
         // ③ 空发起人：普通会话 403、admin 200
         let orphan = format!("r410-w-{tag}-orphan");
         seed_work(&pool, &orphan, "").await;
-        let r = crate::data_work_id_delete(
+        let r = crate::data_delete_work_id(
             Extension(pool.clone()),
             Some(Extension(shared::testing::test_session(&intruder))),
             axum::extract::Path((orphan.clone(), "data-id".to_string())),

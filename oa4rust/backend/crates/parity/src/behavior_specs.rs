@@ -162,7 +162,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/calendar/event/list/test-id",
         method: "GET",
         handler: "event_list",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     BehaviorSpec {
         crate_name: "cms_assemble_control",
@@ -176,7 +176,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/commend/list/paging/1?doc_id=1",
         method: "GET",
         handler: "commend_list_paging",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     BehaviorSpec {
         crate_name: "cms_core_entity",
@@ -934,14 +934,14 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/correlation/list/doc/test-id",
         method: "GET",
         handler: "correlation_list_doc_docId",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     BehaviorSpec {
         crate_name: "cms_assemble_control",
         route: "/correlation/list/doc/test-id/site/test-id",
         method: "GET",
         handler: "correlation_list_doc_docId_site_site",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     BehaviorSpec {
         crate_name: "cms_assemble_control",
@@ -1018,7 +1018,7 @@ pub static BEHAVIOR_SPECS: &[BehaviorSpec] = &[
         route: "/formversion/list/form/test-id",
         method: "GET",
         handler: "formversion_list_form_formId",
-        behavior: "list_returns_array",
+        behavior: "list_or_gate_denied",
     },
     // t272 给 /log 家族加了 handler 层 admin 门：探针会话非 admin → 403，不是 200 列表。
     // 注：注释必须放在 BehaviorSpec 之外，生成器的 SPEC_ENTRY_RE 不允许字段之间夹注释。

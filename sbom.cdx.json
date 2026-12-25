@@ -4780,6 +4780,12 @@
       "version": "0.1.0"
     },
     {
+      "bom-ref": "cargo:secret_leak_guard@0.1.0",
+      "type": "library",
+      "name": "secret_leak_guard",
+      "version": "0.1.0"
+    },
+    {
       "bom-ref": "cargo:security-framework-sys@2.17.0",
       "type": "library",
       "name": "security-framework-sys",
@@ -15539,6 +15545,11 @@
       "bom-ref": "pypi:pillow",
       "type": "library",
       "name": "pillow"
+    },
+    {
+      "bom-ref": "pypi:psutil",
+      "type": "library",
+      "name": "psutil"
     },
     {
       "bom-ref": "pypi:pydantic",

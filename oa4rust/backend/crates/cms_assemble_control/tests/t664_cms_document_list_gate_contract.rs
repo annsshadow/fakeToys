@@ -225,7 +225,7 @@ async fn t664_cms_document_list_gate() {
     )
     .await;
     assert!(
-        !body.contains("\"content\""),
+        !body.contains(r#""content""#),
         "document list leaked content: {body}"
     );
     assert!(
@@ -251,7 +251,7 @@ async fn t664_cms_document_list_gate() {
         "A 应见自己文档的密文行"
     );
     assert!(
-        !body.contains("\"cipher_text\""),
+        !body.contains(r#""cipher_text""#),
         "cipher list leaked cipher_text: {body}"
     );
     let (st, body) = call(

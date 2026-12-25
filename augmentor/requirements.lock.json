@@ -39,11 +39,14 @@
     ]
   },
   "requirements.txt": {
-    "sha256": "05ecf3a2ddad0f24fc119bfb9b8d78e2acdb3779836f9fa366c314230f8c88ae",
+    "sha256": "55f77a171a45c8a64dcb7fe90a34b19a0f2874a89094d48d87bf3234e7f1cc0b",
     "packages": [
       "requests",
       "pyyaml",
       "numpy",
+      "pandas",
+      "openpyxl",
+      "psutil",
       "sentence-transformers",
       "scikit-learn",
       "wordcloud",

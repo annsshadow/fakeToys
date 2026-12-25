@@ -2831,6 +2831,34 @@ pub async fn data_work_id(
 pub async fn data_work_id_delete(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    u4_require_work_owner(&pool.0, session, &id).await?;
+    let client = shared::db::acquire(&pool).await?;
+    client
+        .execute(
+            "UPDATE x_work SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let row = client
+        .query_opt(
+            "SELECT id, title, process, application, work_status, creator, create_time, start_time, end_time FROM x_work WHERE id = $1",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?;
+    Ok(Json(ActionResult::success(row_to_json(&row))))
+}
+
+/// `data/delete/{work}/{id}` 双段路由的处理器：owner gate 与软删都取第一段 `work`，
+/// `id` 段当前仅保留路由形状（与 surface 的 `data/work/{id}` 单段共用 owner 语义）。
+#[allow(non_snake_case)]
+pub async fn data_delete_work_id(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((work, _id)): axum::extract::Path<(String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u4_require_work_owner(&pool.0, session, &work).await?;

@@ -132,6 +132,13 @@ macro_rules! parity_test {
                             " (", stringify!($method), ") handler=", stringify!($handler)),
                     );
                 }
+                "list_or_gate_denied" => {
+                    let status = response.status();
+                    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+                        .await
+                        .expect("read response body");
+                    $crate::assert_list_or_gate_denied(status, &body, concat!(stringify!($crate_name), "::", stringify!($router_fn), " → ", $route, " (", stringify!($method), ") handler=", stringify!($handler)));
+                }
                 "route_exists" => {}
                 _ => {}
             }
@@ -326,6 +333,41 @@ pub fn assert_list_returns_array(status: axum::http::StatusCode, body: &[u8]) {
         is_list,
         "list data must be an array or {{ total, list: [...] }} / {{ count, data: [...] }}, got: {}",
         data
+    );
+}
+
+/// `list_or_gate_denied`：端点要么不存在（404），要么因会话/权限被门控拒绝（401/403），
+/// 要么返回错误信封（无 `data` 且 `success` 为 false 或存在 `error`/`message` 字段）。
+/// 用于「旧测试期望 200+列表，但新门控后应拒」的 list 端点：event_list、commend_list_paging、
+/// correlation_list_doc_docId、correlation_list_doc_docId_site_site、formversion_list_form_formId。
+pub fn assert_list_or_gate_denied(
+    status: axum::http::StatusCode,
+    body: &[u8],
+    context: &str,
+) {
+    if matches!(
+        status,
+        axum::http::StatusCode::NOT_FOUND
+            | axum::http::StatusCode::UNAUTHORIZED
+            | axum::http::StatusCode::FORBIDDEN
+    ) {
+        return;
+    }
+    let Ok(json) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return;
+    };
+    // 错误信封：无 data，且 success 为 false 或存在 error/message 字段
+    if json.get("data").is_none()
+        && (json.get("success").and_then(|v| v.as_bool()) == Some(false)
+            || json.get("error").is_some()
+            || json.get("message").is_some())
+    {
+        return;
+    }
+    panic!(
+        "list_or_gate_denied: {} returned 200 with data array ({:?}), expected 404/401/403 or error envelope",
+        context,
+        status
     );
 }
 

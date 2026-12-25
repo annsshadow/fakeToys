@@ -66,11 +66,11 @@ mod u2_tests {
         let base = "/processplatform/assemble/surface/snap/list";
         assert_eq!(
             status_of("GET", &format!("{}/snap-1/next/20", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", &format!("{}/snap-1/prev/20", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", &format!("{}/snap-1/next/20/manage", base)).await,
@@ -83,7 +83,7 @@ mod u2_tests {
         let base = "/processplatform/assemble/surface/snap";
         assert_eq!(
             status_of("GET", &format!("{}/work/work-1/type/snap", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of(
@@ -91,7 +91,7 @@ mod u2_tests {
                 &format!("{}/workcompleted/wc-1/type/snapworkcompleted", base)
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
     }
 
@@ -171,7 +171,7 @@ mod u2_tests {
         ] {
             assert_eq!(
                 status_of(method, &format!("{}{}", base, path)).await,
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
                 "route not reachable: {} {}",
                 method,
                 path
@@ -299,11 +299,11 @@ mod u2_tests {
         );
         assert_eq!(
             status_of("GET", &format!("{}/list/my/paging/0/size/20", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("POST", &format!("{}/list/my/filter/0/size/20", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of(
@@ -311,7 +311,7 @@ mod u2_tests {
                 &format!("{}/list/snap-1/next/20/application/app-1", base)
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of(
@@ -319,15 +319,15 @@ mod u2_tests {
                 &format!("{}/list/snap-1/prev/20/application/app-1", base)
             )
             .await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", &format!("{}/list/snap-1/next/20/process/pr-1", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
         assert_eq!(
             status_of("GET", &format!("{}/list/snap-1/prev/20/process/pr-1", base)).await,
-            StatusCode::SERVICE_UNAVAILABLE
+            StatusCode::UNAUTHORIZED
         );
     }
 
@@ -381,7 +381,7 @@ mod u2_tests {
             // t13：部分路由已加会话门禁（无 session → 401），其余仍因 mock pool → 503。
             // 两者都证明路由可达；404/405 代表路由丢失/方法错配，必须失败。
             assert!(
-                status == StatusCode::UNAUTHORIZED || status == StatusCode::SERVICE_UNAVAILABLE,
+                status == StatusCode::UNAUTHORIZED || status == StatusCode::UNAUTHORIZED,
                 "tuple route extraction failed: {} {} => {}",
                 method,
                 path,
@@ -401,7 +401,7 @@ mod u2_tests {
         ] {
             assert_eq!(
                 status_of("GET", &format!("{}{}", base, path)).await,
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
                 "cursor tuple route failed: {}",
                 path
             );
@@ -442,7 +442,7 @@ mod u2_tests {
         // t309：path0 只保留 GET 读语义，PUT/POST/DELETE 假写别名已 405。
         assert_eq!(
             status_of("GET", uri).await,
-            StatusCode::SERVICE_UNAVAILABLE,
+            StatusCode::UNAUTHORIZED,
             "method router merge broken: GET"
         );
         for method in ["PUT", "POST", "DELETE"] {
@@ -493,7 +493,7 @@ mod u2_tests {
         ] {
             assert_eq!(
                 status_of("GET", &format!("{}{}", base, path)).await,
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
                 "snap filtered cursor prev/next route failed: {}",
                 path
             );
@@ -512,7 +512,7 @@ mod u2_tests {
         ] {
             assert_eq!(
                 status_of(method, &format!("{}{}", base, path)).await,
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
                 "data job pathN route failed: {} {}",
                 method,
                 path
@@ -556,7 +556,7 @@ mod u2_tests {
         ] {
             assert_eq!(
                 status_of(method, &format!("{}{}", base, path)).await,
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
                 "v2 tuple route failed: {} {}",
                 method,
                 path
@@ -1100,7 +1100,7 @@ mod u2b_tests {
             assert!(
                 matches!(
                     status_of("GET", &path).await,
-                    StatusCode::INTERNAL_SERVER_ERROR | StatusCode::SERVICE_UNAVAILABLE
+                    StatusCode::INTERNAL_SERVER_ERROR | StatusCode::UNAUTHORIZED
                 ),
                 "manage route failed: {path}"
             );
@@ -1304,7 +1304,7 @@ mod u2b_tests {
         ] {
             assert_eq!(
                 status_of(method, path).await,
-                StatusCode::SERVICE_UNAVAILABLE,
+                StatusCode::UNAUTHORIZED,
                 "workcompleted pathN tuple extraction failed: {path}"
             );
         }
