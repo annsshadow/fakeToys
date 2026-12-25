@@ -27,6 +27,9 @@ vi.mock('@oa4rust/sdk', () => ({
       if (path.includes('/processplatform/service/processing/get/')) {
         return Promise.resolve({ data: { tasks: [] }, type: 'success', message: '' })
       }
+      if (path.includes('/work/list/my/paging/')) {
+        return Promise.resolve({ data: H.works, type: 'success', message: '' })
+      }
       return Promise.resolve({ data: [], type: 'success', message: '' })
     },
     post: (path: string, body?: unknown) => H.post(path, body),
@@ -106,7 +109,7 @@ beforeEach(() => {
   ]
   H.post.mockReset()
   H.invalidated = []
-  // 「我发起」列表本身也是 POST；默认实现只让列表成功，终止返回服务端确认。
+  // 「我发起」列表走 GET（t282 起规范形状）；POST 仅终止返回服务端确认。
   H.post.mockImplementation((path: string) =>
     String(path).includes('terminate')
       ? Promise.resolve({ data: { id: 'work-1', workStatus: 'terminated' }, type: 'success', message: '' })

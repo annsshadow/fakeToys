@@ -5174,7 +5174,7 @@ use tower::util::ServiceExt;
         handler: calendar_manager_list_with_person,
         test_name: parity__calendar_assemble_control__calendar_manager_list_with_person,
         behavior: "forbidden_without_permission",
-        session: shared::testing::test_session("person-admin"),
+        session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
     );
@@ -12720,7 +12720,7 @@ use tower::util::ServiceExt;
         handler: log_list,
         test_name: parity__cms_assemble_control__log_list,
         behavior: "forbidden_without_permission",
-        session: shared::testing::test_session("person-admin"),
+        session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
     );
@@ -12732,7 +12732,7 @@ use tower::util::ServiceExt;
         handler: log_list_app_appId,
         test_name: parity__cms_assemble_control__log_list_app_appId,
         behavior: "forbidden_without_permission",
-        session: shared::testing::test_session("person-admin"),
+        session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
     );
@@ -12744,7 +12744,7 @@ use tower::util::ServiceExt;
         handler: log_list_category_categoryId,
         test_name: parity__cms_assemble_control__log_list_category_categoryId,
         behavior: "forbidden_without_permission",
-        session: shared::testing::test_session("person-admin"),
+        session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
     );
@@ -12756,7 +12756,7 @@ use tower::util::ServiceExt;
         handler: log_list_document_documentId,
         test_name: parity__cms_assemble_control__log_list_document_documentId,
         behavior: "forbidden_without_permission",
-        session: shared::testing::test_session("person-admin"),
+        session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
     );
@@ -12768,7 +12768,7 @@ use tower::util::ServiceExt;
         handler: log_list_level_operationLevel,
         test_name: parity__cms_assemble_control__log_list_level_operationLevel,
         behavior: "forbidden_without_permission",
-        session: shared::testing::test_session("person-admin"),
+        session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
     );
@@ -13034,7 +13034,7 @@ use tower::util::ServiceExt;
         handler: permission_management_refresh_all_1,
         test_name: parity__cms_assemble_control__permission_management_refresh_all_1,
         behavior: "forbidden_without_permission",
-        session: shared::testing::test_session("person-admin"),
+        session: shared::testing::test_session("parity-probe"),
         router_args: (shared::testing::test_pool()),
         body: String::new(),
     );

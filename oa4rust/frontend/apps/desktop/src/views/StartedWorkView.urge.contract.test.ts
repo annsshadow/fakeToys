@@ -23,6 +23,9 @@ vi.mock('@oa4rust/sdk', () => ({
       if (path.includes('/processing/get/')) {
         return Promise.resolve({ data: { tasks: H.tasks }, type: 'success', message: '' })
       }
+      if (path.includes('/work/list/my/paging/')) {
+        return Promise.resolve({ data: H.works, type: 'success', message: '' })
+      }
       if (path.includes('/urge')) {
         H.urgeCalls += 1
         // 挂起，模拟服务端未响应：在途期间必须保持 busy。

@@ -26,6 +26,9 @@ vi.mock('@oa4rust/sdk', () => ({
       if (path.includes('/processplatform/service/processing/get/')) {
         return Promise.resolve({ data: { tasks: H.tasks }, type: 'success', message: '' })
       }
+      if (path.includes('/work/list/my/paging/')) {
+        return Promise.resolve({ data: H.works, type: 'success', message: '' })
+      }
       return Promise.resolve({ data: [], type: 'success', message: '' })
     },
     post: (path: string, body?: unknown) => H.post(path, body),
@@ -99,7 +102,7 @@ beforeEach(() => {
   ]
   H.tasks = [{ id: 'task-1' }, { id: 'task-2' }]
   H.post.mockReset()
-  // 「我发起」列表本身也是 POST；默认实现只让列表成功，撤回返回 retracted=2。
+  // 「我发起」列表走 GET（t282 起规范形状）；POST 仅撤回返回 retracted=2。
   H.post.mockImplementation((path: string) =>
     String(path).includes('/work/v3/retract')
       ? Promise.resolve({ data: { retracted: 2, job: 'work-1' }, type: 'success', message: '' })

@@ -25,6 +25,7 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => {
       if (path.includes('/processplatform/service/processing/get/')) return Promise.resolve({ data: { tasks: [] }, type: 'success', message: '' })
+      if (path.includes('/work/list/my/paging/')) return Promise.resolve({ data: H.works, type: 'success', message: '' })
       if (path.includes('/approval')) return Promise.resolve({ data: H.works, type: 'success', message: '' })
       return Promise.resolve({ data: [], type: 'success', message: '' })
     },

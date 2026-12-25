@@ -46,6 +46,7 @@
 ///   `test_name`  — Unique test fn name identifier (e.g. `parity_behavior__auth__login`).
 ///   `behavior`   — Optional behavior contract: "login_returns_token",
 ///                   "list_returns_array", "object_returns_nonempty",
+///                   "list_or_gate_denied", "forbidden_without_permission",
 ///                   or "route_exists" (default).
 ///
 /// The macro has two forms: with `behavior` (behavior contract validation)
@@ -95,12 +96,14 @@ macro_rules! parity_test {
                 .await
                 .expect("oneshot dispatch");
 
-            // Check route exists
-            $crate::assert_route_exists(
-                response.status(),
-                concat!(stringify!($crate_name), "::", stringify!($router_fn), " → ", $route,
-                    " (", stringify!($method), ") handler=", stringify!($handler)),
-            );
+            // Check route exists（list_or_gate_denied 允许 404，由下方行为断言判定）
+            if $behavior != "list_or_gate_denied" {
+                $crate::assert_route_exists(
+                    response.status(),
+                    concat!(stringify!($crate_name), "::", stringify!($router_fn), " → ", $route,
+                        " (", stringify!($method), ") handler=", stringify!($handler)),
+                );
+            }
 
             // Behavior contract validation
             match $behavior {
@@ -610,6 +613,17 @@ mod behavior_assertion_tests {
         );
     }
 
+    // 变异 G1：list_or_gate_denied 端点门被删（返回 200 + data 数组）→ 必须变红。
+    #[test]
+    #[should_panic(expected = "list_or_gate_denied:")]
+    fn mutation_list_or_gate_denied_turns_red() {
+        assert_list_or_gate_denied(
+            axum::http::StatusCode::OK,
+            br#"{"data":[]}"#,
+            "crate::router → /x (GET) handler=h",
+        );
+    }
+
     // 变异 O1：聚合对象 handler 返回空对象（字段被删光）→ 必须变红。
     #[test]
     #[should_panic(expected = "object data must be a non-empty JSON object")]
@@ -655,6 +669,21 @@ mod behavior_assertion_tests {
         assert_object_returns_nonempty(
             axum::http::StatusCode::OK,
             br#"{"data":{"follow_calendars":[],"my_calendars":[],"unit_calendars":[]}}"#,
+        );
+        assert_list_or_gate_denied(
+            axum::http::StatusCode::NOT_FOUND,
+            b"",
+            "crate::router → /x (GET) handler=h",
+        );
+        assert_list_or_gate_denied(
+            axum::http::StatusCode::FORBIDDEN,
+            b"",
+            "crate::router → /x (GET) handler=h",
+        );
+        assert_list_or_gate_denied(
+            axum::http::StatusCode::OK,
+            br#"{"success":false,"message":"denied"}"#,
+            "crate::router → /x (GET) handler=h",
         );
     }
 }

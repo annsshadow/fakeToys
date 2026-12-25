@@ -42,7 +42,11 @@ let draftResponse: unknown[] = ROWS
 const calls: Array<{ verb: string; path: string }> = []
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: vi.fn(async (path: string) => { calls.push({ verb: 'get', path }); return { data: {} } }),
+    get: vi.fn(async (path: string) => {
+      calls.push({ verb: 'get', path })
+      if (path === DRAFT_PATH) return { data: draftResponse, count: draftResponse.length }
+      return { data: {} }
+    }),
     post: vi.fn(async (path: string) => {
       calls.push({ verb: 'post', path })
       if (path === DRAFT_PATH) return { data: draftResponse, count: draftResponse.length }
@@ -85,7 +89,7 @@ describe('R618 草稿箱流程名可读：正向（真实视图挂载）', () =>
 
   it('① 真机形状 seed-approval-flow 渲染为「审批流程」，机器键不再直出，其余列照常', async () => {
     const { host, app } = await mountBox(); await flush()
-    expect(calls.some((c) => c.verb === 'post' && c.path === DRAFT_PATH), '未调草稿真端点').toBe(true)
+    expect(calls.some((c) => c.verb === 'get' && c.path === DRAFT_PATH), '未调草稿真端点').toBe(true)
     const row = rowByTitle(host, '机器键草稿')
     expect(processCell(host, '机器键草稿')).toBe('审批流程')
     expect(row.textContent ?? '', '机器键仍直出').not.toContain('seed-approval-flow')

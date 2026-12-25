@@ -25,7 +25,11 @@ const H = vi.hoisted(() => ({
 
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: (path: string) => { H.calls.push({ method: 'get', path }); return Promise.resolve({ data: [], type: 'success', message: '' }) },
+    get: (path: string) => {
+      H.calls.push({ method: 'get', path })
+      if (path.includes('/work/list/my/paging/')) return Promise.resolve({ data: H.works, type: 'success', message: '' })
+      return Promise.resolve({ data: [], type: 'success', message: '' })
+    },
     post: (path: string, body?: unknown) => {
       H.calls.push({ method: 'post', path, body })
       if (path.includes('/read/work/')) {

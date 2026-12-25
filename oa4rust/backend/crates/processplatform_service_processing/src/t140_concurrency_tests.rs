@@ -38,36 +38,37 @@ fn is_server_error(err: &AppError) -> bool {
     )
 }
 
-async fn cleanup(pool: &Pool) {
+async fn cleanup(pool: &Pool, prefix: &str) {
+    let pattern = format!("{prefix}%");
     let c = pool.get().await.unwrap();
     c.execute(
-        "DELETE FROM pp_c_taskcompleted WHERE xid LIKE 't140-%' OR xjob LIKE 't140-%'",
-        &[],
+        "DELETE FROM pp_c_taskcompleted WHERE xid LIKE $1 OR xjob LIKE $1",
+        &[&pattern],
     )
     .await
     .unwrap();
     c.execute(
-        "DELETE FROM x_record WHERE work_id LIKE 't140-%' OR task_id LIKE 't140-%'",
-        &[],
+        "DELETE FROM x_record WHERE work_id LIKE $1 OR task_id LIKE $1",
+        &[&pattern],
     )
     .await
     .unwrap();
     c.execute(
-        "DELETE FROM x_workcompleted WHERE work_id LIKE 't140-%'",
-        &[],
+        "DELETE FROM x_workcompleted WHERE work_id LIKE $1",
+        &[&pattern],
     )
     .await
     .unwrap();
     c.execute(
-        "DELETE FROM x_task WHERE id LIKE 't140-%' OR work LIKE 't140-%'",
-        &[],
+        "DELETE FROM x_task WHERE id LIKE $1 OR work LIKE $1",
+        &[&pattern],
     )
     .await
     .unwrap();
-    c.execute("DELETE FROM x_work WHERE id LIKE 't140-%'", &[])
+    c.execute("DELETE FROM x_work WHERE id LIKE $1", &[&pattern])
         .await
         .unwrap();
-    c.execute("DELETE FROM x_data WHERE bundle LIKE 't140-%'", &[])
+    c.execute("DELETE FROM x_data WHERE bundle LIKE $1", &[&pattern])
         .await
         .unwrap();
 }
@@ -133,19 +134,19 @@ async fn t140_1_complete_paths_do_not_deadlock() {
         return;
     }
     let pool = shared::testing::test_pool();
-    cleanup(&pool).await;
-    seed_work_task(&pool, "t140-w1", "t140-t1", "t140-tok1").await;
+    cleanup(&pool, "t140-1-").await;
+    seed_work_task(&pool, "t140-1-w1", "t140-1-t1", "t140-1-tok1").await;
 
     let task = crate::task_complete(
         Extension(pool.clone()),
         Some(Extension(sess())),
-        Path("t140-t1".to_string()),
+        Path("t140-1-t1".to_string()),
         Some(Json(json!({ "opinion": "t140" }))),
     );
     let work = crate::work_complete(
         Extension(pool.clone()),
         Some(Extension(sess())),
-        Path("t140-w1".to_string()),
+        Path("t140-1-w1".to_string()),
     );
     let (task_res, work_res) = tokio::join!(task, work);
 
@@ -165,7 +166,7 @@ async fn t140_1_complete_paths_do_not_deadlock() {
         task_res.is_ok() || work_res.is_ok(),
         "锁序统一后至少一方应完成业务"
     );
-    cleanup(&pool).await;
+    cleanup(&pool, "t140-1-").await;
 }
 
 /// ② 另一个事务持锁完成任务期间，work_complete 不得再给同一任务插已办投影。
@@ -176,15 +177,15 @@ async fn t140_2_work_complete_does_not_double_project() {
         return;
     }
     let pool = shared::testing::test_pool();
-    cleanup(&pool).await;
-    seed_work_task(&pool, "t140-w2", "t140-t2", "t140-tok2").await;
+    cleanup(&pool, "t140-2-").await;
+    seed_work_task(&pool, "t140-2-w2", "t140-2-t2", "t140-2-tok2").await;
 
     // 模拟 task_complete：先持任务行锁。
     let mut client = pool.get().await.unwrap();
     let tx = client.transaction().await.unwrap();
     tx.query_opt(
         "SELECT id FROM x_task WHERE id = $1 FOR UPDATE",
-        &[&"t140-t2"],
+        &[&"t140-2-t2"],
     )
     .await
     .unwrap()
@@ -193,14 +194,14 @@ async fn t140_2_work_complete_does_not_double_project() {
     let handler = crate::work_complete(
         Extension(pool.clone()),
         Some(Extension(sess())),
-        Path("t140-w2".to_string()),
+        Path("t140-2-w2".to_string()),
     );
     let manual = async move {
         // 给 work_complete 时间走到「取未完成任务」。
         tokio::time::sleep(Duration::from_millis(500)).await;
         crate::insert_taskcompleted_projection(
             &tx,
-            "t140-t2",
+            "t140-2-t2",
             P,
             &crate::completed_time_now(),
             "completed",
@@ -209,7 +210,7 @@ async fn t140_2_work_complete_does_not_double_project() {
         .unwrap();
         tx.execute(
             "UPDATE x_task SET task_status = 'completed', end_time = NOW() WHERE id = $1",
-            &[&"t140-t2"],
+            &[&"t140-2-t2"],
         )
         .await
         .unwrap();
@@ -219,11 +220,11 @@ async fn t140_2_work_complete_does_not_double_project() {
     assert!(work_res.is_ok(), "work_complete 应成功");
 
     assert_eq!(
-        projection_count(&pool, "t140-t2").await,
+        projection_count(&pool, "t140-2-t2").await,
         1,
         "同一任务只能有一条已办投影"
     );
-    cleanup(&pool).await;
+    cleanup(&pool, "t140-2-").await;
 }
 
 /// ③ reject 退回「最近完成」的任务，而不是堆里先碰到的那条。
@@ -234,20 +235,20 @@ async fn t140_3_reject_reactivates_latest_completed() {
         return;
     }
     let pool = shared::testing::test_pool();
-    cleanup(&pool).await;
-    seed_work_task(&pool, "t140-w3", "t140-t3", "t140-tok3").await;
+    cleanup(&pool, "t140-3-").await;
+    seed_work_task(&pool, "t140-3-w3", "t140-3-t3", "t140-3-tok3").await;
     let c = pool.get().await.unwrap();
     // 旧任务先插：无 ORDER BY 的 LIMIT 1 在堆序上先取到它。
     c.execute(
             "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, end_time) \
-             VALUES ('t140-old', 't140', 't140-w3', 't140-act', 't140-tok3', $1, 'completed', NOW() - INTERVAL '1 hour')",
+             VALUES ('t140-3-old', 't140', 't140-3-w3', 't140-act', 't140-3-tok3', $1, 'completed', NOW() - INTERVAL '1 hour')",
             &[&P],
         )
         .await
         .unwrap();
     c.execute(
             "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, end_time) \
-             VALUES ('t140-new', 't140', 't140-w3', 't140-act', 't140-tok3', $1, 'completed', NOW())",
+             VALUES ('t140-3-new', 't140', 't140-3-w3', 't140-act', 't140-3-tok3', $1, 'completed', NOW())",
             &[&P],
         )
         .await
@@ -256,7 +257,7 @@ async fn t140_3_reject_reactivates_latest_completed() {
     let res = crate::task_reject(
         Extension(pool.clone()),
         Some(Extension(sess())),
-        Path("t140-t3".to_string()),
+        Path("t140-3-t3".to_string()),
         Some(Json(json!({ "reason": "t140" }))),
     )
     .await;
@@ -264,18 +265,18 @@ async fn t140_3_reject_reactivates_latest_completed() {
 
     let c = pool.get().await.unwrap();
     let new_status: String = c
-        .query_one("SELECT task_status FROM x_task WHERE id = 't140-new'", &[])
+        .query_one("SELECT task_status FROM x_task WHERE id = 't140-3-new'", &[])
         .await
         .unwrap()
         .get("task_status");
     let old_status: String = c
-        .query_one("SELECT task_status FROM x_task WHERE id = 't140-old'", &[])
+        .query_one("SELECT task_status FROM x_task WHERE id = 't140-3-old'", &[])
         .await
         .unwrap()
         .get("task_status");
     assert_eq!(new_status, "pending", "应退回最近完成的任务");
     assert_eq!(old_status, "completed", "更早完成的任务不得被退回");
-    cleanup(&pool).await;
+    cleanup(&pool, "t140-3-").await;
 }
 
 /// ④ 另一事务持行锁写入同一键时，单键 create 必须在提交后看到该键并报错，
@@ -287,11 +288,11 @@ async fn t140_4_data_path_create_is_atomic() {
         return;
     }
     let pool = shared::testing::test_pool();
-    cleanup(&pool).await;
-    seed_work(&pool, "t140-w4").await;
+    cleanup(&pool, "t140-4-").await;
+    seed_work(&pool, "t140-4-w4").await;
     let c = pool.get().await.unwrap();
     c.execute(
-        "INSERT INTO x_data (scope, bundle, data) VALUES ('work', 't140-w4', '{}'::jsonb)",
+        "INSERT INTO x_data (scope, bundle, data) VALUES ('work', 't140-4-w4', '{}'::jsonb)",
         &[],
     )
     .await
@@ -301,7 +302,7 @@ async fn t140_4_data_path_create_is_atomic() {
     let tx = client.transaction().await.unwrap();
     tx.execute(
             "UPDATE x_data SET data = jsonb_set(COALESCE(data, '{}'::jsonb), ARRAY['k'], '\"v1\"'::jsonb, true) \
-             WHERE scope = 'work' AND bundle = 't140-w4'",
+             WHERE scope = 'work' AND bundle = 't140-4-w4'",
             &[],
         )
         .await
@@ -310,7 +311,7 @@ async fn t140_4_data_path_create_is_atomic() {
     let handler = crate::u2::data_work_create_path(
         Extension(pool.clone()),
         Some(Extension(sess())),
-        Path(("t140-w4".to_string(), "k".to_string())),
+        Path(("t140-4-w4".to_string(), "k".to_string())),
         Json(json!("v2")),
     );
     let manual = async move {
@@ -335,11 +336,11 @@ async fn t140_4_data_path_create_is_atomic() {
         res.0.message
     );
     assert_eq!(
-        xdata(&pool, "t140-w4").await["k"],
+        xdata(&pool, "t140-4-w4").await["k"],
         json!("v1"),
         "不得覆盖并发事务写入的值（lost update）"
     );
-    cleanup(&pool).await;
+    cleanup(&pool, "t140-4-").await;
 }
 
 /// ⑤ 并发同键整体创建：唯一键冲突必须收敛成业务错误，而不是 23505→500。
@@ -350,13 +351,13 @@ async fn t140_5_data_create_maps_unique_conflict() {
         return;
     }
     let pool = shared::testing::test_pool();
-    cleanup(&pool).await;
-    seed_work(&pool, "t140-w5").await;
+    cleanup(&pool, "t140-5-").await;
+    seed_work(&pool, "t140-5-w5").await;
 
     let mut client = pool.get().await.unwrap();
     let tx = client.transaction().await.unwrap();
     tx.execute(
-        "INSERT INTO x_data (scope, bundle, data) VALUES ('work', 't140-w5', '{}'::jsonb)",
+        "INSERT INTO x_data (scope, bundle, data) VALUES ('work', 't140-5-w5', '{}'::jsonb)",
         &[],
     )
     .await
@@ -365,7 +366,7 @@ async fn t140_5_data_create_maps_unique_conflict() {
     let handler = crate::u2::data_work_create(
         Extension(pool.clone()),
         Some(Extension(sess())),
-        Path("t140-w5".to_string()),
+        Path("t140-5-w5".to_string()),
         Json(json!({ "a": 1 })),
     );
     let manual = async move {
@@ -390,9 +391,9 @@ async fn t140_5_data_create_maps_unique_conflict() {
         res.0.message
     );
     assert_eq!(
-        xdata(&pool, "t140-w5").await,
+        xdata(&pool, "t140-5-w5").await,
         json!({}),
         "不得覆盖并发事务写入的数据"
     );
-    cleanup(&pool).await;
+    cleanup(&pool, "t140-5-").await;
 }

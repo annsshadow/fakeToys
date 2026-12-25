@@ -18,7 +18,12 @@ const H = vi.hoisted(() => ({
 
 vi.mock('@oa4rust/sdk', () => ({
   api: {
-    get: vi.fn(async () => ({ type: 'success', data: {} })),
+    get: vi.fn(async (p: string) => {
+      if (p.includes('/draft/list/my/paging/')) {
+        return { data: H.rows, count: H.rows.length }
+      }
+      return { type: 'success', data: {} }
+    }),
     post: vi.fn(async (p: string) => {
       if (p.includes('/draft/list/my/paging/')) {
         return { data: H.rows, count: H.rows.length }

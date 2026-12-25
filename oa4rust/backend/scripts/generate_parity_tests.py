@@ -447,6 +447,13 @@ def generate_route_test_single(
     if behavior != "route_exists":
         # C1：命中 spec 的路由直接生成带 behavior 的 parity_test!（宏自身产出
         # #[tokio::test] 函数），不包一层 wrapper，避免嵌套 #[test]。
+        # forbidden_without_permission 必须用非 admin 会话（migration 007 把
+        # person-admin 绑定到 role-admin，用它永远拿不到 403）。
+        session_person = (
+            "parity-probe"
+            if behavior == "forbidden_without_permission"
+            else "person-admin"
+        )
         return f"""    parity_test!(
         crate: {rust_crate},
         router_fn: {router_fn or "router"},
@@ -455,7 +462,7 @@ def generate_route_test_single(
         handler: {rust_safe_name(handler_name_from_test(test_name))},
         test_name: {test_name},
         behavior: "{behavior}",
-        session: shared::testing::test_session("person-admin"),
+        session: shared::testing::test_session("{session_person}"),
         router_args: ({build_args(router_params)}),
         body: String::new(),
     );"""
