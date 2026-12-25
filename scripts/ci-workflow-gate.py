@@ -78,9 +78,28 @@ ONLY_RE = re.compile(r'--only\s+([A-Za-z0-9_,\- ]+)')
 CHECK_ID_RE = re.compile(r"\bid:\s*'([^']+)'")
 
 
+class _NoDuplicateKeysLoader(yaml.SafeLoader):
+    """拒绝同一映射中的重复键（GitHub Actions 会静默取最后一个，极易掩盖坏合并）。"""
+
+
+def _construct_mapping_no_dup(loader, node, deep=False):
+    mapping = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise ValueError(f"YAML 重复键: {key}")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+_NoDuplicateKeysLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_mapping_no_dup
+)
+
+
 def load(path: Path) -> dict[str, Any]:
     try:
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        doc = yaml.load(path.read_text(encoding="utf-8"), Loader=_NoDuplicateKeysLoader)
     except Exception as exc:
         raise ValueError(f"YAML 解析失败: {exc}") from exc
     if not isinstance(doc, dict):
@@ -870,6 +889,10 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
     failures: list[str] = []
     try:
         doc = load(path)
+    except ValueError as exc:
+        return [f"{path.name}: {exc}"], None
+    try:
+        yaml.load(path.read_text(encoding="utf-8"), Loader=_NoDuplicateKeysLoader)
     except ValueError as exc:
         return [f"{path.name}: {exc}"], None
 
