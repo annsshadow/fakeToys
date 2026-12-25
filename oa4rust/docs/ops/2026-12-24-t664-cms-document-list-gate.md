@@ -11,7 +11,7 @@
 
 ## 依据
 
-t659 只读巡检候选 2：`oa4rust/backend/crates/cms_assemble_control/src/routes.rs:661-671`
+t659 只读巡检候选 2：`oa4rust/backend/crates/cms_assemble_control/src/routes.rs:661-670`
 的 6 个 document 列表 handler 只取 `Extension<Pool>`，无 Session：
 `document_draft_next_u3`（原 lib.rs:12151）、`document_filter_next_u3`（原 12165）、
 `document_filter_prev_u3`（原 12179）、`document_filter_paging_u3`（原 12221）、

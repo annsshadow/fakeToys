@@ -25,7 +25,7 @@ t659 只读巡检 C1（P0，t116 门绕过）：`oa4rust/backend/crates/file/src
 - `cargo test -p file --lib t663_folder_list_with_folder_session_owner_gate_real_db -- --nocapture --test-threads=1`：1 passed / 0 failed。
 - `cargo test -p file --lib -- --test-threads=1`：17 passed / 0 failed / 8 ignored。
 - `rustfmt --edition 2024 --check crates/file/src/lib.rs crates/file/src/tests.rs`：0 差异。
-- RED（`t586-rust` + `t586-pg` PG16，旧 handler + 新守卫）：`crates/file/src/tests.rs:836:9` 精确失败 `匿名不得枚举子目录: {"data":[{"id":"t663-fd-owner","name":"t663-canary-private-folder","person":"t663-owner@u2@P",...},...]} / left: 200 / right: 401`，证明匿名可调旧 handler 枚举 A 的私有目录。
+- RED（`t586-rust` + `t586-pg` PG16，旧 handler + 新守卫）：`crates/file/src/tests.rs:834:9` 精确失败 `匿名不得枚举子目录: {"data":[{"id":"t663-fd-owner","name":"t663-canary-private-folder","person":"t663-owner@u2@P",...},...]} / left: 200 / right: 401`，证明匿名可调旧 handler 枚举 A 的私有目录。
 - GREEN：补门后定向守卫 `1 passed / 0 failed / 24 filtered out`；全量 `cargo test -p file --lib -- --test-threads=1` → 17 passed / 0 failed / 8 ignored。
 - 运行时门绕过变异（去 require_session 且 admin=true）→ t663 契约在 tests.rs:834 断言失败（200 vs 401，含 A canary），exit 101 属预期 RED，证明区分力；恢复后复跑绿（t674 已记）。
 - `git diff --check 62afb0b7b^ 62afb0b7b`：干净；62afb0b7b 是 HEAD 祖先。
@@ -36,5 +36,5 @@ t659 只读巡检 C1（P0，t116 门绕过）：`oa4rust/backend/crates/file/src
 
 ## 遗留风险
 
-- `file/src/lib.rs:74 folder_list_top` 与 `:198 complex_top` 是死代码路由（生产被 assemble 侧静态 `/file/folder/list/top`、`/file/complex/top` 覆盖），其中 `folder_list_top` 同样无 Session 且 `SELECT ... FROM FILE_FOLDER` 返回全量；若未来路由合并顺序调整会重新暴露，建议后续清理死代码或同步补门。
+- `file/src/lib.rs:74 folder_list_top` 与 `:203 complex_top` 是死代码路由（生产被 assemble 侧静态 `/file/folder/list/top`、`/file/complex/top` 覆盖），其中 `folder_list_top` 同样无 Session 且 `SELECT ... FROM FILE_FOLDER` 返回全量；若未来路由合并顺序调整会重新暴露，建议后续清理死代码或同步补门。
 - t659 其余 2 条候选（C2 cms `document_draft_next_u3` 等无 Session 草稿整行导出、C3 message `ws_list_person` 等匿名在线人员枚举）本轮未触碰，等待 captain 分派独立任务。
