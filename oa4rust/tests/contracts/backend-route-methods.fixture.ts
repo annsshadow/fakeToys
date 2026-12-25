@@ -1690,7 +1690,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/processplatform/assemble/surface/data/job/job/path0/path1/path2/path3/path4/path5/path6/path7/mockputtopost': [
     'GET',
   ],
-  '/processplatform/assemble/surface/data/job/{}': ['GET', 'PUT'],
+  '/processplatform/assemble/surface/data/job/{}': ['GET'],
   '/processplatform/assemble/surface/data/job/{}/array/data': ['POST'],
   '/processplatform/assemble/surface/data/job/{}/mockputtopost': ['POST'],
   '/processplatform/assemble/surface/data/job/{}/{}': ['GET', 'PUT'],
@@ -1711,7 +1711,7 @@ export const BACKEND_ROUTE_METHODS: Record<string, string[]> = {
   '/processplatform/assemble/surface/data/job/{}/{}/{}/{}/{}/{}/{}/{}/{}/mockputtopost': ['POST'],
   '/processplatform/assemble/surface/data/work/mockdeletetoget/{}': ['POST'],
   '/processplatform/assemble/surface/data/work/mockputtopost/{}': ['GET'],
-  '/processplatform/assemble/surface/data/work/{}': ['DELETE', 'GET', 'POST', 'PUT'],
+  '/processplatform/assemble/surface/data/work/{}': ['DELETE', 'GET'],
   '/processplatform/assemble/surface/data/work/{}/mockdeletetoget': ['GET'],
   '/processplatform/assemble/surface/data/work/{}/mockputtopost': ['POST'],
   '/processplatform/assemble/surface/data/work/{}/{}': ['DELETE', 'GET', 'POST', 'PUT'],

@@ -16553,7 +16553,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_delete",
         method: HttpMethod::Delete,
         path: "/processplatform/assemble/surface/data/work/{id}",
-        description: "data_work_id handler",
+        description: "data_work_id_delete handler",
         path_params: &["id"],
         body_params: &[],
     },
@@ -17430,7 +17430,7 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_get",
+        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job",
         method: HttpMethod::Get,
         path: "/processplatform/assemble/surface/data/job/{job}",
         description: "data_job_job handler",
@@ -21390,14 +21390,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_post",
-        method: HttpMethod::Post,
-        path: "/processplatform/assemble/surface/data/work/{id}",
-        description: "data_work_id handler",
-        path_params: &["id"],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_mockputtopost",
         method: HttpMethod::Post,
         path: "/processplatform/assemble/surface/data/work/{id}/mockputtopost",
@@ -23478,14 +23470,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_put",
-        method: HttpMethod::Put,
-        path: "/processplatform/assemble/surface/data/job/{job}",
-        description: "data_job_job handler",
-        path_params: &["job"],
-        body_params: &[],
-    },
-    RouteDef {
         tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_job_job_path0_put",
         method: HttpMethod::Put,
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}",
@@ -23547,14 +23531,6 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         path: "/processplatform/assemble/surface/data/job/{job}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}",
         description: "data_job_job_path0_path1_path2_path3_path4_path5_path6_path7 handler",
         path_params: &["job", "path0", "path1", "path2", "path3", "path4", "path5", "path6", "path7"],
-        body_params: &[],
-    },
-    RouteDef {
-        tool_name: "legacy_processplatform_assemble_surface_processplatform_assemble_surface_data_work_id_put",
-        method: HttpMethod::Put,
-        path: "/processplatform/assemble/surface/data/work/{id}",
-        description: "data_work_id handler",
-        path_params: &["id"],
         body_params: &[],
     },
     RouteDef {
@@ -26152,4 +26128,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3268;
+pub const GENERATED_TOOL_COUNT: usize = 3265;

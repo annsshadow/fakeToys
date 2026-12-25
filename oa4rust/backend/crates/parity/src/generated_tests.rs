@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 37   Routes: 2785   Tests: 2784
+// Crates: 37   Routes: 2782   Tests: 2781
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
@@ -34257,7 +34257,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_processplatform_assemble_surface → processplatform_assemble_surface (915 routes) ──
+    // ── x_processplatform_assemble_surface → processplatform_assemble_surface (912 routes) ──
     #[tokio::test]
     async fn parity__processplatform_assemble_surface__designer_get_flow() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
@@ -37273,28 +37273,6 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__data_job_job_1() {
-        let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/processplatform/assemble/surface/data/job/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/data/job/{{job}} (PUT)"
-        );
-    }
-    #[tokio::test]
     async fn parity__processplatform_assemble_surface__data_job_job_array_data() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
@@ -37911,7 +37889,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__data_work_id() {
+    async fn parity__processplatform_assemble_surface__data_work_id_delete() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -37933,7 +37911,7 @@ use tower::util::ServiceExt;
         );
     }
     #[tokio::test]
-    async fn parity__processplatform_assemble_surface__data_work_id_1() {
+    async fn parity__processplatform_assemble_surface__data_work_id() {
         let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
         let response = router
             .oneshot(
@@ -37952,50 +37930,6 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/data/work/{{id}} (GET)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__processplatform_assemble_surface__data_work_id_2() {
-        let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/processplatform/assemble/surface/data/work/test-id")
-                    .method(axum::http::Method::POST)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/data/work/{{id}} (POST)"
-        );
-    }
-    #[tokio::test]
-    async fn parity__processplatform_assemble_surface__data_work_id_3() {
-        let router = oa4rust::processplatform_assemble_surface::router(shared::testing::test_pool());
-        let response = router
-            .oneshot(
-                axum::http::Request::builder()
-                    .uri("/processplatform/assemble/surface/data/work/test-id")
-                    .method(axum::http::Method::PUT)
-                    .body(axum::body::Body::empty())
-                    .expect("build request"),
-            )
-            .await
-            .expect("oneshot dispatch");
-        let (parts, body) = response.into_parts();
-        let bytes = axum::body::to_bytes(body, usize::MAX)
-            .await
-            .expect("read parity body");
-        assert!(
-            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
-            "parity: route missing on processplatform_assemble_surface: /processplatform/assemble/surface/data/work/{{id}} (PUT)"
         );
     }
     #[tokio::test]
@@ -59532,5 +59466,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2784 > 0, "no parity tests generated — check the Python script output");
+    assert!(2781 > 0, "no parity tests generated — check the Python script output");
 }
