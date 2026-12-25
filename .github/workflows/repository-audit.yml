@@ -1,6 +1,7 @@
 name: Repository audit
 
 on:
+  pull_request:
   schedule:
     # 周一 03:17 UTC 盘点；05:00 UTC 深度审计由 deep-audit job 顺序执行。
     - cron: "17 3 * * 1"
@@ -148,7 +149,7 @@ jobs:
 
   deep-audit:
     name: AI-assisted repository deep audit
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -308,17 +309,24 @@ jobs:
         run: |
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
-          ALWAYS_ON_JSON='["audit", "deep-audit"]'
+          ALWAYS_ON_JSON='["audit"]'
           GATED_JSON='[]'
-          OPTIONAL_JSON='[]'
-          python3 - "$NEEDS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
+          OPTIONAL_JSON='["changes", "deep-audit"]'
+          SCHEDULE_ONLY_JSON='["deep-audit"]'
+          EVENT_NAME='${{ github.event_name }}'
+          python3 - "$NEEDS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" "$SCHEDULE_ONLY_JSON" "$EVENT_NAME" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
           always_on = set(json.loads(sys.argv[2]))
           gated = set(json.loads(sys.argv[3]))
           optional = set(json.loads(sys.argv[4]))
-          unknown = set(results) - (always_on | gated | optional)
+          schedule_only = set(json.loads(sys.argv[5]))
+          event = sys.argv[6]
+          if event in ("schedule", "workflow_dispatch"):
+              always_on |= schedule_only
+          optional |= schedule_only - always_on
+          unknown = set(results) - (always_on | gated | optional | schedule_only)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
               sys.exit(1)

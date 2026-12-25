@@ -62,7 +62,8 @@ pr-audit.yml:
     validate-issue-sync: sync
     audit: matched
 repository-audit.yml:
-  # 仅定时/手动触发；audit 与 deep-audit 均必跑。
+  # PR 上只跑轻量 health report；定时/手动额外运行 deep-audit 且必跑。
   always_on: [audit]
   gated: []
-  optional: [deep-audit]
+  optional: [changes, deep-audit]
+  schedule_only: [deep-audit]
