@@ -17,24 +17,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      matched: ${{ steps.filter.outputs.matched }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
-        id: filter
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          filters: |
-            matched:
-              - "**"
-
   audit:
     name: Repository health report
     if: always()
@@ -317,7 +299,7 @@ jobs:
 
   gate:
     name: repository audit gate
-    needs: [changes, audit, deep-audit]
+    needs: [audit, deep-audit]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -325,23 +307,16 @@ jobs:
         run: |
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
-          MATCHED_JSON='${{ needs.changes.outputs.matched }}'
           ALWAYS_ON_JSON='["audit", "deep-audit"]'
           GATED_JSON='[]'
-          OPTIONAL_JSON='["changes"]'
-          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
+          OPTIONAL_JSON='[]'
+          python3 - "$NEEDS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$OPTIONAL_JSON" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
-          raw_matched = sys.argv[2].strip()
-          matched_value = json.loads(raw_matched) if raw_matched else False
-          if isinstance(matched_value, dict):
-              matched_any = any(str(v).lower() == "true" for v in matched_value.values())
-          else:
-              matched_any = bool(matched_value)
-          always_on = set(json.loads(sys.argv[3]))
-          gated = set(json.loads(sys.argv[4]))
-          optional = set(json.loads(sys.argv[5]))
+          always_on = set(json.loads(sys.argv[2]))
+          gated = set(json.loads(sys.argv[3]))
+          optional = set(json.loads(sys.argv[4]))
           unknown = set(results) - (always_on | gated | optional)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
@@ -354,7 +329,7 @@ jobs:
                   failures.append(f"{name}={state}")
               if name in always_on and state == "skipped":
                   failures.append(f"{name} skipped (core job)")
-              if name in gated and matched_any and state == "skipped":
+              if name in gated and state == "skipped":
                   failures.append(f"{name} skipped with matching paths")
 
           if failures:
