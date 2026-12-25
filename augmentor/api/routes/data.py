@@ -32,6 +32,7 @@ from ..deps import (
     default_visualization_dir,
     get_pipeline,
     max_upload_bytes,
+    read_items,
     read_json_file,
     resolve_within_roots,
     run_in_thread,
@@ -668,7 +669,9 @@ async def analyze_data(filename: str):
 
     # t547 / t538-F1：analyze_dataset 自己 open+json.load，绕过共享读侧；坏形状
     # （顶层对象）会被当条目迭代 → 500。先做与 /api/data/load 同一份形状/编码判决。
-    await read_json_file(file_path)
+    # 不走 read_json_file 的 LRU 缓存：analyze_dataset 还要再读一遍，缓存整份
+    # 数据只会让大文件在管道执行期间常驻两份内存。
+    await run_in_thread(read_items, file_path)
 
     try:
         p = get_pipeline()

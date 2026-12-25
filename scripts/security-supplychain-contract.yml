@@ -10,16 +10,25 @@ supplychain-security.yml:
   gated:
     - npm-audit
     - pip-audit
+    - pinned-rustsec
   # 互斥对：secrets-baseline 只在 gitleaks 路径没命中时跑，gitleaks-baseline
   # 只在命中时跑；workflow 的 PAIR_JSON 注释明确说前者不能算 always-on。
   pair:
     - secrets-baseline
     - gitleaks-baseline
+  # floating-rustsec 只在 schedule/workflow_dispatch 运行；push/PR 下合法 skipped。
+  optional:
+    - floating-rustsec
+  # 定时/手动触发时 pinned-rustsec 与 floating-rustsec 都必跑。
+  schedule_only:
+    - pinned-rustsec
+    - floating-rustsec
   # paths-filter 的 outputs.matched 按过滤器名索引，gate 用它把 job 映射到过滤器。
   filter_map:
     gitleaks-baseline: gitleaks
     npm-audit: npm
     pip-audit: pip
+    pinned-rustsec: rust
   paths:
     gitleaks-baseline:
       - '**/*.py'
@@ -59,4 +68,7 @@ supplychain-security.yml:
       - 'scripts/security-baseline-tools.py'
       - 'scripts/tests/supplychain-contract.test.mjs'
       - 'pip-audit-baseline.json'
+      - '.github/workflows/supplychain-security.yml'
+    pinned-rustsec:
+      - 'oa4rust/backend/**'
       - '.github/workflows/supplychain-security.yml'

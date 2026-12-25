@@ -113,7 +113,7 @@ graph LR
 
 判据是**编译器自己的输出**，而不是"命令退出码为 0"——很多工具链的告警不改变退出码（Vite / Rollup / lightningcss / Python 的 `SyntaxWarning` 都是这样），所以每项检查除了要求 exit 0，还要对输出做正则匹配，命中即失败。
 
-> 依赖升级统一由 Dependabot PR [#418](https://github.com/annsshadow/fakeToys/pull/418) 吸收；供应链审计、SBOM 与来源校验见 `.github/workflows/oa4rust-supply-chain.yml`、`.github/workflows/supplychain-security.yml` 及 `scripts/verify-provenance.sh`、`sbom.cdx.json`。
+> 依赖升级统一由 Dependabot PR [#418](https://github.com/annsshadow/fakeToys/pull/418) 吸收；供应链审计、SBOM 与来源校验见 `.github/workflows/supplychain-security.yml` 及 `scripts/verify-provenance.sh`、`sbom.cdx.json`。
 
 ```bash
 node scripts/check-warnings.mjs          # 全跑
@@ -153,7 +153,7 @@ node scripts/check-warnings.mjs --only rust,admin
 | 11 | `augmentor-web` | augmentor/web（React + Vite） |
 | 12 | `augmentor` | augmentor（Python 字节码编译） |
 | 13 | `llm-lab` | llm-lab（Python 字节码编译） |
-| 14 | `llm-lab-tests` | llm-lab（pytest 行为面） |
+| 14 | `llm-lab-tests` | llm-lab（pytest 行为面，已由 `llm-lab-ci.yml` 的 numpy-gate 等价覆盖） |
 | 15 | `r7-readonly-cross-check` | oa4rust R7 只读挂写交叉验证（0 疑似含写） |
 | 16 | `license` | 全仓源码 SPDX 标识符 |
 | 17 | `openapi-paths` | oa4rust OpenAPI 生成物与路由源码不脱节（regen diff 为空） |
@@ -319,7 +319,7 @@ fakeToys/
 │   ├── shared/       # 📚 跨项目解决方案与报告
 │   └── work/         # 🗂️ 过程产物（计划/审计/ops）
 ├── scripts/          # 🛠️ 通用脚本（check-warnings.mjs 等）
-└── .github/workflows # 🤖 18 条 CI 流水线
+└── .github/workflows # 🤖 14 条 CI 流水线
 ```
 
 <a id="quickstart"></a>

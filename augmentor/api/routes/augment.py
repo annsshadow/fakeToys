@@ -71,7 +71,7 @@ def _get_report(task_id: str) -> Optional[Dict]:
 class _InflightRun:
     """一次在途增强的占位：完成信号 + 先到者的参数与结果"""
 
-    __slots__ = ("done", "error", "options", "output_path", "report")
+    __slots__ = ("done", "error", "options", "output_path", "report", "cancel_requested")
 
     def __init__(self, options: tuple, output_path: str):
         self.options = options
@@ -79,14 +79,17 @@ class _InflightRun:
         self.done = threading.Event()
         self.report: dict | None = None
         self.error: BaseException | None = None
+        self.cancel_requested = False
 
 
 _INFLIGHT: dict[str, _InflightRun] = {}
 _INFLIGHT_LOCK = threading.Lock()
 
-#: t108 后到者最多等先到者这么久（秒）。超时说明先到者卡死，后到者改跑自己那份，
-#: 而不是被一个永不完成的请求永久挂住。测试用 monkeypatch 改小。
+#: t108 后到者最多等先到者这么久（秒）。超时说明先到者卡死，后到者先请求中止旧任务，
+#: 再取得同一 task_id 的独占执行权。测试用 monkeypatch 改小。
 _INFLIGHT_WAIT_SECONDS = 300.0
+#: 请求中止旧任务后，最多再等它这么久收尾；超过即拒绝本次重跑，避免并发竞争断点/输出。
+_INFLIGHT_CANCEL_GRACE_SECONDS = 30.0
 
 
 def _run_deduped(task_id: str, options: tuple, output_path: str, run):
@@ -119,9 +122,20 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
 
     if not is_leader:
         if not leader.done.wait(_INFLIGHT_WAIT_SECONDS):
-            # t108：先到者卡死（无超时等待曾经会把后到者永久挂住）⇒ 不陪葬，自己跑一遍。
-            # 重复执行至多多打一次模型，远好过一个永远不返回的请求。
-            return run()
+            # PR #453 review：超时并不等于旧任务已停止，直接重跑会让同一 task_id
+            # 两个执行竞争断点与输出文件。先请求中止，再等它退出并接管独占执行权。
+            leader.cancel_requested = True
+            if not leader.done.wait(_INFLIGHT_CANCEL_GRACE_SECONDS):
+                raise RuntimeError("previous task for the same input is still running")
+            with _INFLIGHT_LOCK:
+                if _INFLIGHT.get(task_id) is leader:
+                    _INFLIGHT[task_id] = leader
+                    is_leader = True
+                else:
+                    is_leader = False
+            if not is_leader:
+                return _run_deduped(task_id, options, output_path, run)
+            return _run_as_leader(task_id, leader, run)
         same_path = str(output_path) == leader.output_path
         if (
             leader.error is None
@@ -146,6 +160,11 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
             return dict(leader.report, output_file=str(output_path))
         return run()
 
+    return _run_as_leader(task_id, leader, run)
+
+
+def _run_as_leader(task_id: str, leader: _InflightRun, run):
+    """持有 task_id 独占执行权运行 run()，并在退出时释放占位。"""
     try:
         report = run()
     except BaseException as exc:
@@ -299,6 +318,11 @@ async def start_augmentation(
             # 端点若在这里补成 True，配置臂就永远拿不到控制权——那正是要避免的
             # 「键写在请求模型里、读者却只有代码默认值」的幽灵面。
             def run():
+                with _INFLIGHT_LOCK:
+                    current = _INFLIGHT.get(task_id)
+                    cancelled = current is not None and current.cancel_requested
+                if cancelled:
+                    raise RuntimeError("task superseded by a newer run for the same input")
                 return p.augment_dataset(
                     str(input_path),
                     str(output_path),
