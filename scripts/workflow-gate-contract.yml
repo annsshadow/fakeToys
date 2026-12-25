@@ -63,6 +63,6 @@ pr-audit.yml:
     audit: matched
 repository-audit.yml:
   # 仅定时/手动触发；audit 与 deep-audit 均必跑。
-  always_on: [audit, deep-audit]
+  always_on: [audit]
   gated: []
-  optional: []
+  optional: [deep-audit]

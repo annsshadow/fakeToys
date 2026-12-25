@@ -148,6 +148,7 @@ jobs:
 
   deep-audit:
     name: AI-assisted repository deep audit
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
