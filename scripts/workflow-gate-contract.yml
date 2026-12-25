@@ -65,5 +65,5 @@ repository-audit.yml:
   # PR 上只跑轻量 health report；定时/手动额外运行 deep-audit 且必跑。
   always_on: [audit]
   gated: []
-  optional: [deep-audit]
+  optional: [changes, deep-audit]
   schedule_only: [deep-audit]
