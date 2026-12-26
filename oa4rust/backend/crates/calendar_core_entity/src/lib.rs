@@ -126,6 +126,10 @@ async fn require_calendar_access(
         .try_get::<Option<String>>("", "createor")
         .unwrap_or(None)
         .unwrap_or_default();
+    let target: String = row
+        .try_get::<Option<String>>("", "target")
+        .unwrap_or(None)
+        .unwrap_or_default();
     let is_public: bool = row
         .try_get::<Option<bool>>("", "is_public")
         .unwrap_or(None)
@@ -135,7 +139,17 @@ async fn require_calendar_access(
         CalendarAccess::Read if is_public => Ok(()),
         CalendarAccess::Read => {
             let sess = session.ok_or(AppError::Unauthorized)?;
-            authorize_calendar_owner(db, sess, owner, true).await
+            if shared::calendar_access::calendar_visible(
+                is_public,
+                &owner,
+                &target,
+                &sess.person_unique,
+                false,
+            ) || actor_is_admin(db, &sess.person_unique).await?
+            {
+                return Ok(());
+            }
+            Err(AppError::NotFound)
         }
         CalendarAccess::Write => {
             let sess = session.ok_or(AppError::Unauthorized)?;

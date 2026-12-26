@@ -102,20 +102,54 @@ pub(crate) async fn u2_snap_page(
     count: i64,
     forward: bool,
 ) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
+    u2_snap_page_access_filtered(pool, anchor_id, count, forward, None).await
+}
+
+/// t688：先按归属过滤再 LIMIT 的游标页查询。
+/// `access` 为 `(allowed_work_sql, actor)`：谓词必须是内部构造的 `x_work`/`x_task` EXISTS
+/// （无外部输入），`actor` 是该谓词唯一的绑定参数。这样前 `count` 条全是无权快照时不会返回空页。
+pub(crate) async fn u2_snap_page_access_filtered(
+    pool: &Pool,
+    anchor_id: &str,
+    count: i64,
+    forward: bool,
+    access: Option<(&str, &str)>,
+) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
     let limit = count.clamp(1, 500);
     let client = shared::db::acquire(pool).await?;
-    let sql = format!(
-        "SELECT {} FROM \"pp_c_snap\" WHERE \"xcreateTime\" {} \
-         (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $1 AND \"xcreateTime\" IS NOT NULL) \
-         ORDER BY \"xcreateTime\" {} LIMIT $2",
-        U2_SNAP_COLS,
-        if forward { ">" } else { "<" },
-        if forward { "ASC" } else { "DESC" },
-    );
-    client
-        .query(&sql, &[&anchor_id, &limit])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+    match access {
+        Some((access_sql, actor)) => {
+            // 占位符：$1=anchor_id，$2=limit，$3=actor（由 access_sql 中的 $1 归一而来）。
+            let sql = format!(
+                "SELECT {} FROM \"pp_c_snap\" WHERE \"xcreateTime\" {} \
+                 (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $1 AND \"xcreateTime\" IS NOT NULL) \
+                 AND ({access_sql}) \
+                 ORDER BY \"xcreateTime\" {} LIMIT $2",
+                U2_SNAP_COLS,
+                if forward { ">" } else { "<" },
+                if forward { "ASC" } else { "DESC" },
+                access_sql = access_sql.replace("$1", "$3"),
+            );
+            client
+                .query(&sql, &[&anchor_id, &limit, &actor])
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+        }
+        _ => {
+            let sql = format!(
+                "SELECT {} FROM \"pp_c_snap\" WHERE \"xcreateTime\" {} \
+                 (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $1 AND \"xcreateTime\" IS NOT NULL) \
+                 ORDER BY \"xcreateTime\" {} LIMIT $2",
+                U2_SNAP_COLS,
+                if forward { ">" } else { "<" },
+                if forward { "ASC" } else { "DESC" },
+            );
+            client
+                .query(&sql, &[&anchor_id, &limit])
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+        }
+    }
 }
 
 pub(crate) async fn u2_snap_page_all(
@@ -462,21 +496,55 @@ pub(crate) async fn u2_snap_cursor_filtered(
     col: &str,
     val: &str,
 ) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
+    u2_snap_cursor_filtered_access_filtered(pool, anchor_id, count, forward, col, val, None).await
+}
+
+pub(crate) async fn u2_snap_cursor_filtered_access_filtered(
+    pool: &Pool,
+    anchor_id: &str,
+    count: i64,
+    forward: bool,
+    col: &str,
+    val: &str,
+    access: Option<(&str, &str)>,
+) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
     let limit = count.clamp(1, 500);
     let client = shared::db::acquire(pool).await?;
-    let sql = format!(
-        "SELECT {} FROM \"pp_c_snap\" WHERE ({col} = $1) AND \"xcreateTime\" {} \
-         (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $2 AND \"xcreateTime\" IS NOT NULL) \
-         ORDER BY \"xcreateTime\" {} LIMIT $3",
-        U2_SNAP_COLS,
-        if forward { ">" } else { "<" },
-        if forward { "ASC" } else { "DESC" },
-        col = col
-    );
-    client
-        .query(&sql, &[&val, &anchor_id, &limit])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+    match access {
+        Some((access_sql, actor)) => {
+            // 占位符：$1=col 过滤值，$2=anchor_id，$3=limit，$4=actor（access_sql 中 $1 归一）。
+            let sql = format!(
+                "SELECT {} FROM \"pp_c_snap\" WHERE ({col} = $1) AND \"xcreateTime\" {} \
+                 (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $2 AND \"xcreateTime\" IS NOT NULL) \
+                 AND ({access_sql}) \
+                 ORDER BY \"xcreateTime\" {} LIMIT $3",
+                U2_SNAP_COLS,
+                if forward { ">" } else { "<" },
+                if forward { "ASC" } else { "DESC" },
+                col = col,
+                access_sql = access_sql.replace("$1", "$4"),
+            );
+            client
+                .query(&sql, &[&val, &anchor_id, &limit, &actor])
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+        }
+        _ => {
+            let sql = format!(
+                "SELECT {} FROM \"pp_c_snap\" WHERE ({col} = $1) AND \"xcreateTime\" {} \
+                 (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $2 AND \"xcreateTime\" IS NOT NULL) \
+                 ORDER BY \"xcreateTime\" {} LIMIT $3",
+                U2_SNAP_COLS,
+                if forward { ">" } else { "<" },
+                if forward { "ASC" } else { "DESC" },
+                col = col
+            );
+            client
+                .query(&sql, &[&val, &anchor_id, &limit])
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+        }
+    }
 }
 
 pub(crate) fn u2_snap_cursor_response(

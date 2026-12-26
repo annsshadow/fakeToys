@@ -90,6 +90,7 @@ const CURRENT_VULNS = [
   ["orjson", "3.13.0", "PYSEC-2026-4404"],
   ["orjson", "3.13.0", "PYSEC-2026-4405"],
   ["orjson", "3.13.0", "PYSEC-2026-4406"],
+  ["pillow", "13.0.0", "CVE-2026-137940"],
 ];
 
 function pipAuditReport(vulns = CURRENT_VULNS) {
@@ -111,12 +112,12 @@ function withTempDir(fn) {
   }
 }
 
-test("pip-audit 基线覆盖当前报告（真实 8 条身份全命中 ⇒ 绿）", () => withTempDir((dir) => {
+test("pip-audit 基线覆盖当前报告（真实 9 条身份全命中 ⇒ 绿）", () => withTempDir((dir) => {
   const report = join(dir, "report.json");
   writeFileSync(report, JSON.stringify(pipAuditReport()));
   const r = python(TOOLS, "pip-audit-guard", report);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /pip-audit baseline OK: 8 finding\(s\), 8 baseline entry\/entries/);
+  assert.match(r.stdout, /pip-audit baseline OK: 9 finding\(s\), 9 baseline entry\/entries/);
 }));
 
 test("pip-audit 基线外的新 vuln 必红，并点名 id", () => withTempDir((dir) => {
@@ -173,7 +174,7 @@ test("pip-audit 基线存活性：条目仍在报告里且仍无修复版本 ⇒
   writeFileSync(report, JSON.stringify(pipAuditReport()));
   const r = python(TOOLS, "pip-audit-liveness", report);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /pip-audit baseline liveness OK: 8 entry\/entries still present and unpatchable/);
+  assert.match(r.stdout, /pip-audit baseline liveness OK: 9 entry\/entries still present and unpatchable/);
 }));
 
 test("pip-audit 基线存活性：条目从报告里消失 ⇒ 红并点名", () => withTempDir((dir) => {
