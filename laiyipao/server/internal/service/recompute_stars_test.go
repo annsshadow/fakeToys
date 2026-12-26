@@ -145,3 +145,39 @@ func TestClampSettleToVerifiedScoreUsesVerifiedDurationForScoreCap(t *testing.T)
 		t.Fatalf("应标记 Clamped（按引擎时长裁剪）")
 	}
 }
+
+// P1（PR #453 评论原文场景）：上报分恰好等于核验分（in.Score == st.Score），
+// 不触发分数不符、也不触发 recomputeEngine 的 score mismatch，客户端只把
+// duration_ms 报大到容差上界来抬高 scoreCapFor。钳制必须仍按核验时长压回分数。
+func TestClampSettleToVerifiedScoreClampsInflatedDurationWhenScoreMatches(t *testing.T) {
+	gl := domain.GenerateLevel(1)
+	now := time.Now()
+	tok := pureTestToken(gl, now)
+	limits := domain.SettleLimits{MinDurationMs: 5000}
+
+	verified := domain.ReplayStats{
+		Score:      gl.StarTargets[0],
+		DurationMs: 30_000,
+		HPLeft:     int64(gl.BaseHP),
+	}
+	in := domain.SettleInput{
+		Stars: 1, Result: "lose", Score: verified.Score, Kills: 0, Leaked: 0,
+		HPLeft: int(gl.BaseHP), WaveReached: 1, DurationMs: 90_000,
+		Shots: 1, Hits: 0, Reactions: 0, HeatMax: 0,
+	}
+	reported, err := domain.ValidateSettle(tok, gl, in, limits, now)
+	if err != nil {
+		t.Fatalf("前提不成立，上报本身被拒：%v", err)
+	}
+	if reported.Score != verified.Score || reported.Clamped {
+		t.Fatalf("前提不成立：上报分 %d 在 90s 额度内不应被首次裁剪，实际 %+v", verified.Score, reported)
+	}
+
+	got, err := clampSettleToVerifiedScore(tok, gl, in, limits, reported, verified, now)
+	if err != nil {
+		t.Fatalf("按核验时长钳制不应失败：%v", err)
+	}
+	if got.Score >= verified.Score || !got.Clamped {
+		t.Fatalf("in.Score == verified.Score 时虚报时长抬分未被封住：期望 <%d 且 Clamped，实际 %+v", verified.Score, got)
+	}
+}

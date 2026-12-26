@@ -26,6 +26,8 @@ jobs:
       gitleaks: ${{ steps.filter.outputs.gitleaks }}
       npm: ${{ steps.filter.outputs.npm }}
       pip: ${{ steps.filter.outputs.pip }}
+      rust: ${{ steps.filter.outputs.rust }}
+      matched: ${{ toJSON(fromJSON(steps.filter.outputs.matched || '{}')) }}
     steps:
       # paths-filter 要在仓库里跑 git diff：没有 checkout 时它会以
       # "not a git repository" 失败，整个 changes job 变红。
@@ -64,6 +66,9 @@ jobs:
               - '**/poetry.lock'
               - 'augmentor/setup.py'
               - 'pip-audit-baseline.json'
+              - '.github/workflows/supplychain-security.yml'
+            rust:
+              - 'oa4rust/backend/**'
               - '.github/workflows/supplychain-security.yml'
 
   # 盲区说明（t281）：`detect --no-git` 只扫工作树，**历史提交**里的泄露发现不了。
@@ -310,9 +315,95 @@ jobs:
           fi
           exit "$rc"
 
+  pinned-rustsec:
+    needs: changes
+    if: github.event_name != 'schedule' && needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: oa4rust/backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install pinned Rust toolchain and scanners
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 install --locked cargo-audit --version 0.22.2
+          cargo +1.88.0 install --locked cargo-deny --version 0.20.2
+          cargo +1.88.0 audit --version
+          cargo +1.88.0 deny --version
+      - name: Checkout pinned RustSec database
+        run: |
+          set -euo pipefail
+          DB="$RUNNER_TEMP/rustsec-advisory-db"
+          REV="$(tr -d '\r\n' < security/rustsec-db.rev)"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]]
+          git init "$DB"
+          git -C "$DB" remote add origin https://github.com/RustSec/advisory-db.git
+          git -C "$DB" fetch --no-tags --depth=1 origin "$REV"
+          git -C "$DB" checkout --detach "$REV"
+          test "$(git -C "$DB" rev-parse HEAD)" = "$REV"
+          test "$(git -C "$DB" remote get-url origin)" = "https://github.com/RustSec/advisory-db.git"
+          git -C "$DB" fsck --strict
+          git -C "$DB" log -1 --format='RustSec DB: %H %cI'
+          sha256sum Cargo.lock
+      - name: Audit Cargo.lock against pinned database
+        run: |
+          set -euo pipefail
+          python scripts/validate_rustsec_exceptions.py security/rustsec-exceptions.toml
+          IGNORE_ARGS="$(python scripts/validate_rustsec_exceptions.py security/rustsec-exceptions.toml --print-args)"
+          # shellcheck disable=SC2086
+          cargo +1.88.0 audit --file Cargo.lock \
+            --db "$RUNNER_TEMP/rustsec-advisory-db" \
+            --no-fetch --no-yanked --deny unsound $IGNORE_ARGS
+      - name: Enforce dependency policy
+        run: cargo +1.88.0 deny --locked --workspace check bans licenses sources
+
+  floating-rustsec:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: oa4rust/backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install pinned scanner
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 install --locked cargo-audit --version 0.22.2
+          cargo +1.88.0 audit --version
+      - name: Fetch current RustSec database
+        run: |
+          set -euo pipefail
+          DB="$RUNNER_TEMP/rustsec-advisory-db"
+          git clone --filter=blob:none https://github.com/RustSec/advisory-db.git "$DB"
+          git -C "$DB" fsck --strict
+          git -C "$DB" log -1 --format='RustSec DB: %H %cI'
+          sha256sum Cargo.lock
+      # cargo-audit --deny yanked 的 yanked 标志来自本地 crates.io 索引缓存；
+      # runner 无缓存（本 workflow 也不配 cache），不预热则每个 crate 都报
+      # 「No such crate in crates.io index」并整体退出 1（2026-10-28 实测，
+      # 该 job 历史上从未绿过）。cargo fetch 按锁文件把索引条目拉进缓存。
+      - name: Warm cargo registry index for the yanked check
+        run: cargo +1.88.0 fetch --locked
+      - name: Audit current advisories and yanked crates
+        run: |
+          set -euo pipefail
+          python scripts/validate_rustsec_exceptions.py security/rustsec-exceptions.toml
+          IGNORE_ARGS="$(python scripts/validate_rustsec_exceptions.py security/rustsec-exceptions.toml --print-args)"
+          # shellcheck disable=SC2086
+          cargo +1.88.0 audit --file Cargo.lock \
+            --db "$RUNNER_TEMP/rustsec-advisory-db" \
+            --no-fetch --deny unsound --deny yanked $IGNORE_ARGS
+
   gate:
     name: Supply-chain security gate
-    needs: [changes, secrets-baseline, gitleaks-baseline, npm-audit, pip-audit, python-lock-consistency, sbom]
+    needs: [changes, secrets-baseline, gitleaks-baseline, npm-audit, pip-audit, python-lock-consistency, sbom, pinned-rustsec, floating-rustsec]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -320,9 +411,10 @@ jobs:
         run: |
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
-          MATCHED_JSON='${{ toJSON(fromJSON(needs.changes.outputs.matched || '{}')) }}'
+          FILTERS_JSON='${{ toJSON(needs.changes.outputs) }}'
+          EVENT_NAME='${{ github.event_name }}'
           ALWAYS_ON_JSON='["changes", "python-lock-consistency", "sbom"]'
-          GATED_JSON='["npm-audit", "pip-audit"]'
+          GATED_JSON='["npm-audit", "pip-audit", "pinned-rustsec"]'
           # secrets-baseline 与 gitleaks-baseline 是互斥的一对：前者只在
           # gitleaks 路径**没**命中时跑，后者只在命中时跑。所以 secrets-baseline
           # 不能算 always-on（算进去的话，任何碰到代码的 PR 都会因为它是
@@ -331,8 +423,13 @@ jobs:
           # paths-filter 的 outputs.matched 按**过滤器名**（gitleaks/npm/pip）
           # 索引，不是 job 名；这里给出 job → 过滤器的映射，否则
           # 「命中了路径却被跳过」这条判断永远读不到值（形同不存在）。
-          FILTER_JSON='{"gitleaks-baseline": "gitleaks", "npm-audit": "npm", "pip-audit": "pip"}'
-          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$PAIR_JSON" "$FILTER_JSON" <<'PY'
+          FILTER_JSON='{"gitleaks-baseline": "gitleaks", "npm-audit": "npm", "pip-audit": "pip", "pinned-rustsec": "rust"}'
+          # floating-rustsec 只在 schedule/workflow_dispatch 运行；push/PR 下天然 skip。
+          OPTIONAL_JSON='["floating-rustsec"]'
+          # 定时/手动触发时 floating-rustsec 必跑；pinned-rustsec 在 schedule 上
+          # 被 if 排除，故不列入 schedule_only（否则 gate 必红）。
+          SCHEDULE_ONLY_JSON='["floating-rustsec"]'
+          python3 - "$NEEDS_JSON" "$FILTERS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$PAIR_JSON" "$FILTER_JSON" "$OPTIONAL_JSON" "$SCHEDULE_ONLY_JSON" "$EVENT_NAME" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
@@ -340,11 +437,17 @@ jobs:
           gated = set(json.loads(sys.argv[4]))
           pair = json.loads(sys.argv[5])
           filtermap = json.loads(sys.argv[6])
-          raw = json.loads(sys.argv[2]) if sys.argv[2].strip() else False
-          # 只有一组过滤器时 outputs.matched 是 "true"/"false"（json.loads 后为
-          # bool）；多组过滤器时才是 {过滤器名: bool}。统一成按过滤器名的映射。
-          matched = raw if isinstance(raw, dict) else {f: bool(raw) for f in filtermap.values()}
-          unknown = set(results) - (always_on | gated | set(pair))
+          optional = set(json.loads(sys.argv[7]))
+          filters = json.loads(sys.argv[2]) if sys.argv[2].strip() else {}
+          schedule_only = set(json.loads(sys.argv[8]))
+          event = sys.argv[9]
+          # needs.changes.outputs 直接包含各过滤器名（"true"/"false" 字符串），
+          # 避免依赖不存在的 steps.filter.outputs.matched。
+          matched = {f: str(filters.get(f, filters.get(job, "false"))).lower() == "true" for job, f in filtermap.items()}
+          if event in ("schedule", "workflow_dispatch"):
+              always_on |= schedule_only
+          optional |= schedule_only - always_on
+          unknown = set(results) - (always_on | gated | set(pair) | optional)
           if unknown:
               print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
               sys.exit(1)
@@ -356,7 +459,8 @@ jobs:
                   failures.append(f"{name}={state}")
               if name in always_on and state == "skipped":
                   failures.append(f"{name} skipped (core job)")
-              if name in gated and matched.get(filtermap[name]) and state == "skipped":
+              filter_name = filtermap.get(name, name)
+              if name in gated and matched.get(filter_name, False) and state == "skipped":
                   failures.append(f"{name} skipped with matching paths")
 
           # 互斥对：正常情况下恰好一个非 skipped。若其中一个已经 failure/cancelled，

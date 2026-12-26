@@ -674,8 +674,7 @@ func num2int(v any) float64 {
 
 // --- 战斗：开局 → 结算 → 回放 → 验真 ---
 
-// settleBody 构造一份合法的失败局结算上报。
-// settleBody 造一份结算请求体。
+// settleBody 构造一份与重放真值一致的结算请求体。
 //
 // # ⚠️ `replay_hash` 必须是**真哈希**（2026-10-15 整局重算接线时改的）
 //
@@ -726,13 +725,17 @@ func (e *e2e) settleBody(t *testing.T, tokenID int64) map[string]any {
 	// 上报值必须与真哈希同一局引擎产出，不能再写死占位数字。
 	out := e.realReplayOutcome(t, tokenID, picks)
 	st := out.Stats
+	result := "lose"
+	if st.Win {
+		result = "win"
+	}
 	reactionsUsed := map[string]int{}
 	if st.Reactions > 0 {
 		reactionsUsed["overheat"] = 1
 	}
 	return map[string]any{
 		"token_id":       tokenID,
-		"result":         "lose",
+		"result":         result,
 		"score":          0,
 		"duration_ms":    30000,
 		"kills":          int(st.Kills),
@@ -859,12 +862,13 @@ func TestE2EBattleFullCycle(t *testing.T) {
 	}
 
 	// 合法结算
-	status, body = e.post(t, "/api/v1/battle/settle", tok, e.settleBody(t, tokenID))
+	settle := e.settleBody(t, tokenID)
+	status, body = e.post(t, "/api/v1/battle/settle", tok, settle)
 	if status != 200 {
 		t.Fatalf("合法结算应 200，实际 %d %v", status, body)
 	}
 	battleID := num(body, "battle_id")
-	if body["result"].(string) != "lose" || body["wallet"] == nil {
+	if body["result"] != settle["result"] || body["wallet"] == nil {
 		t.Errorf("结算响应缺字段：%v", body)
 	}
 	// 任务进度应被推进（kills 指标）
