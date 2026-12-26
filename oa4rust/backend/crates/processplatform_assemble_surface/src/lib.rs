@@ -402,3 +402,6 @@ mod read_my_xread_tests {
         cleanup(&pool).await;
     }
 }
+
+#[cfg(test)]
+mod tests_r445_serialnumber_legacy_get;

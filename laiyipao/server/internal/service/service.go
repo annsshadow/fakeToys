@@ -207,8 +207,15 @@ type Service struct {
 	// 逐名锁定 10 项，加 share_ 事件会破坏 C13 契约，故不写 client_events，
 	// 只在进程内记事件（不引入新表）。生产要持久化时另开任务扩展埋点白名单。
 	shareEventsMu sync.Mutex
-	shareEvents   []ShareEvent
+	// #449：固定容量环形缓冲。埋点只是进程内诊断数据，不能随流量无界增长；
+	// 满了覆盖最旧事件，`ShareEvents()` 返回副本时按时间顺序展开。
+	shareEvents      []ShareEvent
+	shareEventsStart int
+	shareEventsCount int
 }
+
+// shareEventCapacity 是进程内分享埋点的历史上限（保留最近 N 条）。
+const shareEventCapacity = 256
 
 // leaderboardCacheKinds 是与 `leaderboardKinds` 同步的三个榜。
 //

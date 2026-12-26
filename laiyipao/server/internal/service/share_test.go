@@ -123,6 +123,26 @@ func TestShareEventsRecordedOnce(t *testing.T) {
 	}
 }
 
+// TestShareEventsBounded 钉住 #449：埋点不能无界累积，固定容量满后只保留最近 N 条。
+func TestShareEventsBounded(t *testing.T) {
+	svc := newShareSvc(t)
+	ctx := context.Background()
+	for i := 0; i < shareEventCapacity+10; i++ {
+		if _, err := svc.GenerateShareCard(ctx, 42, 1); err != nil {
+			t.Fatalf("第 %d 次生成失败: %v", i, err)
+		}
+	}
+	evs := svc.ShareEvents()
+	if len(evs) != shareEventCapacity {
+		t.Fatalf("埋点应保留最近 %d 条，实际 %d", shareEventCapacity, len(evs))
+	}
+	for _, ev := range evs {
+		if ev.Event != domain.ShareEventCreate || ev.UserID != 42 {
+			t.Fatalf("环形缓冲顺序错乱: %+v", ev)
+		}
+	}
+}
+
 // TestShareBusinessDayTimezone 跨天时区：UTC 16:30 = 北京次日，业务日按 Asia/Shanghai 归一。
 func TestShareBusinessDayTimezone(t *testing.T) {
 	utc1630 := time.Date(2026, 3, 10, 16, 30, 0, 0, time.UTC)

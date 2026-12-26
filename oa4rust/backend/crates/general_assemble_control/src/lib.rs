@@ -2850,15 +2850,25 @@ pub async fn worktime_isworktime_date(
 pub async fn worktime_minutesofworkday(
     pool: Extension<Pool>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let _ = pool;
-    // W12 收敛：对齐 ActionMinutesOfWorkDay 契约——Wo extends WrapInteger（仅 value 键）。
-    // 值 = Config.workTime().minutesOfWorkDay()，干净参考默认 420 分钟
-    // （上午 09:00-11:30=150 + 下午 13:00-17:30=270，WorkTime 缺省配置）。
-    // 种子无 worktime 自定义 → 双侧恒 420，返回缺省值即可闭合。
+    // 对齐 ActionMinutesOfWorkDay 契约（Wo extends WrapInteger，仅 value 键）：
+    // 与同 crate 的其他工时端点共用 x_general_assemble_worktime 数据源，取已配置
+    // 工时行的 minutes；无配置时回退默认 420 分钟（09:00-11:30 + 13:00-17:30）。
+    let client = shared::db::acquire(&pool).await?;
+    let row = client
+        .query_one(
+            "SELECT COALESCE(SUM(minutes), 0)::bigint AS total \
+             FROM x_general_assemble_worktime \
+             WHERE is_worktime = true AND minutes IS NOT NULL",
+            &[],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let configured: i64 = row.get("total");
+    let minutes = if configured > 0 { configured } else { 420 };
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([(
             "value".to_string(),
-            Value::Number(serde_json::Number::from(420)),
+            Value::Number(serde_json::Number::from(minutes)),
         )]),
     ))))
 }

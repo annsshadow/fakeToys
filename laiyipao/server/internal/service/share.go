@@ -106,17 +106,37 @@ func (s *Service) ResolveShareCard(ctx context.Context, userID int64, code strin
 }
 
 // recordShareEvent 记一条进程内埋点（并发安全）。
+//
+// #449：埋点使用固定容量环形缓冲，避免长驻进程内存随每次分享单调增长。
+// 只保留最近 shareEventCapacity 条，旧事件被覆盖。
 func (s *Service) recordShareEvent(ev ShareEvent) {
 	s.shareEventsMu.Lock()
-	s.shareEvents = append(s.shareEvents, ev)
+	if cap(s.shareEvents) < shareEventCapacity {
+		s.shareEvents = make([]ShareEvent, shareEventCapacity)
+	}
+	if s.shareEventsCount < shareEventCapacity {
+		s.shareEvents[(s.shareEventsStart+s.shareEventsCount)%shareEventCapacity] = ev
+		s.shareEventsCount++
+	} else {
+		s.shareEvents[s.shareEventsStart] = ev
+		s.shareEventsStart++
+		if s.shareEventsStart == shareEventCapacity {
+			s.shareEventsStart = 0
+		}
+	}
 	s.shareEventsMu.Unlock()
 }
 
-// ShareEvents 返回进程内埋点副本（供测试/诊断对拍，不暴露内部切片）。
+// ShareEvents 返回进程内埋点副本（按记录时间顺序，供测试/诊断对拍）。
 func (s *Service) ShareEvents() []ShareEvent {
 	s.shareEventsMu.Lock()
 	defer s.shareEventsMu.Unlock()
-	out := make([]ShareEvent, len(s.shareEvents))
-	copy(out, s.shareEvents)
+	out := make([]ShareEvent, s.shareEventsCount)
+	first := shareEventCapacity - s.shareEventsStart
+	if first > s.shareEventsCount {
+		first = s.shareEventsCount
+	}
+	copy(out, s.shareEvents[s.shareEventsStart:s.shareEventsStart+first])
+	copy(out[first:], s.shareEvents[:s.shareEventsCount-first])
 	return out
 }

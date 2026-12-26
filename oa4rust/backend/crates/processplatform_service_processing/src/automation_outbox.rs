@@ -31,6 +31,9 @@ pub const OUTBOX_LEASE_SECONDS: f64 = 300.0;
 /// 单次投递的超时。必须远小于 [`OUTBOX_LEASE_SECONDS`]（300s），
 /// 否则慢 sender 会让行在自己手里过期、被另一个 worker 重领再投一次。
 pub const OUTBOX_SEND_TIMEOUT_SECS: u64 = 60;
+/// #451：已终态（delivered / failed）行的保留期。outbox 是投递介质而非永久账本，
+/// 超过保留期后由 [`cleanup_terminal_outbox`] 删除，避免表与索引随业务量单调增长。
+pub const OUTBOX_RETENTION_SECS: i64 = 7 * 24 * 3600;
 
 /// F4: 认领一批时的租约必须覆盖整批最坏投递耗时（limit × 单次超时 + 余量），
 /// 否则前序慢投递会让后序行在自己手里过期、被另一实例重复认领。
@@ -106,6 +109,27 @@ pub async fn claim_outbox_batch(
             attempts: r.get("attempts"),
         })
         .collect())
+}
+
+/// #451：删除超过保留期的终态行（delivered / failed）。
+///
+/// 只删终态，pending（含租约中/退避中）一律保留；借用 worker 认领索引
+/// `(status, next_attempt_at)` 的前导列过滤，再按 `updated_at` 判保留期。
+/// 返回删除行数。
+pub async fn cleanup_terminal_outbox(
+    client: &impl deadpool_postgres::GenericClient,
+    retention_secs: i64,
+) -> Result<u64, AppError> {
+    let deleted = client
+        .execute(
+            "DELETE FROM x_automation_outbox \
+              WHERE status IN ('delivered', 'failed') \
+                AND updated_at < now() - make_interval(secs => $1)",
+            &[&(retention_secs as f64)],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(deleted)
 }
 
 /// 投递结果落库。返回 `"delivered"` / `"retry"` / `"failed"`。
@@ -584,6 +608,14 @@ pub fn start_background(pool: deadpool_postgres::Pool) -> tokio::task::JoinHandl
                         }
                         Err(e) => tracing::warn!(error = %e, "automation outbox run failed"),
                     }
+                    // #451：每轮投递顺带清理过期终态行；失败只告警，不影响投递。
+                    match cleanup_terminal_outbox(&client, OUTBOX_RETENTION_SECS).await {
+                        Ok(0) => {}
+                        Ok(deleted) => {
+                            tracing::info!(deleted, "automation outbox retention cleanup done")
+                        }
+                        Err(e) => tracing::warn!(error = %e, "automation outbox retention cleanup failed"),
+                    }
                 }
             }
         }
@@ -755,6 +787,66 @@ mod outbox_worker_tests {
             tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
             Ok(())
         }
+    }
+
+    /// #451：保留期清理只删过期终态行，pending 与未过期终态行必须保留。
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn retention_cleanup_removes_only_expired_terminal_rows() {
+        let _guard = DB_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pool = shared::testing::test_pool();
+        let Ok(client) = pool.get().await else { return };
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE 't451-%'",
+                &[],
+            )
+            .await;
+        for (key, status, age_days) in [
+            ("t451-delivered-old", "delivered", 8),
+            ("t451-failed-old", "failed", 8),
+            ("t451-delivered-fresh", "delivered", 1),
+            ("t451-pending-old", "pending", 8),
+        ] {
+            client
+                .execute(
+                    "INSERT INTO x_automation_outbox \
+                     (rule_id, event_type, event_key, payload, status, updated_at) \
+                     VALUES ('t451-test', 'task_completed', $1, '{}'::jsonb, $2, \
+                             now() - make_interval(days => $3))",
+                    &[&key, &status, &age_days],
+                )
+                .await
+                .unwrap();
+        }
+        let deleted = cleanup_terminal_outbox(&client, OUTBOX_RETENTION_SECS)
+            .await
+            .unwrap();
+        assert_eq!(deleted, 2);
+        let remaining: Vec<String> = client
+            .query(
+                "SELECT event_key FROM x_automation_outbox \
+                  WHERE event_key LIKE 't451-%' ORDER BY event_key",
+                &[],
+            )
+            .await
+            .unwrap()
+            .iter()
+            .map(|r| r.get(0))
+            .collect();
+        assert_eq!(
+            remaining,
+            vec![
+                "t451-delivered-fresh".to_string(),
+                "t451-pending-old".to_string()
+            ]
+        );
+        let _ = client
+            .execute(
+                "DELETE FROM x_automation_outbox WHERE event_key LIKE 't451-%'",
+                &[],
+            )
+            .await;
     }
 
     #[tokio::test]
