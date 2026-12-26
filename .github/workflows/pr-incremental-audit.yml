@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   audit:
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.actor.login != 'dependabot[bot]'
     name: Read-only incremental PR audit
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -89,7 +89,6 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
-          ping: 100.113.114.71
 
       - name: Request short-lived Magpie gateway key
         if: steps.pr.outputs.skip != 'true'
@@ -128,7 +127,7 @@ jobs:
       - name: Run read-only Codex incremental audit
         if: steps.pr.outputs.skip != 'true'
         id: codex
-        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        uses: openai/codex-action # v1
         with:
           openai-api-key: ${{ steps.magpie-key.outputs.api_key }}
           responses-api-endpoint: ${{ vars.MAGPIE_BASE_URL }}/v1/responses
