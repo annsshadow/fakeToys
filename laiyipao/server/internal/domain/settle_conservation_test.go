@@ -10,16 +10,17 @@ package domain
 
 import "testing"
 
-// 一只怪只能被结算一次：击杀或漏怪。
-//
-// 利用方式：kills=maxKills（拿满击杀掉落）、leaked=maxKills
-// （让 enemiesResolved 成立），两个上界检查都通过。
-func TestValidateSettleRejectsKillsPlusLeakedOverTotal(t *testing.T) {
+// 引擎的 Leaked 记录漏怪**事件**数（远程敌人在射程内每次攻击都会 +1），
+// 合法战斗中 kills+Leaked 可以超过总怪数；唯一敌人归属由重放真值精确比对保证，
+// ValidateSettle 不能把这种战斗误判为超额上报。
+func TestValidateSettleAllowsRepeatedLeakEventsWithMaxKills(t *testing.T) {
 	gl := testLevel()
 	in := baseInput(gl)
 	in.Kills = MaxKillsFor(gl)
 	in.Leaked = MaxKillsFor(gl)
-	settleErr(t, gl, in, ErrTooManyLeaked)
+	in.HPLeft = 0
+	in.Shots = legalShots(gl, in.DurationMs)
+	settleOK(t, gl, in)
 }
 
 // 有击杀却一次都没发射过 = 伪造。
