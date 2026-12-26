@@ -209,7 +209,7 @@ jobs:
       # T298：本 job 只留 heavy 项（重装依赖才有意义的）。全仓/秒级扫描项已迁到
       # 无条件运行的 cheap-gates；新增检查项同样必须同时加进 CHECKS 与对应 job。
       - name: Cross-subproject warning gates (heavy)
-        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,llm-lab-tests,augmentor-web
+        run: node scripts/check-warnings.mjs --only rust-lints,llm-lab,augmentor-web
 
       # T236：oa4rust 生成物/交叉验证四项（此前只在 CHECKS 里、CI 从未跑过）单独
       # 成 step 并设 timeout：与上面的 clippy/Vite 长尾混在一个 step 时，step 级

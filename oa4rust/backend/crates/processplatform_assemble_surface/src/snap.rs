@@ -5,6 +5,14 @@ use super::*;
 use crate::dto::id_deleted_row::IdDeletedRow;
 use crate::dto::snap::SnapRow;
 use crate::guards::{u4_require_session, u4_work_read_access};
+use crate::u2_support::{u2_snap_cursor_filtered_access_filtered, u2_snap_page_access_filtered};
+
+/// t688：与 `u4_work_read_access` 同源的归属 SQL 谓词（只绑定 $1 = actor）。
+/// 在分页 SQL 的 WHERE 里下推，保证「先过滤归属再 LIMIT」。
+const SNAP_WORK_ACCESS_SQL: &str = "EXISTS(SELECT 1 FROM x_work w WHERE w.id = \"pp_c_snap\".\"xwork\" \
+    AND w.deleted_at IS NULL AND LOWER(TRIM(w.creator)) = LOWER(TRIM($1))) \
+    OR EXISTS(SELECT 1 FROM x_task t WHERE t.work = \"pp_c_snap\".\"xwork\" \
+    AND t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($1)))";
 
 /// t460：快照行读门。`xwork` 可空（065 迁移），空值无归属可判，只允许 admin。
 async fn snap_work_read_access<C: deadpool_postgres::GenericClient>(
@@ -52,37 +60,16 @@ async fn snap_anchor_read_access<C: deadpool_postgres::GenericClient>(
     snap_work_read_access(pool, Some(client), session, work_id.as_deref()).await
 }
 
-/// t688：与 `u4_work_read_access` 同口径的结果行归属过滤。
-/// admin 全量放行；非 admin 仅保留 `xwork` 属于本人创建的 work 或本人任务的 snap，
-/// `xwork` 为空的行无归属可判，fail-closed 不返回。
-async fn snap_filter_rows_by_work_access(
+/// t688：非 admin 返回下推到 SQL 的归属谓词与 actor；admin 返回 None 表示全量放行。
+async fn snap_access_predicate(
     pool: &Pool,
     session: &shared::session::Session,
-    rows: Vec<deadpool_postgres::tokio_postgres::Row>,
-) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
+) -> Result<Option<(&'static str, String)>, AppError> {
     if shared::middleware::is_admin(pool, &session.person_unique).await {
-        return Ok(rows);
+        Ok(None)
+    } else {
+        Ok(Some((SNAP_WORK_ACCESS_SQL, session.person_unique.clone())))
     }
-    let client = shared::db::acquire(pool).await?;
-    let allowed: std::collections::HashSet<String> = client
-        .query(
-            "SELECT w.id AS work_id FROM x_work w WHERE w.deleted_at IS NULL AND LOWER(TRIM(w.creator)) = LOWER(TRIM($1)) \
-             UNION SELECT t.work AS work_id FROM x_task t WHERE t.deleted_at IS NULL AND LOWER(TRIM(t.person)) = LOWER(TRIM($1))",
-            &[&session.person_unique],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .into_iter()
-        .map(|row| row.get::<_, String>("work_id"))
-        .collect();
-    Ok(rows
-        .into_iter()
-        .filter(|row| {
-            row.get::<_, Option<String>>("xwork")
-                .as_deref()
-                .is_some_and(|w| allowed.contains(w))
-        })
-        .collect())
 }
 
 #[allow(non_snake_case)]
@@ -236,10 +223,13 @@ pub async fn snap_u2_list_next_count(
         let client = shared::db::acquire(&pool).await?;
         snap_anchor_read_access(&pool, &client, &session, &id).await?;
     }
-    let rows = snap_filter_rows_by_work_access(
+    let access = snap_access_predicate(&pool, &session).await?;
+    let rows = u2_snap_page_access_filtered(
         &pool,
-        &session,
-        u2_snap_page(&pool, &id, count, false).await?,
+        &id,
+        count,
+        false,
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     let data: Vec<Value> = rows.iter().map(u2_snap_json).collect();
@@ -262,10 +252,13 @@ pub async fn snap_u2_list_prev_count(
         let client = shared::db::acquire(&pool).await?;
         snap_anchor_read_access(&pool, &client, &session, &id).await?;
     }
-    let mut rows = snap_filter_rows_by_work_access(
+    let access = snap_access_predicate(&pool, &session).await?;
+    let mut rows = u2_snap_page_access_filtered(
         &pool,
-        &session,
-        u2_snap_page(&pool, &id, count, true).await?,
+        &id,
+        count,
+        true,
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     rows.reverse();
@@ -430,11 +423,15 @@ pub async fn snap_list_id_next_count_application_applicationFlag(
         let client = shared::db::acquire(&pool).await?;
         snap_anchor_read_access(&pool, &client, &session, &id).await?;
     }
-    let rows = snap_filter_rows_by_work_access(
+    let access = snap_access_predicate(&pool, &session).await?;
+    let rows = u2_snap_cursor_filtered_access_filtered(
         &pool,
-        &session,
-        u2_snap_cursor_filtered(&pool, &id, count, false, "xapplication", &application_flag)
-            .await?,
+        &id,
+        count,
+        false,
+        "xapplication",
+        &application_flag,
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     Ok(u2_snap_cursor_response(rows, false))
@@ -451,10 +448,15 @@ pub async fn snap_list_id_prev_count_application_applicationFlag(
         let client = shared::db::acquire(&pool).await?;
         snap_anchor_read_access(&pool, &client, &session, &id).await?;
     }
-    let rows = snap_filter_rows_by_work_access(
+    let access = snap_access_predicate(&pool, &session).await?;
+    let rows = u2_snap_cursor_filtered_access_filtered(
         &pool,
-        &session,
-        u2_snap_cursor_filtered(&pool, &id, count, true, "xapplication", &application_flag).await?,
+        &id,
+        count,
+        true,
+        "xapplication",
+        &application_flag,
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     Ok(u2_snap_cursor_response(rows, true))
@@ -471,10 +473,15 @@ pub async fn snap_list_id_next_count_process_processFlag(
         let client = shared::db::acquire(&pool).await?;
         snap_anchor_read_access(&pool, &client, &session, &id).await?;
     }
-    let rows = snap_filter_rows_by_work_access(
+    let access = snap_access_predicate(&pool, &session).await?;
+    let rows = u2_snap_cursor_filtered_access_filtered(
         &pool,
-        &session,
-        u2_snap_cursor_filtered(&pool, &id, count, false, "xprocess", &process_flag).await?,
+        &id,
+        count,
+        false,
+        "xprocess",
+        &process_flag,
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     Ok(u2_snap_cursor_response(rows, false))
@@ -491,10 +498,15 @@ pub async fn snap_list_id_prev_count_process_processFlag(
         let client = shared::db::acquire(&pool).await?;
         snap_anchor_read_access(&pool, &client, &session, &id).await?;
     }
-    let rows = snap_filter_rows_by_work_access(
+    let access = snap_access_predicate(&pool, &session).await?;
+    let rows = u2_snap_cursor_filtered_access_filtered(
         &pool,
-        &session,
-        u2_snap_cursor_filtered(&pool, &id, count, true, "xprocess", &process_flag).await?,
+        &id,
+        count,
+        true,
+        "xprocess",
+        &process_flag,
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     Ok(u2_snap_cursor_response(rows, true))
