@@ -19,11 +19,10 @@ supplychain-security.yml:
   # floating-rustsec 只在 schedule/workflow_dispatch 运行；push/PR 下合法 skipped。
   optional:
     - floating-rustsec
-  # 定时/手动触发时 pinned-rustsec 与 floating-rustsec 都必跑。
+  # 定时/手动触发时 floating-rustsec 必跑；pinned-rustsec 在 schedule 上被 if 排除。
   schedule_only:
-    - pinned-rustsec
     - floating-rustsec
-  # paths-filter 的 outputs.matched 按过滤器名索引，gate 用它把 job 映射到过滤器。
+  # needs.changes.outputs 按过滤器名索引，gate 用 filter_map 把 job 映射到过滤器。
   filter_map:
     gitleaks-baseline: gitleaks
     npm-audit: npm

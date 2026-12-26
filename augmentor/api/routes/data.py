@@ -667,10 +667,8 @@ async def analyze_data(filename: str):
     """分析数据集（覆盖度、统计信息、去重报告）"""
     file_path = _require_data_file(filename)
 
-    # t547 / t538-F1：analyze_dataset 自己 open+json.load，绕过共享读侧；坏形状
-    # （顶层对象）会被当条目迭代 → 500。先做与 /api/data/load 同一份形状/编码判决。
-    # 不走 read_json_file 的 LRU 缓存：analyze_dataset 还要再读一遍，缓存整份
-    # 数据只会让大文件在管道执行期间常驻两份内存。
+    # t547 / t538-F1：先做与 /api/data/load 同一份形状/编码判决（坏形状 400）；
+    # 用不缓存的 read_items，避免 LRU 缓存与 analyze_dataset 各留一份大文件数据。
     await run_in_thread(read_items, file_path)
 
     try:

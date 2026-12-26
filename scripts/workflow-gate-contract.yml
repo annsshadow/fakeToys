@@ -52,16 +52,17 @@ scorecard.yml:
   # 定时/手动/默认分支 push 的姿态体检，无 needs 依赖；不阻塞 PR。
   always_on: [analysis]
   gated: []
-pr-audit.yml:
-  # 合并原 PR audit intake / PR incremental AI audit / audit issue sync static checks：
-  # 单一 pull_request 入口，changes 同时给出 matched(**) 与 sync(审计脚本/提示词路径)。
-  # intake 在所有 PR 上必跑；audit 与 validate-issue-sync 各自按对应过滤器 gated。
-  always_on: [changes, intake]
-  gated: [validate-issue-sync]
-  optional: [audit]
+pr-audit-intake.yml:
+  # 无密钥、无写权限的 pull_request 交接；changes 同时输出 matched(**) 与 sync。
+  always_on: [changes]
+  gated: [intake, validate-issue-sync]
   filter_map:
+    intake: matched
     validate-issue-sync: sync
-    audit: matched
+pr-incremental-audit.yml:
+  # workflow_run 触发；只在 intake 成功且非 bot actor 时运行特权只读审计。
+  always_on: []
+  gated: [audit]
 repository-audit.yml:
   # PR 上只跑轻量 health report；定时/手动额外运行 deep-audit 且必跑。
   always_on: [audit]

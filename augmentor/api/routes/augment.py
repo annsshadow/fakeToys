@@ -85,8 +85,8 @@ class _InflightRun:
 _INFLIGHT: dict[str, _InflightRun] = {}
 _INFLIGHT_LOCK = threading.Lock()
 
-#: t108 后到者最多等先到者这么久（秒）。超时说明先到者卡死，后到者先请求中止旧任务，
-#: 再取得同一 task_id 的独占执行权。测试用 monkeypatch 改小。
+#: t108 后到者最多等先到者这么久（秒）。超时说明先到者可能卡死，后到者先请求中止旧任务，
+#: 等它真正退出后才取得同一 task_id 的独占执行权。测试用 monkeypatch 改小。
 _INFLIGHT_WAIT_SECONDS = 300.0
 #: 请求中止旧任务后，最多再等它这么久收尾；超过即拒绝本次重跑，避免并发竞争断点/输出。
 _INFLIGHT_CANCEL_GRACE_SECONDS = 30.0
@@ -111,31 +111,27 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
     Returns:
         增强报告（后到者复用时 `output_file` 换成自己的路径）
     """
-    with _INFLIGHT_LOCK:
-        leader = _INFLIGHT.get(task_id)
-        if leader is None:
-            leader = _InflightRun(options, str(output_path))
-            _INFLIGHT[task_id] = leader
-            is_leader = True
-        else:
-            is_leader = False
+    while True:
+        with _INFLIGHT_LOCK:
+            current = _INFLIGHT.get(task_id)
+            if current is None:
+                leader = _InflightRun(options, str(output_path))
+                _INFLIGHT[task_id] = leader
+                break
+        leader = current
 
-    if not is_leader:
         if not leader.done.wait(_INFLIGHT_WAIT_SECONDS):
             # PR #453 review：超时并不等于旧任务已停止，直接重跑会让同一 task_id
-            # 两个执行竞争断点与输出文件。先请求中止，再等它退出并接管独占执行权。
+            # 两个执行竞争断点与输出文件。先请求中止并等它退出；宽限内仍未退出
+            # 就明确拒绝本次请求，绝不与原任务并发。
             leader.cancel_requested = True
             if not leader.done.wait(_INFLIGHT_CANCEL_GRACE_SECONDS):
                 raise RuntimeError("previous task for the same input is still running")
-            with _INFLIGHT_LOCK:
-                if _INFLIGHT.get(task_id) is leader:
-                    _INFLIGHT[task_id] = leader
-                    is_leader = True
-                else:
-                    is_leader = False
-            if not is_leader:
-                return _run_deduped(task_id, options, output_path, run)
-            return _run_as_leader(task_id, leader, run)
+            # 旧任务已退出（_run_as_leader 在 done.set() 前先释放占位）。回到循环
+            # 顶部在锁内原子占位：抢到空位的新建自己的 _InflightRun 再跑（绝不复用
+            # 已 done 的旧占位）；若已被其它等待者抢先，则改为等那只新 leader。
+            continue
+
         same_path = str(output_path) == leader.output_path
         if (
             leader.error is None
@@ -174,11 +170,12 @@ def _run_as_leader(task_id: str, leader: _InflightRun, run):
         leader.report = report
         return report
     finally:
-        leader.done.set()
         with _INFLIGHT_LOCK:
             if _INFLIGHT.get(task_id) is leader:
                 del _INFLIGHT[task_id]
-
+        # 先删占位再发完成信号：保证 done 置位时表项已释放（或已属于接管者），
+        # 后到者不会看到「done 已置位但表项仍是旧 leader」的中间态。
+        leader.done.set()
 
 
 class CheckpointListResponse(BaseModel):
@@ -318,11 +315,6 @@ async def start_augmentation(
             # 端点若在这里补成 True，配置臂就永远拿不到控制权——那正是要避免的
             # 「键写在请求模型里、读者却只有代码默认值」的幽灵面。
             def run():
-                with _INFLIGHT_LOCK:
-                    current = _INFLIGHT.get(task_id)
-                    cancelled = current is not None and current.cancel_requested
-                if cancelled:
-                    raise RuntimeError("task superseded by a newer run for the same input")
                 return p.augment_dataset(
                     str(input_path),
                     str(output_path),

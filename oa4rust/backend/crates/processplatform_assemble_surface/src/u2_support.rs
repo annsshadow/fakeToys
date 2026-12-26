@@ -102,24 +102,23 @@ pub(crate) async fn u2_snap_page(
     count: i64,
     forward: bool,
 ) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
-    u2_snap_page_access_filtered(pool, anchor_id, count, forward, None, None).await
+    u2_snap_page_access_filtered(pool, anchor_id, count, forward, None).await
 }
 
 /// t688：先按归属过滤再 LIMIT 的游标页查询。
-/// `allowed_work_sql` 必须是内部构造的 `x_work`/`x_task` EXISTS 谓词（无外部输入），
-/// `actor` 是该谓词唯一的绑定参数。这样前 `count` 条全是无权快照时不会返回空页。
+/// `access` 为 `(allowed_work_sql, actor)`：谓词必须是内部构造的 `x_work`/`x_task` EXISTS
+/// （无外部输入），`actor` 是该谓词唯一的绑定参数。这样前 `count` 条全是无权快照时不会返回空页。
 pub(crate) async fn u2_snap_page_access_filtered(
     pool: &Pool,
     anchor_id: &str,
     count: i64,
     forward: bool,
-    allowed_work_sql: Option<&str>,
-    actor: Option<&str>,
+    access: Option<(&str, &str)>,
 ) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
     let limit = count.clamp(1, 500);
     let client = shared::db::acquire(pool).await?;
-    match (allowed_work_sql, actor) {
-        (Some(access_sql), Some(actor)) => {
+    match access {
+        Some((access_sql, actor)) => {
             // 占位符：$1=anchor_id，$2=limit，$3=actor（由 access_sql 中的 $1 归一而来）。
             let sql = format!(
                 "SELECT {} FROM \"pp_c_snap\" WHERE \"xcreateTime\" {} \
@@ -497,8 +496,7 @@ pub(crate) async fn u2_snap_cursor_filtered(
     col: &str,
     val: &str,
 ) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
-    u2_snap_cursor_filtered_access_filtered(pool, anchor_id, count, forward, col, val, None, None)
-        .await
+    u2_snap_cursor_filtered_access_filtered(pool, anchor_id, count, forward, col, val, None).await
 }
 
 pub(crate) async fn u2_snap_cursor_filtered_access_filtered(
@@ -508,13 +506,12 @@ pub(crate) async fn u2_snap_cursor_filtered_access_filtered(
     forward: bool,
     col: &str,
     val: &str,
-    allowed_work_sql: Option<&str>,
-    actor: Option<&str>,
+    access: Option<(&str, &str)>,
 ) -> Result<Vec<deadpool_postgres::tokio_postgres::Row>, AppError> {
     let limit = count.clamp(1, 500);
     let client = shared::db::acquire(pool).await?;
-    match (allowed_work_sql, actor) {
-        (Some(access_sql), Some(actor)) => {
+    match access {
+        Some((access_sql, actor)) => {
             // 占位符：$1=col 过滤值，$2=anchor_id，$3=limit，$4=actor（access_sql 中 $1 归一）。
             let sql = format!(
                 "SELECT {} FROM \"pp_c_snap\" WHERE ({col} = $1) AND \"xcreateTime\" {} \

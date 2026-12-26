@@ -319,7 +319,7 @@ fakeToys/
 │   ├── shared/       # 📚 跨项目解决方案与报告
 │   └── work/         # 🗂️ 过程产物（计划/审计/ops）
 ├── scripts/          # 🛠️ 通用脚本（check-warnings.mjs 等）
-└── .github/workflows # 🤖 14 条 CI 流水线
+└── .github/workflows # 🤖 15 条 CI 流水线
 ```
 
 <a id="quickstart"></a>

@@ -1,0 +1,143 @@
+name: PR audit intake
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-audit-intake-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      matched: ${{ steps.filter.outputs.matched }}
+      sync: ${{ steps.filter.outputs.sync }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: filter
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            matched:
+              - "**"
+            sync:
+              - ".github/workflows/pr-audit-intake.yml"
+              - ".github/workflows/pr-incremental-audit.yml"
+              - ".github/workflows/repository-audit.yml"
+              - ".github/codex/prompts/pr-incremental-audit.md"
+              - ".github/scripts/sync-audit-issues.mjs"
+              - "scripts/workflow-gate-contract.yml"
+              - "docs/work/cross/audits/weekly-deep-audit-setup.md"
+
+  intake:
+    name: Prepare trusted PR audit handoff
+    needs: changes
+    if: needs.changes.outputs.matched == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Record PR metadata
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          {
+            echo "## PR audit intake"
+            echo "- PR: #${PR_NUMBER}"
+            echo "- Head: `${PR_HEAD_SHA}`"
+            echo "- Base: `${PR_BASE_SHA}`"
+            echo
+            echo "This workflow intentionally has no repository secrets, Tailscale access, model credentials, or write permissions."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  validate-issue-sync:
+    name: Validate audit issue sync script
+    needs: changes
+    if: needs.changes.outputs.matched == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Check Node.js syntax
+        run: node --check .github/scripts/sync-audit-issues.mjs
+
+      - name: Check PR audit workflow security boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet PyYAML
+          python3 - <<'PY'
+          import pathlib
+          import yaml
+
+          intake = yaml.safe_load(pathlib.Path(".github/workflows/pr-audit-intake.yml").read_text(encoding="utf-8"))
+          privileged = yaml.safe_load(pathlib.Path(".github/workflows/pr-incremental-audit.yml").read_text(encoding="utf-8"))
+          assert "workflow_run" in privileged[True], "特权审计必须由 workflow_run 触发"
+          assert intake["permissions"] == {"contents": "read"}, "intake 顶层权限必须只读"
+          intake_job = intake["jobs"]["intake"]
+          assert "secrets." not in str(intake_job), "intake 不得引用 secrets"
+          assert intake_job.get("permissions") is None, "intake 不得声明额外权限"
+          audit = privileged["jobs"]["audit"]
+          checkout = next(s for s in audit["steps"] if s.get("uses", "").startswith("actions/checkout@"))
+          assert checkout["with"].get("ref") == "${{ github.event.repository.default_branch }}", "审计 job 只能检出可信默认分支"
+          codex = next(s for s in audit["steps"] if s.get("id") == "codex")
+          assert codex["with"]["permission-profile"] == ":read-only"
+          assert "dependabot[bot]" in audit["if"], "bot PR 应跳过特权审计"
+          PY
+          grep -q "PR diff" .github/codex/prompts/pr-incremental-audit.md
+
+  gate:
+    name: PR audit intake gate
+    needs: [changes, intake, validate-issue-sync]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          FILTERS_JSON='${{ toJSON(needs.changes.outputs) }}'
+          ALWAYS_ON_JSON='["changes"]'
+          GATED_JSON='["intake", "validate-issue-sync"]'
+          FILTER_JSON='{"intake": "matched", "validate-issue-sync": "sync"}'
+          python3 - "$NEEDS_JSON" "$FILTERS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$FILTER_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          filters = json.loads(sys.argv[2]) if sys.argv[2].strip() else {}
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+          filter_map = json.loads(sys.argv[5])
+          matched = {f: str(filters.get(f, filters.get(job, "false"))).lower() == "true" for job, f in filter_map.items()}
+          unknown = set(results) - (always_on | gated)
+          if unknown:
+              print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} skipped (core job)")
+              if name in gated and matched.get(filter_map.get(name, name)) and state == "skipped":
+                  failures.append(f"{name} skipped with matching paths")
+
+          if failures:
+              print("::error::workflow gate failed: " + "; ".join(failures))
+              sys.exit(1)
+          print("workflow gate passed")
+          PY

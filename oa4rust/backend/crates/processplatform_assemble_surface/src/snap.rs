@@ -229,8 +229,7 @@ pub async fn snap_u2_list_next_count(
         &id,
         count,
         false,
-        access.as_ref().map(|(sql, _)| *sql),
-        access.as_ref().map(|(_, actor)| actor.as_str()),
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     let data: Vec<Value> = rows.iter().map(u2_snap_json).collect();
@@ -259,8 +258,7 @@ pub async fn snap_u2_list_prev_count(
         &id,
         count,
         true,
-        access.as_ref().map(|(sql, _)| *sql),
-        access.as_ref().map(|(_, actor)| actor.as_str()),
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     rows.reverse();
@@ -433,8 +431,7 @@ pub async fn snap_list_id_next_count_application_applicationFlag(
         false,
         "xapplication",
         &application_flag,
-        access.as_ref().map(|(sql, _)| *sql),
-        access.as_ref().map(|(_, actor)| actor.as_str()),
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     Ok(u2_snap_cursor_response(rows, false))
@@ -459,8 +456,7 @@ pub async fn snap_list_id_prev_count_application_applicationFlag(
         true,
         "xapplication",
         &application_flag,
-        access.as_ref().map(|(sql, _)| *sql),
-        access.as_ref().map(|(_, actor)| actor.as_str()),
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     Ok(u2_snap_cursor_response(rows, true))
@@ -485,8 +481,7 @@ pub async fn snap_list_id_next_count_process_processFlag(
         false,
         "xprocess",
         &process_flag,
-        access.as_ref().map(|(sql, _)| *sql),
-        access.as_ref().map(|(_, actor)| actor.as_str()),
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     Ok(u2_snap_cursor_response(rows, false))
@@ -511,8 +506,7 @@ pub async fn snap_list_id_prev_count_process_processFlag(
         true,
         "xprocess",
         &process_flag,
-        access.as_ref().map(|(sql, _)| *sql),
-        access.as_ref().map(|(_, actor)| actor.as_str()),
+        access.as_ref().map(|(sql, actor)| (*sql, actor.as_str())),
     )
     .await?;
     Ok(u2_snap_cursor_response(rows, true))

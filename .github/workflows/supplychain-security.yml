@@ -411,7 +411,7 @@ jobs:
         run: |
           set -euo pipefail
           NEEDS_JSON='${{ toJSON(needs) }}'
-          MATCHED_JSON='${{ toJSON(fromJSON(needs.changes.outputs.matched || '{}')) }}'
+          FILTERS_JSON='${{ toJSON(needs.changes.outputs) }}'
           EVENT_NAME='${{ github.event_name }}'
           ALWAYS_ON_JSON='["changes", "python-lock-consistency", "sbom"]'
           GATED_JSON='["npm-audit", "pip-audit", "pinned-rustsec"]'
@@ -426,9 +426,10 @@ jobs:
           FILTER_JSON='{"gitleaks-baseline": "gitleaks", "npm-audit": "npm", "pip-audit": "pip", "pinned-rustsec": "rust"}'
           # floating-rustsec 只在 schedule/workflow_dispatch 运行；push/PR 下天然 skip。
           OPTIONAL_JSON='["floating-rustsec"]'
-          # 定时/手动触发时 pinned-rustsec 与 floating-rustsec 都必跑。
-          SCHEDULE_ONLY_JSON='["pinned-rustsec", "floating-rustsec"]'
-          python3 - "$NEEDS_JSON" "$MATCHED_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$PAIR_JSON" "$FILTER_JSON" "$OPTIONAL_JSON" "$SCHEDULE_ONLY_JSON" <<'PY'
+          # 定时/手动触发时 floating-rustsec 必跑；pinned-rustsec 在 schedule 上
+          # 被 if 排除，故不列入 schedule_only（否则 gate 必红）。
+          SCHEDULE_ONLY_JSON='["floating-rustsec"]'
+          python3 - "$NEEDS_JSON" "$FILTERS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$PAIR_JSON" "$FILTER_JSON" "$OPTIONAL_JSON" "$SCHEDULE_ONLY_JSON" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
@@ -437,11 +438,11 @@ jobs:
           pair = json.loads(sys.argv[5])
           filtermap = json.loads(sys.argv[6])
           optional = set(json.loads(sys.argv[7]))
-          raw = json.loads(sys.argv[2]) if sys.argv[2].strip() else False
+          filters = json.loads(sys.argv[2]) if sys.argv[2].strip() else {}
           schedule_only = set(json.loads(sys.argv[8]))
-          # 只有一组过滤器时 outputs.matched 是 "true"/"false"（json.loads 后为
-          # bool）；多组过滤器时才是 {过滤器名: bool}。统一成按过滤器名的映射。
-          matched = raw if isinstance(raw, dict) else {f: bool(raw) for f in filtermap.values()}
+          # needs.changes.outputs 直接包含各过滤器名（"true"/"false" 字符串），
+          # 避免依赖不存在的 steps.filter.outputs.matched。
+          matched = {f: str(filters.get(f, filters.get(job, "false"))).lower() == "true" for job, f in filtermap.items()}
           event = "${EVENT_NAME}"
           if event in ("schedule", "workflow_dispatch"):
               always_on |= schedule_only

@@ -81,6 +81,10 @@ afterEach(() => {
   cleanup()
   message.destroy()
   vi.clearAllMocks()
+  // antd 的静态 message 是模块级单例：destroy() 触发的卸载走 React 19 的
+  // setImmediate macrotask，不同步冲掉的话，上一个用例的「结构校验失败」/warning
+  // 会在下一个用例的 waitFor 窗口里才渲染，造成跨用例 DOM 污染（全量并行时必现）。
+  act(() => {})
 })
 
 describe('Quality run 守卫', () => {
