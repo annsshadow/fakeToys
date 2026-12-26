@@ -34,7 +34,7 @@
   "devDependencies": {
     "@dcloudio/types": "^3.4.32",
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5020620260914001",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vue/tsconfig": "^0.9.1",
     "sass": "1.98.0",
     "typescript": "^5.9.3",
