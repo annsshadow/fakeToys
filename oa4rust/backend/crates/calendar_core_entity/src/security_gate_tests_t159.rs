@@ -298,6 +298,89 @@ async fn calendar_core_list_my_includes_target_shared() {
 }
 
 #[tokio::test]
+async fn calendar_core_target_shared_can_read_detail_and_events() {
+    let Some(db) = db_or_skip("calendarCore.get.targetSharedRead").await else {
+        return;
+    };
+    cleanup_tag(&db, "t159-read-").await;
+    seed_calendar(
+        &db,
+        "t159-read-shared",
+        "t159-bob",
+        "t159-alice",
+        false,
+        "OPEN",
+        false,
+    )
+    .await;
+    seed_calendar(
+        &db,
+        "t159-read-foreign",
+        "t159-bob",
+        "",
+        false,
+        "OPEN",
+        false,
+    )
+    .await;
+    seed_event(
+        &db,
+        "t159-read-event",
+        "t159-read-shared",
+        "t159-bob",
+        "PUBLIC",
+    )
+    .await;
+    let app = crate::calendar_core_entity_router(db.clone());
+
+    let (st, _) = call(
+        app.clone(),
+        Some("t159-alice"),
+        "GET",
+        "/calendar/core/entity/calendar/t159-read-shared",
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "target 指向本人应可读日历详情");
+    let (st, v) = call(
+        app.clone(),
+        Some("t159-alice"),
+        "GET",
+        "/calendar/core/entity/event/list/t159-read-shared",
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "target 指向本人应可读事件列表");
+    assert!(
+        v["data"].to_string().contains("t159-read-event"),
+        "事件列表应含公开事件"
+    );
+    let (st, _) = call(
+        app.clone(),
+        Some("t159-alice"),
+        "GET",
+        "/calendar/core/entity/calendar/t159-read-foreign",
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::NOT_FOUND, "非共享私有日历仍须 404");
+    let (st, _) = call(
+        app,
+        Some("t159-alice"),
+        "POST",
+        "/calendar/core/entity/calendar/update",
+        Some(json!({"id": "t159-read-shared", "name": "hijack"})),
+    )
+    .await;
+    assert_eq!(
+        st,
+        StatusCode::NOT_FOUND,
+        "共享 target 可读但不可写（私有目标日历按防枚举折叠 404）"
+    );
+    cleanup_tag(&db, "t159-read-").await;
+}
+
+#[tokio::test]
 async fn calendar_core_foreign_private_is_uniform_404() {
     // RED: calendar.foreignPrivate.uniform404
     let Some(db) = db_or_skip("calendar.foreignPrivate.uniform404").await else {
