@@ -37,7 +37,7 @@
 - `api/routes/version.py:116`：`VersionDataResponse.effective_page_size: int = 0`；`:265-282`：`page_size` 只留 `minimum=0`，`effective_page_size = min(page_size, 1000) if page_size > 0 else 0`，切片、`page`、`total` 均按实际生效值。
 - `api/routes/system_ops.py:966-976`：建边前先拒自环（`数据集不能依赖自己`）、未登记端点（`数据集不存在`）、同向重复对（`依赖边已存在`）。
 - `api/routes/status.py:58`：`StatusResponse.model_state: Optional[str] = None`；`:115` 无后端 ⇒ `unconfigured`（仍 200）；`:121` 读后端异常 ⇒ `timeout` / `unreachable`（503）；`:125` 503 时 `status="degraded"`。
-- `api/routes/augment.py:89`：`_INFLIGHT_WAIT_SECONDS = 300.0`；`:121` 超时回退自己跑；`:136-146` 复用产物改 `{output}.inflight.tmp` + `copyfile` + `replace`，`OSError` 回退自己跑。
+- `api/routes/augment.py:90`：`_INFLIGHT_WAIT_SECONDS = 300.0`；`:121` 超时回退自己跑；`:136-146` 复用产物改 `{output}.inflight.tmp` + `copyfile` + `replace`，`OSError` 回退自己跑。
 
 ### 后端测试（契约同步）
 

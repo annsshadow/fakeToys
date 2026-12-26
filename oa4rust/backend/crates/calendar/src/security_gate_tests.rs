@@ -347,6 +347,86 @@ mod security_gate_tests {
     }
 
     #[tokio::test]
+    async fn calendar_shared_target_can_read_detail_and_events() {
+        if !shared::testing::is_db_available().await {
+            eprintln!("SKIP (no PG): calendar_shared_target_can_read_detail_and_events");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        ensure_admin(&client).await;
+
+        let shared = uuid::Uuid::new_v4().to_string();
+        let foreign = uuid::Uuid::new_v4().to_string();
+        let event = uuid::Uuid::new_v4().to_string();
+        client
+            .execute(
+                "INSERT INTO CAL_CALENDAR (id, name, type, target, color, createor, is_public, status) \
+                 VALUES ($1, 't159-shared', 'PERSON', 't155-target', '#000', 't155-admin', false, 'OPEN'), \
+                        ($2, 't159-foreign', 'PERSON', 't155-other', '#000', 't155-admin', false, 'OPEN')",
+                &[&shared, &foreign],
+            )
+            .await
+            .unwrap();
+        seed_event(&client, &event, &shared, "t155-admin", "PUBLIC").await;
+
+        let get = |who: String, id: String| {
+            let pool = pool.clone();
+            async move {
+                calendar_get(
+                    Extension(pool),
+                    Some(Extension(build_session(&who))),
+                    axum::extract::Path(id),
+                )
+                .await
+            }
+        };
+        let list = |who: String, id: String| {
+            let pool = pool.clone();
+            async move {
+                event_list(
+                    Extension(pool),
+                    Some(Extension(build_session(&who))),
+                    axum::extract::Path(id),
+                )
+                .await
+            }
+        };
+
+        assert!(
+            get("t155-target".to_string(), shared.clone()).await.is_ok(),
+            "target 共享可读详情"
+        );
+        assert!(
+            list("t155-target".to_string(), shared.clone())
+                .await
+                .is_ok(),
+            "target 共享可读事件"
+        );
+        assert!(
+            matches!(
+                get("t155-target".to_string(), foreign.clone()).await,
+                Err(AppError::NotFound)
+            ),
+            "非共享私有日历仍须 404"
+        );
+        assert!(
+            matches!(
+                calendar_update(
+                    Extension(pool.clone()),
+                    Extension(build_session("t155-target")),
+                    axum::Json(req_update_calendar(&shared, None))
+                )
+                .await,
+                Err(AppError::Forbidden) | Err(AppError::NotFound)
+            ),
+            "共享 target 可读但不可写（私有目标日历按防枚举折叠 404）"
+        );
+
+        cleanup_calendars(&client, &[&shared, &foreign]).await;
+    }
+
+    #[tokio::test]
     async fn calendar_writes_legacy_owner_and_public_scope() {
         if !shared::testing::is_db_available().await {
             eprintln!("SKIP (no PG): calendar_writes_legacy_owner_and_public_scope");
