@@ -324,13 +324,39 @@ async def start_augmentation(
                     use_async=request.use_async
                 )
 
-            # t98：同输入的并发请求去重（见 _run_deduped）。
-            report = _run_deduped(
-                task_id,
-                (request.use_checkpoint, request.use_quality, request.use_dedup, request.use_async),
-                str(output_path),
-                run,
-            )
+            try:
+                # t98：同输入的并发请求去重（见 _run_deduped）。
+                report = _run_deduped(
+                    task_id,
+                    (request.use_checkpoint, request.use_quality, request.use_dedup, request.use_async),
+                    str(output_path),
+                    run,
+                )
+            except HTTPException:
+                raise
+            except Exception as exc:
+                # PR #477 review：启动回执已返回，后台拒绝/异常必须留下可查询的失败报告；
+                # 否则调用方只能看到「任务已启动」却永远等不到目标文件或报告。
+                logger.exception("后台增强任务失败 task_id=%s", task_id)
+                report = {
+                    "task_id": task_id,
+                    "input_file": str(input_path),
+                    "output_file": str(output_path),
+                    "input_count": 0,
+                    "output_count": 0,
+                    "quality_check": bool(request.use_quality),
+                    "dedup": bool(request.use_dedup),
+                    "parallel": bool(request.use_async),
+                    "vector_index": None,
+                    "errors": [{
+                        "index": None,
+                        "error_type": type(exc).__name__,
+                        "message": str(exc),
+                        "stage": "background",
+                    }],
+                    "progress": None,
+                    "memory_monitor": {},
+                }
             # 第 35 轮：报告（含 errors 失败明细）按 task_id 存下，
             # 前端轮询到终态后能拉取「哪条失败、为什么」。
             try:
