@@ -7,24 +7,17 @@ use crate::dto::idtime::IdTimeRow;
 #[allow(non_snake_case)]
 pub async fn serialnumber_generate_process_processId_name_name_serial(
     pool: Extension<Pool>,
-    axum::extract::Path(processId): axum::extract::Path<String>,
-) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
-    let row = client
-        .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_SERIALNUMBER WHERE xid = $1",
-            &[&processId],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("serialnumber not found"))),
-    }
+    session: Extension<shared::session::Session>,
+    axum::extract::Path(process_id): axum::extract::Path<String>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    // #445：遗留 GET 别名路径里没有 `name` 段，与 POST 契约路径同属「生成序号」语义。
+    // 委托到同一实现，按已登记的 (process, name) 行事务内自增，避免只读查询伪装成生成接口。
+    serialnumber_u2_generate(
+        pool,
+        session,
+        axum::extract::Path((process_id, "name".to_string())),
+    )
+    .await
 }
 
 #[allow(non_snake_case)]

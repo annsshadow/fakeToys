@@ -258,7 +258,8 @@ mod dto_contract_tests {
             (include_str!("../review.rs"), 15),
             (include_str!("../route.rs"), 4),
             (include_str!("../script.rs"), 2),
-            (include_str!("../serialnumber.rs"), 6),
+            // #445：遗留 GET 别名的只读 SELECT 委托到 POST 取号实现，窄三键投影 6 → 5。
+            (include_str!("../serialnumber.rs"), 5),
             (include_str!("../service.rs"), 2),
             (include_str!("../sign.rs"), 6),
             (include_str!("../task.rs"), 45),
