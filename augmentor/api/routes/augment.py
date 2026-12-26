@@ -71,7 +71,7 @@ def _get_report(task_id: str) -> Optional[Dict]:
 class _InflightRun:
     """一次在途增强的占位：完成信号 + 先到者的参数与结果"""
 
-    __slots__ = ("done", "error", "options", "output_path", "report")
+    __slots__ = ("done", "error", "options", "output_path", "report", "cancel_requested")
 
     def __init__(self, options: tuple, output_path: str):
         self.options = options
@@ -79,14 +79,17 @@ class _InflightRun:
         self.done = threading.Event()
         self.report: dict | None = None
         self.error: BaseException | None = None
+        self.cancel_requested = False
 
 
 _INFLIGHT: dict[str, _InflightRun] = {}
 _INFLIGHT_LOCK = threading.Lock()
 
-#: t108 后到者最多等先到者这么久（秒）。超时说明先到者卡死，后到者改跑自己那份，
-#: 而不是被一个永不完成的请求永久挂住。测试用 monkeypatch 改小。
+#: t108 后到者最多等先到者这么久（秒）。超时说明先到者可能卡死，后到者先请求中止旧任务，
+#: 等它真正退出后才取得同一 task_id 的独占执行权。测试用 monkeypatch 改小。
 _INFLIGHT_WAIT_SECONDS = 300.0
+#: 请求中止旧任务后，最多再等它这么久收尾；超过即拒绝本次重跑，避免并发竞争断点/输出。
+_INFLIGHT_CANCEL_GRACE_SECONDS = 30.0
 
 
 def _run_deduped(task_id: str, options: tuple, output_path: str, run):
@@ -108,20 +111,27 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
     Returns:
         增强报告（后到者复用时 `output_file` 换成自己的路径）
     """
-    with _INFLIGHT_LOCK:
-        leader = _INFLIGHT.get(task_id)
-        if leader is None:
-            leader = _InflightRun(options, str(output_path))
-            _INFLIGHT[task_id] = leader
-            is_leader = True
-        else:
-            is_leader = False
+    while True:
+        with _INFLIGHT_LOCK:
+            current = _INFLIGHT.get(task_id)
+            if current is None:
+                leader = _InflightRun(options, str(output_path))
+                _INFLIGHT[task_id] = leader
+                break
+        leader = current
 
-    if not is_leader:
         if not leader.done.wait(_INFLIGHT_WAIT_SECONDS):
-            # t108：先到者卡死（无超时等待曾经会把后到者永久挂住）⇒ 不陪葬，自己跑一遍。
-            # 重复执行至多多打一次模型，远好过一个永远不返回的请求。
-            return run()
+            # PR #453 review：超时并不等于旧任务已停止，直接重跑会让同一 task_id
+            # 两个执行竞争断点与输出文件。先请求中止并等它退出；宽限内仍未退出
+            # 就明确拒绝本次请求，绝不与原任务并发。
+            leader.cancel_requested = True
+            if not leader.done.wait(_INFLIGHT_CANCEL_GRACE_SECONDS):
+                raise RuntimeError("previous task for the same input is still running")
+            # 旧任务已退出（_run_as_leader 在 done.set() 前先释放占位）。回到循环
+            # 顶部在锁内原子占位：抢到空位的新建自己的 _InflightRun 再跑（绝不复用
+            # 已 done 的旧占位）；若已被其它等待者抢先，则改为等那只新 leader。
+            continue
+
         same_path = str(output_path) == leader.output_path
         if (
             leader.error is None
@@ -146,6 +156,11 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
             return dict(leader.report, output_file=str(output_path))
         return run()
 
+    return _run_as_leader(task_id, leader, run)
+
+
+def _run_as_leader(task_id: str, leader: _InflightRun, run):
+    """持有 task_id 独占执行权运行 run()，并在退出时释放占位。"""
     try:
         report = run()
     except BaseException as exc:
@@ -155,11 +170,12 @@ def _run_deduped(task_id: str, options: tuple, output_path: str, run):
         leader.report = report
         return report
     finally:
-        leader.done.set()
         with _INFLIGHT_LOCK:
             if _INFLIGHT.get(task_id) is leader:
                 del _INFLIGHT[task_id]
-
+        # 先删占位再发完成信号：保证 done 置位时表项已释放（或已属于接管者），
+        # 后到者不会看到「done 已置位但表项仍是旧 leader」的中间态。
+        leader.done.set()
 
 
 class CheckpointListResponse(BaseModel):
@@ -308,13 +324,39 @@ async def start_augmentation(
                     use_async=request.use_async
                 )
 
-            # t98：同输入的并发请求去重（见 _run_deduped）。
-            report = _run_deduped(
-                task_id,
-                (request.use_checkpoint, request.use_quality, request.use_dedup, request.use_async),
-                str(output_path),
-                run,
-            )
+            try:
+                # t98：同输入的并发请求去重（见 _run_deduped）。
+                report = _run_deduped(
+                    task_id,
+                    (request.use_checkpoint, request.use_quality, request.use_dedup, request.use_async),
+                    str(output_path),
+                    run,
+                )
+            except HTTPException:
+                raise
+            except Exception as exc:
+                # PR #477 review：启动回执已返回，后台拒绝/异常必须留下可查询的失败报告；
+                # 否则调用方只能看到「任务已启动」却永远等不到目标文件或报告。
+                logger.exception("后台增强任务失败 task_id=%s", task_id)
+                report = {
+                    "task_id": task_id,
+                    "input_file": str(input_path),
+                    "output_file": str(output_path),
+                    "input_count": 0,
+                    "output_count": 0,
+                    "quality_check": bool(request.use_quality),
+                    "dedup": bool(request.use_dedup),
+                    "parallel": bool(request.use_async),
+                    "vector_index": None,
+                    "errors": [{
+                        "index": None,
+                        "error_type": type(exc).__name__,
+                        "message": str(exc),
+                        "stage": "background",
+                    }],
+                    "progress": None,
+                    "memory_monitor": {},
+                }
             # 第 35 轮：报告（含 errors 失败明细）按 task_id 存下，
             # 前端轮询到终态后能拉取「哪条失败、为什么」。
             try:
