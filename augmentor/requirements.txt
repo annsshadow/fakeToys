@@ -48,7 +48,7 @@ soundfile>=0.14.0
 
 # ============ LLM 框架集成 (可选) ============
 # langchain-core 1.x 保留 langchain_core.documents.Document；llama-index-core 0.14 保留 TextNode。
-langchain>=1.7.0
+langchain>=1.7.1
 langchain-core>=1.9.5
 llama-index-core>=0.14.26
 
