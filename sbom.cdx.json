@@ -952,14 +952,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:cipher@0.5.2",
+      "bom-ref": "cargo:cipher@0.5.3",
       "type": "library",
       "name": "cipher",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
+          "content": "45b4c992923b8e9b6bbf40cbc26a6e531c07c128d8baf2ec9ff67fddbfaf88b5"
         }
       ]
     },
@@ -2932,14 +2932,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:libc@0.2.191",
+      "bom-ref": "cargo:libc@0.2.192",
       "type": "library",
       "name": "libc",
-      "version": "0.2.191",
+      "version": "0.2.192",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+          "content": "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
         }
       ]
     },
@@ -3048,18 +3048,6 @@
         {
           "alg": "SHA-256",
           "content": "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
-        }
-      ]
-    },
-    {
-      "bom-ref": "cargo:lopdf@0.47.0",
-      "type": "library",
-      "name": "lopdf",
-      "version": "0.47.0",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "c6ad532ff9262dd4bfd6e085400cbb39959d48cb8d08518b01b68f77bdf6feca"
         }
       ]
     },
@@ -4000,14 +3988,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:printpdf@0.13.4",
+      "bom-ref": "cargo:printpdf@0.14.0",
       "type": "library",
       "name": "printpdf",
-      "version": "0.13.4",
+      "version": "0.14.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "573ea2d0865813b63320a30b716bb53e54a17f79e4f761f16360f5211261d22f"
+          "content": "524028c20c68716f9ae9034b08e9e3f20c95313d60c720280e2572ec4f768908"
         }
       ]
     },
@@ -4510,14 +4498,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:rustix@1.1.6",
+      "bom-ref": "cargo:rustix@1.1.7",
       "type": "library",
       "name": "rustix",
-      "version": "1.1.6",
+      "version": "1.1.7",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+          "content": "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
         }
       ]
     },
@@ -5632,14 +5620,14 @@
       ]
     },
     {
-      "bom-ref": "cargo:tokio@1.54.2",
+      "bom-ref": "cargo:tokio@1.55.0",
       "type": "library",
       "name": "tokio",
-      "version": "1.54.2",
+      "version": "1.55.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
+          "content": "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
         }
       ]
     },
@@ -6432,6 +6420,18 @@
         {
           "alg": "SHA-256",
           "content": "3f316c4a2570ba26bbec722032c4099d8c8bc095efccdc15688708623367e358"
+        }
+      ]
+    },
+    {
+      "bom-ref": "cargo:windows-link@0.101.0",
+      "type": "library",
+      "name": "windows-link",
+      "version": "0.101.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
         }
       ]
     },
@@ -10384,12 +10384,6 @@
       "version": "4.17.25"
     },
     {
-      "bom-ref": "npm:@types/node@26.6.11",
-      "type": "library",
-      "name": "@types/node",
-      "version": "26.6.11"
-    },
-    {
       "bom-ref": "npm:@types/node@26.6.12",
       "type": "library",
       "name": "@types/node",
@@ -12550,10 +12544,10 @@
       "version": "4.4.0"
     },
     {
-      "bom-ref": "npm:globals@17.15.0",
+      "bom-ref": "npm:globals@17.15.1",
       "type": "library",
       "name": "globals",
-      "version": "17.15.0"
+      "version": "17.15.1"
     },
     {
       "bom-ref": "npm:gopd@1.2.0",
