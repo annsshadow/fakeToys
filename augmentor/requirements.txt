@@ -7,7 +7,7 @@ numpy>=2.5.5,<3.0.0
 # 依赖诊断 / Excel 读写 / 内存监控在运行时 import，须随核心依赖安装
 pandas>=2.0.0
 openpyxl>=3.1.0
-psutil>=5.9.0
+psutil>=7.2.2
 
 # ============ 模型相关 ============
 # sentence-transformers 6.x 依赖 transformers>=5.0.0；
@@ -35,7 +35,7 @@ python-multipart>=0.0.37
 # ============ 多模型后端 (可选) ============
 # 注意：gemini 后端走 httpx REST（augmentor/models/gemini.py），不 import
 # google-generativeai —— 该依赖已从清单移除（零消费，第 36 轮）。
-anthropic>=2.23.0
+anthropic>=2.24.0
 
 # ============ 向量数据库 (可选) ============
 # chromadb 1.x 仍提供 PersistentClient/Client 入口（源码调用面未变）。
@@ -48,8 +48,8 @@ soundfile>=0.14.0
 
 # ============ LLM 框架集成 (可选) ============
 # langchain-core 1.x 保留 langchain_core.documents.Document；llama-index-core 0.14 保留 TextNode。
-langchain>=1.7.0
-langchain-core>=1.9.5
+langchain>=1.7.1
+langchain-core>=1.9.6
 llama-index-core>=0.14.26
 
 # ============ 测试 ============
