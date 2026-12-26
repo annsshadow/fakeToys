@@ -622,16 +622,12 @@ func ValidateSettle(
 	if in.Leaked < 0 || in.Leaked > maxKills {
 		return SettleResult{}, fmt.Errorf("%w：漏怪 %d > %d", ErrTooManyLeaked, in.Leaked, maxKills)
 	}
-	// 2b) 守恒：一只怪只能被结算一次（击杀或漏怪）。
-	//
-	// ⚠️ 两个各自的上界**不等于**守恒：kills=maxKills 且 leaked=maxKills
-	// 同时满足上面的检查，而引擎里每只怪只会落进其中一个计数。
-	// 双计会让 enemiesResolved 无条件成立、掉落按满击杀发放。
-	// 下面第 8 步注释里曾声称「守恒由上界保证」——那是不成立的推论。
-	if int64(in.Kills)+int64(in.Leaked) > int64(maxKills) {
-		return SettleResult{}, fmt.Errorf("%w：击杀 %d + 漏怪 %d 超过该关总怪数 %d",
-			ErrTooManyLeaked, in.Kills, in.Leaked, maxKills)
-	}
+	// 2b) 结算前不做 kills+leaked 的守恒上界：引擎的 `Leaked` 统计的是漏怪
+	// **事件数**（远程敌人在防线射程内每次攻击都会 +1，抵达防线时再 +1），
+	// 不等于唯一敌人数。同一局里合法战斗可能出现 kills+Leaked > maxKills，
+	// 在这里硬拒会误杀真实结算；通关判定不能拿事件数当唯一敌人数——哈希相符时
+	// replayStatsMismatches 会精确比对 kills/leaked 与引擎终态 result（Win），
+	// 败局或停滞局改报 win 会在重算比对里被拒。
 	// 复活局的开局当前血量 = base_hp + ReviveExtraBaseHP(gl)，
 	// 因此 hp_left 合法上界要相应抬高。用关卡副本抬高，而不是改
 	// validateHPLeft 的签名 —— 后者是普通局的紧上界守卫，保持它不动
@@ -730,9 +726,9 @@ func ValidateSettle(
 	// 引擎侧口径同步为「波次队列空 + 场上无敌人 + 防线未破」，
 	// 两端必须一致，否则客户端播通关动画而服务端回失败。
 	//
-	// 之所以仍要服务端裁决而不是纯信客户端：kills + leaked 的守恒
-	// 由第 2b 步的显式校验保证（两者非负、各自 ≤ maxKills 且和 ≤ maxKills），
-	// 上报不实的部分会在第 2/7 步被拒。
+	// 之所以仍要服务端裁决而不是纯信客户端：kills 与 leaked 的非负/上界
+	// 由第 2 步保证，且哈希相符时第 7 步会与重放真值精确比对（含引擎终态
+	// result）；上报不实的部分会在第 2/7 步被拒。
 	res.Win = win && enemiesResolved(gl, in.Kills, in.Leaked)
 	// 胜利时防线必须还活着：引擎在 BaseHP 归零的那一刻只会 Finish(false)。
 	// hp_left=0 的「胜利」在真实战斗里不存在，只可能是伪造。
@@ -800,9 +796,11 @@ func ValidateSettle(
 
 // enemiesResolved 报告这一局是否已把全部敌人解决（击杀或漏进防线）。
 //
-// 这是「通关」的唯一判据，最短时长检查与 Win 判定都必须用它：
+// 这是无重放真值时的粗判据，最短时长检查与 Win 判定都必须用它：
 // 两处各写一份时，漏怪的情形会在其中一处被当成「没打完」而豁免检查。
 // 用减法而不是 kills+leaked 相加：后者在 leaked 为极大值时溢出成负数。
+// Leaked 是漏怪事件数（不等于唯一敌人数），哈希相符时以重放终态 Win 为准
+// （replayStatsMismatches 会比对 result）。
 func enemiesResolved(gl GeneratedLevel, kills, leaked int) bool {
 	maxKills := MaxKillsFor(gl)
 	if kills < 0 || leaked < 0 || kills > maxKills {
