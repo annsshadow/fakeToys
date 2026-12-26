@@ -9310,24 +9310,6 @@
       "unbacked_keys": [],
       "unused_columns": []
     },
-    "snap_filter_rows_by_work_access": {
-      "route_handler": false,
-      "row_columns": [
-        "work_id",
-        "xwork"
-      ],
-      "select_columns": [
-        "work_id"
-      ],
-      "select_count": 1,
-      "select_tables": [
-        "x_task",
-        "x_work"
-      ],
-      "serialized_keys": [],
-      "unbacked_keys": [],
-      "unused_columns": []
-    },
     "snap_id_mockdeletetoget": {
       "route_handler": true,
       "row_columns": [
@@ -13313,7 +13295,7 @@
       "unbacked_keys": [],
       "unused_columns": []
     },
-    "u2_snap_cursor_filtered": {
+    "u2_snap_cursor_filtered_access_filtered": {
       "route_handler": false,
       "row_columns": [
         "xactivity",
@@ -13355,7 +13337,7 @@
         "xwork",
         "xworkCompleted"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "pp_c_snap"
       ],
@@ -13587,7 +13569,7 @@
         "count"
       ]
     },
-    "u2_snap_page": {
+    "u2_snap_page_access_filtered": {
       "route_handler": false,
       "row_columns": [],
       "select_columns": [
@@ -13610,7 +13592,7 @@
         "xwork",
         "xworkCompleted"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "pp_c_snap"
       ],
@@ -16218,17 +16200,17 @@
   "schema_version": 1,
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
-    "handlers": 677,
-    "handlers_with_select": 512,
+    "handlers": 676,
+    "handlers_with_select": 511,
     "handlers_with_serialized_keys": 510,
     "handlers_with_unbacked_keys": 41,
     "routes_registered": 649,
     "routes_resolved": 572,
     "routes_unresolved": 77,
-    "selects": 537,
+    "selects": 538,
     "serialized_keys": 81,
     "unbacked_keys": 97,
-    "unparsed": 200,
+    "unparsed": 203,
     "unused_columns": 66
   },
   "tool": "scripts/field_inventory_snapshot.py",
@@ -16722,6 +16704,10 @@
       "scope": "sign_save_task_taskId"
     },
     {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "snap_access_predicate"
+    },
+    {
       "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
       "scope": "snap_list_id_next_count_application_applicationFlag"
     },
@@ -16958,12 +16944,20 @@
       "scope": "u2_s"
     },
     {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_snap_cursor_filtered"
+    },
+    {
       "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",
       "scope": "u2_snap_cursor_response"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "u2_snap_limit_offset"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_snap_page"
     },
     {
       "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",

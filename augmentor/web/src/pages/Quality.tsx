@@ -104,6 +104,10 @@ const GATE_VERDICT_COPY: Record<string, { type: 'success' | 'warning' | 'error';
  */
 export default function Quality() {
   const [file, setFile] = useState('')
+  // ref 是文件选择的同步权威（与 busyRef 同口径）：连续「选文件 → 点动作」
+  // 若落在同一次 render 提交之前，事件闭包里的 file state 仍是旧值 ''，
+  // 会误报「请先选择数据集」并静默跳过本次动作。
+  const fileRef = useRef('')
   const [threshold, setThreshold] = useState(0.6)
   const [outlierMethod, setOutlierMethod] = useState('zscore')
   const [outlierThreshold, setOutlierThreshold] = useState(3)
@@ -180,7 +184,7 @@ export default function Quality() {
     failText: string,
     action: string,
   ) => {
-    if (!file) {
+    if (!fileRef.current) {
       message.warning('请先选择数据集')
       return
     }
@@ -227,8 +231,9 @@ export default function Quality() {
    * 通过率完全不同，张冠李戴比没有结果更糟）。
    */
   const handleFileChange = (next: string) => {
-    if (next === file) return
+    if (next === fileRef.current) return
     fileGenRef.current += 1
+    fileRef.current = next
     setFile(next)
     setEvaluation(null)
     setDedup(null)
@@ -382,41 +387,60 @@ export default function Quality() {
             type="primary"
             loading={busyActions.has('evaluate')}
             onClick={() =>
-              run(() => evaluateQuality(file, threshold), setEvaluation, '质量评估失败', 'evaluate')
+              run(
+                () => evaluateQuality(fileRef.current, threshold),
+                setEvaluation,
+                '质量评估失败',
+                'evaluate',
+              )
             }
           >
             质量评估
           </Button>
           <Button
             loading={busyActions.has('dedup')}
-            onClick={() => run(() => dedupData(file), setDedup, '去重分析失败', 'dedup')}
+            onClick={() => run(() => dedupData(fileRef.current), setDedup, '去重分析失败', 'dedup')}
           >
             智能去重
           </Button>
           <Button
             loading={busyActions.has('report')}
             onClick={() =>
-              run(() => qualityReport(file, threshold), setReport, '生成报告失败', 'report')
+              run(
+                () => qualityReport(fileRef.current, threshold),
+                setReport,
+                '生成报告失败',
+                'report',
+              )
             }
           >
             生成报告
           </Button>
           <Button
             loading={busyActions.has('clean')}
-            onClick={() => run(() => cleanData(file), setCleaning, '数据清洗失败', 'clean')}
+            onClick={() =>
+              run(() => cleanData(fileRef.current), setCleaning, '数据清洗失败', 'clean')
+            }
           >
             数据清洗
           </Button>
           <Button
             loading={busyActions.has('annotate')}
-            onClick={() => run(() => annotateData(file), setAnnotation, '自动标注失败', 'annotate')}
+            onClick={() =>
+              run(() => annotateData(fileRef.current), setAnnotation, '自动标注失败', 'annotate')
+            }
           >
             自动标注
           </Button>
           <Button
             loading={busyActions.has('benchmark')}
             onClick={() =>
-              run(() => runBenchmark(file, threshold), setBenchmark, '基准测试失败', 'benchmark')
+              run(
+                () => runBenchmark(fileRef.current, threshold),
+                setBenchmark,
+                '基准测试失败',
+                'benchmark',
+              )
             }
           >
             质量基准
@@ -441,7 +465,7 @@ export default function Quality() {
             loading={busyActions.has('outliers')}
             onClick={() =>
               run(
-                () => detectOutliers(file, outlierMethod, outlierThreshold),
+                () => detectOutliers(fileRef.current, outlierMethod, outlierThreshold),
                 setOutliers,
                 '离群点检测失败',
                 'outliers',
@@ -452,7 +476,9 @@ export default function Quality() {
           </Button>
           <Button
             loading={busyActions.has('profile')}
-            onClick={() => run(() => profileDataset(file), setProfiling, '数据画像失败', 'profile')}
+            onClick={() =>
+              run(() => profileDataset(fileRef.current), setProfiling, '数据画像失败', 'profile')
+            }
           >
             数据画像
           </Button>
@@ -467,7 +493,7 @@ export default function Quality() {
             loading={busyActions.has('validate')}
             onClick={() =>
               run(
-                () => validateDataset(file, validationPreset),
+                () => validateDataset(fileRef.current, validationPreset),
                 setValidation,
                 '结构校验失败',
                 'validate',
@@ -559,7 +585,7 @@ export default function Quality() {
             onClick={() =>
               run(
                 () =>
-                  healthGate(file, {
+                  healthGate(fileRef.current, {
                     textField: gateTextField,
                     weights:
                       gateWeightsFilled.length === HEALTH_WEIGHT_LABELS.length
