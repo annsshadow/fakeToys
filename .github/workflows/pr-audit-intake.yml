@@ -91,7 +91,8 @@ jobs:
           assert intake_job.get("permissions") is None, "intake 不得声明额外权限"
           audit = privileged["jobs"]["audit"]
           checkout = next(s for s in audit["steps"] if s.get("uses", "").startswith("actions/checkout@"))
-          assert checkout["with"].get("ref") == "${{ github.event.repository.default_branch }}", "审计 job 只能检出可信默认分支"
+          expected_ref = "$" + "{{ github.event.repository.default_branch }}"
+          assert checkout["with"].get("ref") == expected_ref, "审计 job 只能检出可信默认分支"
           codex = next(s for s in audit["steps"] if s.get("id") == "codex")
           assert codex["with"]["permission-profile"] == ":read-only"
           assert "dependabot[bot]" in audit["if"], "bot PR 应跳过特权审计"
