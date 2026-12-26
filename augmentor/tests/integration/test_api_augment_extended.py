@@ -203,6 +203,43 @@ class TestAugmentReport:
         resp = client.get("/api/augment/report/no_such_task")
         assert resp.status_code == 404
 
+    def test_background_rejection_writes_queryable_failure_report(
+        self, augment_env, monkeypatch
+    ):
+        """启动回执已返回后，后台拒绝重跑也必须留下可查询的失败报告"""
+        client, in_name, out_name, tmp_path = augment_env
+        import api.routes.augment as augment_module
+
+        def reject(*_args, **_kwargs):
+            raise RuntimeError("previous task for the same input is still running")
+
+        monkeypatch.setattr(augment_module, "_run_deduped", reject)
+        response = client.post(
+            "/api/augment/start",
+            json={
+                "input_file": in_name,
+                "output_file": out_name,
+                "use_quality": False,
+                "use_dedup": False,
+                "use_checkpoint": False,
+            },
+        )
+        assert response.status_code == 200
+        task_id = response.json()["task_id"]
+
+        report = client.get(f"/api/augment/report/{task_id}")
+        assert report.status_code == 200, report.text
+        body = report.json()
+        assert body["task_id"] == task_id
+        assert body["input_file"] == str((tmp_path / in_name).resolve())
+        assert body["output_file"] == str((tmp_path / out_name).resolve())
+        assert body["output_count"] == 0
+        assert len(body["errors"]) == 1
+        assert body["errors"][0]["error_type"] == "RuntimeError"
+        assert body["errors"][0]["stage"] == "background"
+        assert "still running" in body["errors"][0]["message"]
+        assert not (tmp_path / out_name).exists()
+
     def test_report_requires_auth(self, augment_env, monkeypatch):
         client, *_ = augment_env
         monkeypatch.setenv("AUGMENTOR_API_KEY", "secret")
