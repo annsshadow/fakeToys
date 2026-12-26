@@ -52,3 +52,19 @@ def test_analyze_top_level_object_is_400_same_as_load(data_env):
     analyze = client.get("/api/analyze/obj.json")
     assert analyze.status_code == 400, analyze.text[:200]
     assert analyze.json()["detail"] == load.json()["detail"]
+
+
+def test_analyze_does_not_cache_whole_dataset(data_env, monkeypatch):
+    """PR #453 review：/api/analyze 前置校验不得把整份数据留在 LRU 缓存里"""
+    import json
+
+    import api.deps as deps
+
+    client, tmp_path = data_env
+    path = tmp_path / "bulk.json"
+    path.write_text(json.dumps([{"instruction": "x", "output": "y"}]), encoding="utf-8")
+
+    monkeypatch.setattr(deps, "_DATA_READ_CACHE", deps.OrderedDict())
+    response = client.get("/api/analyze/bulk.json")
+    assert response.status_code == 200, response.text[:200]
+    assert not deps._DATA_READ_CACHE

@@ -337,3 +337,55 @@ async fn snap_read_requires_session_and_work_access() {
 
     drop_scratch(SCRATCH).await;
 }
+
+#[tokio::test]
+async fn snap_cursor_paginates_after_work_access_filter() {
+    const DB: &str = "oa_t688_snap_paging";
+    let pool = fresh_scratch(DB).await;
+    seed(&pool).await;
+    {
+        let c = pool.get().await.expect("scratch 连接");
+        // 锚点（12-20 10:00）之前 9 条属 bob（不可见），其后一条属 alice（12-20 09:01）：
+        // 先 LIMIT 再内存过滤会返回空页；先过滤再 LIMIT 必须返回 alice 那条。
+        for idx in 1..=9 {
+            let id = format!("t688-denied-{idx}");
+            let time = format!("2026-12-20 11:00:{idx:02}");
+            c.execute(
+                "INSERT INTO \"pp_c_snap\" (id, \"xid\", \"xtitle\", \"xwork\", \"xtype\", \"xperson\", \
+                 \"xapplication\", \"xprocess\", \"xcreateTime\", \"xupdateTime\") \
+                 VALUES ($1, $1, 't688-canary-bob', 't688-bob-work', 'snap', $2, 't688-app', 't688-proc', $3, $3)",
+                &[&id, &BOB, &time],
+            )
+            .await
+            .expect("seed denied snap");
+        }
+        c.execute(
+            "INSERT INTO \"pp_c_snap\" (id, \"xid\", \"xtitle\", \"xwork\", \"xtype\", \"xperson\", \
+             \"xapplication\", \"xprocess\", \"xcreateTime\", \"xupdateTime\") \
+             VALUES ('t688-allowed-behind', 't688-allowed-behind', 't688-canary-visible', \
+             't688-work', 'snap', $1, 't688-app', 't688-proc', '2026-12-20 10:30:00', '2026-12-20 10:30:00')",
+            &[&ALICE],
+        )
+        .await
+        .expect("seed allowed snap behind denied rows");
+    }
+
+    for uri in [
+        "/processplatform/assemble/surface/snap/list/t688-anchor/prev/1",
+        "/processplatform/assemble/surface/snap/list/t688-anchor/prev/1/application/t688-app",
+        "/processplatform/assemble/surface/snap/list/t688-anchor/prev/1/process/t688-proc",
+    ] {
+        let (status, text) = call(&pool, Some(ALICE), uri, Method::GET).await;
+        assert_eq!(status, StatusCode::OK, "{uri}: {text}");
+        assert!(
+            text.contains("t688-canary-visible"),
+            "应先按归属过滤再分页，{uri} 不得返回空页：{text}"
+        );
+        assert!(
+            !text.contains("t688-canary-bob"),
+            "{uri} 不得泄露他人快照：{text}"
+        );
+    }
+
+    drop_scratch(DB).await;
+}

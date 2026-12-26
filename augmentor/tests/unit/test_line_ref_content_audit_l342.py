@@ -19,7 +19,9 @@ from tests.unit.test_doc_line_refs_l79 import (
 #: **t375 重钉**：94 → **95**。quality.py 插入 judge 维度后两格漂移（见下 CONTENT_ROSTER 注）。
 #: **t108 重钉**：94 → **97**。status.py / data.py / augment.py 的行号平移让 OPTIMIZATION_LOOP.md
 #: 里三格原文漂移（status.py:60-67、test_api_security.py:420-456、tests/integration/test_api_security.py:510-528）。
-MEASURED_CONTENT_CELLS = 98
+#: **PR #453 follow-up 重钉**：98 → **100**。data.py 的注释压缩让卷一 A8 与 B2 两格原文重回活引用
+#: （api/routes/data.py:176-194、data.py:262-269），按现量登记且不放松判据。
+MEASURED_CONTENT_CELLS = 100
 
 #: (文档名, 去引号的引用, 被引行原文前 70 字) —— 逐格点名，不是按档数总量
 #: **t357/t362 重钉**：main.py 的 openapi_tags 由 status/vector/license 改为
@@ -33,6 +35,7 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'api/main.py:120-121', ']'),
     ('OPTIMIZATION_LOOP.md', 'api/main.py:43', 'vector,'),
     ('OPTIMIZATION_LOOP.md', 'api/main.py:43-46', 'vector,'),
+    ('OPTIMIZATION_LOOP.md', 'api/routes/data.py:176-194', 'if multi_root:'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/status.py:64-71', '（读后端时抛错，503）/ `timeout`（读后端超时，503）；健康时为 `None`。"""'),
     ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:643-644', '"beneficial": evaluator.is_beneficial('),
     ('OPTIMIZATION_LOOP.md', 'api/routes/dataset_tools.py:855', 'return await run_in_thread(run)'),
@@ -49,6 +52,7 @@ CONTENT_ROSTER = frozenset({
     ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:249', 'require_seconds(f"{MODEL_ENTRY_PLACEHOLDER}.request_timeout",'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config.py:835', '`file` 默认空串 = **不落文件**。相对路径按进程工作目录解释，父目录必须已存在。'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/config_validator.py:138-143', '# 重试两旋钮自 L45 起真的被消费（经 create_model_backend 透传给模型后端），'),
+    ('OPTIMIZATION_LOOP.md', 'data.py:262-269', ')'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:104-116', 'self._model = None'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:242-290', '"""'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/dedup.py:830', '"""'),
