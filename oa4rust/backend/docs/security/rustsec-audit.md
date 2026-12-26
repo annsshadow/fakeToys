@@ -9,7 +9,7 @@ Both scanners run with Rust 1.88.0 because their pinned releases require it. Thi
 
 ## Reproducible pull-request gate
 
-`.github/workflows/oa4rust-supply-chain.yml` reads the exact advisory database commit from `security/rustsec-db.rev`, verifies the checkout, prints the database SHA and `Cargo.lock` hash, and runs without fetching another advisory database:
+`.github/workflows/supplychain-security.yml` (`pinned-rustsec`) reads the exact advisory database commit from `security/rustsec-db.rev`, verifies the checkout, prints the database SHA and `Cargo.lock` hash, and runs without fetching another advisory database:
 
 ```bash
 cargo audit --file Cargo.lock \
