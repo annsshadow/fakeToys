@@ -1,8 +1,8 @@
 # llm-lab 专属 CI 门禁（C22，2026-12-15）。
 #
-# 为什么单独一个 workflow：warnings-gate.yml 已覆盖 llm-lab 的字节码编译与 pytest
-# 行为面（--only ... llm-lab,llm-lab-tests），但那道门是「全仓廉价静态门禁」，
-# 不跑 ruff、没有 llm-lab 专属身份、也没有 torch 观察轨。本 workflow 补这三件，
+# 为什么单独一个 workflow：warnings-gate.yml 已覆盖 llm-lab 的字节码编译，
+# llm-lab-tests 已由本 workflow 的 numpy-gate（ruff + pytest）等价覆盖并登记为
+# UNWIRED_CHECKS；本 workflow 另有 llm-lab 专属身份与 torch 观察轨，
 # 与 warnings-gate **并存**，不删 / 不迁移其既有两项（无 paths 的必过门禁）。
 #
 # ⚠️ 不带 paths 过滤：带 paths 的 workflow 永不可设为 required check（GitHub 对
