@@ -33,12 +33,6 @@ oa4rust-ci.yml:
   # 只在 backend 变了却 skipped 时判红。
   gated: [unit-tests, integration-tests, seeded-route-scan, startup-smoke, shared-coverage]
   backend_gated: [unit-tests, integration-tests, seeded-route-scan, startup-smoke, shared-coverage]
-oa4rust-supply-chain.yml:
-  # floating-rustsec 的 job 条件是 schedule/workflow_dispatch：push/PR 下必然
-  # skipped，workflow 把它作为 OPTIONAL_JSON 传入，不能算 always-on。
-  always_on: [changes]
-  gated: [pinned-rustsec]
-  optional: [floating-rustsec]
 oa4rust-web.yml:
   always_on: [changes]
   gated: [frontend-qa]
@@ -58,25 +52,20 @@ scorecard.yml:
   # 定时/手动/默认分支 push 的姿态体检，无 needs 依赖；不阻塞 PR。
   always_on: [analysis]
   gated: []
-audit-issue-sync-check.yml:
-  # 静态审计脚本自检：pull_request 只在相关 workflow/脚本变更时运行。
-  always_on: [changes]
-  gated: [validate-issue-sync]
 pr-audit-intake.yml:
-  # 无副作用的 PR 元数据交接，所有 PR 都跑；changes 用全量过滤器占位。
+  # 无密钥、无写权限的 pull_request 交接；changes 同时输出 matched(**) 与 sync。
   always_on: [changes]
-  gated: [intake]
+  gated: [intake, validate-issue-sync]
+  filter_map:
+    intake: matched
+    validate-issue-sync: sync
 pr-incremental-audit.yml:
-  # workflow_run 触发，只在 intake 成功时才有 audit；失败/取消时 audit 合法跳过。
-  # 运行期 MATCHED 恒为 false，gate 对 audit 只做 failure/cancelled 判红。
+  # workflow_run 触发；只在 intake 成功且非 bot actor 时运行特权只读审计。
   always_on: []
   gated: [audit]
 repository-audit.yml:
-  # 定时/手动轨 audit 必跑；PR 上 changes 才有 diff 基准，故 changes 可跳过。
-  always_on: []
-  gated: [audit]
-  optional: [changes]
-weekly-deep-audit.yml:
-  # 定时/手动-only 的深度审计，无 PR 触发；deep-audit 为唯一业务 job。
-  always_on: [deep-audit]
+  # PR 上只跑轻量 health report；定时/手动额外运行 deep-audit 且必跑。
+  always_on: [audit]
   gated: []
+  optional: [changes]
+  schedule_only: [deep-audit]
