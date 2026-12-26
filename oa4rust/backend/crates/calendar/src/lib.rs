@@ -22,12 +22,13 @@ pub use shared::calendar_access::{CALENDAR_EVENT_PAGE_MAX, CALENDAR_LIST_LIMIT, 
 /// 打开中的日历行（helper 内部）。
 struct OpenCalendar {
     createor: String,
+    target: String,
     is_public: bool,
 }
 
 /// 统一日历访问门（t155）：
 /// - 不存在 / CLOSED / deleted_at 非空 → 404（Read/Write 一致）；
-/// - Read：公开日历匿名可读；私有需会话 + 属主/admin，非属主 404 防枚举；
+/// - Read：公开日历匿名可读；私有需会话 + 属主/target 共享目标/admin，其余 404 防枚举；
 /// - Write：必须有会话；属主/admin 放行；公开日历非属主 403，私有非属主 404。
 pub async fn require_calendar_access(
     pool: &Pool,
@@ -45,6 +46,7 @@ pub async fn require_calendar_access(
     };
     let cal = OpenCalendar {
         createor: row.get::<_, Option<String>>("createor").unwrap_or_default(),
+        target: row.get::<_, Option<String>>("target").unwrap_or_default(),
         is_public: row.get::<_, Option<bool>>("is_public").unwrap_or(false),
     };
 
@@ -52,7 +54,17 @@ pub async fn require_calendar_access(
         CalendarAccess::Read if cal.is_public => Ok(()),
         CalendarAccess::Read => {
             let sess = session.ok_or(AppError::Unauthorized)?;
-            authorize_calendar_owner(pool, sess, &cal.createor, true).await
+            if shared::calendar_access::calendar_visible(
+                cal.is_public,
+                &cal.createor,
+                &cal.target,
+                &sess.person_unique,
+                false,
+            ) || shared::middleware::is_admin(pool, &sess.person_unique).await
+            {
+                return Ok(());
+            }
+            Err(AppError::NotFound)
         }
         CalendarAccess::Write => {
             let sess = session.ok_or(AppError::Unauthorized)?;
