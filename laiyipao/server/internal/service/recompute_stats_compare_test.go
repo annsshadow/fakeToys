@@ -19,7 +19,7 @@ import (
 func TestReplayStatsMismatches(t *testing.T) {
 	stats := domain.ReplayStats{
 		Kills: 12, Leaked: 2, Score: 1000, Waves: 3, DurationMs: 60_000, HPLeft: 350,
-		Reactions: 4,
+		Reactions: 4, Win: false,
 	}
 	ok := domain.SettleInput{
 		Kills: 12, Leaked: 2, Score: 1000, DurationMs: 60_000, HPLeft: 350, Reactions: 4,
@@ -33,6 +33,7 @@ func TestReplayStatsMismatches(t *testing.T) {
 		mut  func(*domain.SettleInput)
 		want []string
 	}{
+		{"result 败局改报 win", func(in *domain.SettleInput) { in.Result = "win" }, []string{"result"}},
 		{"kills", func(in *domain.SettleInput) { in.Kills++ }, []string{"kills"}},
 		{"leaked", func(in *domain.SettleInput) { in.Leaked++ }, []string{"leaked"}},
 		{"hp_left", func(in *domain.SettleInput) { in.HPLeft-- }, []string{"hp_left"}},
@@ -63,6 +64,21 @@ func TestReplayStatsMismatches(t *testing.T) {
 	// 5% 分支：分数上万时余量按比例增长（10000/20 = 500 > 下限 100）。
 	if got := scoreSlack(10_000); got != 500 {
 		t.Fatalf("scoreSlack(10000)=%d, want 500", got)
+	}
+
+	// 引擎终态为胜利时，上报 lose 同样是 result 不符（不能靠 kills+leaked
+	// 反推胜负：Leaked 是事件数）。
+	won := stats
+	won.Win = true
+	lose := ok
+	lose.Result = "lose"
+	if got := replayStatsMismatches(lose, won); !reflect.DeepEqual(got, []string{"result"}) {
+		t.Fatalf("引擎终态为 win 而上报 lose 应判 result 不符，got %v", got)
+	}
+	win := ok
+	win.Result = "win"
+	if got := replayStatsMismatches(win, won); len(got) != 0 {
+		t.Fatalf("引擎终态与上报 result 一致时不应有不符字段，got %v", got)
 	}
 }
 

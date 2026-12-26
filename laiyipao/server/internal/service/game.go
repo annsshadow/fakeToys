@@ -792,20 +792,24 @@ func clampSettleToVerifiedScore(
 	tok domain.BattleToken, gl domain.GeneratedLevel, in domain.SettleInput,
 	limits domain.SettleLimits, res domain.SettleResult, verified domain.ReplayStats, now time.Time,
 ) (domain.SettleResult, error) {
-	if verified.Score >= res.Score {
-		return res, nil
+	if verified.Score < in.Score {
+		in.Score = verified.Score
 	}
-	in.Score = verified.Score
 	// P1：scoreCapFor 的时长基准必须用引擎重算的真值，不能用客户端上报时长。
 	// 客户端墙钟只会因卡顿/切后台而偏大；若按上报时长算速率额度，玩家把
 	// duration_ms 报大到重放容差上界即可抬高 scoreCapFor，让本来该被裁剪的
-	// verified.Score 免于裁剪并提星。verified.DurationMs=0 的测试夹具保持原行为。
+	// 分数免于裁剪并提星——哪怕 in.Score == verified.Score（不触发分数不符）
+	// 也会虚报 duration_ms 骗过首次 scoreCapFor。因此时长不一致就必须按真值重算，
+	// 不能只在 verified.Score < res.Score 时才钳制。
 	if verified.DurationMs > 0 {
 		in.DurationMs = int(verified.DurationMs)
 	}
 	clamped, err := domain.ValidateSettle(tok, gl, in, limits, now)
 	if err != nil {
 		return res, err
+	}
+	if clamped.Score == res.Score && clamped.Stars == res.Stars {
+		return res, nil
 	}
 	clampedScore := clamped.Score
 	reason := fmt.Sprintf("得分按整局重算值钳制：%d → %d（余量内抬分不得提星）", res.Score, clampedScore)

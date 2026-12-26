@@ -663,6 +663,11 @@ class TestTheRulerHasTeeth:
                 continue
             if committed_before_rewrite(full):
                 break
+            if full not in head_ancestors():
+                # 探针必须落在当前 HEAD 祖先面：远端面第一枚未点名提交可能是
+                # 比本检出更新的 main 提交（Dependabot 分支落后于 main 时必现），
+                # 它不属于本分支历史，合成点名后会自己变成跨分支差集。
+                continue
             assert full in reachable(), "探针必须落在可达面上"
             assert resolve(full[:9]) == (full, 1), "探针短哈希必须唯一解析"
             return full[:9], full
@@ -704,7 +709,7 @@ class TestTheRulerHasTeeth:
         volumes = other.load_volumes()
         lines = volumes[VOLUMES[1]]
         volumes[VOLUMES[1]] = lines[:2] + ["- [x] **L900** 探针 `%s`（臂写在本文件里，不落盘）" % target] + lines[2:]
-        saved = _CACHE["hd"]
+        saved = head_ancestors()
         try:
             base = sites(volumes)
             base_dangling = {r["hex"] for r in base if r["tier"] == DANGLING}
