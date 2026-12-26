@@ -198,11 +198,13 @@ def test_missing_leader_output_makes_waiter_run(tmp_path):
 
 
 def test_hung_leader_does_not_block_waiter_forever(tmp_path, monkeypatch):
-    """t108：先到者卡死时后到者不陪葬：等满 `_INFLIGHT_WAIT_SECONDS` 后自己跑"""
+    """t108 + PR #453 review：先到者卡死时先请求中止，再取得独占权自跑"""
     import api.routes.augment as augment_module
 
     monkeypatch.setattr(augment_module, "_INFLIGHT_WAIT_SECONDS", 0.2)
+    monkeypatch.setattr(augment_module, "_INFLIGHT_CANCEL_GRACE_SECONDS", 1.0)
     release = threading.Event()
+    errors = []
 
     def hung_run():  # 先到者：在 release 之前永不返回
         release.wait(5)
@@ -218,15 +220,104 @@ def test_hung_leader_does_not_block_waiter_forever(tmp_path, monkeypatch):
 
     leader = _start(lambda: _run_deduped("tid", ("q",), str(tmp_path / "first.json"), hung_run))
     time.sleep(0.02)
-    waiter = _start(lambda: _run_deduped("tid", ("q",), str(target), waiter_run))
+    def guarded_waiter():
+        try:
+            return _run_deduped("tid", ("q",), str(target), waiter_run)
+        except BaseException as exc:
+            errors.append(exc)
+
+    waiter = _start(guarded_waiter)
     waiter.join(2)
-    blocked = waiter.is_alive()
+    rejected = bool(errors) or waiter.is_alive()
     release.set()
     leader.join(5)
     waiter.join(5)
 
-    assert not blocked, "先到者卡死时后到者必须超时自跑，而不是无限等待"
-    assert results and results[0]["output_file"] == str(target)
+    assert rejected, "先到者未停止时，后到者不得与旧任务并发重跑"
+    assert errors and "still running" in str(errors[0])
+    assert not results, "旧任务未退出时不得产生第二次执行"
+
+
+def test_timeout_never_runs_two_tasks_concurrently(tmp_path, monkeypatch):
+    """PR #453 review：超时后必须等旧任务退出，不能与同一 task_id 并发重跑"""
+    import api.routes.augment as augment_module
+
+    monkeypatch.setattr(augment_module, "_INFLIGHT_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr(augment_module, "_INFLIGHT_CANCEL_GRACE_SECONDS", 0.5)
+    release = threading.Event()
+    active = []
+    max_active = []
+    lock = threading.Lock()
+    errors = []
+
+    def tracked_run(stop_event):
+        with lock:
+            active.append(1)
+            max_active.append(len(active))
+        stop_event.wait(3)
+        with lock:
+            active.pop()
+        return {"task_id": "tid", "output_file": "", "failed_items": 0}
+
+    def run_guarded(fn):
+        try:
+            return fn()
+        except BaseException as exc:
+            errors.append(exc)
+
+    leader = _start(lambda: run_guarded(lambda: _run_deduped("tid", ("q",), str(tmp_path / "first.json"), lambda: tracked_run(release))))
+    time.sleep(0.02)
+    waiter = _start(lambda: run_guarded(lambda: _run_deduped("tid", ("q",), str(tmp_path / "second.json"), lambda: tracked_run(threading.Event()))))
+    waiter.join(2)
+    assert not waiter.is_alive(), "旧任务未退出时后到者应立刻拒绝，而不是挂住或并发重跑"
+    release.set()
+    leader.join(5)
+    waiter.join(5)
+    assert max(max_active) == 1, "同一 task_id 不得有两个并发执行"
+    assert errors and "still running" in str(errors[0])
+
+
+def test_timeout_reruns_only_after_old_task_exits(tmp_path, monkeypatch):
+    """PR #453 review：旧任务在取消宽限期内退出后，后到者接管独占执行权并自跑"""
+    import api.routes.augment as augment_module
+
+    monkeypatch.setattr(augment_module, "_INFLIGHT_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr(augment_module, "_INFLIGHT_CANCEL_GRACE_SECONDS", 2.0)
+    release = threading.Event()
+    cancel_seen = threading.Event()
+    errors = []
+    runs = []
+
+    def leader_run():
+        while not release.wait(0.05):
+            current = _INFLIGHT.get("tid")
+            if current is not None and current.cancel_requested:
+                cancel_seen.set()
+                break
+        return {"task_id": "tid", "output_file": "", "failed_items": 0}
+
+    def waiter_run():
+        runs.append(1)
+        return {"task_id": "tid", "output_file": str(target), "failed_items": 0}
+
+    target = tmp_path / "second.json"
+    leader = _start(lambda: _run_deduped("tid", ("q",), str(tmp_path / "first.json"), leader_run))
+    time.sleep(0.02)
+    def guarded_waiter():
+        try:
+            return _run_deduped("tid", ("q",), str(target), waiter_run)
+        except BaseException as exc:
+            errors.append(exc)
+
+    waiter = _start(guarded_waiter)
+    cancel_seen.wait(1.0)
+    waiter.join(1.0)
+    assert cancel_seen.is_set(), "超时后应先请求取消旧任务"
+    leader.join(3)
+    waiter.join(3)
+    assert not waiter.is_alive(), "旧任务退出后后到者应取得独占权并完成"
+    assert len(runs) == 1, "后到者应自跑恰好一次"
+    assert not errors, f"旧任务退出后重跑不应失败：{errors}"
 
 
 def test_copy_failure_falls_back_to_own_run_and_leaves_no_partial(tmp_path, monkeypatch):

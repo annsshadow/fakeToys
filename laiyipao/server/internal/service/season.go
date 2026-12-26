@@ -37,7 +37,11 @@ const seasonColumns = `id, code, name, starts_on, ends_on, enabled`
 
 // seasonDay 把 DATE 归一到业务时区的自然日零点。
 func seasonDay(d time.Time) time.Time {
-	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, businessLocation)
+	// 先换算到业务时区再取年月日：与 periodStart / seasonWindow 的日界保持一致。
+	// （date 列读回的是 UTC 零点，+8h 不会跨日；time.Now() 在 UTC 宿主机上
+	// 若不经 In(businessLocation) 会在北京 00:00–08:00 算成前一天。）
+	lt := d.In(businessLocation)
+	return time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, businessLocation)
 }
 
 // seasonWindow 返回 now 所属的赛季：[starts_on 00:00, ends_on+1 00:00)，业务时区。
