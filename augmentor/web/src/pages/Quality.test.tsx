@@ -417,14 +417,17 @@ describe('Quality B 模式：失败清空旧结果 + 互斥错误面 + 重试（
     spies.evaluateQuality.mockResolvedValueOnce(EVAL)
     const { container } = render(<Quality />)
     fireEvent.click(screen.getByTestId('pick-file'))
-    fireEvent.click(screen.getByRole('button', { name: /质量评估/ }))
+    const evaluateBtn = screen.getByRole('button', { name: /质量评估/ })
+    fireEvent.click(evaluateBtn)
     await waitFor(() =>
       expect(container.querySelectorAll('.ant-statistic-content-value').length).toBe(4),
     )
+    // 读数先于 antd 按钮 loading 态落定；不等 loading 摘掉就点，点击会被 antd 吞掉
+    await waitFor(() => expect(evaluateBtn.className).not.toContain('ant-btn-loading'))
 
     // 第二次失败：结果绑定输入（文件/阈值），旧读数必须清掉，错误面必须出声
     spies.evaluateQuality.mockRejectedValueOnce({ response: { data: { detail: '模型服务 503' } } })
-    fireEvent.click(screen.getByRole('button', { name: /质量评估/ }))
+    fireEvent.click(evaluateBtn)
     await waitFor(() => expect(screen.getByText('质量评估失败')).toBeInTheDocument())
     expect(screen.getByText('模型服务 503')).toBeInTheDocument()
     expect(container.querySelectorAll('.ant-statistic-content-value').length).toBe(0)
