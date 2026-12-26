@@ -573,7 +573,12 @@ func TestRecomputeAcceptsClientSideHash(t *testing.T) {
 			if out.Err != nil {
 				t.Fatalf("Go 引擎跑不起来：%v", out.Err)
 			}
+			result := "lose"
+			if out.Stats.Win {
+				result = "win"
+			}
 			in := domain.SettleInput{
+				Result:     result,
 				ReplayHash: c.ExpectedHash, CardPicks: c.CardPicks,
 				Kills: int(es.Kills), Leaked: int(es.Leaked),
 				Score: es.Score, DurationMs: int(es.DurationMs),

@@ -254,6 +254,8 @@ func (e *BattleEngine) StepEnemyMotion(en *Enemy, frozenAll bool) {
 //
 //	引擎：波次队列空 + 场上无敌人 + 防线未破
 //	服务端：kills + leaked >= 总怪数（两者都表示「这只怪已不再构成威胁」）
+//	权威终态：哈希相符时服务端以引擎 `Phase == PhaseWon` 为准（result 参与
+//	重算比对）；Leaked 是漏怪事件数，kills+leaked 不能单独证明清场。
 func (e *BattleEngine) checkWaveEnd() {
 	if len(e.spawnQueue) > 0 {
 		return
