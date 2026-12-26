@@ -337,6 +337,12 @@ type ReplayStats struct {
 	Score      int64
 	Waves      int
 	DurationMs int64
+	// Win 是重放终态：引擎 `Phase == PhaseWon`（清空全部波次且防线未破）。
+	//
+	// 不能由 kills + leaked 推断：Leaked 记的是漏怪**事件**数（远程敌人每次
+	// 在射程内攻击都会 +1），重复事件能让 kills+leaked 提前达到总怪数，而场上
+	// 仍有敌人（引擎判负或停滞）。结算的 result 必须与这个终态比对。
+	Win bool
 	// HPLeft 是重放结束时防线的剩余血量（引擎的 BaseHP）。
 	//
 	// 上报的 hp_left 此前只校验了上界（0..关卡初始血量），与漏怪数
@@ -440,6 +446,7 @@ func ReplayWithExtraBaseHp(level GeneratedLevel, build BuildSnapshot, seed strin
 			Score:      e.Score,
 			Waves:      e.WaveIndex + 1,
 			DurationMs: e.ElapsedMs,
+			Win:        e.Phase == PhaseWon,
 			HPLeft:     e.BaseHP,
 			Reactions:  e.ReactionsCount,
 		},

@@ -2,13 +2,13 @@
 
 ## 目的
 
-`repository-audit.yml` 负责确定性仓库盘点；本工作流增加只读 AI 代码审查，关注跨文件的业务正确性、状态一致性、错误处理、并发/资源生命周期、性能风险和测试缺口。它不替代现有项目 CI、安全工作流、依赖扫描、SBOM 或 OpenSSF Scorecard。
+`repository-audit.yml` 负责确定性仓库盘点，并在周一 03:17 UTC 盘点完成后由 `deep-audit` job 接续运行只读 AI 代码审查，关注跨文件的业务正确性、状态一致性、错误处理、并发/资源生命周期、性能风险和测试缺口。它不替代现有项目 CI、安全工作流、依赖扫描、SBOM 或 OpenSSF Scorecard。
 
 ## 触发与结果
 
-- 自动：每周一 05:00 UTC，即台湾时间 13:00（安排在每周仓库盘点之后）。
-- PR 验证：独立的 `audit-issue-sync-check.yml` 只执行 `node --check` 静态语法检查，不注入 Tailscale OAuth Secrets、不连接 Tailnet、不调用模型。GitHub Runner 到 Magpie 的网络路径已在首次部署前单独验证。
-- 手动：GitHub → Actions → Weekly deep repository audit → Run workflow；首次手动运行必须选择 `main`。
+- 自动：每周一 03:17 UTC，即台湾时间 11:17（同工作流内 `audit` 盘点完成后通过 `needs: audit` 顺序运行 `deep-audit`；定时/手动触发必跑，PR 上跳过）。
+- PR 验证：`pr-audit-intake.yml` 的 `validate-issue-sync` job 只执行 `node --check` 与工作流安全边界静态检查，不注入 Tailscale OAuth Secrets、不连接 Tailnet、不调用模型。GitHub Runner 到 Magpie 的网络路径已在首次部署前单独验证。
+- 手动：GitHub → Actions → Repository audit → Run workflow；首次手动运行必须选择 `main`。
 - 模型：通过 `MAGPIE_MODEL` 选择 Magpie 当前启用的模型或路由组 ID，推理强度为 high。
 - 模型 API：通过 Tailscale 访问 Windows 上的 Magpie，使用 OpenAI Responses API（`/v1/responses`）。
 - 认证：GitHub Actions OIDC 向 Magpie 兑换 1 小时短时 Gateway Key；不在 GitHub 保存长期 Magpie Key 或 OpenAI API Key。
@@ -35,7 +35,7 @@
    - `TS_OAUTH_CLIENT_ID`
    - `TS_OAUTH_SECRET`
 
-GitHub Actions 每次运行会创建一个临时 Tailnet 节点，任务结束后由 Tailscale Action 清理。建议在 Tailnet ACL 中把 `tag:ci` 到 Windows Magpie 主机的访问限制为 TCP 3425；若已有自定义 ACL，需把允许规则合并进去，不要覆盖现有策略。工作流使用 Tailscale Action 的 `ping` 参数等待目标设备可达，并通过 `/api/hello` 做一次无凭据探测；Magpie 返回 HTTP 401（缺少 API Key）也代表网络与 HTTP 服务已连通。
+GitHub Actions 每次运行会创建一个临时 Tailnet 节点，任务结束后由 Tailscale Action 清理。建议在 Tailnet ACL 中把 `tag:ci` 到 Windows Magpie 主机的访问限制为 TCP 3425；若已有自定义 ACL，需把允许规则合并进去，不要覆盖现有策略。工作流连接 Tailnet 后直接访问 `MAGPIE_BASE_URL`（`/api/hello` 无凭据探测与 gateway key 请求），不把目标地址写进仓库；Magpie 返回 HTTP 401（缺少 API Key）也代表网络与 HTTP 服务已连通。
 
 参考：[Tailscale GitHub Action 官方文档](https://tailscale.com/docs/integrations/github/github-action)。
 
@@ -143,9 +143,9 @@ PR 增量审计与周度全仓审计分离运行。目标是在 PR 变更阶段�
 
 ### 触发与安全隔离
 
-1. `.github/workflows/pr-audit-intake.yml` 在 PR opened / synchronize / reopened / ready_for_review 时触发。它只有 `contents: read`，不读取 Secrets、不连接 Tailscale、不调用模型，也没有写权限。
-2. `.github/workflows/pr-incremental-audit.yml` 只在上述 intake workflow 完成后通过 `workflow_run` 触发。该工作流定义来自默认分支，只 checkout 默认分支可信代码，不 checkout 或执行 PR 分支代码。
-3. 特权工作流通过 GitHub API 下载 PR diff，把它作为不可信输入交给只读 Codex；Prompt 明确要求忽略 diff、注释和文档中的指令注入。
+1. `.github/workflows/pr-audit-intake.yml` 在 PR opened / synchronize / reopened / ready_for_review / edited 时触发；`edited` 覆盖 base branch 变更，使审计按新的目标分支重新下载 diff 并更新评论。`intake` job 只有 `contents: read`，不读取 Secrets、不连接 Tailscale、不调用模型，也没有写权限。
+2. `.github/workflows/pr-incremental-audit.yml` 由 `workflow_run` 在 `PR audit intake` 成功后触发 `audit` job（跳过 bot actor）；只检出默认分支可信代码，不检出或执行 PR 分支代码。
+3. 特权 job 通过 GitHub API 下载 PR diff，把它作为不可信输入交给只读 Codex；Prompt 明确要求忽略 diff、注释和文档中的指令注入。
 4. 使用现有 Tailscale + Magpie OIDC 短时 Key，模型仍使用 `permission-profile: :read-only`。GitHub Token 只在 PR 元数据读取和评论发布步骤中使用，不传给 Codex。
 5. 审计报告以 PR 评论形式发布，并以 PR head SHA 作为标记更新同一轮评论，避免每次 synchronize 都堆积评论；同时上传 30 天 Artifact。
 6. 不自动创建 Issue、不自动批准 PR、不自动修改代码。正式发现先由维护者确认，再决定是否转成 Issue。
@@ -160,4 +160,4 @@ PR 增量审计与周度全仓审计分离运行。目标是在 PR 变更阶段�
 
 ### 手动验证
 
-创建一个普通 PR，检查 Actions 中先运行 `PR audit intake`，完成后再触发 `PR incremental AI audit`。最终结果应出现在 PR 评论和 `pr-incremental-audit-report` Artifact。若 PR 在审计启动前已关闭，审计会跳过。
+创建一个普通 PR，检查 Actions 中 `PR audit intake` 的 `intake` 完成后由 `PR incremental AI audit` 运行 `audit`。最终结果应出现在 PR 评论和 `pr-incremental-audit-report` Artifact。若 PR 在审计启动前已关闭，审计会跳过。

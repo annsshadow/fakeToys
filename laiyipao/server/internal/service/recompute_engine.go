@@ -236,6 +236,9 @@ func (s *Service) recordWholeBattleMismatch(
 //   - kills / leaked / hp_left / reactions：引擎计数器，精确相等。哈希相符的
 //     同一局不可能算出不同的击杀、漏怪、剩余血量或反应次数；reactions 同时
 //     进入 loot 与任务进度，多报就是凭空多拿奖励。
+//   - result：比的是引擎终态（`Win == PhaseWon`），不是客户端自称。Leaked 记的
+//     是漏怪事件数，远程敌人重复攻击能让 kills+leaked 提前达到总怪数，而场上
+//     仍有敌人；不比对 result 就能把引擎判负的局报成通关。
 //   - score：允许 5% + 100 的余量。分数规则两端同源
 //     （s.gameConfig(ctx).ScoreRules，/config 与重算都用它），
 //     但发布窗口内客户端可能还缓存着旧 config，留一点余量避免误拒。
@@ -251,6 +254,9 @@ func (s *Service) recordWholeBattleMismatch(
 //     测试 TestReplayStatsMismatchesIgnoresWaves 钉住这个省略。
 func replayStatsMismatches(in domain.SettleInput, st domain.ReplayStats) []string {
 	var out []string
+	if (in.Result == "win") != st.Win {
+		out = append(out, "result")
+	}
 	if int64(in.Kills) != st.Kills {
 		out = append(out, "kills")
 	}
