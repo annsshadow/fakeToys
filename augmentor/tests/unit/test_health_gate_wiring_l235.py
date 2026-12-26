@@ -215,13 +215,13 @@ class TestThePageInitialsAreTheContractDefaults:
     def test_the_page_does_not_copy_the_default_weights(self):
         """页面不许有第二套默认：调用点一个数字字面都不带
 
-        扫描面只取 `healthGate(file, {…})` 那一块，**不取整页**：用户可见的文案里写着
+        扫描面只取 `healthGate(fileRef.current, {…})` 那一块，**不取整页**：用户可见的文案里写着
         「默认权重 [0.25 × 4]」是在解释后端那份默认（A319 那条现场也要靠它才读得懂），
         不是第二份默认。本轮第一次跑就是按整页扫的，被这句如实文案判红 —— 那是尺子的
         范围错了，不是产品错了；权重初值全空由上一支钉住。
         """
         page = _page()
-        start = page.index("healthGate(file, {")
+        start = page.index("healthGate(fileRef.current, {")
         block = page[start:page.index("setGate,")]
         assert not re.search(r"\d", block), f"调用点里出现了数字字面：{block}"
         assert "weights:" in block and "passRate:" in block

@@ -41,5 +41,9 @@ func fillHonestStats(in *domain.SettleInput, st domain.ReplayStats) {
 	in.Shots = int(st.Reactions)/domain.MaxReactionsPerHit + 1
 	in.Hits = 0
 	in.HeatMax = 0
-	in.Result = "lose"
+	if st.Win {
+		in.Result = "win"
+	} else {
+		in.Result = "lose"
+	}
 }
