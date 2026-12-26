@@ -462,6 +462,9 @@ def strip_subqueries(text: str) -> str:
 
 def bare_cols_in_clause(clause: str) -> set[str]:
     """从一个子句片段抽裸列名（小写）。函数调用/关键字/参数/ cast 均已排除。"""
+    # make_interval(secs => $1) 的 `secs` 是函数命名参数，不是表列；
+    # 先从子句中剥掉 `name => expr` 形式的命名实参，避免误报成裸列。
+    clause = re.sub(r"\b[A-Za-z_][A-Za-z0-9_]*\s*=>", " ", clause)
     cols: set[str] = set()
     for m in BARE_COL_RE.finditer(clause):
         name = m.group(1).lower()

@@ -6,6 +6,7 @@
     "security_gate_tests.rs",
     "tests.rs",
     "tests_generated.rs",
+    "tests_r445_serialnumber_legacy_get.rs",
     "tests_u2.rs"
   ],
   "exemptions": {
@@ -8897,24 +8898,12 @@
     "serialnumber_generate_process_processId_name_name_serial": {
       "route_handler": true,
       "row_columns": [
-        "xcreateTime",
-        "xid",
-        "xupdateTime"
+        "xserial"
       ],
-      "select_columns": [
-        "xcreateTime",
-        "xid",
-        "xupdateTime"
-      ],
-      "select_count": 1,
-      "select_tables": [
-        "PP_C_SERIALNUMBER"
-      ],
-      "serialized_keys": [
-        "createTime",
-        "id",
-        "updateTime"
-      ],
+      "select_columns": [],
+      "select_count": 0,
+      "select_tables": [],
+      "serialized_keys": [],
       "unbacked_keys": [],
       "unused_columns": []
     },
@@ -16201,13 +16190,13 @@
   "source": "crates/processplatform_assemble_surface/src",
   "summary": {
     "handlers": 676,
-    "handlers_with_select": 511,
-    "handlers_with_serialized_keys": 510,
+    "handlers_with_select": 510,
+    "handlers_with_serialized_keys": 509,
     "handlers_with_unbacked_keys": 41,
     "routes_registered": 649,
     "routes_resolved": 572,
     "routes_unresolved": 77,
-    "selects": 538,
+    "selects": 537,
     "serialized_keys": 81,
     "unbacked_keys": 97,
     "unparsed": 203,

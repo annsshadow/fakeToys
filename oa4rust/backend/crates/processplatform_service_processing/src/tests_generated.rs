@@ -4579,6 +4579,7 @@ mod tests {
     // SKIPPED: run_timeout_tick not accessible
     // SKIPPED: enqueue_automation_event not accessible
     // SKIPPED: claim_outbox_batch not accessible
+    // SKIPPED: cleanup_terminal_outbox not accessible
     // SKIPPED: settle_outbox_delivery not accessible
     // SKIPPED: deliver_with_timeout not accessible
     // SKIPPED: dispatch_outbox_row not accessible
