@@ -1150,6 +1150,12 @@ def audit(path: Path, self_test: bool) -> tuple[list[str], dict[str, Any] | None
                     f"{path.name}: optional {declared_optional} 被跳过时 gate 未通过"
                     f"（exit {rc}；contract 是否把它算进 always_on？）"
                 )
+        if declared_schedule_only and argv_names.count("EVENT_NAME") != 1:
+            failures.append(
+                f"{path.name}: contract 声明了 schedule_only={declared_schedule_only}，"
+                "但 gate 步骤的 argv 没有恰好传入一次 EVENT_NAME"
+                "（schedule/workflow_dispatch 必跑判定无法自检）"
+            )
         if declared_schedule_only and argv_names.count("EVENT_NAME") == 1:
             rc = inject("schedule")
             if rc != 0:

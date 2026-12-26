@@ -89,7 +89,6 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
-          ping: 100.113.114.71
 
       - name: Request short-lived Magpie gateway key
         if: steps.pr.outputs.skip != 'true'

@@ -429,7 +429,7 @@ jobs:
           # 定时/手动触发时 floating-rustsec 必跑；pinned-rustsec 在 schedule 上
           # 被 if 排除，故不列入 schedule_only（否则 gate 必红）。
           SCHEDULE_ONLY_JSON='["floating-rustsec"]'
-          python3 - "$NEEDS_JSON" "$FILTERS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$PAIR_JSON" "$FILTER_JSON" "$OPTIONAL_JSON" "$SCHEDULE_ONLY_JSON" <<'PY'
+          python3 - "$NEEDS_JSON" "$FILTERS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" "$PAIR_JSON" "$FILTER_JSON" "$OPTIONAL_JSON" "$SCHEDULE_ONLY_JSON" "$EVENT_NAME" <<'PY'
           import json, sys
 
           results = json.loads(sys.argv[1])
@@ -440,10 +440,10 @@ jobs:
           optional = set(json.loads(sys.argv[7]))
           filters = json.loads(sys.argv[2]) if sys.argv[2].strip() else {}
           schedule_only = set(json.loads(sys.argv[8]))
+          event = sys.argv[9]
           # needs.changes.outputs 直接包含各过滤器名（"true"/"false" 字符串），
           # 避免依赖不存在的 steps.filter.outputs.matched。
           matched = {f: str(filters.get(f, filters.get(job, "false"))).lower() == "true" for job, f in filtermap.items()}
-          event = "${EVENT_NAME}"
           if event in ("schedule", "workflow_dispatch"):
               always_on |= schedule_only
           optional |= schedule_only - always_on

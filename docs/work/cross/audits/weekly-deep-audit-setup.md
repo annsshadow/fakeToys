@@ -35,7 +35,7 @@
    - `TS_OAUTH_CLIENT_ID`
    - `TS_OAUTH_SECRET`
 
-GitHub Actions 每次运行会创建一个临时 Tailnet 节点，任务结束后由 Tailscale Action 清理。建议在 Tailnet ACL 中把 `tag:ci` 到 Windows Magpie 主机的访问限制为 TCP 3425；若已有自定义 ACL，需把允许规则合并进去，不要覆盖现有策略。工作流使用 Tailscale Action 的 `ping` 参数等待目标设备可达，并通过 `/api/hello` 做一次无凭据探测；Magpie 返回 HTTP 401（缺少 API Key）也代表网络与 HTTP 服务已连通。
+GitHub Actions 每次运行会创建一个临时 Tailnet 节点，任务结束后由 Tailscale Action 清理。建议在 Tailnet ACL 中把 `tag:ci` 到 Windows Magpie 主机的访问限制为 TCP 3425；若已有自定义 ACL，需把允许规则合并进去，不要覆盖现有策略。工作流连接 Tailnet 后直接访问 `MAGPIE_BASE_URL`（`/api/hello` 无凭据探测与 gateway key 请求），不把目标地址写进仓库；Magpie 返回 HTTP 401（缺少 API Key）也代表网络与 HTTP 服务已连通。
 
 参考：[Tailscale GitHub Action 官方文档](https://tailscale.com/docs/integrations/github/github-action)。
 
@@ -143,7 +143,7 @@ PR 增量审计与周度全仓审计分离运行。目标是在 PR 变更阶段�
 
 ### 触发与安全隔离
 
-1. `.github/workflows/pr-audit-intake.yml` 在 PR opened / synchronize / reopened / ready_for_review 时触发；`intake` job 只有 `contents: read`，不读取 Secrets、不连接 Tailscale、不调用模型，也没有写权限。
+1. `.github/workflows/pr-audit-intake.yml` 在 PR opened / synchronize / reopened / ready_for_review / edited 时触发；`edited` 覆盖 base branch 变更，使审计按新的目标分支重新下载 diff 并更新评论。`intake` job 只有 `contents: read`，不读取 Secrets、不连接 Tailscale、不调用模型，也没有写权限。
 2. `.github/workflows/pr-incremental-audit.yml` 由 `workflow_run` 在 `PR audit intake` 成功后触发 `audit` job（跳过 bot actor）；只检出默认分支可信代码，不检出或执行 PR 分支代码。
 3. 特权 job 通过 GitHub API 下载 PR diff，把它作为不可信输入交给只读 Codex；Prompt 明确要求忽略 diff、注释和文档中的指令注入。
 4. 使用现有 Tailscale + Magpie OIDC 短时 Key，模型仍使用 `permission-profile: :read-only`。GitHub Token 只在 PR 元数据读取和评论发布步骤中使用，不传给 Codex。

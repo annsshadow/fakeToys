@@ -2,7 +2,7 @@ name: PR audit intake
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 permissions:
   contents: read
@@ -84,6 +84,7 @@ jobs:
 
           intake = yaml.safe_load(pathlib.Path(".github/workflows/pr-audit-intake.yml").read_text(encoding="utf-8"))
           privileged = yaml.safe_load(pathlib.Path(".github/workflows/pr-incremental-audit.yml").read_text(encoding="utf-8"))
+          assert "edited" in intake[True]["pull_request"]["types"], "PR 改换 base 分支需重新触发审计"
           assert "workflow_run" in privileged[True], "特权审计必须由 workflow_run 触发"
           assert intake["permissions"] == {"contents": "read"}, "intake 顶层权限必须只读"
           intake_job = intake["jobs"]["intake"]
