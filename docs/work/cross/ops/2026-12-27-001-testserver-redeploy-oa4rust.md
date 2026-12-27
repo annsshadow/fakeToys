@@ -84,3 +84,11 @@
 - 部署：`oa4rust-web-0b4cf3c28.tgz`（md5 `59979b0ae79b5ae48bc44790eb893ee0`）→ 远端 `/tmp` → 同一 LF 原子切换脚本 → 备份 `web.bak-20261227-180200`。
 - 验证：`pnpm exec vitest run` 406 文件 / 2714 用例全过；`pnpm typecheck` 全过；vite build 成功；`systemctl is-active oa4rust` = active；域名级回环冒烟：`/oa4rust/` 200（`<title>OA4Rust</title>`）、入口 `index-yh2IfXLx.js` 200 且远端/本地 md5 一致（`60d0eaa1c75cb232ee3d0a2d8e5d7d4d`）、SPA 路由 200（`/oa4rust/content/documents`、`/oa4rust/log/viewer`）、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 返回合法 JSON 信封。
 - 回滚：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-180200 /usr/local/oa4rust/web`。
+
+## 11. 五次重部：前端热更 `b38c2b5f1`（2026-12-27 18:14）
+
+- 触发：`b38c2b5f1`（P1 旧 theme import 收敛至 `o2-design.css` 单一令牌源，补齐无障碍守卫与全局类；审计口径同步修正），仅前端改动，后端无改动。
+- 构建：`pnpm --filter @oa4rust/desktop build` → 入口 `index-D-gPg5LU.js` / `index-CM_0TnwL.css`。
+- 部署：`oa4rust-web-b38c2b5f1.tgz`（md5 `493eee75d102c4bfe274e1139a243773`）→ 远端 `/tmp` → 同一 LF 原子切换脚本 → 备份 `web.bak-20261227-181429`。
+- 验证：`pnpm exec vitest run` 406 文件 / 2714 用例全过；`pnpm typecheck` 全过；vite build 成功；`systemctl is-active oa4rust` = active；域名级回环冒烟：`/oa4rust/` 200、入口 JS/CSS 200 且远端/本地 md5 一致（JS `094097268dc6e200eef8451fb8347108`，CSS `4d592502ba8fa06afe90de82dec03e04`）、SPA 路由 200、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 返回合法 JSON 信封。
+- 回滚：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-181429 /usr/local/oa4rust/web`。
