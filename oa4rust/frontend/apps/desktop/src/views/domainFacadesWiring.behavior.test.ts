@@ -29,9 +29,17 @@ vi.mock('../../../../packages/apis/src/domainFacades', () => ({
       H.workbench.push('unreadCount')
       return { data: { count: 0 } }
     }),
+    noticeUnreadCount: vi.fn(async () => {
+      H.workbench.push('noticeUnreadCount')
+      return { data: { count: 0 } }
+    }),
     listRecentMessages: vi.fn(async (n: number) => {
       H.workbench.push(`listRecentMessages:${n}`)
       return { data: { data: [] } }
+    }),
+    listNotice: vi.fn(async (page: number, size: number) => {
+      H.workbench.push(`listNotice:${page}:${size}`)
+      return { data: [], count: 0 }
     }),
   },
   approvalTaskService: {
@@ -120,8 +128,8 @@ describe('R2 门面接线行为：视图经门面取数', () => {
     const { host, unmount } = await mountView(View)
     expect(host.querySelector('[data-testid="workbench-today-view"]')).not.toBeNull()
     expect(H.workbench).toContain('listMyTodos:1:20')
-    expect(H.workbench).toContain('unreadCount')
-    expect(H.workbench).toContain('listRecentMessages:5')
+    expect(H.workbench).toContain('noticeUnreadCount')
+    expect(H.workbench).toContain('listNotice:1:5')
     expect(H.approval).toContain('listStarted')
     unmount()
   })

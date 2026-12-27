@@ -124,7 +124,7 @@ async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
     const response: any = requireSuccess(await contentCenterService.review(id, action, comment))
     const failure = envelopeType(response) === 'error' ? String(response?.message ?? response?.prompt ?? '') : ''
     if (/not found|error|fail/i.test(failure)) { reviewError.value = describeFailure('审核失败', { message: failure }); return }
-    reviewMessage.value = action === 'approve' ? '已发布该文档' : '已撤销发布该文档'
+    reviewMessage.value = action === 'approve' ? '已发布该文档' : '已退回该文档（撤销发布并恢复草稿）'
     reviewMessage.value += '；审核意见：' + comment + '（已提交）'
     reviewComment.value = ''
     await listQuery.refetch()

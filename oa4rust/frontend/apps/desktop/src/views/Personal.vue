@@ -344,8 +344,14 @@ function handleAvatarUpload(e: Event): void {
 
 const avatarMutation = useMutation({
   onSettled: () => (avatarSaving.value = false),
-  mutationFn: (formData: FormData) => api.upload(`/person/icon/${user.value!.unique}`, formData),
-  onSuccess: () => {
+  mutationFn: (formData: FormData) => api.upload('/person/icon', formData, { method: 'PUT' }),
+  onSuccess: (resp: any) => {
+    if (resp?.type === 'error') {
+      toast.error(resp?.message || '头像上传失败')
+      return
+    }
+    void session.init(true)
+    void queryClient.invalidateQueries({ queryKey: ['personal', 'info'] })
     toast.success('头像上传成功')
   },
   onError: () => {

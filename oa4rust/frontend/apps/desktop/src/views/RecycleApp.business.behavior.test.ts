@@ -10,47 +10,23 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 const H = vi.hoisted(() => ({
   items: [] as Record<string, unknown>[],
   calls: [] as Array<{ verb: string; path: string }>,
 }))
 
-vi.mock('@oa4rust/sdk', () => {
-  const record = (verb: string) => async (path: string) => {
-    H.calls.push({ verb, path })
-    return { type: 'success', data: H.items, count: H.items.length }
-  }
-  return {
-    api: {
-      get: record('get'),
-      post: record('post'),
-      put: record('put'),
-      delete: record('delete'),
-      upload: async () => ({ type: 'success', data: {} }),
+vi.mock('@oa4rust/sdk', () => ({
+  api: {
+    get: async (path: string) => {
+      H.calls.push({ verb: 'get', path })
+      return { type: 'success', data: H.items, count: H.items.length }
     },
-    useSession: () => ({ state: { user: { name: '管理员', roles: ['admin'] } } }),
-  }
-})
-
-vi.mock('@tanstack/vue-query', () => ({
-  useQuery: (opts: { queryFn: () => Promise<unknown> }) => {
-    const data = { value: null as unknown }
-    Promise.resolve()
-      .then(() => opts.queryFn())
-      .then((v) => {
-        data.value = v
-      })
-      .catch(() => {})
-    return {
-      data,
-      error: { value: null },
-      isLoading: { value: false },
-      isError: { value: false },
-      refetch: () => {},
-    }
   },
-  useQueryClient: () => ({ invalidateQueries: () => {} }),
+  ApiError: class ApiError extends Error {},
+  extractErrorMessage: () => '',
+  useSession: () => ({ state: { user: { name: '管理员', roles: ['admin'] } } }),
 }))
 
 vi.mock('vue-router', () => ({
@@ -63,6 +39,7 @@ async function mountRecycle() {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const app = createApp(View)
+  app.use(VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) })
   app.mount(host)
   await new Promise((r) => setTimeout(r, 30))
   await nextTick()

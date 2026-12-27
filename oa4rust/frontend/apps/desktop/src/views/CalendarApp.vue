@@ -220,7 +220,6 @@ const initialToday = calendarBusinessToday()
 const currentYear = ref(initialToday.year)
 const currentMonth = ref(initialToday.month)
 const selectedDate = ref<{ year: number; month: number; day: number } | null>(null)
-const activeCalId = computed(() => String(activeCal.value?.id ?? ''))
 
 interface CalItem {
   id: string
@@ -363,6 +362,7 @@ interface CalDetail {
   createor?: string
 }
 const activeCal = ref<CalItem | null>(null)
+const activeCalId = computed(() => String(activeCal.value?.id ?? ''))
 const activeCalDetail = ref<CalDetail | null>(null)
 const calMeta = ref('')
 const calEvents = ref<CalendarEvent[]>([])
@@ -518,6 +518,7 @@ async function createEvent(): Promise<void> {
   creatingEvent.value = true
   try {
     // POST event/create —— 与日历创建/列表同轨（legacy Pool 轨）
+    await api.post('/calendar/event/create', {
       calendarId: activeCal.value.id,
       title: f.title,
       startTime: f.startTime,
@@ -544,6 +545,7 @@ async function finishEvent(evt: CalendarEvent): Promise<void> {
   try {
     if (!(await confirmMsg('确定结束该事件？结束后不可恢复。'))) return
     // POST event/update —— 更新事件（置为结束状态）
+    await api.post('/calendar/event/update', { id: evt.id, status: 'CLOSED' })
     toast.success('事件已结束')
     await loadCalEvents()
     await refetchEvents()
@@ -560,6 +562,7 @@ async function removeEvent(evt: CalendarEvent): Promise<void> {
   try {
     if (!(await confirmMsg('确定删除该事件？'))) return
     // POST event/remove —— 删除事件
+    await api.post('/calendar/event/remove', { id: evt.id })
     toast.success('事件已删除')
     await loadCalEvents()
     await refetchEvents()

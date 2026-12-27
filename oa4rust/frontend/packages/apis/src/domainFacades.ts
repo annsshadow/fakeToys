@@ -89,6 +89,12 @@ export const workbenchService = {
   // 语义是该行的 conversationId。
   markMessageRead: (id: string) => markConversationReadRequest(id),
   markConversationRead: (conversationId: string) => markConversationReadRequest(conversationId),
+  // 站内通知（x_message_instant）：审批自动化/ connector 的真实投递目标。
+  listNotice: (page = 1, size = 20) =>
+    guardEnvelope(api.get(`/message/assemble/communicate/instant/notice/paging/${page}/size/${size}`)),
+  noticeUnreadCount: () => guardEnvelope(api.get('/message/assemble/communicate/instant/notice/unread/count')),
+  readNotice: (id?: string) =>
+    guardEnvelope(api.post('/message/assemble/communicate/instant/notice/read', id ? { id } : {})),
 }
 
 export const approvalTaskService = {
@@ -403,6 +409,16 @@ export const collectService = {
   remove: (id: string) => guardEnvelope(api.delete(`/program/collect/delete/${encodeURIComponent(id)}`)),
 }
 
+// 回收站真源（file_assemble_control/src/routes.rs:249-253）：
+// 列表 GET /recycle/list，恢复 POST /recycle/resume/{id}，永久删除 DELETE /recycle/{id}/delete，
+// 清空 DELETE /recycle/empty。统一经 guardEnvelope 拦截 HTTP200 + type:error 假成功。
+export const recycleService = {
+  list: () => guardEnvelope(api.get('/recycle/list')),
+  resume: (id: string) => guardEnvelope(api.post(`/recycle/resume/${encodeURIComponent(id)}`, null)),
+  permanentDelete: (id: string) => guardEnvelope(api.delete(`/recycle/${encodeURIComponent(id)}/delete`)),
+  empty: () => guardEnvelope(api.delete('/recycle/empty')),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
@@ -414,6 +430,7 @@ Object.assign(apis, {
   fileAdmin: fileAdminService,
   collect: collectService,
   draft: draftService,
+  recycle: recycleService,
 })
 
 // ── t1000：审批自动化规则的类型（后端 approval_automation.rs 的响应形状）──

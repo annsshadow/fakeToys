@@ -38,7 +38,12 @@ vi.mock('@oa4rust/sdk', () => ({
       H.calls.push({ verb: 'get', path })
       if (H.mode === 'error') return Promise.reject(new Error('后端不可用'))
       if (H.mode === 'pending') return new Promise((res) => H.pending.push(res as (value: unknown) => void))
-      if (path.includes('/inbox/unread/count')) return Promise.resolve({ type: 'success', data: { count: H.unread } })
+      if (path.includes('/inbox/unread/count') || path.includes('/instant/notice/unread/count')) {
+        return Promise.resolve({ type: 'success', data: { count: H.unread } })
+      }
+      if (path.includes('/instant/notice/paging/')) {
+        return Promise.resolve({ type: 'success', data: H.rows, count: H.rows.length })
+      }
       return Promise.resolve({ type: 'success', data: { data: H.rows } })
     },
   },
@@ -150,8 +155,14 @@ describe('R27 PC 消息中心视图：两分区 + 门面真消费 + 字段按名
     const paths = H.calls.map((c) => c.path)
     expect(paths).toContain('/message/assemble/communicate/message/inbox/unread/count')
     expect(paths).toContain('/message/assemble/communicate/message/inbox/paging/1/size/20')
+    expect(paths).toContain('/message/assemble/communicate/instant/notice/unread/count')
+    expect(paths).toContain('/message/assemble/communicate/instant/notice/paging/1/size/20')
     expect(
-      paths.every((p) => p.startsWith('/message/assemble/communicate/message/inbox/')),
+      paths.every(
+        (p) =>
+          p.startsWith('/message/assemble/communicate/message/inbox/') ||
+          p.startsWith('/message/assemble/communicate/instant/notice/'),
+      ),
       '不得直连其它端点',
     ).toBe(true)
 

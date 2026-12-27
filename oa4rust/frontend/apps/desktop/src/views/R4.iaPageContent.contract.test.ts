@@ -54,6 +54,8 @@ vi.mock('../../../../packages/apis/src/domainFacades', () => ({
     listMyTodos: vi.fn(async () => { H.facadeCalls.push('listMyTodos'); return { data: { data: [], count: 0 } } }),
     unreadCount: vi.fn(async () => { H.facadeCalls.push('unreadCount'); return { data: { count: 0 } } }),
     listRecentMessages: vi.fn(async () => { H.facadeCalls.push('listRecentMessages'); return { data: { data: [] } } }),
+    noticeUnreadCount: vi.fn(async () => { H.facadeCalls.push('noticeUnreadCount'); return { data: { count: 0 } } }),
+    listNotice: vi.fn(async () => { H.facadeCalls.push('listNotice'); return { data: [], count: 0 } }),
   },
   contentCenterService: { listForReview: vi.fn(async () => ({ data: { data: [] } })) },
   approvalTaskService: {
@@ -139,8 +141,8 @@ describe('R4 P1-01 今日概览：一屏回答「我今天要做什么」', () =
     const { default: View } = await import('./WorkbenchToday.vue')
     const { host, app } = await mountView(View)
     expect(H.facadeCalls).toContain('listMyTodos')
-    expect(H.facadeCalls).toContain('unreadCount')
-    expect(H.facadeCalls).toContain('listRecentMessages')
+    expect(H.facadeCalls).toContain('noticeUnreadCount')
+    expect(H.facadeCalls).toContain('listNotice')
     expect(H.apiCalls.join(' '), '不得直连 /message/unread/count').not.toContain('/message/unread/count')
     app.unmount(); host.remove()
   })

@@ -92,7 +92,11 @@ function runSetup(): RunResult {
     require: (id: string) => {
       switch (id) {
         case 'vue':
-          return { ref: reactive, computed: (fn: () => unknown) => ({ value: fn() }) }
+          return {
+            ref: reactive,
+            computed: (fn: () => unknown) => ({ value: fn() }),
+            watch: () => {},
+          }
         case '@oa4rust/sdk':
           return { api }
         case '@tanstack/vue-query':

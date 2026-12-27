@@ -549,7 +549,7 @@ function deriveAttendanceStats(rows: R[], leaves: unknown[] = []): Array<{ label
   const late = all.filter((r) => r.isLate === true || r.status === 'late' || r.status === '2')
   const leave = all.filter((r) => r.status === '3')
   // 真实请假在 x_attendance_v2_leave（明细 status 值域无「3」）；不传 leaves 时保持旧口径兼容。
-  const leaveCount = leaves.length > 0 ? leaves.length : leave.length
+  const leaveCount = leaves.length > 0 || leaves === undefined ? leaves?.length ?? leave.length : leave.length
   return [
     { label: '应出勤', value: all.length, color: 'var(--color-info)' },
     { label: '实际出勤', value: actual.length, color: 'var(--success)' },
@@ -668,6 +668,8 @@ function appealStatus(s?: string) {
     ? '已通过'
     : s === 'rejected'
       ? '已驳回'
+      : s === 'audited'
+        ? '已审核'
       : s === 'appealed'
         ? '待审核'
         : s === 'pending'
@@ -679,7 +681,10 @@ const am = useMutation({
   // 后端 audit_appeal 读取 auditStatus（非 status）
   mutationFn: ({ id, status }: { id: string; status: string }) =>
     api.post('/attendance/appeal/audit', { id, auditStatus: status }),
-  onSuccess: () => qc.invalidateQueries({ queryKey: ['att', 'apps'] }),
+  onSuccess: () => {
+    void loadAppeals()
+    void qc.invalidateQueries({ queryKey: ['att', 'apps'] })
+  },
 })
 function audit(a: A, action: string) {
   am.mutate({ id: a.id, status: action })
@@ -1683,8 +1688,12 @@ async function loadRules() {
 async function loadAppeals() {
   appealsError.value = ''
   try {
-    const r = await api.get('/attendance/appeal/list')
-    appeals.value = (r.data ?? []) as A[]
+    const r: any = await api.get('/attendance/appeal/list')
+    if (r?.type === 'error') {
+      appealsError.value = describeListError('请假申请加载失败', { message: r.message ?? r.prompt })
+      return
+    }
+    appeals.value = Array.isArray(r?.data) ? (r.data as A[]) : []
   } catch (e) {
     // 失败保留旧请假申请并显式报错，不能和「真的没有请假申请」混成同一种空态。
     appealsError.value = describeListError('请假申请加载失败', e)

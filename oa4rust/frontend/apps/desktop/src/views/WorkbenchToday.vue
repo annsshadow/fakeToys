@@ -89,13 +89,20 @@ function todoCardValue(state?: { rows: unknown[]; total: number | null }): numbe
   if (state.total !== null) return state.total
   return state.rows.length >= TODO_PAGE_SIZE ? `${TODO_PAGE_SIZE}+` : null
 }
-const unread = useQuery({ queryKey: ['r4', 'workbench', 'unread'], queryFn: async () => { const r: any = await workbenchService.unreadCount(); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
+const unread = useQuery({
+  queryKey: ['r4', 'workbench', 'unread'],
+  queryFn: async () => {
+    const r: any = await workbenchService.noticeUnreadCount()
+    return typeof r?.data?.count === 'number' ? r.data.count : null
+  },
+  staleTime: 15_000,
+})
 // t402：`workbenchService.countStarted()` 打的是 /work/count/currentperson，而后端
 // /work/count/{credential} 把 credential 当 xcreatorPerson 直接进 SQL（work.rs:32-46），
 // 于是恒为 0（除非真有人叫 currentperson）。改用同一权威数据源：我发起的 work 分页端点
 // 的 legacy 信封 count（approvalTaskService.listStarted 已包该端点）。
 const started = useQuery({ queryKey: ['r4', 'workbench', 'started'], queryFn: async () => { const response = await approvalTaskService.listStarted(); return unwrapPage(response).total } })
-const notices = useQuery({ queryKey: ['r4', 'workbench', 'notices'], queryFn: async () => { const response = await workbenchService.listRecentMessages(5); return unwrapPage(response).rows } })
+const notices = useQuery({ queryKey: ['r4', 'workbench', 'notices'], queryFn: async () => unwrapPage(await workbenchService.listNotice(1, 5)).rows })
 const pendingContent = useQuery({ queryKey: ['r4', 'workbench', 'pendingContent'], queryFn: async () => { const response = await contentCenterService.listForReview(); return unwrapPage(response).rows.filter((row: any) => { const s = String(row?.status ?? ''); return s === 'draft' || s === '' }).length } })
 const loadError = computed(() => { const f = [todos, unread, started, notices, pendingContent].find((q) => q.isError.value); return f ? describeListError('今日概览数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
