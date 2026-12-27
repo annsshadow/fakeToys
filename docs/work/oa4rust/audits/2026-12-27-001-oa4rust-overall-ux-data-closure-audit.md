@@ -197,3 +197,56 @@
 
 - 已做：`git diff` 逐行核对（16 文件、109 行新增 / 39 行删除，含本审计文档）；`rg` 复核 `rawTotal` 四层链在三个视图一致；`WorkbenchToday` 卡片键与 `R4` 断言一致；`gen-api` 在仓库内无其他引用；`cargo test -p shared_db --lib db::pool_config_tests` 7/7 passed（含新增 `session_timezone_forced_utc_in_both_pool_paths`）。
 - 未做：`pnpm test` / `pnpm typecheck`（缺 `node_modules`）；其余后端测试（需 PostgreSQL）；静态核对不能替代运行时验证，合入前请在装好依赖的环境跑一次前端测试与 typecheck。
+
+## 7. 进度更新（2026-12-27 晚，续做记录）
+
+### 7.1 已落地：P0-1 分页信封单一真源（`unwrapPage`）
+
+- 新增 `oa4rust/frontend/apps/desktop/src/utils/pageEnvelope.ts`（`unwrapPage` → `{ rows, total: number | null }`）：
+  - 嵌套 `data.count` 优先于根 `count`，兼容 `data.list/rows/items`；
+  - **取不到显式 count/total 时返回 `null`，绝不用 `rows.length` 或 `0` 冒充总数**；
+  - 单测 `pageEnvelope.test.ts` 锁定四层回退与 `null` 语义。
+- `Pagination.vue` 支持 `total: number | null`：未知时显示「共 — 条」、禁用上一页/下一页；
+  单测 `Pagination.unknownTotal.test.ts`。
+- 服务端分页视图全部改走 `unwrapPage`（共 9 个）：
+  `WorkbenchTodo`、`WorkbenchToday`（todos/started/notices/pendingContent）、
+  `ApprovalCcView`（待阅 + 抄送已办 + 独立 count 端点）、`ApprovalDoneView`、
+  `DraftBoxView`、`ContentDocumentsView`、`AttendanceApp` 考勤明细、`Personal` 授权列表、
+  `AccountManagementView`（去掉自写 `envelopeCount/asRows` 回退链）。
+- 「我已办理」办理结果改为消费服务端 `task_status` 真实返回（`completed` 等），不再写死「—」；
+  文案如实标注「按结果筛选暂未接入服务端」。
+- 删除无调用方且语义错误的死门面 `workbenchService.countStarted`（后端 `/work/count/{credential}`
+  把 credential 当 `xcreatorPerson`，恒 0；视图已改用我发起的 work 分页信封 `count`）。
+- 仍为**本地分页**（后端一次返回全量、客户端切片）的视图保留 `rows.length` 作为当前集合总数，属如实展示：
+  `CollectView`、`ContentFilesView`、`MyTeamView`、`LogViewerApp`、`ContentChannelsView`、`MessageCenterView`。
+- 验证：`pnpm exec vitest run` **405 文件 / 2712 用例全过**；`pnpm typecheck` 全过；桌面端 `vite build` 成功。
+- 已部署测试服（前端热更）：
+  - `faed2b8` → 入口 `index-D_sHkjQx.js`（`web.bak-20261227-164106`）；
+  - `d4af76f` → 入口 `index-D3DTyN40.js`（`web.bak-20261227-171151`）；
+  - 域名级回环冒烟全部 200，入口 JS 远端/本地 md5 一致。
+
+### 7.2 已落地：outbox 停机 90s 根因修复（`a12a79b`）
+
+- 现象：`systemctl stop oa4rust` 约 90s，日志 `ERROR automation outbox worker 未在排空窗口内退出`。
+- 根因：tokio `watch::Sender::send(true)` 在**无接收者**时返回 Err 且**不写入值**。worker 收到停机信号后
+  往往先于 `main` 的 `await_outbox_worker_drain()`（HTTP 排空后才 `subscribe()`）退出，`send(true)` 丢信号 →
+  main 等满 `DEFAULT_OUTBOX_DRAIN_SECS`（60+30=90s）并误报超时。
+- 修复：`automation_outbox.rs` 中 worker 退出、初始 `done=false`、`request_outbox_worker_shutdown` 全部改用
+  `send_replace`（无条件写入，之后订阅者立即看到 true）；抽出 `mark_outbox_worker_done` 便于测试。
+- 回归单测：`worker_done_is_retained_without_receivers`（无接收者时写入 done=true，晚订阅的 drain 立即返回 true）；
+  `cargo test -p processplatform_service_processing --lib t86_drain_tests` 6 passed / 1 ignored（需 PostgreSQL）。
+
+### 7.3 审计口径修正
+
+- P0-4 中「缺 TimerRegistry ticker → run_timeout_tick 调度接线」**已不成立**：`lib.rs` 的
+  `TimerRegistry::start_background_with_interval` 已每 tick 调 `run_timeout_tick`（SLA 默认 24h，
+  可用 `APPROVAL_TIMEOUT_SLA_SECONDS` 覆盖），并有带库测试覆盖。该条从待办移除。
+
+### 7.4 仍待推进（按优先级）
+
+- P1 视觉统一：4 个视图仍为裸 `<table>`（`ContentDocumentsView`、`ContentFilesView`、`ContentReviewView`、
+  `LogViewerApp`）→ 迁移 `<DataTable>`（需同步 R55/R565/R23/R539 等结构断言）；
+- P1 `AttendanceApp.vue` 63 处裸 `prompt()` → `FormDialog`；
+- P1 旧 theme import 收敛 / `--space-*` 冲突清理；
+- P2 后端遗留面：28 处 `NotImplemented`（501）、628 处 `legacy_success`、773 处 `SKIPPED` 收敛与活端点清单；
+- P3 文档数字自动校验、契约测试行为化。
