@@ -283,3 +283,25 @@
   为 Playwright 文件被 vitest 收集，非本轮引入）；已提交并推送 `6a28b4cb2`。
 - 仍待推进：内容审核服务端分页、回收站/消息中心新增能力尚未部署到测试服；下一轮继续审计
   搜索导航、文件下载、账号分页、OrgDirectory、MyTeam、日历双轨与考勤直连收敛。
+
+### 7.6 已落地：内容审核分页闭环 + 日历门面收敛（`0270661d6`、`44692ca56`）
+
+- 内容审核服务端分页（`0270661d6`）：
+  - 后端 `document_filter_where` 去掉硬编码 `LIMIT 200`，改由 `page_window(page, size)` 校验后真实
+    `LIMIT/OFFSET`；`document_filter_paging_u3` 与 `document_filter_paging_manager_u3` 均从路径读取
+    `page/size`，`count` 保持过滤后独立 `COUNT(*)`，信封 `size` 返回真实页大小（不再恒 0）。
+  - 门面 `contentCenterService.listForReview(query)` 接受 `page/size/keyword/type`，默认仍为 1/50 空 body，
+    保持 R15/R80/R91 既有契约；`ContentReviewView` 接 `<Pagination>` 与服务端状态/标题筛选，
+    页码越界由 `clampPage` 自纠。
+  - 新增真库分页契约 `pagination_limits_rows_and_returns_total_count`，验证两页无重叠、总数与 size 真实。
+- 日历门面收敛（`44692ca56`）：
+  - 新增 `calendarService`（日历 my/public/detail/create/update/remove、事件 list/create/update/remove、
+    月度 filter、关注/管理员元数据、留言读写），全部经 `guardEnvelope` 拦截 `type=error` 假成功；
+    `CalendarApp` 零 `api.*` 直连，保持既有端点与请求体形状不变。
+  - 同步 3 个钉旧直连写法的契约测试（`R311`/`TDZ`/`R577`）到门面口径。
+- 搜索导航复核：`queryview_search` 的 `personList.id` 来自 `x_org_person.id`，与 `/person/detail/{flag}`
+  的 `p.id = $1` 同域；`process` 落 `/workbench/todo` 是无独立详情页时的既有回退，不作为断裂点。
+- 验证：`cargo check --workspace --tests` 通过；`cms_assemble_control` 469 单测 + R600 3 契约全绿；
+  桌面 `pnpm typecheck`、297 文件/1801 用例（排除 Playwright 文件）、`pnpm build` 全过。
+- 仍待推进：日历双轨表语义统一（legacy `/calendar/event/*` 与 `calendar_assemble_control` 月度事件）、
+  考勤 `AttendanceApp` 直连收敛及 `LIMIT 20` 全量接口分页化、后端 501/占位面收敛。
