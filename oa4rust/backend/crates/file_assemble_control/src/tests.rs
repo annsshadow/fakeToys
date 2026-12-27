@@ -895,7 +895,7 @@ mod tests {
 
         let result = crate::complex_top(
             Extension(pool.clone()),
-            Some(Extension(shared::testing::test_session("t596f-alice"))),
+            Some(Extension(shared::testing::test_session("u2p"))),
         )
         .await;
         assert!(result.is_ok());
@@ -1075,7 +1075,7 @@ mod office_preview_tests {
         let resp = crate::attachment2_list_filter_name(
             axum::Extension(pool.clone()),
             Some(axum::Extension(shared::testing::test_session(
-                "t596f-alice",
+                "u2p",
             ))),
             axum::extract::Path("_".to_string()),
         )
