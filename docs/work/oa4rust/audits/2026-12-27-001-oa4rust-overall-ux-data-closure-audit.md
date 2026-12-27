@@ -347,3 +347,17 @@
 - 验证：桌面 `pnpm typecheck`、297 文件/1801 用例（排除 Playwright 文件）、`pnpm build` 全过。
 - 仍待推进：后端 `calendar_assemble_control` 事件过滤的 `LIMIT 200` 与权限口径如需对外提供，
   仍应补真分页与归属门；本轮仅收敛桌面端消费口径。
+
+### 7.9 已部署验证：`b0e0b5f45` 前后端到测试服（ops §14）
+
+- 本轮 5 个提交（`0270661d6`、`44692ca56`、`ad6197b30`、`0deea269f`、`b0e0b5f45`）已同步编译部署至测试服：
+  Linux release 二进制 MD5 `6191f9d36184852a8cd16981aea31600`，web 入口 `index-DXMCewq_.js` / `index-CM_0TnwL.css`。
+- 启动日志 `migrations: 0 applied, 132 already applied (skipped)`、无新增 ERROR/panic；`systemctl is-active` = active，
+  `/health` 200 `ok`，`/proc/<pid>/exe` 与远端二进制 MD5 一致。
+- 域名级回环冒烟（不回显域名）：`/oa4rust/` 与 6 个 SPA 路由均 200，入口 JS/CSS MD5 与本地一致；
+  `/oa4rust-api/health`、`authentication/captcha`、`authentication/who` 200；未登录访问考勤申诉分页端点 401。
+- 真实接口冒烟（管理员只读会话，不回显凭据/域名）：考勤申诉分页信封含 `count/size`；
+  内容审核 `PUT /document/filter/list/1/size/20` 与 `POST /document/filter/list/1/size/20/manager` 返回真实行；
+  `PUT /calendar_assemble_control/event/list/filter` 返回真实事件；站内未读计数 200。
+- 回滚与边界见 `docs/work/cross/ops/2026-12-27-001-testserver-redeploy-oa4rust.md` §14；
+  未做登录后 UI 全流程 E2E，§7.7/§7.8 遗留项仍需后续推进。

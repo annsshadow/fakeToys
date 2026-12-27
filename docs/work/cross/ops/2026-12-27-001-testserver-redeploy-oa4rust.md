@@ -118,3 +118,15 @@
 - 真实接口冒烟（管理员会话，不回显凭据/域名）：`instant/notice/unread/count` 返回 2 条；`instant/notice/paging/1/size/20` 返回 2 条审批 SLA 超时自动化通知（此前生产端已写 `x_message_instant` 但前端无消费）；`POST instant/notice/read` 返回 `updated=2`，随后未读数为 0；`/recycle/list` 正常返回真实回收项。
 - 回滚：后端 `systemctl stop oa4rust && install -m 0755 /usr/local/oa4rust/oa4rust.bak-20261227-213530 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`；前端 `mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-213530 /usr/local/oa4rust/web`。本轮无新增迁移。
 - 边界：管理员通知已读冒烟会改变管理员站内信已读态（2 条 SLA 超时通知），属测试服可接受状态变化；其余模块仍待后续审计与重构。
+
+## 14. 八次重部：内容审核分页 + 考勤/日历/公告/设置/个人中心闭环 `b0e0b5f45` 前后端同步（2026-12-28）
+
+- 触发：`0270661d6`（内容审核服务端真分页与筛选闭环）、`44692ca56`（日历读写门面收敛）、`ad6197b30`（公告/设置/个人中心门面收敛与密码错误中文化）、`0deea269f`（考勤申诉分页与明细/请假/申诉/导出门面收敛）、`b0e0b5f45`（桌面日历读写统一到单一事件源）。
+- 后端构建：docker `rust:1.100.1-bookworm` release 二进制 `oa4rust`（MD5 `6191f9d36184852a8cd16981aea31600`，90,902,448 B，ELF），与源码一致；日志 `migrations: 0 applied, 132 already applied (skipped)`，无新增迁移。
+- 前端构建：`pnpm --filter @oa4rust/desktop build` → 入口 `index-DXMCewq_.js`（MD5 `f34b6fc3ba466cc554e42573c6284296`）/ `index-CM_0TnwL.css`（MD5 `4d592502ba8fa06afe90de82dec03e04`）；web 包 `oa4rust-web-b0e0b5f45.tgz`（MD5 `fa22dd0dfb69f01aa686c72c4835555b`）。
+- 部署：`TS=20261228-003828`，备份 `/usr/local/oa4rust/oa4rust.bak-20261228-003828` 与 `/usr/local/oa4rust/web.bak-20261228-003828`；停止服务 → 安装二进制 → 解压并原子切换 web → 启动；`systemctl is-active` = active，重启耗时约 0s，启动日志 migrations / single-instance / static frontend / listening 均正常且无新增 ERROR/panic。
+- 部署验证：`/health` 200 `ok`；远端二进制与 `/proc/<pid>/exe` MD5 均等于本地 `6191f9d36184852a8cd16981aea31600`；域名回环 `/oa4rust/`、`/oa4rust/calendar`、`/oa4rust/attendance`、`/oa4rust/content/review`、`/oa4rust/personal`、`/oa4rust/login`、`/oa4rust/approval/todo` 均 200（`<title>OA4Rust</title>`），入口 JS/CSS 200 且远端/本地 MD5 一致；`/oa4rust-api/health`、`authentication/captcha`、`authentication/who` 均 200；未登录访问 `/oa4rust-api/attendance/appeal/list?page=1` 返回 401。
+- 真实接口冒烟（管理员会话，不回显凭据/域名）：`GET /attendance/appeal/list?page=1&size=20` 200 且含 `count/size` 分页信封；`PUT /document/filter/list/1/size/20` 200 返回真实文档行；`POST /document/filter/list/1/size/20/manager` 200 返回含 `category_name` 的审核行；`PUT /calendar_assemble_control/event/list/filter` 200 返回真实日历事件；`GET /message/assemble/communicate/instant/notice/unread/count` 200 返回 `{"count":0,"person":"admin"}`（本轮只读，未改数据）。
+- 本地验证：`cargo check --workspace --tests` 通过；`attendance` 12 单测 + `r597b_appeal_status_fix` 2 真库契约全绿；`cms_assemble_control` 469 单测 + R600 3 契约全绿；桌面 `pnpm typecheck`、`pnpm build`、297 文件 / 1801 用例（排除 Playwright 文件）全过。
+- 回滚：后端 `systemctl stop oa4rust && install -m 0755 /usr/local/oa4rust/oa4rust.bak-20261228-003828 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`；前端 `mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261228-003828 /usr/local/oa4rust/web`。本轮无新增迁移，回滚只换二进制/静态目录。
+- 边界：未做登录后 UI 全流程 E2E；`AttendanceApp` 高级配置/游标族剩余直连、`JPushApp` 直连、后端 `LIMIT 200` 与 501/占位面收敛仍见审计 §7.8 遗留项。
