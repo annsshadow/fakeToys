@@ -49,3 +49,11 @@
 - 未做登录后业务流 E2E（不触碰账号与真值数据）；未重发布 H5。
 - 域名级冒烟在远端回环执行，域名不落盘、不回显。
 - 部署后本地 `.deploy-tmp/` 已删除。
+
+## 7. 二次重部：前端热更 `faed2b8`（2026-12-27 16:41）
+
+- 触发：`faed2b8f1`（分页信封统一拆包 `unwrapPage`、Pagination 未知总数、已办办理结果消费修复）仅改前端，后端无改动，无需重编后端。
+- 构建：`pnpm --filter @oa4rust/desktop exec vite build` → `oa4rust/frontend/dist/web`，入口 `index-D_sHkjQx.js`。
+- 部署：打包 `oa4rust-web-faed2b8.tgz`（md5 `8bdc8bf696aa7225f29c26ab7d58b3e5`）→ scp 到远端 `/tmp` → LF 部署脚本解压到 `web.incoming-<TS>` 校验入口后 `cp -a web web.bak-<TS>` 原子切换 → 清理旧临时目录。备份 `web.bak-20261227-164106`。
+- 验证：`systemctl is-active oa4rust` = active；域名级回环冒烟：`/oa4rust/` 200（`<title>OA4Rust</title>`）、入口 `index-D_sHkjQx.js` 200 且远端/本地 md5 一致（`2bcffc28613fbdbb4adb8ca82bbb2f3a`）、SPA 路由 200、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 返回合法 JSON 信封。
+- 回滚：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-164106 /usr/local/oa4rust/web`。
