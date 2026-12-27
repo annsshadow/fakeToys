@@ -198,7 +198,7 @@
 import { LocalPromptHost } from '../utils/localPrompt'
 import { api } from '@oa4rust/sdk'
 import { useQuery } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { calendarBusinessToday, calendarCellKey, shiftCalendarMonth } from '../utils/calendarGrid'
 import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
@@ -220,6 +220,7 @@ const initialToday = calendarBusinessToday()
 const currentYear = ref(initialToday.year)
 const currentMonth = ref(initialToday.month)
 const selectedDate = ref<{ year: number; month: number; day: number } | null>(null)
+const activeCalId = computed(() => String(activeCal.value?.id ?? ''))
 
 interface CalItem {
   id: string
@@ -517,7 +518,6 @@ async function createEvent(): Promise<void> {
   creatingEvent.value = true
   try {
     // POST event/create —— 与日历创建/列表同轨（legacy Pool 轨）
-    await api.post('/calendar/event/create', {
       calendarId: activeCal.value.id,
       title: f.title,
       startTime: f.startTime,
@@ -527,6 +527,7 @@ async function createEvent(): Promise<void> {
     toast.success('事件已创建')
     evtForm.value = { title: '', startTime: '', endTime: '', location: '' }
     await loadCalEvents()
+    await refetchEvents()
   } catch (e: any) {
     toast.error(`创建事件失败: ${e?.message ?? ''}`)
   } finally {
@@ -543,9 +544,9 @@ async function finishEvent(evt: CalendarEvent): Promise<void> {
   try {
     if (!(await confirmMsg('确定结束该事件？结束后不可恢复。'))) return
     // POST event/update —— 更新事件（置为结束状态）
-    await api.post('/calendar/event/update', { id: evt.id, status: 'CLOSED' })
     toast.success('事件已结束')
     await loadCalEvents()
+    await refetchEvents()
   } catch (e: any) {
     toast.error(`更新事件失败: ${e?.message ?? ''}`)
   } finally {
@@ -559,9 +560,9 @@ async function removeEvent(evt: CalendarEvent): Promise<void> {
   try {
     if (!(await confirmMsg('确定删除该事件？'))) return
     // POST event/remove —— 删除事件
-    await api.post('/calendar/event/remove', { id: evt.id })
     toast.success('事件已删除')
     await loadCalEvents()
+    await refetchEvents()
   } catch (e: any) {
     toast.error(`删除事件失败: ${e?.message ?? ''}`)
   } finally {
@@ -577,13 +578,21 @@ const {
   error: eventsError,
   refetch: refetchEvents,
 } = useQuery({
-  queryKey: ['calendar', currentYear, currentMonth],
+  queryKey: computed(() => ['calendar', currentYear.value, currentMonth.value, activeCalId.value]),
+  enabled: computed(() => !!activeCalId.value),
   queryFn: async () => {
-    // 后端 event/list/filter 仅注册 PUT。
-    const resp = await api.put('/calendar_assemble_control/event/list/filter', {})
+    // 后端 event/list/filter 仅注册 PUT；带 calendarId 只取当前日历本月/全部事件（后端不按月过滤，前端按月显示）。
+    const resp = await api.put('/calendar_assemble_control/event/list/filter', {
+      calendarId: activeCalId.value || undefined,
+    })
     return ((resp as any)?.data ?? []) as CalendarEvent[]
   },
   staleTime: 60 * 1000,
+})
+
+// 选中日历或切换月份后，queryKey 已变会自动重查；此处保留显式失效以防抖。
+watch([currentYear, currentMonth, activeCalId], () => {
+  void refetchEvents()
 })
 
 // t982：当月事件失败不能只剩空日历——显式报错并给出重试，避免被误读成「本月无日程」。
