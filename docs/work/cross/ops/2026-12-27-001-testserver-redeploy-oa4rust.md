@@ -1,0 +1,51 @@
+# 测试服重部 oa4rust 前后端（2026-12-27）
+
+- 日期：2026-12-27
+- 类型：**测试服部署记录**（人工执行，非 CI；真值不入库，主机/域名一律写作 `<TEST_HOST>` / `<YOUR_TEST_DOMAIN>`）
+- 触发：把 `efcf9eeba`（表格迁移、数据闭环改善、视觉统一、时区固定）部署到测试服并验证
+- 执行：直接执行（`ssh oa4rust-test`），本机 docker 内交叉编译后端、本机 vite 构建桌面端、scp 上传、远端备份替换、systemd 重启、回环与域名级冒烟
+
+## 0. 一句话结论
+
+| 线 | 状态 | 新版本 | 冒烟结果 |
+|---|---|---|---|
+| oa4rust 后端 | **已部署** | Linux 二进制 md5 `d81cb0154a992b650e1954fc935685e6`（90,781,088 B） | `systemctl is-active` = active；`/health` 200 `ok`；远端文件与运行进程 exe md5 均与本地一致 |
+| oa4rust web（桌面端） | **已部署** | 入口 `index-FpgzhffK.js`（与本地 `oa4rust/frontend/dist/web` 一致） | HTTPS 域名级：`/oa4rust/` 200、入口 JS 200、SPA 路由 200 |
+| oa4rust H5 | 未重部署 | — | 本轮无 H5 源码改动 |
+| laiyipao | 未动（本记录） | — | — |
+
+- 对应源码：`efcf9eeba89d7f0f247ae35c880f5948b6e2c9d7`（`origin/main` 已同步）。
+- 后端相对上一版（12-26）新增：`shared_db` 会话时区固定改动；其余为桌面端视图与样式。
+
+## 1. 构建
+
+- 后端：`docker run --rm -v '<REPO>/oa4rust/backend:/work' -w /work rust:1.100.1-bookworm bash -c "cargo build --release --locked --bin oa4rust"`，耗时 **7m46s**，产物 `oa4rust/backend/target/release/oa4rust`。
+- 前端：`pnpm --filter @oa4rust/desktop exec vite build`，耗时约 4s，产物 `oa4rust/frontend/dist/web`（82 个 assets 条目）。
+
+## 2. 部署
+
+- web：打包为 `oa4rust-web-efcf9ee.tgz` → `scp` 到远端 `/tmp`（md5 核对一致）→ 解压到 `web.incoming-<TS>` → `cp -a web web.bak-<TS>` → 原子切换 → 旧目录 `web.old-tmp-<TS>` 已清理。
+- 后端：`scp` 到 `/tmp/oa4rust-new`（md5 核对一致）→ `cp -a /usr/local/oa4rust/oa4rust /tmp/oa4rust.bak-<TS>` → `systemctl stop oa4rust` → `install -m 0755` → `systemctl start oa4rust`。
+- 迁移：`migrations: 0 applied, 130 already applied (skipped)`，无新增迁移。
+
+## 3. 验证
+
+- `systemctl is-active oa4rust` → `active`；`/health` → `ok`（200）；`/usr/local/oa4rust/oa4rust` 与 `/proc/<pid>/exe` md5 均 = `d81cb0154a992b650e1954fc935685e6`。
+- HTTPS 域名级（`--resolve` 到 127.0.0.1，不打印域名）：`/oa4rust/` 200（`<title>OA4Rust</title>`）、`/oa4rust/assets/index-FpgzhffK.js` 200、`/oa4rust/approval/todo` 200、`/oa4rust-api/health` → `ok` 200、`/oa4rust-api/authentication/captcha` 200、`/oa4rust-api/authentication/who` 返回合法 JSON 信封。
+- 重启日志正常：migrations、single-instance、static frontend mounted、listening on :3010。
+
+## 4. 观察到的非阻塞问题
+
+- `systemctl stop` 耗时约 90s：旧进程退出时日志出现 `ERROR automation outbox worker 未在排空窗口内退出，进程即将退出`，随后新进程才启动。部署可用，但优雅停机耗时偏长，记入后续审计（outbox worker 排空窗口/退出信号处理）。
+
+## 5. 回滚
+
+- web：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-<TS> /usr/local/oa4rust/web`（`web.bak-20261227-153623` 为上一版备份）。
+- 后端：`systemctl stop oa4rust && install -m 0755 /tmp/oa4rust.bak-<TS> /usr/local/oa4rust/oa4rust && systemctl start oa4rust`。
+- 本轮无数据库迁移，回滚只换二进制/静态目录即可。
+
+## 6. 未做 / 边界
+
+- 未做登录后业务流 E2E（不触碰账号与真值数据）；未重发布 H5。
+- 域名级冒烟在远端回环执行，域名不落盘、不回显。
+- 部署后本地 `.deploy-tmp/` 已删除。
