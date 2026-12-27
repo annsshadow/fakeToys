@@ -329,3 +329,21 @@
   桌面 `pnpm typecheck`、297 文件/1801 用例（排除 Playwright 文件）、`pnpm build` 全过。
 - 仍待推进：`AttendanceApp` 高级配置/游标族剩余约 190 处 `api.*`、`JPushApp` 32 处直连、
   日历双轨表语义统一、后端 501/占位面收敛。
+
+### 7.8 已落地：日历双轨前端收敛（统一到 `cal_event` 读写轨）
+
+- 审计确认：`calendar` crate（`POST /calendar/event/create|update|remove`、
+  `GET /calendar/event/list/{calendarId}`）与 `calendar_assemble_control` 的
+  `PUT /calendar_assemble_control/event/list/filter` 同查 `cal_event` 表，差异集中在
+  权限门与字段投影，而非两套独立数据表；旧双轨表现为「日程管理列表」与「月度网格」调用
+  两个不同读端点，且月度网格存在 `LIMIT 200` 截断风险。
+- `CalendarApp.vue` 移除 `listMonthEvents` 查询与 `useQuery` 包装，月度网格、当日日程、
+  日程管理统一消费 `loadCalEvents()` 的 `calEvents` 状态（后端 `GET /calendar/event/list/{calendarId}`
+  按 `CALENDAR_EVENT_PAGE_MAX` 限制并含私有事件可见性门）；写操作成功后仍立即重载同一事实源。
+  `calendarService` 同步移除 `listMonthEvents`；错误横幅改直接展示 `calEventsError` 与重试，
+  避免旧 useQuery error 与 load error 双轨分叉。
+- 同步 5 个契约（`R541`/`t982`/`CalendarApp.tdz`/`R508`）到单一事件源口径，并补齐测试挂载所需的
+  `ListLoadError` 组件与日历列表 mock。
+- 验证：桌面 `pnpm typecheck`、297 文件/1801 用例（排除 Playwright 文件）、`pnpm build` 全过。
+- 仍待推进：后端 `calendar_assemble_control` 事件过滤的 `LIMIT 200` 与权限口径如需对外提供，
+  仍应补真分页与归属门；本轮仅收敛桌面端消费口径。

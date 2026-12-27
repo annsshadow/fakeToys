@@ -427,8 +427,8 @@ export const recycleService = {
   empty: () => guardEnvelope(api.delete('/recycle/empty')),
 }
 
-// 日历域门面：当前日历与事件走 legacy Pool 轨（/calendar/calendar/*、/calendar/event/*），
-// 月度事件读走 calendar_assemble_control 轨；统一经 guardEnvelope 拦截 type=error 假成功。
+// 日历域门面：日历与事件统一走 legacy Pool 轨（/calendar/calendar/*、/calendar/event/*），
+// 月度网格与日程管理消费同一事实源；统一经 guardEnvelope 拦截 type=error 假成功。
 export const calendarService = {
   listMyCalendars: () => guardEnvelope(api.get('/calendar/calendar/list/my')),
   listPublicCalendars: () => guardEnvelope(api.get('/calendar/calendar/list/public')),
@@ -443,8 +443,6 @@ export const calendarService = {
   createEvent: (body: Record<string, unknown>) => guardEnvelope(api.post('/calendar/event/create', body)),
   updateEvent: (id: string, status: string) => guardEnvelope(api.post('/calendar/event/update', { id, status })),
   removeEvent: (id: string) => guardEnvelope(api.post('/calendar/event/remove', { id })),
-  listMonthEvents: (calendarId: string) =>
-    guardEnvelope(api.put('/calendar_assemble_control/event/list/filter', { calendarId })),
   getFollow: (id: string) =>
     guardEnvelope(api.get(`/calendar_assemble_control/calendar/follow/${encodeURIComponent(id)}`)),
   getManagerStatus: (id: string) =>

@@ -97,7 +97,6 @@ function runSetup(): RunResult {
     createEvent: async (body: unknown) => api.post('/calendar/event/create', body),
     updateEvent: async (id: string, status: string) => api.post('/calendar/event/update', { id, status }),
     removeEvent: async (id: string) => api.post('/calendar/event/remove', { id }),
-    listMonthEvents: (calendarId: string) => api.put('/calendar_assemble_control/event/list/filter', { calendarId }),
     getFollow: (id: string) => api.get(`/calendar_assemble_control/calendar/follow/${id}`),
     getManagerStatus: (id: string) => api.get(`/calendar_assemble_control/calendar/ismanager/calendar/${id}`),
     listManagers: (id: string) => api.get(`/calendar_assemble_control/calendar/manager/list/with/person/${id}`),

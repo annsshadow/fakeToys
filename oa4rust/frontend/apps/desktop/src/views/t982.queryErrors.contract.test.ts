@@ -24,7 +24,7 @@ const H = vi.hoisted(() => ({
 }))
 
 const isFlow = (p: string) => p.includes('/worklog/list/workorworkcompleted/')
-const isEvents = (p: string) => p.includes('/calendar_assemble_control/event/list/filter')
+const isEvents = (p: string) => p.includes('/calendar/event/list/')
 const isRecs = (p: string) => p.includes('/attendancedetail/filter/list')
 
 vi.mock('@oa4rust/sdk', () => ({
@@ -40,16 +40,20 @@ vi.mock('@oa4rust/sdk', () => ({
         if (H.failRecs && H.recsAttempts === 1) return Promise.reject(new Error('考勤服务不可用'))
         return Promise.resolve({ type: 'success', data: [] })
       }
-      return Promise.resolve({ type: 'success', data: [] })
-    },
-    put: (path: string) => {
       if (isEvents(path)) {
         H.eventsAttempts++
         if (H.failEvents && H.eventsAttempts === 1) return Promise.reject(new Error('日历服务不可用'))
         return Promise.resolve({ type: 'success', data: [] })
+    }
+      if (path === '/calendar/calendar/list/my') {
+        return Promise.resolve({ type: 'success', data: { my_calendars: [{ id: 'cal-1', name: '工作日历' }] } })
+      }
+      if (path === '/calendar/calendar/cal-1') {
+        return Promise.resolve({ type: 'success', data: { id: 'cal-1', name: '工作日历' } })
       }
       return Promise.resolve({ type: 'success', data: [] })
     },
+    put: () => Promise.resolve({ type: 'success', data: [] }),
     post: () => Promise.resolve({ type: 'success', data: [] }),
     upload: () => Promise.resolve({ type: 'success', data: {} }),
   },
@@ -109,6 +113,8 @@ async function mount(path: string): Promise<{ host: HTMLElement; app: ReturnType
   document.body.appendChild(host)
   const app = createApp(mod.default)
   app.component('router-link', { name: 'RouterLinkStub', props: ['to'], template: '<a><slot /></a>' })
+  const { default: ListLoadError } = await import('./ListLoadError.vue')
+  app.component('ListLoadError', ListLoadError)
   app.mount(host)
   await settle()
   return { host, app }
@@ -154,6 +160,10 @@ describe('A) 审批详情流转记录加载失败提示（t982）', () => {
 describe('B) 日历当月事件加载失败提示（t982）', () => {
   it('events 失败 → 日历区出现 role=alert 提示（含原因与重试）', async () => {
     const { host, app } = await mount('./CalendarApp.vue')
+    const chip = host.querySelector('.cal-chip')
+    expect(chip, '日历列表应加载出至少一个日历').not.toBeNull()
+    ;(chip as HTMLElement).click()
+    await settle()
     const alert = alertWith(host, '日程加载失败')
     expect(alert, '失败时日历区应出现错误提示，不得静默').not.toBeNull()
     expect(alert!.textContent ?? '').toContain('日历服务不可用')

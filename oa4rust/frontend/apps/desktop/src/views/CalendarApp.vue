@@ -72,7 +72,10 @@
       </div>
     </div>
 
-    <ListLoadError v-if="eventsLoadError" mode="banner" :message="eventsLoadError" @retry="() => void refetchEvents()" />
+    <div v-if="eventsLoadError" class="list-error-banner" role="alert" aria-live="assertive">
+      <span class="list-error-text">{{ eventsLoadError }}</span>
+      <button class="list-error-retry" @click="retryLoadEvents">重试</button>
+    </div>
     <div class="calendar-grid o2-card" data-testid="calendar-month-grid">
       <div class="weekday-row">
         <div v-for="d in weekdays" :key="d" class="weekday">{{ d }}</div>
@@ -197,8 +200,7 @@
 <script setup lang="ts">
 import { LocalPromptHost } from '../utils/localPrompt'
 import { calendarService } from '../../../../packages/apis/src/domainFacades'
-import { useQuery } from '@tanstack/vue-query'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { calendarBusinessToday, calendarCellKey, shiftCalendarMonth } from '../utils/calendarGrid'
 import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
@@ -498,9 +500,9 @@ async function loadCalEvents(): Promise<void> {
     const r: any = await calendarService.listEvents(String(activeCal.value.id))
     const rows: any[] = Array.isArray(r?.data) ? r.data : []
     calEvents.value = rows.map((row) => normalizeCalendarEvent(row ?? {}))
-  } catch (e) {
+  } catch (e: any) {
     // 失败保留旧事件并显式报错，不能和「该日历确实没有事件」混成同一种空态。
-    calEventsError.value = describeListError('日历事件加载失败', e)
+    calEventsError.value = e?.message ?? '日历事件加载失败'
   }
 }
 
@@ -528,7 +530,6 @@ async function createEvent(): Promise<void> {
     toast.success('事件已创建')
     evtForm.value = { title: '', startTime: '', endTime: '', location: '' }
     await loadCalEvents()
-    await refetchEvents()
   } catch (e: any) {
     toast.error(`创建事件失败: ${e?.message ?? ''}`)
   } finally {
@@ -548,7 +549,6 @@ async function finishEvent(evt: CalendarEvent): Promise<void> {
     await calendarService.updateEvent(String(evt.id), 'CLOSED')
     toast.success('事件已结束')
     await loadCalEvents()
-    await refetchEvents()
   } catch (e: any) {
     toast.error(`更新事件失败: ${e?.message ?? ''}`)
   } finally {
@@ -565,7 +565,6 @@ async function removeEvent(evt: CalendarEvent): Promise<void> {
     await calendarService.removeEvent(String(evt.id))
     toast.success('事件已删除')
     await loadCalEvents()
-    await refetchEvents()
   } catch (e: any) {
     toast.error(`删除事件失败: ${e?.message ?? ''}`)
   } finally {
@@ -575,30 +574,12 @@ async function removeEvent(evt: CalendarEvent): Promise<void> {
 
 const weekdays = ['日', '一', '二', '三', '四', '五', '六']
 
-// 加载当月事件
-const {
-  data: events,
-  error: eventsError,
-  refetch: refetchEvents,
-} = useQuery({
-  queryKey: computed(() => ['calendar', currentYear.value, currentMonth.value, activeCalId.value]),
-  enabled: computed(() => !!activeCalId.value),
-  queryFn: async () => {
-    // 后端 event/list/filter 仅注册 PUT；带 calendarId 只取当前日历本月/全部事件（后端不按月过滤，前端按月显示）。
-    const resp = await calendarService.listMonthEvents(String(activeCalId.value || ''))
-    return ((resp as any)?.data ?? []) as CalendarEvent[]
-  },
-  staleTime: 60 * 1000,
-})
-
-// 选中日历或切换月份后，queryKey 已变会自动重查；此处保留显式失效以防抖。
-watch([currentYear, currentMonth, activeCalId], () => {
-  void refetchEvents()
-})
-
 // t982：当月事件失败不能只剩空日历——显式报错并给出重试，避免被误读成「本月无日程」。
-const eventsLoadError = computed(() => (eventsError.value ? describeListError('日程加载失败', eventsError.value) : ''))
-const allEvents = computed(() => events.value ?? [])
+const eventsLoadError = computed(() => (calEventsError.value ? `日程加载失败：${calEventsError.value}` : ''))
+function retryLoadEvents(): void {
+  void loadCalEvents()
+}
+const allEvents = computed(() => calEvents.value)
 
 // 生成日历网格
 const calendarCells = computed(() => {
