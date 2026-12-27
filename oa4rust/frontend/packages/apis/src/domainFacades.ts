@@ -427,6 +427,35 @@ export const recycleService = {
   empty: () => guardEnvelope(api.delete('/recycle/empty')),
 }
 
+// 日历域门面：当前日历与事件走 legacy Pool 轨（/calendar/calendar/*、/calendar/event/*），
+// 月度事件读走 calendar_assemble_control 轨；统一经 guardEnvelope 拦截 type=error 假成功。
+export const calendarService = {
+  listMyCalendars: () => guardEnvelope(api.get('/calendar/calendar/list/my')),
+  listPublicCalendars: () => guardEnvelope(api.get('/calendar/calendar/list/public')),
+  getCalendar: (id: string) => guardEnvelope(api.get(`/calendar/calendar/${encodeURIComponent(id)}`)),
+  createCalendar: (body: { name: string; type?: string; color?: string }) =>
+    guardEnvelope(api.post('/calendar/calendar/create', body)),
+  updateCalendar: (id: string, name: string) =>
+    guardEnvelope(api.post('/calendar/calendar/update', { id, name })),
+  removeCalendar: (id: string) => guardEnvelope(api.post('/calendar/calendar/remove', { id })),
+  listEvents: (calendarId: string) =>
+    guardEnvelope(api.get(`/calendar/event/list/${encodeURIComponent(calendarId)}`)),
+  createEvent: (body: Record<string, unknown>) => guardEnvelope(api.post('/calendar/event/create', body)),
+  updateEvent: (id: string, status: string) => guardEnvelope(api.post('/calendar/event/update', { id, status })),
+  removeEvent: (id: string) => guardEnvelope(api.post('/calendar/event/remove', { id })),
+  listMonthEvents: (calendarId: string) =>
+    guardEnvelope(api.put('/calendar_assemble_control/event/list/filter', { calendarId })),
+  getFollow: (id: string) =>
+    guardEnvelope(api.get(`/calendar_assemble_control/calendar/follow/${encodeURIComponent(id)}`)),
+  getManagerStatus: (id: string) =>
+    guardEnvelope(api.get(`/calendar_assemble_control/calendar/ismanager/calendar/${encodeURIComponent(id)}`)),
+  listManagers: (id: string) =>
+    guardEnvelope(api.get(`/calendar_assemble_control/calendar/manager/list/with/person/${encodeURIComponent(id)}`)),
+  listMessages: () => guardEnvelope(api.get('/calendar_assemble_control/message/list')),
+  createMessage: (body: { calendarId: string; title: string; body: string }) =>
+    guardEnvelope(api.post('/calendar_assemble_control/message', body)),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
@@ -439,6 +468,7 @@ Object.assign(apis, {
   collect: collectService,
   draft: draftService,
   recycle: recycleService,
+  calendar: calendarService,
 })
 
 // ── t1000：审批自动化规则的类型（后端 approval_automation.rs 的响应形状）──

@@ -196,7 +196,7 @@
 
 <script setup lang="ts">
 import { LocalPromptHost } from '../utils/localPrompt'
-import { api } from '@oa4rust/sdk'
+import { calendarService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { calendarBusinessToday, calendarCellKey, shiftCalendarMonth } from '../utils/calendarGrid'
@@ -253,7 +253,7 @@ async function calWriteCE(op: string) {
       creatingCal.value = true
       try {
         // POST calendar/create —— 与「我的日历」列表同轨，避免 core/entity 创建在 legacy 列表不可见
-        const r: any = await api.post('/calendar/calendar/create', {
+        const r: any = await calendarService.createCalendar({
           name,
           type: 'person',
           color: calCreateForm.value.color || '#1462be',
@@ -292,7 +292,7 @@ async function renameActiveCalendar(): Promise<void> {
   }
   renamingCal.value = true
   try {
-    await api.post('/calendar/calendar/update', { id: String(cal.id), name })
+    await calendarService.updateCalendar(String(cal.id), name)
     toast.success('日历已改名')
     await loadCalendars('my')
     activeCal.value = { ...cal, name }
@@ -311,7 +311,7 @@ async function removeActiveCalendar(): Promise<void> {
   if (!(await confirmMsg('确定删除该日历？删除后不再出现在「我的日历」中。'))) return
   removingCal.value = true
   try {
-    await api.post('/calendar/calendar/remove', { id })
+    await calendarService.removeCalendar(id)
     toast.success('日历已删除')
     activeCal.value = null
     calRenameOpen.value = false
@@ -330,8 +330,8 @@ async function loadCalendars(scope: 'my' | 'public') {
     // GET calendar/calendar/list/my | list/public —— 我的/公共日历列表（字面量路径，避免提取器归一化为 list/{}）
     const r: any =
       scope === 'my'
-        ? await api.get('/calendar/calendar/list/my')
-        : await api.get('/calendar/calendar/list/public')
+        ? await calendarService.listMyCalendars()
+        : await calendarService.listPublicCalendars()
     // 后端信封：my 返回 {data:{my_calendars:[],unit_calendars:[],follow_calendars:[]}}，public 返回 {data:[]}
     const raw = (r?.data?.data ?? r?.data ?? []) as any
     const list = (
@@ -400,7 +400,7 @@ async function loadMessages(): Promise<void> {
   messagesError.value = ''
   try {
     // GET /calendar_assemble_control/message/list —— 后端只返回当前登录人自己的留言。
-    const r: any = await api.get('/calendar_assemble_control/message/list')
+    const r: any = await calendarService.listMessages()
     const raw = (r?.data?.data ?? r?.data ?? []) as any
     calMessages.value = (Array.isArray(raw) ? raw : Array.isArray(raw?.list) ? raw.list : []) as CalMessage[]
   } catch (e) {
@@ -426,7 +426,7 @@ async function createMessage(): Promise<void> {
   messageWriteError.value = ''
   try {
     // POST /calendar_assemble_control/message —— 后端按 calendarId/title/body 取值，留言人取会话身份。
-    await api.post('/calendar_assemble_control/message', { calendarId: activeCal.value.id, title, body: msgForm.value.body.trim() })
+    await calendarService.createMessage({ calendarId: String(activeCal.value.id), title, body: msgForm.value.body.trim() })
     msgForm.value = { title: '', body: '' }
     toast.success('留言已发布')
     await loadMessages()
@@ -447,7 +447,7 @@ async function selectCalendar(c: CalItem): Promise<void> {
   calEventsError.value = ''
   try {
     // GET calendar/{id} —— 与创建/列表同轨（legacy Pool 轨），跨 core 轨会 404
-    const d: any = await api.get(`/calendar/calendar/${c.id}`)
+    const d: any = await calendarService.getCalendar(String(c.id))
     activeCalDetail.value = (d?.data ?? null) as CalDetail | null
   } catch {
     activeCalDetail.value = null
@@ -460,10 +460,10 @@ async function loadCalMeta(id: string): Promise<void> {
   calMeta.value = ''
   try {
     const [follow, mgr, mgrList] = await Promise.all([
-      api.get(`/calendar_assemble_control/calendar/follow/${encodeURIComponent(id)}`).catch(() => null),
-      api.get(`/calendar_assemble_control/calendar/ismanager/calendar/${encodeURIComponent(id)}`).catch(() => null),
-      api
-        .get(`/calendar_assemble_control/calendar/manager/list/with/person/${encodeURIComponent(id)}`)
+      calendarService.getFollow(id).catch(() => null),
+      calendarService.getManagerStatus(id).catch(() => null),
+      calendarService
+        .listManagers(id)
         .catch(() => null),
     ])
     const boolVal = (r: any) => r?.data?.value === true
@@ -495,7 +495,7 @@ async function loadCalEvents(): Promise<void> {
   calEventsError.value = ''
   try {
     // GET event/list/{calendarId} —— 与创建/列表同轨（legacy Pool 轨）
-    const r: any = await api.get(`/calendar/event/list/${activeCal.value.id}`)
+    const r: any = await calendarService.listEvents(String(activeCal.value.id))
     const rows: any[] = Array.isArray(r?.data) ? r.data : []
     calEvents.value = rows.map((row) => normalizeCalendarEvent(row ?? {}))
   } catch (e) {
@@ -518,7 +518,7 @@ async function createEvent(): Promise<void> {
   creatingEvent.value = true
   try {
     // POST event/create —— 与日历创建/列表同轨（legacy Pool 轨）
-    await api.post('/calendar/event/create', {
+    await calendarService.createEvent({
       calendarId: activeCal.value.id,
       title: f.title,
       startTime: f.startTime,
@@ -545,7 +545,7 @@ async function finishEvent(evt: CalendarEvent): Promise<void> {
   try {
     if (!(await confirmMsg('确定结束该事件？结束后不可恢复。'))) return
     // POST event/update —— 更新事件（置为结束状态）
-    await api.post('/calendar/event/update', { id: evt.id, status: 'CLOSED' })
+    await calendarService.updateEvent(String(evt.id), 'CLOSED')
     toast.success('事件已结束')
     await loadCalEvents()
     await refetchEvents()
@@ -562,7 +562,7 @@ async function removeEvent(evt: CalendarEvent): Promise<void> {
   try {
     if (!(await confirmMsg('确定删除该事件？'))) return
     // POST event/remove —— 删除事件
-    await api.post('/calendar/event/remove', { id: evt.id })
+    await calendarService.removeEvent(String(evt.id))
     toast.success('事件已删除')
     await loadCalEvents()
     await refetchEvents()
@@ -585,9 +585,7 @@ const {
   enabled: computed(() => !!activeCalId.value),
   queryFn: async () => {
     // 后端 event/list/filter 仅注册 PUT；带 calendarId 只取当前日历本月/全部事件（后端不按月过滤，前端按月显示）。
-    const resp = await api.put('/calendar_assemble_control/event/list/filter', {
-      calendarId: activeCalId.value || undefined,
-    })
+    const resp = await calendarService.listMonthEvents(String(activeCalId.value || ''))
     return ((resp as any)?.data ?? []) as CalendarEvent[]
   },
   staleTime: 60 * 1000,

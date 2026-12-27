@@ -84,6 +84,10 @@ describe('R577 日历改名/删除真实入口（行为断言）', () => {
         calls.push({ path, body })
       },
     }
+    const calendarService = {
+      updateCalendar: (id: string, name: string) => api.post('/calendar/calendar/update', { id, name }),
+      removeCalendar: (id: string) => api.post('/calendar/calendar/remove', { id }),
+    }
     const toast = { success: (m: string) => toasts.push(m), error: (m: string) => toasts.push(m) }
     const loadCalendars = async (scope: string) => {
       loads.push(scope)
@@ -94,6 +98,7 @@ describe('R577 日历改名/删除真实入口（行为断言）', () => {
       renamingCal,
       calRenameOpen,
       api,
+      calendarService,
       toast,
       loadCalendars,
     })
@@ -118,6 +123,10 @@ describe('R577 日历改名/删除真实入口（行为断言）', () => {
         calls.push({ path, body })
       },
     }
+    const calendarService = {
+      updateCalendar: (id: string, name: string) => api.post('/calendar/calendar/update', { id, name }),
+      removeCalendar: (id: string) => api.post('/calendar/calendar/remove', { id }),
+    }
     const toast = { success: (m: string) => toasts.push(m), error: (m: string) => toasts.push(m) }
     const loadCalendars = async (scope: string) => {
       loads.push(scope)
@@ -131,6 +140,7 @@ describe('R577 日历改名/删除真实入口（行为断言）', () => {
       calRenameOpen,
       removingCal,
       api,
+      calendarService,
       toast,
       loadCalendars,
       confirmMsg,
@@ -153,6 +163,10 @@ describe('R577 日历改名/删除真实入口（行为断言）', () => {
         calls.push({ path, body })
       },
     }
+    const calendarService = {
+      updateCalendar: (id: string, name: string) => api.post('/calendar/calendar/update', { id, name }),
+      removeCalendar: (id: string) => api.post('/calendar/calendar/remove', { id }),
+    }
     const toast = { success: () => {}, error: () => {} }
     const loadCalendars = async () => {}
     const confirmMsg = async () => false
@@ -161,6 +175,7 @@ describe('R577 日历改名/删除真实入口（行为断言）', () => {
       calRenameOpen,
       removingCal,
       api,
+      calendarService,
       toast,
       loadCalendars,
       confirmMsg,
@@ -177,9 +192,13 @@ describe('R577 日历改名/删除真实入口（行为断言）', () => {
     const renamingCal = { value: false }
     const calRenameOpen = { value: true }
     const api = {
-      post: async () => {
+      post: async (_path: string, _body: unknown) => {
         throw new Error('后端拒绝')
       },
+    }
+    const calendarService = {
+      updateCalendar: (id: string, name: string) => api.post('/calendar/calendar/update', { id, name }),
+      removeCalendar: (id: string) => api.post('/calendar/calendar/remove', { id }),
     }
     const toast = { success: (m: string) => toasts.push(m), error: (m: string) => toasts.push(m) }
     const loadCalendars = async (scope: string) => {
@@ -191,6 +210,7 @@ describe('R577 日历改名/删除真实入口（行为断言）', () => {
       renamingCal,
       calRenameOpen,
       api,
+      calendarService,
       toast,
       loadCalendars,
     })

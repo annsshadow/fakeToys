@@ -73,11 +73,11 @@ function runSetup(): RunResult {
       apiCalls.push(`GET ${url}`)
       return { data: { list: [] } }
     },
-    post: async (url: string) => {
+    post: async (url: string, _body?: unknown) => {
       apiCalls.push(`POST ${url}`)
       return { data: {} }
     },
-    put: async (url: string) => {
+    put: async (url: string, _body?: unknown) => {
       apiCalls.push(`PUT ${url}`)
       return { data: [] }
     },
@@ -85,6 +85,24 @@ function runSetup(): RunResult {
       apiCalls.push(`DELETE ${url}`)
       return { data: {} }
     },
+  }
+  const calendarService = {
+    listMyCalendars: () => api.get('/calendar/calendar/list/my'),
+    listPublicCalendars: () => api.get('/calendar/calendar/list/public'),
+    getCalendar: (id: string) => api.get(`/calendar/calendar/${id}`),
+    createCalendar: async (body: unknown) => api.post('/calendar/calendar/create', body),
+    updateCalendar: async (id: string, name: string) => api.post('/calendar/calendar/update', { id, name }),
+    removeCalendar: async (id: string) => api.post('/calendar/calendar/remove', { id }),
+    listEvents: (id: string) => api.get(`/calendar/event/list/${id}`),
+    createEvent: async (body: unknown) => api.post('/calendar/event/create', body),
+    updateEvent: async (id: string, status: string) => api.post('/calendar/event/update', { id, status }),
+    removeEvent: async (id: string) => api.post('/calendar/event/remove', { id }),
+    listMonthEvents: (calendarId: string) => api.put('/calendar_assemble_control/event/list/filter', { calendarId }),
+    getFollow: (id: string) => api.get(`/calendar_assemble_control/calendar/follow/${id}`),
+    getManagerStatus: (id: string) => api.get(`/calendar_assemble_control/calendar/ismanager/calendar/${id}`),
+    listManagers: (id: string) => api.get(`/calendar_assemble_control/calendar/manager/list/with/person/${id}`),
+    listMessages: () => api.get('/calendar_assemble_control/message/list'),
+    createMessage: async (body: unknown) => api.post('/calendar_assemble_control/message', body),
   }
   const sandbox: Record<string, any> = {
     exports: {},
@@ -99,6 +117,8 @@ function runSetup(): RunResult {
           }
         case '@oa4rust/sdk':
           return { api }
+        case '../../../../packages/apis/src/domainFacades':
+          return { calendarService }
         case '@tanstack/vue-query':
           return { useQuery: () => ({ data: reactive([]), error: reactive(null), refetch: async () => {} }) }
         case '../utils/calendarGrid':
