@@ -3,7 +3,8 @@ import { contentCenterService, fileAdminService } from '../../../../packages/api
 import { api, extractErrorMessage } from '@oa4rust/sdk'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag, ConfirmDialog } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, ConfirmDialog, DataTable } from '@oa4rust/ui'
+import type { TableColumn } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { downloadBlob } from '../utils/download'
 import { formatBusinessDateTime } from '../utils/date'
@@ -21,6 +22,22 @@ const files = computed(() => asRows(filesQuery.data.value))
 const filteredFiles = computed(() => { const kw = appliedKeyword.value.trim().toLowerCase(); return files.value.filter((f) => !appliedKeyword.value || String(f.name ?? f.fileName ?? '').toLowerCase().includes(kw)) })
 const pagedFiles = computed(() => filteredFiles.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const loadError = computed(() => { const e: any = folderQuery.error.value ?? filesQuery.error.value; return e instanceof Error ? e.message : '' })
+const columns: TableColumn[] = [
+  { key: 'name', label: '文件名' },
+  { key: 'size', label: '大小', align: 'right' },
+  { key: 'updateTime', label: '更新时间' },
+]
+function fileRowKey(row: Record<string, unknown>, index: number): string {
+  return String(row.id ?? row.fileId ?? index)
+}
+function fileRowAttrs(row: Record<string, unknown>): Record<string, string> {
+  return {
+    'data-testid': 'content-file-row',
+    tabindex: '0',
+    role: 'button',
+    'aria-label': '预览 ' + String(row.name ?? row.fileName ?? '文件'),
+  }
+}
 // 当前目录名：仅用于上传区回显，取自已加载目录树真值，缺失退回目录 ID。
 const currentFolderName = computed(() => {
   const hit = folders.value.find((folder) => String(folder.id ?? folder.folderId ?? '0') === selectedFolderId.value)
@@ -260,19 +277,24 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
               </span>
             </form>
             <EmptyState v-if="filteredFiles.length === 0" title="暂无文件" description="当前目录没有匹配文件" />
-            <div v-else class="o2-table-wrap">
-              <table class="o2-table file-table">
-                <thead><tr><th>文件名</th><th class="align-right">大小</th><th>更新时间</th><th>操作</th></tr></thead>
-                <tbody>
-                  <tr v-for="(f, i) in pagedFiles" :key="String(f.id ?? f.fileId ?? i)" data-testid="content-file-row" tabindex="0" role="button" :aria-label="'预览 ' + String(f.name ?? f.fileName ?? '文件')" @click="openPreview(f)" @keydown.enter="openPreview(f)">
-                    <td class="o2-cell-strong file-name">{{ String(f.name ?? f.fileName ?? '—') }}</td>
-                    <td class="align-right">{{ formatFileSize(f.size) }}</td>
-                    <td>{{ fileTimeText(f) }}</td>
-                    <td class="file-row-actions"><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="downloadFile(f)">下载</button><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              v-else
+              :columns="columns"
+              :rows="pagedFiles"
+              :row-key="fileRowKey"
+              :row-attrs="fileRowAttrs"
+              @row-click="openPreview"
+            >
+              <template #cell-name="{ row: f }"><span class="o2-cell-strong file-name">{{ String(f.name ?? f.fileName ?? '—') }}</span></template>
+              <template #cell-size="{ row: f }">{{ formatFileSize(f.size) }}</template>
+              <template #cell-updateTime="{ row: f }">{{ fileTimeText(f) }}</template>
+              <template #actions="{ row: f }">
+                <span class="file-row-actions">
+                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="downloadFile(f)">下载</button>
+                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="busy || forbidden" @click.stop="askDeleteFile(f)">删除</button>
+                </span>
+              </template>
+            </DataTable>
             <Pagination :page="page" :page-size="pageSize" :total="filteredFiles.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
           </section>
           <section class="o2-card upload-panel upload-zone" data-testid="content-upload-zone">
@@ -328,9 +350,8 @@ function onPageSizeChange(size: number): void { pageSize.value = size; page.valu
 .folder-link.active .folder-icon { color: var(--brand); }
 .folder-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-name { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.file-table tbody tr { cursor: pointer; }
-.file-table tbody tr:hover, .file-table tbody tr:focus-visible { background: var(--surface-2); outline: none; }
-.file-table tbody tr:focus-visible { box-shadow: inset 3px 0 0 var(--brand); }
+:deep(.o2-table tbody tr) { cursor: pointer; }
+:deep(.o2-table tbody tr:focus-visible) { background: var(--surface-2); outline: none; box-shadow: inset 3px 0 0 var(--brand); }
 .upload-zone { border: 1px dashed var(--hairline); }
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-5) var(--space-4); border: 1px dashed var(--hairline); border-radius: var(--radius-md); background: var(--surface-2); text-align: center; cursor: pointer; transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out); }
 .dropzone:hover { border-color: var(--brand); background: var(--brand-soft); }

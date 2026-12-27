@@ -18,6 +18,11 @@ const MAIN_TS = readFileSync(resolve(VDIR, '../main.ts'), 'utf8')
 const FACADE = resolve(VDIR, '../../../../packages/apis/src/domainFacades.ts')
 const has = () => existsSync(VIEW)
 const src = () => (has() ? readFileSync(VIEW, 'utf8') : '')
+const templateBlock = (s: string): string => {
+  const start = s.indexOf('<template>')
+  const end = s.lastIndexOf('</template>')
+  return start >= 0 && end > start ? s.slice(start, end + '</template>'.length) : ''
+}
 
 const calls: Array<{ verb: string; path: string }> = []
 const putBodies: unknown[] = []
@@ -57,7 +62,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
 
   it('审核动作真消费：通过/退回→review(id,action)→状态反馈→列表刷新，缺 id 拦截', () => {
     const s = src()
-    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    const tpl = templateBlock(s)
     const start = s.indexOf('async function review(')
     const end = start >= 0 ? s.indexOf('\nfunction ', start + 1) : -1
     const block = start >= 0 && end > start ? s.slice(start, end) : ''
@@ -73,7 +78,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
 
   it('筛选/查看真消费：keyword→onSearch→appliedKeyword，selectedReviewId 由点开行写入', () => {
     const s = src()
-    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    const tpl = templateBlock(s)
     expect(tpl, '筛选输入未绑定 keyword').toMatch(/v-model="keyword"/)
     expect(tpl, '筛选提交未绑定 onSearch').toMatch(/@submit\.prevent="onSearch"/)
     const start = s.indexOf('const pendingReviews = computed')
@@ -87,12 +92,12 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     const selBlock = selStart >= 0 && selEnd > selStart ? s.slice(selStart, selEnd) : ''
     expect(selBlock, 'selectReview 函数块未找到').not.toBe('')
     expect(selBlock, '点开行必须写入 selectedReviewId').toMatch(/selectedReviewId\.value\s*=/)
-    expect(tpl, '列表行须响应点开').toMatch(/@click="selectReview\(/)
+    expect(tpl, '列表行须响应点开').toContain('@row-click="selectReview"')
   })
 
   it('字段按名取值不按位置拆分：标题/栏目/提交人/时间读命名字段，无 split/parts[0]', () => {
     const s = src()
-    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    const tpl = templateBlock(s)
     expect(tpl, '标题未按名').toMatch(/row\.title/)
     expect(tpl, '栏目未按名').toMatch(/row\.category_id/)
     expect(tpl, '提交人未按名').toMatch(/row\.creator/)
@@ -143,9 +148,9 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     const selBlock = selStart >= 0 && selEnd > selStart ? s.slice(selStart, selEnd) : ''
     expect(selBlock, 'selectReview 函数块未找到').not.toBe('')
     expect(selBlock, '选中 id 必须来自行 id').toMatch(/selectedReviewId\.value\s*=\s*String\(row\.id/)
-    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
-    expect(tpl, '行 key 必须取 row.id').toMatch(/:key="String\(row\.id/)
-    expect(tpl, '选中态必须取 row.id').toMatch(/selectedReviewId === String\(row\.id/)
+    const tpl = templateBlock(s)
+    expect(s, '行 key 必须取 row.id').toMatch(/function reviewRowKey\(row: Record<string, unknown>\): string \{ return String\(row\.id \?\? ''\) \}/)
+    expect(tpl, '选中态必须消费 selectedReviewId').toContain(':selected-key="selectedReviewId"')
     expect(tpl, '详情入口必须取 row.id').toMatch(/detail\/' \+ String\(row\.id/)
     expect(s, '全视图禁 row.viewId').not.toMatch(/row\.viewId/)
     expect(s, '全视图禁 view 维度端点').not.toMatch(/\/api\/cms\/view/)
@@ -185,7 +190,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
 
   it('R1-C 状态筛选可切换：枚举选项 + selectedStatus 消费，不再仅写死 draft', () => {
     const s = src()
-    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    const tpl = templateBlock(s)
     const start = s.indexOf('const pendingReviews = computed')
     const end = start >= 0 ? s.indexOf('\nconst ', start + 1) : -1
     const block = start >= 0 && end > start ? s.slice(start, end) : ''
@@ -212,14 +217,14 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(s, '确认文案须含文档标题、意见与不可撤销提示').toMatch(/function confirmText\(\): string[\s\S]*selectedReviewTitle[\s\S]*reviewComment[\s\S]*不可在本页撤销/)
     expect(block, '门面 review 调用仍保留并将意见作为参数传入').toMatch(/contentCenterService\s*\.\s*review\s*\(\s*id\s*,\s*action(?:\s*,\s*comment)?\s*\)/)
     expect(block, '意见须在成功回执本地留痕').toMatch(/reviewMessage\.value \+= [\s\S]*comment/)
-    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    const tpl = templateBlock(s)
     expect(tpl, '意见输入须绑定 reviewComment').toMatch(/v-model="reviewComment"/)
     expect(tpl, '意见输入须标记必填').toMatch(/审核意见（必填/)
   })
 
   it('R1-C 可读展示 + document 域详情：字段映射不裸露 ID，详情入口带 source=document', () => {
     const s = src()
-    const tpl = s.slice(s.indexOf('<template>'), s.indexOf('</template>'))
+    const tpl = templateBlock(s)
     expect(s, '选中标题须单独记录').toMatch(/selectedReviewTitle = ref\(''\)/)
     expect(s, '状态中文映射须存在').toMatch(/const labels: Record<string, string> = \{ draft: '草稿'/)
     expect(tpl, '栏目可读映射优先 categoryName').toMatch(/row\.categoryName \?\? row\.category_title \?\? row\.category_id/)

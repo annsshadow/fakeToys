@@ -3,6 +3,12 @@ import type { TableColumn } from './sharedTypes'
 withDefaults(defineProps<{ columns: TableColumn[]; rows: Array<Record<string, unknown>>; rowKey: (row: Record<string, unknown>, index: number) => string; loading?: boolean; emptyText?: string; selectedKey?: string; tableAttrs?: Record<string, string>; rowAttrs?: (row: Record<string, unknown>) => Record<string, string> }>(), { emptyText: '暂无数据' })
 const emit = defineEmits<{ rowClick: [row: Record<string, unknown>] }>()
 function cell(row: Record<string, unknown>, key: string): string { const v = row[key]; return v === undefined || v === null || v === '' ? '—' : String(v) }
+function onRowKeydown(event: KeyboardEvent, row: Record<string, unknown>): void {
+  if (event.target !== event.currentTarget) return
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  event.preventDefault()
+  emit('rowClick', row)
+}
 </script>
 <template>
   <div class="o2-table-wrap">
@@ -11,7 +17,15 @@ function cell(row: Record<string, unknown>, key: string): string { const v = row
       <tbody>
         <tr v-if="loading"><td :colspan="columns.length + ($slots.actions ? 1 : 0)" class="o2-table__state">加载中…</td></tr>
         <tr v-else-if="!rows.length"><td :colspan="columns.length + ($slots.actions ? 1 : 0)" class="o2-table__state">{{ emptyText }}</td></tr>
-        <tr v-for="(row, index) in rows" v-else :key="rowKey(row, index)" :class="{ 'is-selected': selectedKey === rowKey(row, index) }" v-bind="rowAttrs ? rowAttrs(row) : undefined" @click="emit('rowClick', row)">
+        <tr
+          v-for="(row, index) in rows"
+          v-else
+          :key="rowKey(row, index)"
+          :class="{ 'is-selected': selectedKey === rowKey(row, index) }"
+          v-bind="rowAttrs ? rowAttrs(row) : undefined"
+          @click="emit('rowClick', row)"
+          @keydown="onRowKeydown($event, row)"
+        >
           <td v-for="c in columns" :key="c.key" :class="c.align ? 'align-' + c.align : undefined">
             <slot :name="'cell-' + c.key" :row="row" :value="row[c.key]">{{ cell(row, c.key) }}</slot>
           </td>

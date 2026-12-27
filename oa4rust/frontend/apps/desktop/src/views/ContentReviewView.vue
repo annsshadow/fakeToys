@@ -2,7 +2,8 @@
 import { contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, ConfirmDialog } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, ConfirmDialog, DataTable } from '@oa4rust/ui'
+import type { TableColumn } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { formatBusinessDateTime } from '../utils/date'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedReviewId = ref(''); const selectedReviewTitle = ref('')
@@ -31,6 +32,18 @@ const pendingReviews = computed(() => {
   })
 })
 const loadError = computed(() => { const e: any = listQuery.error.value; return e instanceof Error ? e.message : '' })
+const columns: TableColumn[] = [
+  { key: 'title', label: '标题' },
+  { key: 'category', label: '栏目' },
+  { key: 'creator', label: '提交人' },
+  { key: 'time', label: '时间' },
+  { key: 'status', label: '状态' },
+  { key: 'view', label: '查看' },
+]
+function reviewRowKey(row: Record<string, unknown>): string { return String(row.id ?? '') }
+function reviewRowAttrs(row: Record<string, unknown>): Record<string, string> {
+  return { 'data-testid': 'content-review-row', tabindex: '0' }
+}
 function reload(): void { void listQuery.refetch() }
 function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
 function clearKeyword(): void { keyword.value = ''; appliedKeyword.value = '' }
@@ -157,21 +170,22 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
           </span>
         </form>
         <EmptyState v-if="pendingReviews.length === 0" title="暂无待审内容" description="调整检索条件或稍后重试" />
-        <div v-else class="o2-table-wrap">
-          <table class="o2-table review-table">
-            <thead><tr><th>标题</th><th>栏目</th><th>提交人</th><th>时间</th><th>状态</th><th>查看</th></tr></thead>
-            <tbody>
-              <tr v-for="row in pendingReviews" :key="String(row.id ?? '')" data-testid="content-review-row" tabindex="0" :class="{ selected: selectedReviewId === String(row.id ?? '') }" @click="selectReview(row)" @keydown.enter.prevent="selectReview(row)" @keydown.space.prevent="selectReview(row)">
-                <td class="o2-cell-strong">{{ String(row.title ?? row.name ?? '').trim() ? String(row.title ?? row.name ?? '') : '未命名文档' }}</td>
-                <td>{{ String(row.category_name ?? row.categoryName ?? row.category_title ?? row.category_id ?? '—').trim() || '—' }}</td>
-                <td>{{ String(row.creatorName ?? row.submitter ?? row.creator ?? '—') }}</td>
-                <td>{{ row.create_time ? formatBusinessDateTime(row.create_time) : '—' }}</td>
-                <td><StatusTag :status="String(row.status ?? '')" :labelMap="reviewLabelMap" /></td>
-                <td class="o2-cell-actions"><router-link class="detail-link o2-cta-link" :to="'/content/detail/' + String(row.id ?? '') + '?source=document'">查看内容（文档） <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          v-else
+          :columns="columns"
+          :rows="pendingReviews"
+          :row-key="reviewRowKey"
+          :selected-key="selectedReviewId"
+          :row-attrs="reviewRowAttrs"
+          @row-click="selectReview"
+        >
+          <template #cell-title="{ row }"><span class="o2-cell-strong">{{ String(row.title ?? row.name ?? '').trim() ? String(row.title ?? row.name ?? '') : '未命名文档' }}</span></template>
+          <template #cell-category="{ row }">{{ String(row.category_name ?? row.categoryName ?? row.category_title ?? row.category_id ?? '—').trim() || '—' }}</template>
+          <template #cell-creator="{ row }">{{ String(row.creatorName ?? row.submitter ?? row.creator ?? '—') }}</template>
+          <template #cell-time="{ row }">{{ row.create_time ? formatBusinessDateTime(row.create_time) : '—' }}</template>
+          <template #cell-status="{ row }"><StatusTag :status="String(row.status ?? '')" :labelMap="reviewLabelMap" /></template>
+          <template #cell-view="{ row }"><router-link class="detail-link o2-cta-link" :to="'/content/detail/' + String(row.id ?? '') + '?source=document'" @click.stop>查看内容（文档） <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link></template>
+        </DataTable>
       </section>
       <div v-if="drawerOpen" class="o2-drawer-backdrop" @click="closeDrawer"></div>
       <section v-if="drawerOpen" ref="actionsPanel" tabindex="-1" class="o2-card actions-panel" data-testid="content-review-actions" role="dialog" aria-label="审核动作">
@@ -201,8 +215,8 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
 /* 布局胶水；检索条 / 表格 / 抽屉容器一律消费 o2-design.css 共享原语。 */
 .list-panel { margin-bottom: var(--space-3); }
 .o2-searchbar__field--compact { flex: 0 0 180px; }
-.review-table tbody tr { cursor: pointer; }
-.review-table tbody tr.selected { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+:deep(.o2-table tbody tr) { cursor: pointer; }
+:deep(.o2-table tbody tr.is-selected) { box-shadow: inset 3px 0 0 var(--brand); }
 .actions-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(440px, 100vw); z-index: 21; overflow-y: auto; padding: var(--space-5); box-sizing: border-box; margin: 0; border-left: 1px solid var(--hairline); border-radius: 0; box-shadow: var(--shadow-elev-3); }
 .actions-body { display: flex; flex-direction: column; gap: var(--space-2); }
 .actions-body p { margin: 0; color: var(--ink-secondary); font-size: var(--font-size-sm); }
