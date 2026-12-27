@@ -521,12 +521,24 @@ fn outbox_shutdown_tx() -> &'static tokio::sync::watch::Sender<bool> {
 
 /// 请求 outbox worker 在当前轮次结束后优雅退出（F3）。
 pub fn request_outbox_worker_shutdown() {
-    let _ = outbox_shutdown_tx().send(true);
+    // 用 send_replace 而非 send：watch::Sender::send 在无接收者时返回 Err 且不写入值，
+    // 若 worker 尚未订阅（或已退出）会导致停机信号丢失。
+    outbox_shutdown_tx().send_replace(true);
 }
 
 fn outbox_worker_done_tx() -> &'static tokio::sync::watch::Sender<bool> {
     static DONE: OnceLock<tokio::sync::watch::Sender<bool>> = OnceLock::new();
     DONE.get_or_init(|| tokio::sync::watch::channel(false).0)
+}
+
+/// 标记后台 worker 已退出。
+///
+/// 必须用 `send_replace` 而非 `send`：`watch::Sender::send` 在没有接收者时返回 Err
+/// 且**不写入值**。main 的 `await_outbox_worker_drain()` 在 HTTP 排空后才 `subscribe()`，
+/// worker 常常先退出（此刻 done 没有接收者），用 `send` 会丢信号，导致 main 等满整个
+/// 排空窗口（默认 90s）并误报「未在排空窗口内退出」。
+fn mark_outbox_worker_done(done: &tokio::sync::watch::Sender<bool>) {
+    done.send_replace(true);
 }
 
 /// 等待完成信号；返回 true 表示在窗口内退出，false 表示超时。
@@ -580,7 +592,7 @@ pub fn start_background(pool: deadpool_postgres::Pool) -> tokio::task::JoinHandl
     let sender = HttpOutboxSender::from_env();
     let mut shutdown = outbox_shutdown_tx().subscribe();
     let done = outbox_worker_done_tx();
-    let _ = done.send(false);
+    done.send_replace(false);
     let handle = tokio::spawn(async move {
         tracing::info!(interval_secs = secs, "automation outbox background started");
         let mut ticker = tokio::time::interval(std::time::Duration::from_secs(secs));
@@ -619,7 +631,7 @@ pub fn start_background(pool: deadpool_postgres::Pool) -> tokio::task::JoinHandl
                 }
             }
         }
-        let _ = done.send(true);
+        mark_outbox_worker_done(&done);
     });
     // 返回句柄保持原有签名兼容；优雅退出通过 outbox_worker_done_tx 信号观察。
     handle
@@ -2804,6 +2816,22 @@ mod t86_drain_tests {
         assert!(await_drain_signal(&mut rx, std::time::Duration::from_secs(1)).await);
         let (_tx2, mut rx2) = tokio::sync::watch::channel(false);
         assert!(!await_drain_signal(&mut rx2, std::time::Duration::from_millis(20)).await);
+    }
+
+    /// 回归：worker 先于 main 订阅 done 退出时，done=true 不得丢失。
+    /// 旧实现 `let _ = done.send(true)` 在无接收者时返回 Err 且不写入值，
+    /// 导致 await_outbox_worker_drain 等满排空窗口（生产实测 90s）并误报超时。
+    #[tokio::test]
+    async fn worker_done_is_retained_without_receivers() {
+        let (tx, rx) = tokio::sync::watch::channel(false);
+        drop(rx);
+        mark_outbox_worker_done(&tx);
+        let mut late = tx.subscribe();
+        assert!(
+            *late.borrow(),
+            "晚订阅的 drain 必须立即看到 done=true，否则会等满排空窗口"
+        );
+        assert!(await_drain_signal(&mut late, std::time::Duration::from_millis(50)).await);
     }
 
     /// 停机信号在途：当前行投递完成并落库，剩余已认领行立即放回 pending（无退避、清租约），
