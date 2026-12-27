@@ -65,3 +65,14 @@
 - 验证：`systemctl is-active oa4rust` = active；域名级回环冒烟：`/oa4rust/` 200（`<title>OA4Rust</title>`）、入口 `index-D3DTyN40.js` 200 且远端/本地 md5 一致（`a2af6a01d0f9dd7461da1b8a3426b951`）、SPA 路由 200、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 返回合法 JSON 信封。
 - 前端验证：`pnpm exec vitest run` 405 文件 / 2712 用例全过；`pnpm typecheck` 全过；vite build 成功。
 - 回滚：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-171151 /usr/local/oa4rust/web`。
+## 9. 后端重部 `a12a79b`：outbox 停机 90s 修复验证（2026-12-27 17:33–17:43）
+
+- 触发：`a12a79b36`（automation outbox 停机信号改用 `send_replace`，修复 `watch::Sender::send` 无接收者时丢信号导致排空窗口等满 90s）。
+- 构建：docker `rust:1.100.1-bookworm` 交叉编译 `cargo build --release --locked --bin oa4rust`，7m38s，产物 90,781,616 B，md5 `fb167fccc441432d64ed5ed87fc9b80e`。
+- 部署：上传 `/tmp/oa4rust-new` → 备份 `/tmp/oa4rust.bak-20261227-173325` → `systemctl stop`（此时停的是**修复前旧进程**，仍耗时 90s，属预期）→ `install -m 0755` → `systemctl start`。
+- 验证（修复后新进程）：
+  - `systemctl restart oa4rust` 实测 **0s**（秒级完成，`pid_before=106203 → pid_after=107207`），`run.log` 无新增「未在排空窗口内退出」ERROR（历史 2 条为修复前旧进程记录）；
+  - `systemctl is-active` = active；进程 exe md5 = `fb167fccc441432d64ed5ed87fc9b80e`（与构建产物一致）；`/health` 200 `ok`；
+  - 域名级回环冒烟：`/oa4rust/` 200（`<title>OA4Rust</title>`）、入口 `index-D3DTyN40.js` 200、SPA 路由 200、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200；
+  - 回归单测：`cargo test -p processplatform_service_processing --lib t86_drain_tests` → 6 passed / 1 ignored（需 PostgreSQL）；新增 `worker_done_is_retained_without_receivers` 通过。
+- 回滚：`systemctl stop oa4rust && install -m 0755 /tmp/oa4rust.bak-20261227-173325 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`（注：旧二进制会恢复 90s 停机行为）。
