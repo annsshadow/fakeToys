@@ -70,7 +70,6 @@ function markConversationReadRequest(conversationId: string) {
 }
 
 export const workbenchService = {
-  countStarted: () => guardEnvelope(api.get(`${SURFACE}/work/count/currentperson`)),
   // t124：收件箱未读由后端按会话人统计；consume 形参仅为兼容旧调用保留（R27 锁签名），传值时忽略。
   // t392：t384 误删了这个仍在使用的包装（WorkbenchToday.vue / MessageCenterView.vue 真调用），
   // 后端 /message/assemble/communicate/message/inbox/unread/count 是活端点，此处按原文恢复。

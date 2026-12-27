@@ -111,11 +111,8 @@ const doneCountQuery = useQuery({
   queryKey: ['r29', 'approval', 'cc-done-count'],
   enabled: computed(() => tab.value === 'done'),
   queryFn: async () => {
-    const response: any = requireSuccess(await approvalTaskService.countMyReadCompleted())
-    const raw = response?.count ?? response?.data?.count
-    if (raw === null || raw === undefined || raw === '') return null
-    const count = Number(raw)
-    return Number.isFinite(count) ? count : null
+    const response = requireSuccess(await approvalTaskService.countMyReadCompleted())
+    return unwrapPage(response).total
   },
   staleTime: 30_000,
 })

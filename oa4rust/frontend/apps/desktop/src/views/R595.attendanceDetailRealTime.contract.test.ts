@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { unwrapPage } from '../utils/pageEnvelope'
 
 const SRC = readFileSync(fileURLToPath(new URL('./AttendanceApp.vue', import.meta.url)), 'utf8')
 
@@ -70,6 +71,7 @@ function runUnpack(src: string, resp: unknown): number {
   const block = extractFunctionBody(src, 'attendancedetail/filter/list?month=')
     .replace(/\bawait\s+/g, '')
     .replace(/:\s*any/g, '')
+    .replace(/unwrapPage<[^>]+>/g, 'unwrapPage')
   if (!block) throw new Error('未找到明细解包块')
   const records = { value: [] as unknown[] }
   const totalPages = { value: 0 }
@@ -77,12 +79,12 @@ function runUnpack(src: string, resp: unknown): number {
   const recsError = { value: '' }
   const page = { value: 1 }
   const fn = new Function(
-    'month', 'monthValue', 'page', 'records', 'totalPages', 'totalCount', 'recsError', 'api', 'clampPage', 'describeListError',
+    'month', 'monthValue', 'page', 'records', 'totalPages', 'totalCount', 'recsError', 'api', 'clampPage', 'describeListError', 'unwrapPage',
     block,
   ) as (...args: unknown[]) => void
   fn(
     { value: '2026-12' }, '2026-12', page, records, totalPages, totalCount, recsError,
-    { get: () => resp }, (v: number, max: number) => Math.min(Math.max(1, v), max), () => 'err',
+    { get: () => resp }, (v: number, max: number) => Math.min(Math.max(1, v), max), () => 'err', unwrapPage,
   )
   return totalPages.value
 }

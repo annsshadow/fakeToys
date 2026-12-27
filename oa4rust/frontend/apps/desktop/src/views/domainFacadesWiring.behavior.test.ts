@@ -33,10 +33,6 @@ vi.mock('../../../../packages/apis/src/domainFacades', () => ({
       H.workbench.push(`listRecentMessages:${n}`)
       return { data: { data: [] } }
     }),
-    countStarted: vi.fn(async () => {
-      H.workbench.push('countStarted')
-      return { data: { count: 0 } }
-    }),
   },
   approvalTaskService: {
     listStarted: vi.fn(async () => {

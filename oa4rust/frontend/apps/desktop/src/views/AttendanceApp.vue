@@ -162,7 +162,7 @@
           </span>
         </div>
         <p class="att-note" role="note" data-testid="attendance-detail-source-note">考勤明细记录出勤日期与状态；上班/下班时间与工时来自当天的移动端打卡记录，没有打卡记录时显示「—」。</p>
-        <p v-if="totalCount>0" class="att-note att-total" data-testid="attendance-detail-total">当月共 {{totalCount}} 条明细，分 {{totalPages}} 页展示。</p>
+        <p v-if="totalCount !== null && totalCount > 0" class="att-note att-total" data-testid="attendance-detail-total">当月共 {{totalCount}} 条明细，分 {{totalPages}} 页展示。</p>
       </template>
       <div v-if="totalPages>1" class="pagination">
         <button class="pgb" aria-label="上一页" :disabled="page<=1" @click="page--">‹</button>
@@ -472,6 +472,7 @@ import { businessTodayYM, businessTodayYMD, formatBusinessDate, monthEndYMD } fr
 import { downloadBlob } from '../utils/download'
 import { toCsv } from '../utils/csv'
 import { clampPage } from '../utils/paging'
+import { unwrapPage } from '../utils/pageEnvelope'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
@@ -521,7 +522,7 @@ const month = ref(businessTodayYM()),
   appeals = ref<A[]>([]),
   loading = ref(false),
   totalPages = ref(1),
-  totalCount = ref(0),
+  totalCount = ref<number | null>(0),
   appealsError = ref(''),
   recsError = ref(''),
   qc = useQueryClient()
@@ -584,12 +585,10 @@ useQuery({
         `/attendance/assemble/control/attendancedetail/filter/list?month=${month.value}&page=${page.value}&size=20`,
       )
       // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
-      // 兼容历史 {list,total} 形态，统一归一为数组 + 安全页数。
-      const d = r?.data
-      const list = Array.isArray(d) ? d : (d?.list ?? [])
-      const total = Array.isArray(d) ? (r?.count ?? list.length) : (d?.total ?? 0)
+      // 兼容历史 {list,total} 形态，统一经 unwrapPage 拆包；总数缺失时为 null，不拿页长冒充。
+      const { rows: list, total } = unwrapPage<R>(r)
       records.value = list
-      totalPages.value = Math.max(1, Math.ceil(total / 20))
+      totalPages.value = total === null ? 1 : Math.max(1, Math.ceil(total / 20))
       // 切换月份/删除记录后结果集可能缩小，页码越过末页会显示空列表+「第N/1页」；
       // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
       const safePage = clampPage(page.value, totalPages.value)

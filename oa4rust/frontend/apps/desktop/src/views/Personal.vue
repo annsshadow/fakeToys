@@ -101,12 +101,12 @@
     <section class="emp-card modern-section o2-card" data-testid="personal-empower">
       <h2 class="section-title modern-section-title">授权委托</h2>
       <div class="emp-tabs" role="tablist" aria-label="授权范围">
-        <button class="emp-tab" role="tab" :aria-selected="empScope==='mine'" :class="{on:empScope==='mine'}" @click="loadEmpower('mine')">我发出的（{{ empMineTotal }}）</button>
-        <button class="emp-tab" role="tab" :aria-selected="empScope==='to'" :class="{on:empScope==='to'}" @click="loadEmpower('to')">授权给我（{{ empToTotal }}）</button>
+        <button class="emp-tab" role="tab" :aria-selected="empScope==='mine'" :class="{on:empScope==='mine'}" @click="loadEmpower('mine')">我发出的（{{ empMineTotal ?? '—' }}）</button>
+        <button class="emp-tab" role="tab" :aria-selected="empScope==='to'" :class="{on:empScope==='to'}" @click="loadEmpower('to')">授权给我（{{ empToTotal ?? '—' }}）</button>
       </div>
       <ListLoadError v-if="(empScope==='mine'?empMine:empTo).length > 0 && empError" mode="banner" :message="empError" @retry="loadEmpower(empScope)" />
-      <div v-if="(empScope==='mine'?empMineTotal:empToTotal) > (empScope==='mine'?empMine:empTo).length" class="emp-note">
-        当前显示前 {{ (empScope==='mine'?empMine:empTo).length }} 条（共 {{ empScope==='mine'?empMineTotal:empToTotal }} 条）
+      <div v-if="empActiveTotal !== null && empActiveTotal > empActiveList.length" class="emp-note">
+        当前显示前 {{ empActiveList.length }} 条（共 {{ empActiveTotal }} 条）
       </div>
       <ListLoadError v-else-if="(empScope==='mine'?empMine:empTo).length===0 && empError" mode="empty" :message="empError" @retry="loadEmpower(empScope)" />
       <div v-else-if="(empScope==='mine'?empMine:empTo).length===0" class="emp-empty modern-empty">暂无授权记录</div>
@@ -131,6 +131,7 @@ import { useSession } from '@oa4rust/sdk/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
 import { toast } from '../utils/toast'
+import { unwrapPage } from '../utils/pageEnvelope'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
@@ -389,9 +390,11 @@ const empError = ref('')
 const empMine = ref<Emp[]>([])
 const empTo = ref<Emp[]>([])
 // 两个列表接口都是分页形状：data 是当前页（后端 LIMIT 100），count 是全表总数。
-// 页签显示 count，避免「拿到 100 条就说共有 100 条」。
-const empMineTotal = ref(0)
-const empToTotal = ref(0)
+// 页签显示 count，避免「拿到 100 条就说共有 100 条」；count 缺失时为 null，不拿页长冒充。
+const empMineTotal = ref<number | null>(null)
+const empToTotal = ref<number | null>(null)
+const empActiveList = computed<Emp[]>(() => (empScope.value === 'mine' ? empMine.value : empTo.value))
+const empActiveTotal = computed<number | null>(() => (empScope.value === 'mine' ? empMineTotal.value : empToTotal.value))
 async function loadEmpower(scope: 'mine' | 'to') {
   empScope.value = scope
   empError.value = ''
@@ -401,8 +404,7 @@ async function loadEmpower(scope: 'mine' | 'to') {
       scope === 'mine'
         ? await api.get('/person/empower/list/currentperson')
         : await api.get('/person/empower/list/to')
-    const list = (r.data ?? []) as Emp[]
-    const total = Number(r.count ?? list.length)
+    const { rows: list, total } = unwrapPage<Emp>(r)
     if (scope === 'mine') {
       empMine.value = list
       empMineTotal.value = total

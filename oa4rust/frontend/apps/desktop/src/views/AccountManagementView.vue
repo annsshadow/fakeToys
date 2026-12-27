@@ -114,27 +114,21 @@ import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { ADMIN_ONLY_HINT, isForbiddenError } from './adminAccess'
+import { unwrapPage } from '../utils/pageEnvelope'
 type Row = Record<string, unknown>
 function asRows(value: unknown): Row[] {
-  const list = (value as any)?.data?.data ?? (value as any)?.data ?? value
-  return Array.isArray(list) ? (list as Row[]) : []
+  return unwrapPage<Row>(value).rows
 }
 function accountKey(row: Row): string { return String(row.id ?? row.uniqueId ?? row.name ?? '—') }
 // 头像首字：取姓名前两字，无姓名时退回账号键首字；只做展示，不参与业务判断。
 function initials(row: Row): string { const name = String(row.name ?? row.unique ?? '?').trim(); return name ? name.slice(0, 2) : '?' }
 /** 登录账号单页上限（后端 count.clamp(1,100)）：与列表提示文案同源。 */
 const ACCOUNTS_PAGE_SIZE = 100
-/** 服务端信封里的总数：control 的 page_result 带 count；取不到就回 null（不猜）。 */
-function envelopeCount(value: unknown): number | null {
-  const v = value as any
-  const n = v?.count ?? v?.data?.count ?? v?.total ?? v?.data?.total
-  return typeof n === 'number' && Number.isFinite(n) ? n : null
-}
 const accountsQuery = useQuery({
   queryKey: ['r41', 'org', 'accounts'],
   queryFn: async () => {
-    const response = await orgPersonService.listLoginAccounts()
-    return { rows: asRows(response), total: envelopeCount(response) }
+    const page = unwrapPage<Row>(await orgPersonService.listLoginAccounts())
+    return { rows: page.rows, total: page.total }
   },
 })
 /** 首屏（第一页）行。 */

@@ -6,6 +6,7 @@ import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, Pagination, C
 import { describeFailure, requireSuccess } from './envelopeGuard'
 import { formatBusinessDateTime } from '../utils/date'
 import { clampPage } from '../utils/paging'
+import { unwrapPage } from '../utils/pageEnvelope'
 
 /**
  * 内容中心 · 文档页：列表/详情全部走 document 域真实读写端点，
@@ -30,15 +31,12 @@ const listQuery = useQuery({
       }),
     ),
 })
-function asRows(value: unknown): Record<string, unknown>[] {
-  const list = (value as any)?.data?.data ?? (value as any)?.data ?? value
-  return Array.isArray(list) ? (list as Record<string, unknown>[]) : []
-}
-const rows = computed(() => asRows(listQuery.data.value))
-// 分页器的 total 必须是后端 count（独立 COUNT(*)），不能用本地数组长度。
-const total = computed(() => Number((listQuery.data.value as any)?.count ?? 0))
+const rows = computed(() => unwrapPage<Record<string, unknown>>(listQuery.data.value).rows)
+// 分页器的 total 必须是后端显式 count（独立 COUNT(*)），不能用本地数组长度；缺失时为 null。
+const total = computed<number | null>(() => unwrapPage(listQuery.data.value).total)
 // 删除末条/筛选后服务端 count 缩小，页码不得停留在越界空页（t988）。复用 clampPage 保持幂等。
 watch(total, (n) => {
+  if (n === null) return
   const lastPage = Math.max(1, Math.ceil(n / pageSize.value))
   const safe = clampPage(page.value, lastPage)
   if (safe !== page.value) page.value = safe
