@@ -109,7 +109,7 @@ const query = useQuery({
     const list = response?.data?.data ?? response?.data ?? []
     const rows = (Array.isArray(list) ? list : []) as DoneRow[]
     // legacy 信封的总数在顶层 count（ActionResult::legacy_success(data, count, position)）。
-    const rawTotal = response?.count ?? response?.data?.count ?? response?.total
+    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total ?? response?.count
     const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
     return { rows, total }
   },

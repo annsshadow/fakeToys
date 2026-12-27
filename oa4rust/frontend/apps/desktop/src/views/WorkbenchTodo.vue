@@ -68,8 +68,8 @@ const query = useQuery({
     const response: any = requireSuccess(await workbenchService.getMyTodos(page.value, pageSize.value))
     const list = response?.data?.data ?? response?.data ?? []
     const rows = (Array.isArray(list) ? list : []) as TodoRow[]
-    // 服务端信封是 {data,type,message,date,spent,size,count,position}，没有 total：总数优先取 count，再退 total，最后退本页行数。
-    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total
+    // 服务端信封是 {data,type,message,date,spent,size,count,position}，没有 total：总数按 data.count → data.total → total → 根 count（真机单信封）回退，取不到才退本页行数。
+    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total ?? response?.count
     const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
     return { rows: rows.map((row) => ({ ...row, source: row.source ?? row.processName ?? row.work, status: row.status ?? row.taskStatus ?? '待处理' })), total }
   }, staleTime: 30_000,

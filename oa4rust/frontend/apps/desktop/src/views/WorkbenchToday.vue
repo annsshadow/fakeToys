@@ -56,11 +56,12 @@ function detectRole(roles: string[]): RoleKey {
   return '员工'
 }
 const roleLabel = computed<RoleKey>(() => detectRole(session.state.user?.roles ?? []))
+/** 只放有真实数据源的卡片；schedule/teamTodo/attendance/systemHealth 无 query，恒为「—」，已移除。 */
 const ROLE_CARDS: Record<RoleKey, string[]> = {
-  '员工': ['todo', 'unread', 'started', 'notice', 'schedule'],
-  '主管': ['todo', 'unread', 'notice', 'schedule', 'teamTodo', 'attendance'],
+  '员工': ['todo', 'unread', 'started', 'notice'],
+  '主管': ['todo', 'unread', 'notice'],
   '管理员': ['todo', 'unread', 'notice', 'pendingContent'],
-  'IT': ['todo', 'unread', 'notice', 'systemHealth'],
+  'IT': ['todo', 'unread', 'notice'],
 }
 const roleCards = computed<string[]>(() => ROLE_CARDS[roleLabel.value])
 // R613：后端 task/list/my/paging 的 legacy_success 信封里已带真实总数 COUNT(*)，

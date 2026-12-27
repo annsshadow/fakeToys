@@ -8,7 +8,7 @@
 | 分册 | 内容 | 对应问题 |
 | --- | --- | --- |
 | [01-架构.md](01-架构.md) | 项目定位与整体架构 | 这是什么项目？怎么组织的？ |
-| [02-模块.md](02-模块.md) | 模块划分与核心功能 | 74 个 crate（`backend/Cargo.toml`） / 三端各负责什么？ |
+| [02-模块.md](02-模块.md) | 模块划分与核心功能 | 75 个 crate（`backend/Cargo.toml`） / 三端各负责什么？ |
 | [03-数据与API.md](03-数据与API.md) | 关键数据结构与接口说明 | 响应信封、错误类型、核心 API 路径 |
 | [04-流程.md](04-流程.md) | 主要业务流程 | 登录、审批、IM、部署回滚等全链路 |
 | [05-环境.md](05-环境.md) | 环境依赖与配置 | 数据库 / 环境变量清单 |
@@ -21,9 +21,9 @@
 ## 30 秒速览
 
 - **OA4Rust = 企业级 OA 系统（三端一体）**：Rust（axum + tokio）后端 + Vue3 桌面 Web + uni-app 移动端；项目独立交付，从未上线、无存量包袱。
-- **三端 monorepo**：`oa4rust/backend/`（Rust axum workspace，74 crates，单二进制；`backend/Cargo.toml`）、`oa4rust/frontend/`（Vue3 桌面 Web + 共享包 `{apis,core,sdk,ui,locales}`）、`oa4rust/mobile/`（uni-app：H5 / 微信小程序 / App）。
-- **实现进度**：74 个 workspace 成员 crate；handler / 端点数以运行时 `/openapi.json` 为准，历史台账 `docs/work/oa4rust/notes/2026-11-08-011-oa4rust-endpoint-inventory.md` 仅供追溯，不把历史数字当作当前真值。
-- **运行形态**：单进程监听 `OA4RUST_BIND_ADDR`（默认 `0.0.0.0:3000`），启动时自动执行幂等 SQL 结构变更（顶层 245 个 `.sql` 文件：130 正向 + 115 回滚，另有 `archive/` 归档；`backend/migrations/` 实测），默认托管前端静态产物（SPA 回退）；`--http` 挂载 MCP 端点 `/mcp`；WebSocket 实时通道 `/ws/realtime`；自动化 Webhook 投递 worker 随主进程启动。
+- **三端 monorepo**：`oa4rust/backend/`（Rust axum workspace，75 crates，单二进制；`backend/Cargo.toml`）、`oa4rust/frontend/`（Vue3 桌面 Web + 共享包 `{apis,core,sdk,ui,locales}`）、`oa4rust/mobile/`（uni-app：H5 / 微信小程序 / App）。
+- **实现进度**：75 个 workspace 成员 crate；handler / 端点数以运行时 `/openapi.json` 为准，历史台账 `docs/work/oa4rust/notes/2026-11-08-011-oa4rust-endpoint-inventory.md` 仅供追溯，不把历史数字当作当前真值。
+- **运行形态**：单进程监听 `OA4RUST_BIND_ADDR`（默认 `0.0.0.0:3000`），启动时自动执行幂等 SQL 结构变更（顶层 247 个 `.sql` 文件：131 正向 + 116 回滚，另有 `archive/` 归档；`backend/migrations/` 实测），默认托管前端静态产物（SPA 回退）；`--http` 挂载 MCP 端点 `/mcp`；WebSocket 实时通道 `/ws/realtime`；自动化 Webhook 投递 worker 随主进程启动。
 - **依赖**：PostgreSQL 14+（主库，MySQL 8 经方言抽象兼容）；单实例部署：会话内存 + PostgreSQL 持久化、限流进程内计数，不依赖外部缓存（`backend/src/main.rs:146-150`）。
 - **许可**：AGPL-3.0-or-later（见各源码文件头）。
 
@@ -33,10 +33,10 @@
 fakeToys/
 ├── docs/projects/oa4rust/ # ← 本文档集
 └── oa4rust/
-    ├── backend/           # 🦀 Rust 后端（axum workspace，74 crates；backend/Cargo.toml）
+    ├── backend/           # 🦀 Rust 后端（axum workspace，75 crates；backend/Cargo.toml）
     │   ├── crates/        #    业务/实体/基础设施 crate
     │   ├── src/           #    单二进制入口（main.rs / lib.rs）
-    │   ├── migrations/    #    245 个顶层 SQL 变更脚本（130 正向 + 115 回滚；历史归档在 archive/；backend/migrations 实测）
+    │   ├── migrations/    #    247 个顶层 SQL 变更脚本（131 正向 + 116 回滚；历史归档在 archive/；backend/migrations 实测）
     │   ├── deploy/        #    nginx 反代模板 + 早期灰度切流脚本（历史归档）
     │   └── docs/          #    审计 / 实现进度 / 运维与安全文档
     ├── frontend/          # 🖥️ 桌面 Web（apps/desktop）+ 共享包（packages/{apis,core,sdk,ui,locales}）
@@ -57,8 +57,8 @@ fakeToys/
 | 编译期联网 | `utoipa-swagger-ui` 两处启用 `vendored` feature，build 脚本改走内嵌 zip；`cargo check -p openapi --offline` 通过 | `oa4rust/backend/Cargo.toml`、`Cargo.lock` |
 | 旧绕法 | 「从别的 `target/debug/build/.../out/` 拷 Swagger UI zip」已作废，不要再写进运行手册 | 交接文档 P2-1 |
 | 交付台账 | `x_portal` 共享读臂（P0-1）业务无新需求，整条关闭；本地环境债（P2-1）三条关闭 | `oa4rust/docs/plans/handoff-2026-11-08.md` §4 |
-| crate 口径 | `[workspace].members` 为 **74**（`crates/` 下 74 个 crate）；连同根包共 75 个 `Cargo.toml` | `oa4rust/backend/Cargo.toml` |
-| 迁移脚本 | 顶层 245 个 `.sql` = 130 正向 + 115 `*_rollback.sql`，最大正向编号 128；15 个正向脚本无配对回滚 | `oa4rust/backend/migrations/` |
+| crate 口径 | `[workspace].members` 为 **75**（`crates/` 下 75 个 crate）；连同根包共 76 个 `Cargo.toml` | `oa4rust/backend/Cargo.toml` |
+| 迁移脚本 | 顶层 247 个 `.sql` = 131 正向 + 116 `*_rollback.sql`，最大正向编号 129；15 个正向脚本无配对回滚 | `oa4rust/backend/migrations/` |
 | `shared` 拆分 | `shared` 为转发 facade，实现在 `shared_db` / `shared_http` / `shared_testkit`；`shared::*` 导入路径保持不变 | `oa4rust/backend/crates/shared/src/lib.rs` |
 | 前端共享包 | 新增 `@oa4rust/core`（框架无关 ApiClient / 类型 / WebSocket / SSE / BPMN）；`@oa4rust/sdk` 为 Vue 绑定并保留 `@oa4rust/sdk/core` 兼容层 | `oa4rust/frontend/packages/{core,sdk}/package.json` |
 | 自动化 Webhook 投递 | 生产 outbox worker + HMAC-SHA256 签名 + DenyPrivate SSRF 防护 + 持久化真 kill switch（`automation.global_enabled`）+ 优雅停机排空 | `oa4rust/backend/crates/processplatform_service_processing/src/automation_outbox.rs`、`backend/docs/security/automation-webhook-outbox.md` |

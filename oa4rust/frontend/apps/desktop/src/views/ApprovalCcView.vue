@@ -85,8 +85,8 @@ const query = useQuery({
     const response: any = requireSuccess(await approvalTaskService.listMyReads(page.value, pageSize.value))
     const list = response?.data?.data ?? response?.data ?? []
     const rows = (Array.isArray(list) ? list : []) as CcRow[]
-    // 服务端信封是 {data,type,message,date,spent,size,count,position}，没有 total：总数优先取 count，再退 total，最后退本页行数。
-    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total
+    // 服务端信封是 {data,type,message,date,spent,size,count,position}，没有 total：总数按 data.count → data.total → total → 根 count（真机单信封）回退，取不到才退本页行数。
+    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total ?? response?.count
     const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
     return { rows, total }
   },
@@ -108,7 +108,7 @@ const doneQuery = useQuery({
     const response: any = requireSuccess(await approvalTaskService.listMyReadCompleted(donePage.value, donePageSize.value))
     const list = response?.data?.data ?? response?.data ?? []
     const rows = (Array.isArray(list) ? list : []) as DoneRow[]
-    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total
+    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total ?? response?.count
     return { rows, total: typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length }
   },
   staleTime: 30_000,

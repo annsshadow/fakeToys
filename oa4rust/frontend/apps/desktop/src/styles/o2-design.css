@@ -37,6 +37,9 @@
   --brand-soft: var(--color-brand-soft);
   --success: var(--color-success);
   --danger: var(--color-danger);
+  --color-warning: #92400e;
+  --color-error: #991b1b;
+  --on-brand: #ffffff;
   --warning: var(--color-warning);
   --text-primary: var(--ink);
   --text-secondary: var(--ink-secondary);
@@ -79,6 +82,11 @@ html.dark,
   --brand-strong: #a5b4fc;
   --brand-soft: rgb(129 140 248 / 16%);
   --overlay: rgb(0 0 0 / 56%);
+  --color-warning: #f59e0b;
+  --color-error: #ff8080;
+  --on-brand: #0b1020;
+  --color-error-glow: rgba(239, 68, 68, 0.35);
+  --color-warning-glow: rgba(245, 158, 11, 0.24);
 }
 
 @layer base {

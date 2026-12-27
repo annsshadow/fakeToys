@@ -108,19 +108,31 @@ describe('R4 P1-01 今日概览：一屏回答「我今天要做什么」', () =
 
     H.roles = ['employee']
     const staff = await mountView(View)
-    expect(cardKeys(staff.host)).toEqual(['todo', 'unread', 'started', 'notice', 'schedule'])
+    expect(cardKeys(staff.host)).toEqual(['todo', 'unread', 'started', 'notice'])
     expect(staff.host.textContent ?? '').toContain('员工')
     staff.app.unmount(); staff.host.remove()
 
     H.roles = ['manager']
     const mgr = await mountView(View)
-    expect(cardKeys(mgr.host)).toEqual(['todo', 'unread', 'notice', 'schedule', 'teamTodo', 'attendance'])
+    expect(cardKeys(mgr.host)).toEqual(['todo', 'unread', 'notice'])
     mgr.app.unmount(); mgr.host.remove()
 
     H.roles = ['it_admin']
     const it = await mountView(View)
-    expect(cardKeys(it.host)).toEqual(['todo', 'unread', 'notice', 'systemHealth'])
+    expect(cardKeys(it.host)).toEqual(['todo', 'unread', 'notice'])
     it.app.unmount(); it.host.remove()
+  })
+
+  it('渲染出的卡片都有真实数据源：数据到位后不出现恒为 — 的空壳卡', async () => {
+    const { default: View } = await import('./WorkbenchToday.vue')
+    const cardValues = (host: HTMLElement) =>
+      Array.from(host.querySelectorAll('.today-card-value')).map((e) => (e.textContent ?? '').trim())
+    for (const roles of [['admin'], ['employee'], ['manager'], ['it_admin']]) {
+      H.roles = roles
+      const { host, app } = await mountView(View)
+      expect(cardValues(host), roles.join(',') + ' 存在恒为 — 的空壳卡').not.toContain('—')
+      app.unmount(); host.remove()
+    }
   })
 
   it('P1-01 数据走 workbenchService 门面，不直连字面端点', async () => {

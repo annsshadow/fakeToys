@@ -22,27 +22,30 @@
         <p v-if="worksQuery.isLoading.value" class="state">加载中...</p>
         <EmptyState v-else-if="works.length === 0" title="暂无我发起的审批" description="发起流程后会出现在这里。" action-label="去发起流程" @action="goStart" />
         <div v-else class="table-wrap">
-          <table class="o2-table works-table">
-            <thead><tr><th>事项标题</th><th>当前节点</th><th>发起时间</th><th>状态</th><th>操作</th></tr></thead>
-            <tbody>
-              <tr v-for="(w, i) in filteredWorks" :key="String(w.id ?? w.workId ?? i)" data-testid="started-work-row">
-                <td>
-                  <span class="work-title">{{ readableStartedTitle(String(w.title ?? w.name ?? w.processName ?? ''), String(w.processName ?? '')) }}</span>
-                  <span v-if="foldRawKeySubtext(String(w.title ?? w.name ?? ''))" class="work-title-raw">{{ foldRawKeySubtext(String(w.title ?? w.name ?? '')) }}</span>
-                </td>
-                <td data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</td>
-                <td>{{ formatBusinessDateTime(w.createTime ?? w.startTime ?? '') || '—' }}</td>
-                <td data-testid="started-work-status">{{ statusLabel(workStatusOf(w)) }}</td>
-                <td class="row-actions">
+          <DataTable :columns="startedColumns" :rows="filteredWorks" :row-key="startedRowKey" :row-attrs="startedRowAttrs" empty-text="没有匹配的事项">
+            <template #cell-title="{ row: w }">
+              <span class="work-title">{{ readableStartedTitle(String(w.title ?? w.name ?? w.processName ?? ''), String(w.processName ?? '')) }}</span>
+              <span v-if="foldRawKeySubtext(String(w.title ?? w.name ?? ''))" class="work-title-raw">{{ foldRawKeySubtext(String(w.title ?? w.name ?? '')) }}</span>
+            </template>
+            <template #cell-node="{ row: w }">
+              <span data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</span>
+            </template>
+            <template #cell-createTime="{ row: w }">
+              {{ formatBusinessDateTime(w.createTime ?? w.startTime ?? '') || '—' }}
+            </template>
+            <template #cell-status="{ row: w }">
+              <span data-testid="started-work-status">{{ statusLabel(workStatusOf(w)) }}</span>
+            </template>
+            <template #actions="{ row: w }">
+              <div class="row-actions">
                   <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w) || urgeBusy" :title="isWorkCompleted(w) ? '已完成，无需催办' : undefined" @click="urge(w)">催办</button>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'撤回 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，不能撤回' : undefined" @click="askRetract(w)">撤回</button>
                   <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :aria-label="'终止 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkTerminal(w) || terminateBusy" :title="isWorkTerminal(w) ? '事项已结束，不能终止' : undefined" @click="askTerminate(w)">终止</button>
                   <span v-if="isWorkCompleted(w)" class="work-status-hint" data-testid="started-work-urge-blocked">已完成，无需催办</span>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'抄送 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="openCc(w)">抄送</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              </div>
+            </template>
+          </DataTable>
           <p v-if="retractStatus" class="state" role="status" data-testid="started-work-retract-status">{{ retractStatus }}</p>
           <p v-if="terminateStatus" class="state" role="status" data-testid="started-work-terminate-status">{{ terminateStatus }}</p>
         </div>
@@ -75,7 +78,7 @@ import { approvalTaskService, orgPersonService } from '../../../../packages/apis
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { computed, ref } from 'vue'
-import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog, OrganizationSelector, type OrganizationSelectorItem } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog, OrganizationSelector, DataTable, type OrganizationSelectorItem, type TableColumn } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { formatBusinessDateTime } from '../utils/date'
@@ -86,6 +89,14 @@ const urgeStatus = ref('')
 const confirmOpen = ref(false)
 const pendingWork = ref<StartedRow | null>(null)
 type StartedRow = Record<string, unknown>
+const startedColumns: TableColumn[] = [
+  { key: 'title', label: '事项标题' },
+  { key: 'node', label: '当前节点' },
+  { key: 'createTime', label: '发起时间' },
+  { key: 'status', label: '状态' },
+]
+function startedRowKey(w: StartedRow, index: number): string { return String(w.id ?? w.workId ?? index) }
+function startedRowAttrs(): Record<string, string> { return { 'data-testid': 'started-work-row' } }
 function asRows(value: unknown): StartedRow[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as StartedRow[]) : [] }
 // 数据源只给活动标识（如 start / s3-process-* / UUID），不给节点中文名：已知标识映射为可读名，
 // 其余机器标识一律不直出，无中文的英文 token 也不进主视觉。
@@ -310,8 +321,6 @@ async function submitCc(): Promise<void> {
 .started-work-master{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:var(--space-4);align-items:start}
 /* 卡片 / 标题 / 检索条一律消费 o2-design.css 共享原语，本页只保留表格与布局胶水。 */
 .table-wrap{overflow-x:auto}
-.works-table{width:100%;border-collapse:collapse;font-size:13px}
-.works-table th,.works-table td{padding:var(--space-3);border-bottom:1px solid var(--hairline);text-align:left;color:var(--ink-secondary)}
 .state{padding:var(--space-4);text-align:center;color:var(--ink-muted)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .work-title{display:block}
