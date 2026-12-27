@@ -126,7 +126,7 @@
 
 <script setup lang="ts">
 import { LocalPromptHost } from '../utils/localPrompt'
-import { api } from '@oa4rust/sdk'
+import { personalService } from '../../../../packages/apis/src/domainFacades'
 import { useSession } from '@oa4rust/sdk/vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -150,7 +150,7 @@ const signature = ref('')
 const { data: sigData, error: sigError, refetch: refetchSig } = useQuery({
   queryKey: ['personal', 'signature'],
   queryFn: async () => {
-    const resp = await api.get('/person/signature/list')
+    const resp = await personalService.listSignatures()
     // R328 D2: list 返回 {data:{signatures:[{value}]}}，旧代码只解一层且取错字段
     const sigs = ((resp as any)?.data?.signatures ?? []) as Array<{ value: string }>
     return sigs[0]?.value ?? ''
@@ -170,7 +170,7 @@ watch(
 const profileQuery = useQuery({
   queryKey: ['personal', 'info'],
   queryFn: async () => {
-    const resp = await api.get('/personal/info')
+    const resp = await personalService.getInfo()
     // ActionResult 信封：{ type, data }；兼容后端直接回对象的旧形状。
     const body = resp as any
     const info = body?.data ?? body ?? {}
@@ -231,12 +231,7 @@ async function saveProfile(): Promise<void> {
   }
   profileSaving.value = true
   try {
-    const resp: any = await api.put('/personal/update', patch)
-    // R328 D1 先例：HTTP 200 也可能带业务错误信封，不得进入成功分支。
-    if (resp?.type === 'error') {
-      profileError.value = resp?.message ?? '资料保存失败'
-      return
-    }
+    await personalService.updateInfo(patch)
     profileEditing.value = false
     profileNotice.value = '资料已保存'
     // 服务器权威态：强制刷新会话身份并让 /personal/info 查询重拉，不能只改本地 ref。
@@ -261,21 +256,8 @@ function validateNewPassword(oldPassword: string, newPassword: string): string |
   return null
 }
 const pwdMutation = useMutation({
-  mutationFn: (data: { oldPassword: string; newPassword: string }) => api.put('/person/password', data),
-  onSuccess: (resp: any) => {
-    // R328 D1: HTTP 200 仍可能携带业务错误信封（type:error），不得进入成功分支
-    if (resp?.type === 'error') {
-      // 后端只回英文实现细节：已知两条规则错误中文化，未登记的原文照旧展示（不吞错误）。
-      const rawMessage = resp?.message ?? '密码修改失败'
-      pwdError.value =
-        rawMessage === 'password length must be between 6 and 64'
-          ? '新密码长度需为 6-64 位'
-          : rawMessage === 'password must contain at least one letter and one digit'
-            ? '新密码需同时包含字母和数字'
-            : rawMessage
-      toast.error(pwdError.value)
-      return
-    }
+  mutationFn: (data: { oldPassword: string; newPassword: string }) => personalService.changePassword(data),
+  onSuccess: () => {
     pwdForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
     pwdError.value = ''
   },
@@ -283,6 +265,14 @@ const pwdMutation = useMutation({
     pwdError.value = err?.message ?? '密码修改失败'
   },
 })
+
+function translatePasswordError(rawMessage: string): string {
+  return rawMessage === 'password length must be between 6 and 64'
+    ? '新密码长度需为 6-64 位'
+    : rawMessage === 'password must contain at least one letter and one digit'
+      ? '新密码需同时包含字母和数字'
+      : rawMessage
+}
 
 function savePassword(): void {
   if (!pwdForm.value.oldPassword || !pwdForm.value.newPassword) {
@@ -305,27 +295,14 @@ function savePassword(): void {
       onSettled: () => {
         pwdSaving.value = false
       },
-      onSuccess: (resp: any) => {
-        // R328 D1: 业务错误信封不得弹成功提示、不得清空表单
-        if (resp?.type === 'error') {
-          // 后端只回英文实现细节：已知两条规则错误中文化，未登记的原文照旧展示（不吞错误）。
-          const rawMessage = resp?.message ?? '密码修改失败'
-          pwdError.value =
-            rawMessage === 'password length must be between 6 and 64'
-              ? '新密码长度需为 6-64 位'
-              : rawMessage === 'password must contain at least one letter and one digit'
-                ? '新密码需同时包含字母和数字'
-                : rawMessage
-          toast.error(pwdError.value)
-          return
-        }
+      onSuccess: () => {
         toast.success('密码修改成功')
         pwdForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
       },
       onError: (err: any) => {
         // 服务端文案优先（ApiError.message 来自错误信封），否则可读兜底；
-        // 旧实现恒写「修改失败」，把 400 的具体原因吞掉了。
-        pwdError.value = err?.message ?? '修改失败'
+        // 后端只回英文实现细节：已知两条规则错误中文化，未登记的原文照旧展示（不吞错误）。
+        pwdError.value = translatePasswordError(err?.message ?? err?.payload?.message ?? '修改失败')
         toast.error(pwdError.value)
       },
     },
@@ -361,8 +338,8 @@ const avatarMutation = useMutation({
 
 
 function saveSignature(): void {
-  api
-    .post('/person/signature/save', { signature: signature.value, mimeType: 'image/png' })
+  personalService
+    .saveSignature({ signature: signature.value, mimeType: 'image/png' })
     .then(() => toast.success('签名已保存'))
     .catch(() => toast.error('保存失败'))
 }
@@ -406,10 +383,7 @@ async function loadEmpower(scope: 'mine' | 'to') {
   empError.value = ''
   try {
     // GET person/empower/list/currentperson（我发出的）| list/to（授权给我）——字面量路径便于静态提取
-    const r: any =
-      scope === 'mine'
-        ? await api.get('/person/empower/list/currentperson')
-        : await api.get('/person/empower/list/to')
+    const r: any = await personalService.listEmpowers(scope === 'mine' ? 'currentperson' : 'to')
     const { rows: list, total } = unwrapPage<Emp>(r)
     if (scope === 'mine') {
       empMine.value = list
@@ -425,9 +399,7 @@ async function loadEmpower(scope: 'mine' | 'to') {
 }
 async function toggleEmpower(e: Emp, on: boolean) {
   try {
-    // GET person/empower/{id}/enable | disable —— 字面量后缀便于静态提取
-    if (on) await api.get(`/person/empower/${encodeURIComponent(e.id)}/enable`)
-    else await api.get(`/person/empower/${encodeURIComponent(e.id)}/disable`)
+    await personalService.toggleEmpower(e.id, on)
     toast.success(on ? '已启用' : '已禁用')
     loadEmpower('mine')
   } catch (err: any) {

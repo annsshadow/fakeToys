@@ -456,6 +456,38 @@ export const calendarService = {
     guardEnvelope(api.post('/calendar_assemble_control/message', body)),
 }
 
+// 公告域门面（x_ai_ann）：桌面公告管理与 H5 首页公告区同表同读端。
+export const announcementService = {
+  list: () => guardEnvelope(api.get('/ai/assemble/control/ann/list')),
+  create: (body: { title: string; content: string }) =>
+    guardEnvelope(api.post('/ai/assemble/control/ann/create', body)),
+  update: (body: { id: string; title: string; content: string }) =>
+    guardEnvelope(api.post('/ai/assemble/control/ann/update', body)),
+  remove: (id: string) =>
+    guardEnvelope(api.post(`/ai/assemble/control/ann/delete/${encodeURIComponent(id)}`)),
+}
+
+// 系统配置与个人设置门面：统一拦截 type=error 信封，避免 HTTP200 + error 被当成功。
+export const settingsService = {
+  getSystemConfig: () => guardEnvelope(api.get('/config/system')),
+  saveSystemConfig: (configs: Array<{ name: string; value: string; category: string }>) =>
+    guardEnvelope(api.post('/config', { configs })),
+}
+
+export const personalService = {
+  listSignatures: () => guardEnvelope(api.get('/person/signature/list')),
+  saveSignature: (body: { signature: string; mimeType: string }) =>
+    guardEnvelope(api.post('/person/signature/save', body)),
+  getInfo: () => guardEnvelope(api.get('/personal/info')),
+  updateInfo: (patch: Record<string, string>) => guardEnvelope(api.put('/personal/update', patch)),
+  changePassword: (data: { oldPassword: string; newPassword: string }) =>
+    guardEnvelope(api.put('/person/password', data)),
+  listEmpowers: (scope: 'currentperson' | 'to') =>
+    guardEnvelope(api.get(scope === 'currentperson' ? '/person/empower/list/currentperson' : '/person/empower/list/to')),
+  toggleEmpower: (id: string, on: boolean) =>
+    guardEnvelope(api.get(`/person/empower/${encodeURIComponent(id)}/${on ? 'enable' : 'disable'}`)),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
@@ -469,6 +501,9 @@ Object.assign(apis, {
   draft: draftService,
   recycle: recycleService,
   calendar: calendarService,
+  announcement: announcementService,
+  settings: settingsService,
+  personal: personalService,
 })
 
 // ── t1000：审批自动化规则的类型（后端 approval_automation.rs 的响应形状）──
