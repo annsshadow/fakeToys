@@ -3,33 +3,68 @@ import { contentCenterService } from '../../../../packages/apis/src/domainFacade
 import { useQuery } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, ConfirmDialog, DataTable } from '@oa4rust/ui'
+import { Pagination } from '@oa4rust/ui'
 import type { TableColumn } from '@oa4rust/ui'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { formatBusinessDateTime } from '../utils/date'
+import { unwrapPage } from '../utils/pageEnvelope'
+import { clampPage } from '../utils/paging'
 const keyword = ref(''); const appliedKeyword = ref(''); const selectedReviewId = ref(''); const selectedReviewTitle = ref('')
 const reviewMessage = ref(''); const reviewError = ref(''); const reviewComment = ref(''); const confirmOpen = ref(false)
 const drawerOpen = ref(false)
 const pendingAction = ref<'approve' | 'reject' | null>(null)
 const REVIEW_STATUSES = ['draft', 'pending', 'published', 'canceled'] as const
 const selectedStatus = ref<string>('draft')
+const page = ref(1)
+const pageSize = ref(50)
 function envelopeType(value: unknown): string { return value && typeof value === 'object' ? String((value as Record<string, unknown>).type ?? '') : '' }
-function asRows(value: unknown): Record<string, unknown>[] { const v = value as any; const list = v?.data?.data ?? v?.data ?? v; return Array.isArray(list) ? (list as Record<string, unknown>[]) : [] }
+function asRows(value: unknown): Record<string, unknown>[] {
+  if (value && typeof value === 'object' && 'rows' in value) return unwrapPage(value).rows as Record<string, unknown>[]
+  const v = value as any; const list = v?.data?.data ?? v?.data ?? v; return Array.isArray(list) ? (list as Record<string, unknown>[]) : []
+}
 const listQuery = useQuery({
-  queryKey: ['r15', 'content', 'review'],
+  queryKey: ['r15', 'content', 'review', page.value, pageSize.value, appliedKeyword.value, selectedStatus.value],
   queryFn: async () => {
-    const response: any = await contentCenterService.listForReview()
+    const type = selectedStatus.value === 'all' ? undefined : selectedStatus.value === '' ? 'draft' : selectedStatus.value
+    const response: any = await contentCenterService.listForReview({
+      page: page.value,
+      size: pageSize.value,
+      keyword: appliedKeyword.value || undefined,
+      type,
+    })
     if (envelopeType(response) === 'error') throw new Error(describeFailure('待审列表加载失败', { message: response?.message ?? response?.prompt }))
-    return asRows(response)
+    const pageData = unwrapPage(response)
+    // 服务端按 status 精确过滤；信封未带 count 的旧 mock 场景，行级状态仍参与筛选，
+    // 避免旧响应里 published 行混入草稿待审清单。
+    const wanted = selectedStatus.value
+    const rows = pageData.rows.filter((row: any) => {
+      const status = String(row?.status ?? '').toLowerCase()
+      return wanted === 'all' ? true : wanted === 'draft' || wanted === '' ? (status === 'draft' || status === '') : status === wanted
+    })
+    return { rows, total: pageData.total }
   },
 })
-const pendingReviews = computed(() => {
+const serverTotal = computed<number | null>(() => {
+  const total = listQuery.data.value?.total ?? null
+  if (total !== null) return total
   const kw = appliedKeyword.value.trim().toLowerCase()
-  return (listQuery.data.value ?? []).filter((row) => {
+  return kw ? null : (listQuery.data.value?.rows?.length ?? null)
+})
+const pendingReviews = computed(() => {
+  const wanted = selectedStatus.value
+  const kw = appliedKeyword.value.trim().toLowerCase()
+  const rows = asRows(listQuery.data.value)
+  return rows.filter((row) => {
     const matchKw = !kw || String(row.title ?? row.name ?? '').toLowerCase().includes(kw)
-    const status = String(row.status ?? '').toLowerCase(); const wanted = selectedStatus.value
-    const matchStatus = wanted === 'all' ? true : wanted === 'draft' ? (status === 'draft' || status === '') : status === wanted
+    const status = String(row.status ?? '').toLowerCase()
+    const matchStatus = wanted === 'all' ? true : wanted === 'draft' || wanted === '' ? (status === 'draft' || status === '') : status === wanted
     return matchKw && matchStatus
   })
+})
+watch(serverTotal, (n) => {
+  if (n === null) return
+  const safe = clampPage(page.value, Math.max(1, Math.ceil(n / pageSize.value)))
+  if (safe !== page.value) page.value = safe
 })
 const loadError = computed(() => { const e: any = listQuery.error.value; return e instanceof Error ? e.message : '' })
 const columns: TableColumn[] = [
@@ -45,8 +80,11 @@ function reviewRowAttrs(row: Record<string, unknown>): Record<string, string> {
   return { 'data-testid': 'content-review-row', tabindex: '0' }
 }
 function reload(): void { void listQuery.refetch() }
-function onSearch(): void { appliedKeyword.value = keyword.value.trim() }
-function clearKeyword(): void { keyword.value = ''; appliedKeyword.value = '' }
+function onSearch(): void { appliedKeyword.value = keyword.value.trim(); page.value = 1 }
+function clearKeyword(): void { keyword.value = ''; appliedKeyword.value = ''; page.value = 1 }
+function onStatusChange(): void { page.value = 1 }
+function onPageChange(next: number): void { page.value = next }
+function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 function statusLabel(row: Record<string, unknown>): string {
   const s = String(row.status ?? '').toLowerCase(); if (!s) return '草稿'
   const labels: Record<string, string> = { draft: '草稿', pending: '审核中', published: '已发布', canceled: '已退回', rejected: '已退回' }
@@ -153,7 +191,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
       <section class="o2-card list-panel" data-testid="content-review-list">
         <div class="o2-panel-head">
           <h2>待审列表</h2>
-          <span class="o2-panel-head__meta">共 {{ pendingReviews.length }} 条</span>
+          <span class="o2-panel-head__meta">共 {{ serverTotal ?? pendingReviews.length }} 条</span>
         </div>
         <form class="o2-searchbar" @submit.prevent="onSearch">
           <span class="o2-searchbar__field">
@@ -162,7 +200,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
           </span>
           <span class="o2-searchbar__field o2-searchbar__field--compact">
             <label class="o2-searchbar__label" for="review-status">状态筛选</label>
-            <select id="review-status" v-model="selectedStatus" aria-label="按状态筛选"><option v-for="s in REVIEW_STATUSES" :key="s" :value="s">{{ statusLabel({ status: s }) }}</option><option value="all">全部状态</option></select>
+            <select id="review-status" v-model="selectedStatus" aria-label="按状态筛选" @change="onStatusChange"><option v-for="s in REVIEW_STATUSES" :key="s" :value="s">{{ statusLabel({ status: s }) }}</option><option value="all">全部状态</option></select>
           </span>
           <span class="o2-searchbar__actions">
             <button type="submit" class="o2-btn o2-btn--primary o2-btn--sm">搜索</button>
@@ -186,6 +224,7 @@ const reviewLabelMap: Record<string, string> = { draft: '草稿', pending: '审�
           <template #cell-status="{ row }"><StatusTag :status="String(row.status ?? '')" :labelMap="reviewLabelMap" /></template>
           <template #cell-view="{ row }"><router-link class="detail-link o2-cta-link" :to="'/content/detail/' + String(row.id ?? '') + '?source=document'" @click.stop>查看内容（文档） <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link></template>
         </DataTable>
+        <Pagination v-if="pendingReviews.length" :page="page" :page-size="pageSize" :total="serverTotal" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </section>
       <div v-if="drawerOpen" class="o2-drawer-backdrop" @click="closeDrawer"></div>
       <section v-if="drawerOpen" ref="actionsPanel" tabindex="-1" class="o2-card actions-panel" data-testid="content-review-actions" role="dialog" aria-label="审核动作">

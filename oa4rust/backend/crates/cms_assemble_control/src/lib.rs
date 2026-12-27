@@ -12316,8 +12316,14 @@ pub async fn document_filter_prev_u3(
 // R600：文档筛选列表的 type/keyword 过滤条件构造。
 // 纯函数：只把 body 中的 type 映射到 status 列、keyword 映射到 title ILIKE，
 // 全部值参数化绑定，绝不拼接进 SQL；无 body / 空值退回原有全量口径。
-// 返回 (where 条件, 绑定参数)，保留 deleted_at IS NULL / ORDER BY / LIMIT 200 由调用方追加。
-fn document_filter_where(body: Option<Json<Value>>) -> (String, Vec<String>) {
+// 分页参数 size/offset 由调用方经 page_window 校验后传入，作为整数直接写入
+// LIMIT/OFFSET（非用户可控字符串，不存在注入面）；不放入绑定参数，避免 COUNT
+// 查询收到多余占位参数。
+fn document_filter_where(
+    body: Option<Json<Value>>,
+    size: i64,
+    offset: i64,
+) -> (String, Vec<String>) {
     let mut clauses = vec!["deleted_at IS NULL".to_string()];
     let mut params: Vec<String> = Vec::new();
     if let Some(Json(value)) = body {
@@ -12335,8 +12341,10 @@ fn document_filter_where(body: Option<Json<Value>>) -> (String, Vec<String>) {
         }
     }
     let where_clause = format!(
-        "{} ORDER BY create_time DESC LIMIT 200",
-        clauses.join(" AND ")
+        "{} ORDER BY create_time DESC LIMIT {} OFFSET {}",
+        clauses.join(" AND "),
+        size,
+        offset
     );
     (where_clause, params)
 }
@@ -12346,12 +12354,14 @@ fn document_filter_where(body: Option<Json<Value>>) -> (String, Vec<String>) {
 pub async fn document_filter_paging_u3(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let session = require_session(session)?;
+    let (size, offset) = shared::response::page_window(page, size)?;
     let caller = session.person_unique.clone();
     let admin = shared::middleware::is_admin(&pool, &caller).await;
-    let (where_clause, params) = document_filter_where(body);
+    let (where_clause, params) = document_filter_where(body, size, offset);
     let pos = where_clause
         .find(" ORDER BY ")
         .expect("document_filter_where 必含 ORDER BY");
@@ -12366,14 +12376,16 @@ pub async fn document_filter_paging_u3(
         params.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
     refs.push(&caller);
     refs.push(&admin);
-    list_from_table_columns_legacy(
+    let Json(mut result) = list_from_table_columns_legacy(
         &pool,
         "x_cms_data_document",
         CMS_DOCUMENT_LIST_COLUMNS,
         &scoped,
         &refs,
     )
-    .await
+    .await?;
+    result.size = Some(size);
+    Ok(Json(result))
 }
 
 #[axum::debug_handler]
@@ -12381,13 +12393,16 @@ pub async fn document_filter_paging_u3(
 pub async fn document_filter_paging_manager_u3(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
+    axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
     body: Option<Json<Value>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     u2_require_admin(&pool, &session).await?;
-    let (where_clause, params) = document_filter_where(body);
+    let (size, offset) = shared::response::page_window(page, size)?;
+    let (where_clause, params) = document_filter_where(body, size, offset);
     let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|s| s as &(dyn ToSql + Sync)).collect();
     let Json(mut result) =
         list_from_table_filtered_legacy(&pool, "x_cms_data_document", &where_clause, &refs).await?;
+    result.size = Some(size);
     // 栏目名投影：SELECT * 行里只有 category_id，这里批量解析 x_cms_column 注入
     // category_name（只增键、既有键逐字不变）。软删栏目 / 空 id / 解析不到一律空串，
     // 绝不回退裸 category_id（t164：审核列表「栏目」列直出 UUID）。

@@ -302,7 +302,15 @@ export const contentCenterService = {
   // R15b 修复 R15-F1：内容审核改为 document 维度闭环。列表 POST /document/list/document
   // 返回 x_cms_data_document 的 id；审核 PUT /document/publish/{id} 或 /cancel 直接改同一
   // document 的 status=published/draft。两处均命中 backend-route-methods.fixture L838/L842/L843。
-  listForReview: () => guardEnvelope(api.post(`/document/filter/list/${1}/size/${50}/manager`, {})),
+  // t1148：审核列表支持服务端分页与 type/keyword 过滤；无参调用保持默认 1/50 与空 body。
+  listForReview: (query: { page?: number; size?: number; keyword?: string; type?: string } = {}) => {
+    const page = query.page != null && Number.isFinite(query.page) && query.page > 0 ? Math.floor(query.page) : 1
+    const size = query.size != null && Number.isFinite(query.size) && query.size > 0 ? Math.floor(query.size) : 50
+    const body: Record<string, unknown> = {}
+    if (query.keyword) body.keyword = query.keyword
+    if (query.type) body.type = query.type
+    return guardEnvelope(api.post(`/document/filter/list/${page}/size/${size}/manager`, body))
+  },
   // 审核意见落库：有 opinion 时走后端既有 /review 端点（body { opinion } 写 x_cms_review_audit），
   // 无 opinion 时保留旧路径向后兼容；动词、其余路径与响应形状不变。
   review: (documentId: string, action: 'approve' | 'reject', opinion?: string) =>
