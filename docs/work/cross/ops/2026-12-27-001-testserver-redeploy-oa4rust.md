@@ -76,3 +76,11 @@
   - 域名级回环冒烟：`/oa4rust/` 200（`<title>OA4Rust</title>`）、入口 `index-D3DTyN40.js` 200、SPA 路由 200、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200；
   - 回归单测：`cargo test -p processplatform_service_processing --lib t86_drain_tests` → 6 passed / 1 ignored（需 PostgreSQL）；新增 `worker_done_is_retained_without_receivers` 通过。
 - 回滚：`systemctl stop oa4rust && install -m 0755 /tmp/oa4rust.bak-20261227-173325 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`（注：旧二进制会恢复 90s 停机行为）。
+
+## 10. 四次重部：前端热更 `0b4cf3c28`（2026-12-27 18:02）
+
+- 触发：`0b4cf3c28`（P1 视觉统一：4 个桌面裸 `<table>` 全部迁至 `<DataTable>`，共享组件补行 Enter/空格键盘语义），仅前端改动。
+- 构建：`pnpm --filter @oa4rust/desktop exec vite build` → 入口 `index-yh2IfXLx.js`。
+- 部署：`oa4rust-web-0b4cf3c28.tgz`（md5 `59979b0ae79b5ae48bc44790eb893ee0`）→ 远端 `/tmp` → 同一 LF 原子切换脚本 → 备份 `web.bak-20261227-180200`。
+- 验证：`pnpm exec vitest run` 406 文件 / 2714 用例全过；`pnpm typecheck` 全过；vite build 成功；`systemctl is-active oa4rust` = active；域名级回环冒烟：`/oa4rust/` 200（`<title>OA4Rust</title>`）、入口 `index-yh2IfXLx.js` 200 且远端/本地 md5 一致（`60d0eaa1c75cb232ee3d0a2d8e5d7d4d`）、SPA 路由 200（`/oa4rust/content/documents`、`/oa4rust/log/viewer`）、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 返回合法 JSON 信封。
+- 回滚：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-180200 /usr/local/oa4rust/web`。

@@ -244,8 +244,10 @@
 
 ### 7.4 仍待推进（按优先级）
 
-- P1 视觉统一：4 个视图仍为裸 `<table>`（`ContentDocumentsView`、`ContentFilesView`、`ContentReviewView`、
-  `LogViewerApp`）→ 迁移 `<DataTable>`（需同步 R55/R565/R23/R539 等结构断言）；
+- P1 视觉统一：**已落地**（`0b4cf3c28`）：4 个裸 `<table>`（`ContentDocumentsView`、`ContentFilesView`、
+  `ContentReviewView`、`LogViewerApp`）全部迁至 `<DataTable>`；共享 `DataTable` 补行 Enter/空格键盘语义 +
+  新增 `DataTable.keyboard.test.ts`；同步 R15/R23/R521/R523/R539/R565/R607/t988 等契约断言。
+  验证：406 文件 / 2714 用例全过、typecheck 全过、vite build 成功，已热更测试服（见 ops §10）。
 - P1 `AttendanceApp.vue` 63 处裸 `prompt()` → `FormDialog`；
 - P1 旧 theme import 收敛 / `--space-*` 冲突清理；
 - P2 后端遗留面：28 处 `NotImplemented`（501）、628 处 `legacy_success`、773 处 `SKIPPED` 收敛与活端点清单；
