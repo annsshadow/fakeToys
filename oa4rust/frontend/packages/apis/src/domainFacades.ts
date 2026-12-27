@@ -488,6 +488,36 @@ export const personalService = {
     guardEnvelope(api.get(`/person/empower/${encodeURIComponent(id)}/${on ? 'enable' : 'disable'}`)),
 }
 
+// 考勤主链路门面：明细/请假/申诉的真实读写端点统一经 guardEnvelope，
+// 避免 HTTP 200 + type:error 被当成功数据渲染，也避免各视图散落裸 api.*。
+export const attendanceService = {
+  listDetails: (month: string, page: number, size = 20) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/filter/list?month=${encodeURIComponent(month)}&page=${page}&size=${size}`)),
+  listLeaves: (page: number, size: number, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/leave/list/${page}/size/${size}`, body)),
+  listAppeals: (page = 1, size = 20) =>
+    guardEnvelope(api.get(`/attendance/appeal/list?page=${page}&size=${size}`)),
+  auditAppeal: (id: string, auditStatus: string) =>
+    guardEnvelope(api.post('/attendance/appeal/audit', { id, auditStatus })),
+  auditAppealV2: (id: string, auditStatus: string) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceappealInfo/audit', { id, auditStatus })),
+  checkAppeal: (id: string) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceappealInfo/check', { id, checked: true })),
+  updateAppealStatus: (id: string, status: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(id)}`, { status })),
+  archiveAppeal: (id: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(id)}`, {})),
+  toggleAttendanceType: (code: string, enabled: boolean) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancesetting/enable/type', { code, enabled })),
+  exportStatistics: (body: { startDate: string; endDate: string; person: string }) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/detail/statistic/export/filter', body)),
+}
+
+// SDK 下载 URL 解析的门面读取口（只暴露路径解析，不暴露裸 api 客户端）。
+export const downloadFacade = {
+  resolveUrl: (path: string) => api.resolveDownloadUrl(path),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
@@ -504,6 +534,8 @@ Object.assign(apis, {
   announcement: announcementService,
   settings: settingsService,
   personal: personalService,
+  attendance: attendanceService,
+  download: downloadFacade,
 })
 
 // ── t1000：审批自动化规则的类型（后端 approval_automation.rs 的响应形状）──

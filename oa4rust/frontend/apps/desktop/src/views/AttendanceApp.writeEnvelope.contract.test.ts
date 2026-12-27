@@ -119,6 +119,12 @@ function makeCtx(resp: any, opts: Opts = {}) {
   const moreTab = { value: opts.moreTab ?? 'v2group' }
   const configForm = { value: { kind: '', error: '', ...(opts.form ?? {}) } }
   const params = [api, toast, prompt, confirmMsg, succeeded, guarded, calls, rows, moreItems, moreTab, configForm]
+  const attendanceService = new Proxy(
+    {},
+    {
+      get: (_t, method: string) => (...args: any[]) => api[method](`/attendance/assemble/control/${method}`, ...args),
+    },
+  )
   const names = [
     '__api',
     '__toast',
@@ -131,9 +137,10 @@ function makeCtx(resp: any, opts: Opts = {}) {
     '__moreItems',
     '__moreTab',
     '__configForm',
+    '__attendanceService',
   ]
   const prelude = `
-    const api = __api, toast = __toast, prompt = __prompt, confirmMsg = __confirmMsg,
+    const api = __api, attendanceService = __attendanceService, toast = __toast, prompt = __prompt, confirmMsg = __confirmMsg,
       writeSucceeded = __succeeded, guardedWrite = __guarded,
       loadAppeals = async () => { __calls.loadAppeals++ },
       loadData = () => { __calls.loadData++ },
@@ -149,7 +156,7 @@ function makeCtx(resp: any, opts: Opts = {}) {
   const compile = (sig: string, name: string) => {
     const body = extractFn(sig)
     if (!body) throw new Error(`无法提取函数: ${sig}`)
-    return new Function(...names, `${prelude}\n${toJs(body)}\nreturn ${name}`)(...params)
+  return new Function(...names, `${prelude}\n${toJs(body)}\nreturn ${name}`)(...params, attendanceService)
   }
   return { calls, compile }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { contentCenterService, fileAdminService } from '../../../../packages/apis/src/domainFacades'
+import { contentCenterService, downloadFacade, fileAdminService } from '../../../../packages/apis/src/domainFacades'
 import { api, extractErrorMessage } from '@oa4rust/sdk'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
@@ -86,7 +86,7 @@ function retryUpload(): void {
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
 // ── 下载：带鉴权的同源请求取字节，再交给 downloadBlob 落盘 ──
 function apiBaseUrl(): string {
-  return api.resolveDownloadUrl('/file/assemble/control/file/-').replace(/\/file\/assemble\/control\/file\/[^/]*$/, '')
+  return downloadFacade.resolveUrl('/file/assemble/control/file/-').replace(/\/file\/assemble\/control\/file\/[^/]*$/, '')
 }
 async function downloadFile(target?: Record<string, unknown>): Promise<void> {
   resetWriteState()

@@ -68,23 +68,26 @@ function extractFunctionBody(src: string, marker: string): string {
 function runUnpack(src: string, resp: unknown): number {
   // 明细查询现为 useQuery({ queryFn: async () => { ... } })，抽取真实源码块，
   // 去掉 await / TS 标注后同步执行，验证 totalPages 来自信封 count。
-  const block = extractFunctionBody(src, 'attendancedetail/filter/list?month=')
+  const block = extractFunctionBody(src, 'attendanceService.listDetails(month.value, page.value)')
     .replace(/\bawait\s+/g, '')
     .replace(/:\s*any/g, '')
     .replace(/unwrapPage<[^>]+>/g, 'unwrapPage')
   if (!block) throw new Error('未找到明细解包块')
+  const attendanceService = {
+    listDetails: () => resp,
+  }
   const records = { value: [] as unknown[] }
   const totalPages = { value: 0 }
   const totalCount = { value: 0 }
   const recsError = { value: '' }
   const page = { value: 1 }
   const fn = new Function(
-    'month', 'monthValue', 'page', 'records', 'totalPages', 'totalCount', 'recsError', 'api', 'clampPage', 'describeListError', 'unwrapPage',
+    'month', 'monthValue', 'page', 'records', 'totalPages', 'totalCount', 'recsError', 'attendanceService', 'clampPage', 'describeListError', 'unwrapPage',
     block,
   ) as (...args: unknown[]) => void
   fn(
     { value: '2026-12' }, '2026-12', page, records, totalPages, totalCount, recsError,
-    { get: () => resp }, (v: number, max: number) => Math.min(Math.max(1, v), max), () => 'err', unwrapPage,
+    attendanceService, (v: number, max: number) => Math.min(Math.max(1, v), max), () => 'err', unwrapPage,
   )
   return totalPages.value
 }

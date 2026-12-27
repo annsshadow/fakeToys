@@ -305,3 +305,27 @@
   桌面 `pnpm typecheck`、297 文件/1801 用例（排除 Playwright 文件）、`pnpm build` 全过。
 - 仍待推进：日历双轨表语义统一（legacy `/calendar/event/*` 与 `calendar_assemble_control` 月度事件）、
   考勤 `AttendanceApp` 直连收敛及 `LIMIT 20` 全量接口分页化、后端 501/占位面收敛。
+
+### 7.7 已落地：公告/设置/个人中心与考勤主链路门面收敛（`ad6197b30` 及后续）
+
+- 公告/系统配置/个人中心（`ad6197b30`）：
+  - 新增 `announcementService`、`settingsService`、`personalService`，全部经 `guardEnvelope` 拦截
+    HTTP 200 + `type:error` 业务错误信封，避免假成功；`AnnouncementAdmin`、`Settings`、`Personal`
+    零裸 `api.*` 业务读写（头像上传的唯一 `api.upload` 属文件传输原语，保留）。
+  - 修改密码错误中文化收敛到 `Personal.vue` 的 `onError`，成功回调不再重复判 `type:error`；
+    同步 3 个旧 SDK mock 契约补 `ApiError`/`extractErrorMessage` 与 `saveSignature` 门面调用。
+- 考勤主链路：
+  - 后端 `attendance::list_appeal_records` 去掉硬编码 `LIMIT 20` 全量倾倒，读取 `page/size`
+    （默认 1/20，clamp 1..200）执行真实 `LIMIT/OFFSET`，并返回同谓词独立 `COUNT(*)`；
+    同步 `r597b_appeal_status_fix` 真库契约调用签名。
+  - 新增 `attendanceService` 与 `downloadFacade`；`AttendanceApp` 明细、请假、申诉读写、
+    类型开关、统计导出收敛到门面；明细/请假/申诉列表改消费 `unwrapPage` 服务端分页总数，
+    不再把页长冒充全量。同步 5 个源码/真挂载契约到门面口径。
+  - `ContentFilesView` 下载 base URL 解析收敛到 `downloadFacade.resolveUrl`，移除裸 `api.*`。
+- 验证：`attendance` 12 单测 + `r597b` 2 真库契约全绿；`cargo check --workspace --tests` 通过；
+  `attendance_assemble_control` 261/264 通过（3 个 `--include-ignored` 老测试在真库下既有失败：
+  `test_rule_list_route_accessible`/`test_rule_toggle_route_accessible` 断言已过时的 500，
+  `import_checkin_rows_dedups_and_batches` 受库内既有行影响，与本轮改动无关）；
+  桌面 `pnpm typecheck`、297 文件/1801 用例（排除 Playwright 文件）、`pnpm build` 全过。
+- 仍待推进：`AttendanceApp` 高级配置/游标族剩余约 190 处 `api.*`、`JPushApp` 32 处直连、
+  日历双轨表语义统一、后端 501/占位面收敛。
