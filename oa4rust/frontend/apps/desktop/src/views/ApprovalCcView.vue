@@ -2,11 +2,11 @@
   <div class="approval-cc page-shell" data-testid="approval-cc-view">
     <PageHeader title="抄送我的" subtitle="这里只列出抄送给我的待阅记录，审批办理请到待我审批。" />
     <section class="o2-card overview-section" role="region" aria-label="待阅概览">
-      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">待阅 {{ totalCount }} 条</span></div>
+      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">待阅 {{ totalCount ?? '—' }} 条</span></div>
       <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；本列表只含未处理的待阅记录，标记已读后将从列表移出。</p>
     </section>
     <section class="o2-card list-section" role="region" aria-label="待阅列表">
-      <div class="o2-panel-head"><h2>{{ tab === 'pending' ? '待阅列表' : '抄送已办' }}</h2><span class="o2-panel-head__meta">共 {{ totalCount }} 条</span></div>
+      <div class="o2-panel-head"><h2>{{ tab === 'pending' ? '待阅列表' : '抄送已办' }}</h2><span class="o2-panel-head__meta">共 {{ totalCount ?? '—' }} 条</span></div>
       <div class="cc-tabs" role="tablist" aria-label="抄送分类" data-testid="approval-cc-tabs">
         <button type="button" role="tab" class="cc-tab" :aria-selected="tab === 'pending'" :class="{ 'is-active': tab === 'pending' }" @click="switchTab('pending')">待阅</button>
         <button type="button" role="tab" class="cc-tab" :aria-selected="tab === 'done'" :class="{ 'is-active': tab === 'done' }" @click="switchTab('done')">抄送已办</button>
@@ -74,6 +74,7 @@ import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/p
 import { formatBusinessDateTime } from '../utils/date'
 import { describeListError } from './listQuery'
 import { requireSuccess } from './envelopeGuard'
+import { unwrapPage } from '../utils/pageEnvelope'
 interface CcRow { id?: string; title?: string; applicationName?: string; processName?: string; createTime?: string; updateTime?: string; xread?: boolean }
 /** t81：抄送已办行 = 后端 u2_read_list_row 的 17 个键（x_readcompleted 真源）；taskStatus 目前不返回，保留可选以便未来字段出现时仍走中文映射。 */
 interface DoneRow { id?: string; title?: string; applicationName?: string; processName?: string; createTime?: string; updateTime?: string; taskStatus?: string }
@@ -82,18 +83,13 @@ const pageSize = ref(20)
 const query = useQuery({
   queryKey: ['r29', 'approval', 'cc', page.value, pageSize.value],
   queryFn: async () => {
-    const response: any = requireSuccess(await approvalTaskService.listMyReads(page.value, pageSize.value))
-    const list = response?.data?.data ?? response?.data ?? []
-    const rows = (Array.isArray(list) ? list : []) as CcRow[]
-    // 服务端信封是 {data,type,message,date,spent,size,count,position}，没有 total：总数按 data.count → data.total → total → 根 count（真机单信封）回退，取不到才退本页行数。
-    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total ?? response?.count
-    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
-    return { rows, total }
+    const response = requireSuccess(await approvalTaskService.listMyReads(page.value, pageSize.value))
+    return unwrapPage<CcRow>(response)
   },
   staleTime: 30_000,
 })
 const rows = computed<CcRow[]>(() => query.data.value?.rows ?? [])
-const pendingTotal = computed<number>(() => query.data.value?.total ?? 0)
+const pendingTotal = computed<number | null>(() => query.data.value?.total ?? null)
 const loadError = computed(() => { const e = query.error.value; return e ? describeListError('待阅记录加载失败', e) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] }) }
@@ -105,11 +101,8 @@ const doneQuery = useQuery({
   queryKey: ['r29', 'approval', 'cc-done', donePage.value, donePageSize.value],
   enabled: computed(() => tab.value === 'done'),
   queryFn: async () => {
-    const response: any = requireSuccess(await approvalTaskService.listMyReadCompleted(donePage.value, donePageSize.value))
-    const list = response?.data?.data ?? response?.data ?? []
-    const rows = (Array.isArray(list) ? list : []) as DoneRow[]
-    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total ?? response?.count
-    return { rows, total: typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length }
+    const response = requireSuccess(await approvalTaskService.listMyReadCompleted(donePage.value, donePageSize.value))
+    return unwrapPage<DoneRow>(response)
   },
   staleTime: 30_000,
 })
@@ -120,15 +113,16 @@ const doneCountQuery = useQuery({
   queryFn: async () => {
     const response: any = requireSuccess(await approvalTaskService.countMyReadCompleted())
     const raw = response?.count ?? response?.data?.count
+    if (raw === null || raw === undefined || raw === '') return null
     const count = Number(raw)
-    return Number.isFinite(count) ? count : 0
+    return Number.isFinite(count) ? count : null
   },
   staleTime: 30_000,
 })
 const doneRows = computed<DoneRow[]>(() => doneQuery.data.value?.rows ?? [])
-const doneTotal = computed<number>(() => doneCountQuery.data.value ?? doneQuery.data.value?.total ?? 0)
+const doneTotal = computed<number | null>(() => doneCountQuery.data.value ?? doneQuery.data.value?.total ?? null)
 /** t81：页头「共 N 条」与分页器同源（R498 口径），总数随当前页签切换，待阅仍取信封 count。 */
-const totalCount = computed<number>(() => (tab.value === 'pending' ? pendingTotal.value : doneTotal.value))
+const totalCount = computed<number | null>(() => (tab.value === 'pending' ? pendingTotal.value : doneTotal.value))
 const doneLoadError = computed(() => { const e = doneQuery.error.value; return e ? describeListError('抄送已办加载失败', e) : '' })
 function reloadDone(): void { void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc-done'] }); void qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc-done-count'] }) }
 function switchTab(next: 'pending' | 'done'): void { tab.value = next }

@@ -3,13 +3,13 @@
 <template>
   <div class="approval-done page-shell" data-testid="approval-done-view">
     <PageHeader title="我已办理" subtitle="只做一件事：查询历史办理结果与流转。审批处理在待办页完成。">
-      <template #notice><NoticeBar tone="warn" text="数据源暂不提供办理结果，结果筛选暂不可用；流转记录仅在记录带有可对应的流程编号时加载。" /></template>
+      <template #notice><NoticeBar tone="warn" text="办理结果按服务端返回展示，历史记录缺值时显示 —；按结果筛选暂未接入服务端，可按办理时间排序；流转记录仅在记录带有可对应的流程编号时加载。" /></template>
     </PageHeader>
 
     <form class="approval-done-filters o2-card o2-searchbar" data-testid="approval-done-filters" @submit.prevent>
       <span class="o2-searchbar__field">
         <label class="o2-searchbar__label" for="done-result-filter">按办理结果筛选</label>
-        <select id="done-result-filter" v-model="resultFilter" aria-label="按办理结果筛选" :disabled="resultUnavailable" aria-disabled="true" title="数据源暂不提供办理结果">
+            <select id="done-result-filter" v-model="resultFilter" aria-label="按办理结果筛选" :disabled="resultUnavailable" aria-disabled="true" title="按结果筛选暂未接入服务端分页">
           <option value="">全部结果</option><option value="通过">通过</option><option value="退回">退回</option><option value="其他">其他</option>
         </select>
       </span>
@@ -23,7 +23,7 @@
         <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" @click="onApplyResult" :disabled="resultUnavailable">应用结果</button>
         <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="reload">刷新</button>
       </span>
-      <p class="filter-note flow-readonly">数据源暂不提供办理结果，结果筛选暂不可用。</p>
+      <p class="filter-note flow-readonly">办理结果按服务端返回展示；按结果筛选暂未接入服务端分页。</p>
     </form>
 
     <AsyncState :loading="query.isLoading.value" :error="loadError" @retry="reload" />
@@ -44,7 +44,7 @@
             <span>流程：{{ processLabel(row) }}</span>
             <span v-if="processRawHint(row)" class="done-key-hint">{{ processRawHint(row) }}</span>
             <span>流水号：{{ row.serial ?? '—' }}</span>
-            <span>办理结果：—</span>
+            <span>办理结果：{{ statusLabel(row.taskStatus) }}</span>
           </div>
         </div>
         <div class="o2-row-actions">
@@ -92,6 +92,7 @@ import { computed, ref } from 'vue'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { formatBusinessDateTime } from '../utils/date'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, StatusTag, Pagination } from '@oa4rust/ui'
+import { unwrapPage } from '../utils/pageEnvelope'
 interface DoneRow { id?: string; job?: string; title?: string; startTime?: string; completedTime?: string; creatorPerson?: string; creatorIdentity?: string; creatorUnit?: string; application?: string; applicationName?: string; applicationAlias?: string; process?: string; processName?: string; serial?: string; person?: string; activityUnique?: string; taskStatus?: string; createTime?: string; updateTime?: string; work?: string; workId?: string }
 const resultFilter = ref('')
 const appliedResult = ref('')
@@ -105,18 +106,13 @@ const pageSize = ref(20)
 const query = useQuery({
   queryKey: computed(() => ['r16', 'approval', 'done', page.value, pageSize.value]),
   queryFn: async () => {
-    const response: any = await approvalTaskService.listDone(page.value, pageSize.value)
-    const list = response?.data?.data ?? response?.data ?? []
-    const rows = (Array.isArray(list) ? list : []) as DoneRow[]
-    // legacy 信封的总数在顶层 count（ActionResult::legacy_success(data, count, position)）。
-    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total ?? response?.count
-    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
-    return { rows, total }
+    const response = await approvalTaskService.listDone(page.value, pageSize.value)
+    return unwrapPage<DoneRow>(response)
   },
   staleTime: 30_000,
 })
 const doneRows = computed<DoneRow[]>(() => query.data.value?.rows ?? [])
-const totalCount = computed(() => query.data.value?.total ?? doneRows.value.length)
+const totalCount = computed<number | null>(() => query.data.value?.total ?? null)
 function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
 function statusLabel(status?: string): string { if (!status) return '—'; return status === 'completed' || status === 'approved' || status === '通过' ? '通过' : status === 'rejected' || status === '退回' ? '退回' : status }
