@@ -92,3 +92,17 @@
 - 部署：`oa4rust-web-b38c2b5f1.tgz`（md5 `493eee75d102c4bfe274e1139a243773`）→ 远端 `/tmp` → 同一 LF 原子切换脚本 → 备份 `web.bak-20261227-181429`。
 - 验证：`pnpm exec vitest run` 406 文件 / 2714 用例全过；`pnpm typecheck` 全过；vite build 成功；`systemctl is-active oa4rust` = active；域名级回环冒烟：`/oa4rust/` 200、入口 JS/CSS 200 且远端/本地 md5 一致（JS `094097268dc6e200eef8451fb8347108`，CSS `4d592502ba8fa06afe90de82dec03e04`）、SPA 路由 200、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 返回合法 JSON 信封。
 - 回滚：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-181429 /usr/local/oa4rust/web`。
+
+## 12. 六次重部：审批闭环 `766d549d1` 前后端同步（2026-12-27 20:24）
+
+- 触发：`766d549d1`（发起流程可列可发起流程、指定审批人、表单与首个任务同事务落库；审批/驳回可携带表单修正；退回生成发起人补正任务、补正后回到原审批人；撤回/终止同步取消在办任务并写流转记录；待办/已办/我发起的支持分页与流转查看；新增 `oa-general-approval` 通用申请流程）。
+- 后端构建：Linux release 二进制 `oa4rust`（MD5 `2404435342d2f8b8af335ce3485e3f5b`，90,855,568 B），与源码一致；仅测试模块文件在构建后有改动，不进入二进制。
+- 前端构建：`pnpm build` → 入口 `index-B0h1MWe1.js` / `index-CM_0TnwL.css`；web 包 `oa4rust-web-766d549d1.tgz`（MD5 `8e428c9884f0ed322c9ec04f0c74ff95`）。
+- 迁移：上传并随服务启动应用 `129_backfill_calendar_createor_not_null.sql`、`130_general_approval.sql`（及各自 rollback 文件）；启动日志 `migrations: 2 applied, 130 already applied (skipped)`，数据库 `schema_migrations` 最新记录为 130。
+- 部署：备份 `/usr/local/oa4rust/oa4rust.bak-20261227-202455`、`/usr/local/oa4rust/web.bak-20261227-202455`；替换二进制与 web，`systemctl start oa4rust` 后 `active`。
+- 本地验证：后端真库测试 `processplatform_service_processing` 389 passed、`processplatform_assemble_surface` 826 passed（0 failed / 0 ignored）；前端 `vitest run` 406 文件 / 2714 用例全过，`pnpm typecheck`、`pnpm build` 通过。
+- 部署验证：`systemctl is-active` = active；`/health` 200 `ok`；远端二进制与 `/proc/<pid>/exe` MD5 均等于本地 `2404435342d2f8b8af335ce3485e3f5b`；域名回环 `/oa4rust/` 200（`<title>OA4Rust</title>`），入口 JS `index-B0h1MWe1.js` 200 且远端/本地 MD5 一致（`6dda93de7c054b9c3ba864b7ce10bf8e`），CSS `index-CM_0TnwL.css` 200 MD5 `4d592502ba8fa06afe90de82dec03e04`；`/oa4rust/login`、`/oa4rust/approval/todo`、`/oa4rust/approval/started`、`/oa4rust/approval/start`、`/oa4rust/approval/done` 均 200；`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 合法 JSON 信封；未登录访问 `/oa4rust-api/processplatform/service/processing/startable` 与 `/approvers` 均 401，确认新路由已注册。启动后 15 分钟内 `journalctl` 无 panic/ERROR。
+- 真实接口冒烟（测试服已有管理员账号，仅只读查询 + 一条自建测试单）：`startable` 200 且含 `oa-general-approval`；`approvers?name=` 200 返回候选；`POST work` 200 `formSaved=true` 生成 work/task；任务详情 `formData.reason` 与提交一致；发起后流转记录含「提交申请」；`POST work/v3/retract` 200 `retracted=1`；撤回后 work 状态 `retracted`，流转记录含「撤回」「提交申请」。测试单停留在已撤回终态，不进入任何待办。
+- 观察：Cookie 会话写请求缺少站点 `Origin` 时返回 403，属 CSRF 中间件预期行为；接口冒烟通过显式携带公开站点 Origin 完成（非绕过，未改动安全配置）。
+- 回滚：后端 `systemctl stop oa4rust && install -m 0755 /usr/local/oa4rust/oa4rust.bak-20261227-202455 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`；前端 `mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-202455 /usr/local/oa4rust/web`。数据库 129 仅回填非空约束、130 仅新增默认流程定义，回滚二进制不要求回滚迁移。
+- 边界：本次只验证审批主链路最小闭环（发起 → 待办详情 → 撤回）；审批通过/驳回/退回补正在本地真库测试覆盖，测试服接口冒烟未使用他人账号推进任务；组织账号、消息通知、考勤、日历、文件、内容、会议、工作台等其他模块闭环仍待后续审计与重构。
