@@ -105,8 +105,8 @@ mod tests {
         .concat();
         assert_eq!(
             inserts.len(),
-            8,
-            "应有 8 处生产 x_task INSERT（lib.rs 6 + u2.rs 2；t474 新增 rollback 的上二节点任务），实得 {}",
+            9,
+            "应有 9 处生产 x_task INSERT，含补正后送审，实得 {}",
             inserts.len()
         );
         for (i, sql) in inserts.iter().enumerate() {

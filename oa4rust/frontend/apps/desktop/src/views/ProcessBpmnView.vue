@@ -33,7 +33,7 @@ async function loadProcesses(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    const envelope = (await processStartService.startableProcesses('all')) as { data?: unknown }
+    const envelope = (await processStartService.designerProcesses('all')) as { data?: unknown }
     const rows = Array.isArray(envelope?.data) ? envelope.data : []
     processes.value = rows
       .map((row) => {

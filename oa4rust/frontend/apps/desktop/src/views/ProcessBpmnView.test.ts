@@ -12,7 +12,7 @@ import ProcessBpmnView from './ProcessBpmnView.vue'
 
 vi.mock('../../../../packages/apis/src/domainFacades', () => ({
   processStartService: {
-    startableProcesses: vi.fn(async () => ({ type: 'success', data: [{ id: 'p-1', name: '请假 流程/A' }] })),
+    designerProcesses: vi.fn(async () => ({ type: 'success', data: [{ id: 'p-1', name: '请假 流程/A' }] })),
     getProcessDefinition: vi.fn(async () => ({
       type: 'success',
       data: { begin: { id: 'a-1', name: '开始', type: 'begin', position: '80,80' }, manualList: [], routeList: [] },

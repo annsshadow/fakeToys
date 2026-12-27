@@ -2,15 +2,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <template>
   <div class="approval-done page-shell" data-testid="approval-done-view">
-    <PageHeader title="我已办理" subtitle="只做一件事：查询历史办理结果与流转。审批处理在待办页完成。">
-      <template #notice><NoticeBar tone="warn" text="办理结果按服务端返回展示，历史记录缺值时显示 —；按结果筛选暂未接入服务端，可按办理时间排序；流转记录仅在记录带有可对应的流程编号时加载。" /></template>
+    <PageHeader title="我已办理">
+      <template #notice>办理结果按服务端返回展示；筛选与排序仅作用于当前页。</template>
     </PageHeader>
 
     <form class="approval-done-filters o2-card o2-searchbar" data-testid="approval-done-filters" @submit.prevent>
       <span class="o2-searchbar__field">
         <label class="o2-searchbar__label" for="done-result-filter">按办理结果筛选</label>
-            <select id="done-result-filter" v-model="resultFilter" aria-label="按办理结果筛选" :disabled="resultUnavailable" aria-disabled="true" title="按结果筛选暂未接入服务端分页">
-          <option value="">全部结果</option><option value="通过">通过</option><option value="退回">退回</option><option value="其他">其他</option>
+        <select id="done-result-filter" v-model="resultFilter" aria-label="按办理结果筛选">
+          <option value="">全部结果</option><option value="通过">通过</option><option value="驳回">驳回</option><option value="退回">退回</option><option value="补正重送">补正重送</option>
         </select>
       </span>
       <span class="o2-searchbar__field o2-searchbar__field--compact">
@@ -20,10 +20,9 @@
         </select>
       </span>
       <span class="o2-searchbar__actions">
-        <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" @click="onApplyResult" :disabled="resultUnavailable">应用结果</button>
+        <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" @click="onApplyResult">筛选本页</button>
         <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="reload">刷新</button>
       </span>
-      <p class="filter-note flow-readonly">办理结果按服务端返回展示；按结果筛选暂未接入服务端分页。</p>
     </form>
 
     <AsyncState :loading="query.isLoading.value" :error="loadError" @retry="reload" />
@@ -33,7 +32,7 @@
         <div class="o2-row-main">
           <div class="o2-row-title done-title">{{ readableTitle(row.title ?? '—', row.processName) }}</div>
           <div class="o2-row-sub">
-            <span class="done-status"><StatusTag :status="String(row.taskStatus ?? '')" /></span>
+            <span class="done-status"><StatusTag :status="String(row.taskStatus ?? '')" :label-map="{ [String(row.taskStatus ?? '')]: statusLabel(row.taskStatus, row.activityUnique) }" /></span>
             <span class="done-time">办理时间：{{ formatBusinessDateTime(row.completedTime ?? row.createTime ?? '—') }}</span>
             <span v-if="foldRawKeySubtext(row.title)" class="done-key-hint">{{ foldRawKeySubtext(row.title) }}</span>
           </div>
@@ -44,7 +43,7 @@
             <span>流程：{{ processLabel(row) }}</span>
             <span v-if="processRawHint(row)" class="done-key-hint">{{ processRawHint(row) }}</span>
             <span>流水号：{{ row.serial ?? '—' }}</span>
-            <span>办理结果：{{ statusLabel(row.taskStatus) }}</span>
+            <span>办理结果：{{ statusLabel(row.taskStatus, row.activityUnique) }}</span>
           </div>
         </div>
         <div class="o2-row-actions">
@@ -91,14 +90,13 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { formatBusinessDateTime } from '../utils/date'
-import { PageHeader, NoticeBar, AsyncState, EmptyState, StatusTag, Pagination } from '@oa4rust/ui'
+import { PageHeader, AsyncState, EmptyState, StatusTag, Pagination } from '@oa4rust/ui'
 import { unwrapPage } from '../utils/pageEnvelope'
 interface DoneRow { id?: string; job?: string; title?: string; startTime?: string; completedTime?: string; creatorPerson?: string; creatorIdentity?: string; creatorUnit?: string; application?: string; applicationName?: string; applicationAlias?: string; process?: string; processName?: string; serial?: string; person?: string; activityUnique?: string; taskStatus?: string; createTime?: string; updateTime?: string; work?: string; workId?: string }
 const resultFilter = ref('')
 const appliedResult = ref('')
 const timeOrder = ref<'desc' | 'asc'>('desc')
 const selectedFlow = ref<DoneRow | null>(null)
-const resultUnavailable = ref(true)
 const flowLogs = ref<Record<string, unknown>[]>([])
 const flowError = ref('')
 const page = ref(1)
@@ -115,9 +113,17 @@ const doneRows = computed<DoneRow[]>(() => query.data.value?.rows ?? [])
 const totalCount = computed<number | null>(() => query.data.value?.total ?? null)
 function onPageChange(next: number): void { page.value = next }
 function onPageSizeChange(size: number): void { pageSize.value = size; page.value = 1 }
-function statusLabel(status?: string): string { if (!status) return '—'; return status === 'completed' || status === 'approved' || status === '通过' ? '通过' : status === 'rejected' || status === '退回' ? '退回' : status }
+function statusLabel(status?: string, activity?: string): string {
+  if (!status) return '—'
+  if (status === 'completed' && activity === 'oa-revise') return '补正重送'
+  const labels: Record<string, string> = { completed: '通过', approved: '通过', rejected: '驳回', returned: '退回', rerouted: '改派' }
+  return labels[status] ?? status
+}
 function onApplyResult(): void { appliedResult.value = resultFilter.value }
-const filteredDone = computed(() => { const rows = doneRows.value; return rows.filter((row) => { const matchResult = !appliedResult.value || statusLabel(row.taskStatus) === appliedResult.value || String(row.taskStatus ?? '') === appliedResult.value; return matchResult }) })
+const filteredDone = computed(() => doneRows.value.filter((row) => {
+  const matchResult = !appliedResult.value || statusLabel(row.taskStatus, row.activityUnique) === appliedResult.value
+  return matchResult
+}))
 const sortedDone = computed(() => { const rows = [...filteredDone.value]; const order = timeOrder.value; return rows.sort((a, b) => { const left = String(a.completedTime ?? a.createTime ?? ''); const right = String(b.completedTime ?? b.createTime ?? ''); return order === 'asc' ? left.localeCompare(right) : right.localeCompare(left) }) })
 const visibleDone = computed(() => sortedDone.value)
 const loadError = computed(() => { const e = query.error.value; return e instanceof Error ? e.message : '' })

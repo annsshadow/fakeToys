@@ -50,8 +50,8 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (p: string) => {
       calls.push({ verb: 'get', path: p })
-      if (p.includes('/designer/list/')) {
-        return Promise.resolve({ type: 'success', data: [{ id: 'p-1', name: '流程一' }] })
+      if (p.endsWith('/processing/startable')) {
+        return Promise.resolve({ type: 'success', data: [{ id: 'p-1', name: '流程一', form: 'f-1' }] })
       }
       if (p.includes('/designer/get/')) {
         return Promise.resolve({ type: 'success', data: { begin: { form: 'f-1' } } })

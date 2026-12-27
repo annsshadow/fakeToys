@@ -216,6 +216,8 @@ pub fn router(pool: Pool) -> Router {
         .route("/processplatform/service/processing/touch/touchdelay", post(u2::touch_delay))
         .route("/processplatform/service/processing/touch/urge", post(u2::touch_urge))
         .route("/processplatform/service/processing/work", post(u2::work_create))
+        .route("/processplatform/service/processing/startable", get(u2::startable))
+        .route("/processplatform/service/processing/approvers", get(u2::approvers))
         .route("/processplatform/service/processing/work/{id}", get(u2::work_get).put(u2::work_edit).delete(u2::work_delete))
         .route("/processplatform/service/processing/work/{id}/draft", delete(u2::work_draft_delete))
         .route("/processplatform/service/processing/work/{id}/processing", put(crate::work_id_processing).post(crate::work_id_processing))

@@ -61,13 +61,11 @@ pub async fn get_process(
 
     let tasks = client
         .query(
-            "SELECT id, title, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE work = $1",
+            "SELECT id, title, activity, activity_token, person, task_status, start_time, end_time FROM x_task WHERE work = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
-        .unwrap_or_default();
-
-    // x_task.start_time / end_time 是 TIMESTAMP，按 String 读取会在 FromSql 失败。
+        .map_err(|err| AppError::internal_with_source(concat!(file!(), ":", line!()), err))?;
     let fmt_ts = |v: Option<chrono::NaiveDateTime>| v.map(|t| t.to_string()).unwrap_or_default();
     // F-P2-1：task_status 为催办目标选择（active/processing 优先）提供真值。
     let task_list: Vec<Value> = tasks
@@ -628,9 +626,8 @@ pub(crate) fn completed_time_now() -> String {
 /// `xserial` 当前 = 任务 id，不是真流水号（全仓无流水号生成者）。
 /// `xcreatorIdentity`/`xcreatorUnit`/`xapplicationAlias` 保持空值，不伪造身份/别名。
 ///
-/// 幂等：该表唯一索引全部非唯一，重复调用会插重复行；幂等由调用方保证
-/// （`work_complete` 先 `SELECT ... task_status <> 'completed'` 再逐条投影，最后才批量 UPDATE；
-/// 另外两条路径本身只处理单个未完成任务）。
+/// 幂等：该表唯一索引全部非唯一，重复调用会插重复行；本函数先按 `xid` 删除旧投影再插入，
+/// 保证同一任务在「已办」里只有一行最新状态。`x_task` / `x_record` 才是只增不删的历史。
 pub(crate) async fn insert_taskcompleted_projection<C: deadpool_postgres::GenericClient>(
     db: &C,
     task_id: &str,
@@ -704,6 +701,12 @@ pub(crate) async fn insert_taskcompleted_projection<C: deadpool_postgres::Generi
         .filter(|s| !s.is_empty())
         .unwrap_or_default();
     let completed_id = Uuid::new_v4().to_string();
+    db.execute(
+        "DELETE FROM pp_c_taskcompleted WHERE xid = $1",
+        &[&task_id],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     db.execute(
         "INSERT INTO pp_c_taskcompleted \
          (xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \
@@ -1007,6 +1010,16 @@ pub async fn work_v2_id_terminate(
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 终止必须连带取消在办任务：否则 x_task 仍是 active/pending，会继续出现在
+    // 办理人的「待我处理」里，且 task_complete 只看 task_status 仍可把它办完，
+    // 反向把已终止的 work 改回 completed（写读不对称）。
+    tx.execute(
+        "UPDATE x_task SET task_status = $1, end_time = NOW() \
+         WHERE work = $2 AND task_status IN ('active','pending','processing')",
+        &[&"cancelled", &id],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let id2 = Uuid::new_v4().to_string();
     tx.execute(
             "INSERT INTO x_record (id, work_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, NOW())",
@@ -1058,14 +1071,29 @@ pub async fn work_v2_id_retract(
         work_status.as_deref().unwrap_or(""),
     )?;
     tx.execute(
-        "UPDATE x_work SET work_status = $1 WHERE id = $2",
+        "UPDATE x_work SET work_status = $1, end_time = NOW() WHERE id = $2",
         &[&"retracted", &id],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 只取消在办任务：已完成的历史节点保持 completed，与已办投影一致。
     tx.execute(
-        "UPDATE x_task SET task_status = $1 WHERE work = $2",
+        "UPDATE x_task SET task_status = $1, end_time = NOW() \
+         WHERE work = $2 AND task_status IN ('active','pending','processing')",
         &[&"cancelled", &id],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.execute(
+        "INSERT INTO x_record (id, work_id, record_type, content, creator, create_time) \
+         VALUES ($1, $2, $3, $4, $5, NOW())",
+        &[
+            &Uuid::new_v4().to_string(),
+            &id,
+            &"retract",
+            &"workflow retracted",
+            &session.person_unique,
+        ],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1169,7 +1197,7 @@ async fn work_v2_id_rollback_core(
     let tx = client.transaction().await?;
     let work = tx
         .query_opt(
-            "SELECT id, work_status FROM x_work WHERE id = $1 FOR UPDATE",
+            "SELECT id, creator, work_status FROM x_work WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
             &[&id],
         )
         .await
@@ -1184,8 +1212,8 @@ async fn work_v2_id_rollback_core(
 
     let cur = tx
         .query_opt(
-            "SELECT id, person, activity, activity_token FROM x_task \
-             WHERE work = $1 AND task_status IN ('active','processing') \
+            "SELECT id, person, title, application_name, activity, activity_token FROM x_task \
+             WHERE work = $1 AND deleted_at IS NULL AND task_status IN ('active','processing') \
              ORDER BY start_time DESC NULLS LAST, id DESC LIMIT 1 FOR UPDATE",
             &[&id],
         )
@@ -1200,40 +1228,31 @@ async fn work_v2_id_rollback_core(
         .unwrap_or_default();
     u4_require_actor(&pool.0, session, &cur_person).await?;
 
-    // 上一节点 = 最近一条已办投影（排除当前任务）：它记了节点 token 与当时办理人。
-    let prev = tx
-        .query_opt(
-            "SELECT xperson, \"xactivityUnique\" FROM pp_c_taskcompleted \
-             WHERE xjob = $1 AND xid <> $2 ORDER BY create_time DESC, xid DESC LIMIT 1",
-            &[&id, &cur_id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .ok_or_else(|| {
-            AppError::BadRequest("没有可退回的上一节点（无历史审批记录）".to_string())
-        })?;
-    let prev_person: String = prev.get::<_, Option<String>>("xperson").unwrap_or_default();
-    let prev_token: String = prev
-        .get::<_, Option<String>>("xactivityUnique")
-        .unwrap_or_default();
-    if prev_token.is_empty() || prev_token == cur_token {
-        return Err(AppError::BadRequest(
-            "上一节点标识缺失或与当前节点相同，无法退回".to_string(),
-        ));
+    let correction = cur_token == "oa-approval";
+    if cur_token == "oa-revise" {
+        return Err(AppError::BadRequest("请补正后重新提交，或撤回申请".into()));
     }
-    // 上一节点的 activity 与标题：从同 token 的历史任务行取（不臆造）。
-    let prev_task = tx
-        .query_opt(
-            "SELECT activity, title, application_name FROM x_task WHERE work = $1 AND activity_token = $2 \
-             ORDER BY create_time DESC NULLS LAST LIMIT 1",
-            &[&id, &prev_token],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .ok_or_else(|| AppError::BadRequest("找不到上一节点的任务定义，无法退回".to_string()))?;
-    let prev_activity: String = prev_task
-        .get::<_, Option<String>>("activity")
-        .unwrap_or_default();
+    let (prev_task, prev_person, prev_token, prev_activity) = if correction {
+        if reason.is_empty() {
+            return Err(AppError::BadRequest("请填写退回原因".into()));
+        }
+        (cur, work.get::<_, Option<String>>("creator").unwrap_or_default(), "oa-revise".to_string(), "补正申请".to_string())
+    } else {
+        let prev = tx.query_opt(
+            "SELECT title, application_name, person, activity_token, activity FROM x_task \
+             WHERE work = $1 AND task_status = 'completed' AND deleted_at IS NULL \
+             AND activity_token <> $2 AND activity_token <> '' \
+             ORDER BY end_time DESC NULLS LAST, create_time DESC, id DESC LIMIT 1",
+            &[&id, &cur_token],
+        ).await?.ok_or_else(|| AppError::BadRequest("没有可退回的上一节点".into()))?;
+        let person = prev.get::<_, Option<String>>("person").unwrap_or_default();
+        let token = prev.get::<_, String>("activity_token");
+        let activity = prev.get::<_, Option<String>>("activity").unwrap_or_default();
+        (prev, person, token, activity)
+    };
+    if prev_person.trim().is_empty() {
+        return Err(AppError::BadRequest("上一节点缺少办理人".into()));
+    }
     let prev_title: String = prev_task
         .get::<_, Option<String>>("title")
         .unwrap_or_default();
@@ -1247,12 +1266,13 @@ async fn work_v2_id_rollback_core(
     let new_task_id = Uuid::new_v4().to_string();
     let prev_app: Option<String> = prev_task.get::<_, Option<String>>("application_name");
     tx.execute(
-        "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time, create_time, application_name) \
-         VALUES ($1, $2, $3, $4, $5, $6, 'active', NOW(), NOW(), $7)",
-        &[&new_task_id, &prev_title, &id, &prev_activity, &prev_token, &prev_person, &prev_app],
+        "INSERT INTO x_task (id, title, work, activity, activity_token, person, task_status, start_time, create_time, application_name, next_task_identity, activity_name, process) \
+         SELECT $1, $2, id, $4::text, $5, $6, 'active', NOW(), NOW(), $7, $8, $4::text, process FROM x_work WHERE id = $3",
+        &[&new_task_id, &prev_title, &id, &prev_activity, &prev_token, &prev_person, &prev_app, &correction.then_some(&cur_person)],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    insert_taskcompleted_projection(&tx, &cur_id, &session.person_unique, &completed_time_now(), "returned").await?;
     let record_id = Uuid::new_v4().to_string();
     let content = serde_json::json!({
         "action": "return",
@@ -1393,15 +1413,32 @@ async fn work_v2_id_reroute_core(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
+    let locked = tx
+        .query_opt(
+            "SELECT id, work_status FROM x_work WHERE id = $1 FOR UPDATE",
+            &[&id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .ok_or(AppError::NotFound)?;
+    let work_status: String = locked
+        .get::<_, Option<String>>("work_status")
+        .unwrap_or_default();
+    if work_actions::is_terminal_work_status(&work_status) {
+        tx.rollback().await?;
+        return Err(AppError::Forbidden);
+    }
     tx.execute(
-        "UPDATE x_work SET work_status = $1 WHERE id = $2",
+        "UPDATE x_work SET work_status = $1, end_time = NOW() WHERE id = $2",
         &[&"rerouted", &id],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 只取消在办任务；已完成节点保留 completed 与已办投影，历史不被改写。
     tx.execute(
-        "UPDATE x_task SET task_status = $1 WHERE work = $2 AND task_status != $3",
-        &[&"cancelled", &id, &"cancelled"],
+        "UPDATE x_task SET task_status = $1, end_time = NOW() \
+         WHERE work = $2 AND task_status IN ('active','pending','processing')",
+        &[&"cancelled", &id],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4199,9 +4236,10 @@ pub async fn work_v3_retract(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let session = u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
-    let row = client
+    let tx = client.transaction().await?;
+    let row = tx
         .query_opt(
-            "SELECT id, title, process, application, work_status, creator FROM x_work WHERE id = $1",
+            "SELECT id, title, process, application, work_status, creator FROM x_work WHERE id = $1 FOR UPDATE",
             &[&id],
         )
         .await
@@ -4213,17 +4251,34 @@ pub async fn work_v3_retract(
         &row.get::<_, Option<String>>("creator").unwrap_or_default(),
     )
     .await?;
-    // 同 work_v2_id_retract：状态对写原子化，防「已撤销但任务仍 active」。
-    let tx = client.transaction().await?;
+    let work_status: String = row
+        .get::<_, Option<String>>("work_status")
+        .unwrap_or_default();
+    // 同 work_v2_id_retract：终态守卫 + 状态对写原子化，防「已撤销但任务仍 active」。
+    work_actions::validate_work_action(work_actions::WorkAction::Retract, &work_status)?;
     tx.execute(
-        "UPDATE x_work SET work_status = $1 WHERE id = $2",
+        "UPDATE x_work SET work_status = $1, end_time = NOW() WHERE id = $2",
         &[&"retracted", &id],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     tx.execute(
-        "UPDATE x_task SET task_status = $1 WHERE work = $2",
+        "UPDATE x_task SET task_status = $1, end_time = NOW() \
+         WHERE work = $2 AND task_status IN ('active','pending','processing')",
         &[&"cancelled", &id],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.execute(
+        "INSERT INTO x_record (id, work_id, record_type, content, creator, create_time) \
+         VALUES ($1, $2, $3, $4, $5, NOW())",
+        &[
+            &Uuid::new_v4().to_string(),
+            &id,
+            &"retract",
+            &"workflow retracted",
+            &session.person_unique,
+        ],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4343,8 +4398,8 @@ pub async fn work_complete(
     // 行锁让后者先完成，EvalPlanQual 重估后该任务被排除，不会重复投影。
     let pending_task_ids: Vec<String> = tx
         .query(
-            "SELECT id FROM x_task WHERE work = $1 AND task_status != $2 FOR UPDATE",
-            &[&id, &"completed"],
+            "SELECT id FROM x_task WHERE work = $1 AND task_status IN ('active','pending','processing') AND deleted_at IS NULL FOR UPDATE",
+            &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
@@ -4363,8 +4418,8 @@ pub async fn work_complete(
         .await?;
     }
     tx.execute(
-        "UPDATE x_task SET task_status = $1 WHERE work = $2 AND task_status != $3",
-        &[&"completed", &id, &"completed"],
+        "UPDATE x_task SET task_status = 'completed', end_time = NOW() WHERE id = ANY($1)",
+        &[&pending_task_ids],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4472,6 +4527,35 @@ fn completion_record_fields(
     (content, creator)
 }
 
+async fn lock_open_work(tx: &deadpool_postgres::Transaction<'_>, task_id: &str) -> Result<(), AppError> {
+    let work = tx.query_opt(
+        "SELECT work_status FROM x_work WHERE deleted_at IS NULL AND id = \
+         (SELECT work FROM x_task WHERE id = $1 AND deleted_at IS NULL) FOR UPDATE",
+        &[&task_id],
+    ).await?.ok_or(AppError::NotFound)?;
+    let status = work.get::<_, Option<String>>("work_status").unwrap_or_default();
+    if work_actions::is_terminal_work_status(&status) {
+        return Err(AppError::BadRequest("流程已结束，不能继续办理".into()));
+    }
+    Ok(())
+}
+
+async fn apply_form_patch(tx: &deadpool_postgres::Transaction<'_>, work: &str, body: Option<&Value>) -> Result<(), AppError> {
+    let Some(patch) = body.and_then(|body| body.get("formPatch")) else { return Ok(()) };
+    if !patch.is_object() {
+        return Err(AppError::BadRequest("表单修改必须是对象".into()));
+    }
+    let written = tx.execute(
+        "UPDATE x_data SET data = data || $2::jsonb, update_time = NOW() \
+         WHERE scope = 'work' AND bundle = $1 AND jsonb_typeof(data) = 'object'",
+        &[&work, &patch],
+    ).await?;
+    if written != 1 {
+        return Err(AppError::BadRequest("原表单不可用，未提交审批".into()));
+    }
+    Ok(())
+}
+
 #[allow(non_snake_case)]
 pub async fn task_complete(
     pool: Extension<Pool>,
@@ -4482,28 +4566,10 @@ pub async fn task_complete(
     let session = u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    // t140 ①：统一锁序 x_work → x_task（与 work_complete 一致）。此前先锁 task，
-    // 终点分支再锁 work，而 work_complete 先锁 work 再批量锁 task，二者并发会成环，
-    // PostgreSQL 报 40P01 deadlock detected，客户端看到 500。
-    // work 字段不可变，先无锁读出所属 work，锁 work 后再锁 task；task 若在此期间被删，
-    // 下面的 FOR UPDATE 查询会按 NotFound 处理。
-    let work_id_pre: Option<String> = tx
-        .query_opt("SELECT work FROM x_task WHERE id = $1", &[&id])
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .ok_or(AppError::NotFound)?
-        .get("work");
-    if let Some(work_id) = work_id_pre.as_deref() {
-        tx.query_opt(
-            "SELECT id FROM x_work WHERE id = $1 FOR UPDATE",
-            &[&work_id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    }
+    lock_open_work(&tx, &id).await?;
     let row = tx
         .query_opt(
-            "SELECT id, title, work, activity, activity_token, person, task_status FROM x_task WHERE id = $1 FOR UPDATE",
+            "SELECT id, title, work, activity, activity_token, person, task_status, next_task_identity FROM x_task WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
             &[&id],
         )
         .await
@@ -4541,11 +4607,13 @@ pub async fn task_complete(
     // 现按 body 可选读取：无 body 时保持原有默认文案，不破坏既有调用方。
     let task_person = row.get::<_, Option<String>>("person").unwrap_or_default();
     let payload = body.as_ref().map(|Json(v)| v);
-    let (content, creator) = completion_record_fields(payload, &task_person, "task completed");
+    apply_form_patch(&tx, &work_id, payload).await?;
+    let revised = activity_token == "oa-revise";
+    let (content, creator) = completion_record_fields(payload, &session.person_unique, if revised { "已补正" } else { "同意" });
     let id2 = Uuid::new_v4().to_string();
     tx.execute(
             "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, $6, NOW())",
-            &[&id2, &work_id, &id, &"complete", &content, &creator],
+            &[&id2, &work_id, &id, &if revised { "resubmit" } else { "complete" }, &content, &creator],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4561,13 +4629,20 @@ pub async fn task_complete(
         "completed",
     )
     .await?;
-    // FOR UPDATE 防并发双取：两个审批人同时 complete 时各自事务都认领同一 pending
-    // 任务（后写覆盖前写）；加行锁后后者阻塞至前者提交，EvalPlanQual 重估发现
-    // task_status 已非 pending → 正确走终点分支。
+    if revised {
+        let reviewer = row.get::<_, Option<String>>("next_task_identity")
+            .filter(|person| !person.trim().is_empty()).ok_or_else(|| AppError::BadRequest("原审批人缺失".into()))?;
+        tx.execute(
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, activity_name, task_status, start_time, process) \
+             SELECT $1, title, work, '审批', 'oa-approval', $2, application_name, '审批', 'active', NOW(), process FROM x_task WHERE id = $3",
+            &[&Uuid::new_v4().to_string(), &reviewer, &id],
+        ).await?;
+    }
     let next_row = tx
         .query_opt(
-            "SELECT id, title, activity, activity_token, person FROM x_task WHERE work = $1 AND activity_token = $2 AND task_status = $3 LIMIT 1 FOR UPDATE",
-            &[&work_id, &activity_token, &"pending"],
+            "SELECT id FROM x_task WHERE work = $1 AND deleted_at IS NULL AND task_status = 'pending' \
+             ORDER BY (activity_token = $2) DESC NULLS LAST, create_time, id LIMIT 1 FOR UPDATE",
+            &[&work_id, &activity_token],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4586,21 +4661,18 @@ pub async fn task_complete(
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    } else {
-        // W12/E2E：无后续任务 = 流程终点，work 收尾为 completed
+    } else if tx.query_opt("SELECT 1 FROM x_task WHERE work = $1 AND deleted_at IS NULL AND task_status IN ('active','processing') LIMIT 1", &[&work_id]).await?.is_none() {
         tx.execute(
             "UPDATE x_work SET work_status = $1, end_time = NOW() WHERE id = $2",
             &[&"completed", &work_id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        let id4 = Uuid::new_v4().to_string();
         tx.execute(
-                "INSERT INTO x_record (id, work_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, NOW())",
-                &[&id4, &work_id, &"complete", &"work completed at terminal activity", &"system"],
-            )
-            .await
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+            "INSERT INTO x_workcompleted (id, work_id, completed_time, creator, create_time) \
+             SELECT $1, id, NOW(), creator, NOW() FROM x_work WHERE id = $2",
+            &[&Uuid::new_v4().to_string(), &work_id],
+        ).await?;
     }
     // 审批自动化（t974/t978/t25）：事件 → 规则匹配 → 幂等入队，与业务同事务。
     // payload 带 person（任务负责人），message 动作据此投递站内信。
@@ -4640,7 +4712,9 @@ pub async fn task_complete(
     {
         tracing::warn!(error = %err, "approval timeout tick after action failed");
     }
-    Ok(Json(ActionResult::success(row_to_json(&row))))
+    let mut result = row_to_json(&row);
+    result["formSaved"] = Value::Bool(payload.is_some_and(|value| value.get("formPatch").is_some()));
+    Ok(Json(ActionResult::success(result)))
 }
 
 #[allow(non_snake_case)]
@@ -4653,9 +4727,10 @@ pub async fn task_reject(
     let session = u4_session(session)?;
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
+    lock_open_work(&tx, &id).await?;
     let row = tx
         .query_opt(
-            "SELECT id, title, work, activity, activity_token, person, task_status FROM x_task WHERE id = $1 FOR UPDATE",
+            "SELECT id, title, work, activity, activity_token, person, task_status FROM x_task WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
             &[&id],
         )
         .await
@@ -4671,14 +4746,14 @@ pub async fn task_reject(
         .get::<_, Option<String>>("task_status")
         .unwrap_or_default();
     if task_status != "active" && task_status != "processing" {
-        tx.commit().await?;
+        tx.rollback().await?;
         return Err(AppError::BadRequest(format!(
             "task status is {}，无法退回",
             task_status
         )));
     }
     tx.execute(
-        "UPDATE x_task SET task_status = $1 WHERE id = $2",
+        "UPDATE x_task SET task_status = $1, end_time = NOW() WHERE id = $2",
         &[&"rejected", &id],
     )
     .await
@@ -4689,10 +4764,12 @@ pub async fn task_reject(
         .get::<_, Option<String>>("activity_token")
         .unwrap_or_default();
     // 同 task_complete：接收处理意见并记录真实操作人（此前恒为 "system"）。
-    let task_person = row.get::<_, Option<String>>("person").unwrap_or_default();
-    let fallback_reason = format!("task rejected from {}", activity_token);
+    if activity_token == "oa-revise" {
+        return Err(AppError::BadRequest("补正任务不能驳回，请撤回申请".into()));
+    }
     let payload = body.as_ref().map(|Json(v)| v);
-    let (reason, creator) = completion_record_fields(payload, &task_person, &fallback_reason);
+    apply_form_patch(&tx, &work_id, payload).await?;
+    let (reason, creator) = completion_record_fields(payload, &session.person_unique, "不同意");
     let id2 = Uuid::new_v4().to_string();
     tx.execute(
             "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, $6, NOW())",
@@ -4700,12 +4777,24 @@ pub async fn task_reject(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    // 驳回同样是一次办理结果：写 rejected 已办投影（前端已办列表映射为「退回」），
+    // 否则办理人刚驳回的任务在「我已办理」里消失，产出与消费不对称。
+    let completed_time = completed_time_now();
+    insert_taskcompleted_projection(
+        &tx,
+        &id,
+        &session.person_unique,
+        &completed_time,
+        "rejected",
+    )
+    .await?;
     let prev_row = tx
         .query_opt(
             // 同 task_complete：FOR UPDATE 防两并发 reject 抢同一 completed 任务。
             // t140 ③：多条已完成任务同属一个 activity_token 时（退回重办），LIMIT 1 无
             // ORDER BY 取哪条不确定；按最近完成时间取唯一一条，退回对象可预期。
             "SELECT id FROM x_task WHERE work = $1 AND activity_token = $2 AND task_status = $3 \
+             AND deleted_at IS NULL AND activity_token NOT IN ('oa-approval','oa-revise') \
              ORDER BY end_time DESC NULLS LAST, id DESC LIMIT 1 FOR UPDATE",
             &[&work_id, &activity_token, &"completed"],
         )
@@ -4714,11 +4803,22 @@ pub async fn task_reject(
     if let Some(prev) = prev_row {
         let prev_id: String = prev.get("id");
         tx.execute(
-            "UPDATE x_task SET task_status = $1 WHERE id = $2",
+            "UPDATE x_task SET task_status = $1, end_time = NULL WHERE id = $2",
             &[&"pending", &prev_id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        // 上一任务已重新打开为待办，旧已办投影必须同步移除；否则同一任务会同时
+        // 出现在「待我处理」和「我已办理」。历史仍保留在 x_task / x_record。
+        tx.execute(
+            "DELETE FROM pp_c_taskcompleted WHERE xid = $1",
+            &[&prev_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    } else {
+        tx.execute("UPDATE x_work SET work_status='rejected', end_time=NOW() WHERE id=$1", &[&work_id]).await?;
+        tx.execute("UPDATE x_task SET task_status='cancelled', end_time=NOW() WHERE work=$1 AND task_status IN ('active','processing','pending') AND deleted_at IS NULL", &[&work_id]).await?;
     }
     tx.commit().await?;
     let row = client
@@ -4745,7 +4845,9 @@ pub async fn task_reject(
     {
         tracing::warn!(error = %err, "approval timeout tick after action failed");
     }
-    Ok(Json(ActionResult::success(row_to_json(&row))))
+    let mut result = row_to_json(&row);
+    result["formSaved"] = Value::Bool(payload.is_some_and(|value| value.get("formPatch").is_some()));
+    Ok(Json(ActionResult::success(result)))
 }
 
 #[allow(non_snake_case)]
@@ -4807,6 +4909,15 @@ pub async fn task_transfer(
         )));
     }
     let old_person: String = row.get::<_, Option<String>>("person").unwrap_or_default();
+    let token = row.get::<_, Option<String>>("activity_token").unwrap_or_default();
+    if token == "oa-revise" {
+        return Err(AppError::BadRequest("补正任务须由发起人办理".into()));
+    }
+    if token == "oa-approval" && (work_creator.as_deref() == Some(new_person.as_str())
+        || old_person == new_person
+        || tx.query_opt("SELECT 1 FROM auth_person WHERE unique_id=$1 AND locked IS NOT TRUE", &[&new_person]).await?.is_none()) {
+        return Err(AppError::BadRequest("请选择发起人和当前审批人以外的可用账号".into()));
+    }
     tx.execute(
         "UPDATE x_task SET person = $1 WHERE id = $2",
         &[&new_person, &id],

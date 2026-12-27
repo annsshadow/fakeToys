@@ -3,12 +3,12 @@
 
 <template>
   <div class="approval-todo page-shell" data-testid="approval-todo-view">
-    <PageHeader title="待我审批" subtitle="逐行办理：筛选、点开详情处理；表单与流转在详情页完成。" />
+    <PageHeader title="待我审批" subtitle="查看待审批与待补正事项，点击标题核对表单和流转记录。" />
     <!-- 旧批量入口兼容锚点：不渲染视觉控件，逐行办理取代多选 -->
     <span class="sr-only" aria-hidden="true" data-testid="legacy-batch-anchor"><input type="checkbox" tabindex="-1" disabled aria-label="旧批量选择入口已停用" /></span>
 
-    <form class="todo-filter o2-card" @submit.prevent>
-      <label for="approval-todo-filter-input">按标题筛选</label>
+    <form class="todo-filter o2-card" @submit.prevent="appliedFilter = filter">
+      <label for="approval-todo-filter-input">筛选本页标题</label>
       <input id="approval-todo-filter-input" v-model="filter" type="search" placeholder="输入标题关键字" aria-label="按标题筛选待审批任务" />
       <button type="submit" class="o2-btn o2-btn--primary">搜索</button>
       <button type="button" class="o2-btn o2-btn--ghost" @click="reload">刷新</button>
@@ -22,6 +22,7 @@
           <router-link class="todo-title o2-row-title" :to="'/approval/detail/' + item.id">{{ displayTitle(item) }}</router-link>
           <div class="o2-row-sub">
             <StatusTag :status="String(item.taskStatus ?? '')" />
+            <span v-if="item.activityName">环节：{{ item.activityName }}</span>
             <span class="todo-time">创建时间：{{ formatBusinessDateTime(item.createTime ?? '—') }}</span>
             <span>应用：{{ displayApplicationName(item) }}</span>
             <span>流程：{{ displayProcessName(item) }}</span>
@@ -33,6 +34,8 @@
         </li>
       </ul>
     </AsyncState>
+    <Pagination v-if="query.data.value?.total" :page="page" :page-size="pageSize" :total="query.data.value.total"
+      @update:page="page = $event" @update:page-size="pageSize = $event; page = 1" />
   </div>
 </template>
 
@@ -40,7 +43,8 @@
 import { approvalTaskService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { AsyncState, EmptyState, PageHeader, StatusTag, formatTaskTitle } from '@oa4rust/ui'
+import { AsyncState, EmptyState, PageHeader, Pagination, StatusTag, formatTaskTitle } from '@oa4rust/ui'
+import { unwrapPage } from '../utils/pageEnvelope'
 import { formatBusinessDateTime } from '../utils/date'
 
 interface TodoItem {
@@ -49,18 +53,18 @@ interface TodoItem {
   processName?: string
   appName?: string
   applicationName?: string
+  activityName?: string
   taskStatus?: string
   createTime?: string
 }
 
 const filter = ref('')
+const appliedFilter = ref('')
+const page = ref(1)
+const pageSize = ref(20)
 const query = useQuery({
-  queryKey: ['r4', 'approval', 'todo'],
-  queryFn: async () => {
-    const response: any = await approvalTaskService.listTodo()
-    const list = response?.data?.data ?? response?.data ?? []
-    return (Array.isArray(list) ? list : []) as TodoItem[]
-  },
+  queryKey: computed(() => ['r4', 'approval', 'todo', page.value, pageSize.value]),
+  queryFn: async () => unwrapPage<TodoItem>(await approvalTaskService.listTodo(page.value, pageSize.value)),
   staleTime: 30_000,
 })
 const qc = useQueryClient()
@@ -73,15 +77,15 @@ function reload(): void {
   void qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
 }
 const visibleItems = computed(() => {
-  const keyword = filter.value.trim().toLowerCase()
-  const items = query.data.value ?? []
+  const keyword = appliedFilter.value.trim().toLowerCase()
+  const items = query.data.value?.rows ?? []
   if (!keyword) return items
   return items.filter((item) => displayTitle(item).toLowerCase().includes(keyword))
 })
 function displayTitle(item: TodoItem): string {
   return formatTaskTitle(item.title ?? item.processName ?? item.appName ?? item.applicationName ?? '')
 }
-const APPROVAL_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程' }
+const APPROVAL_NAME_LABELS: Record<string, string> = { 'seed-approval-flow': '审批流程', 'oa-general-approval': '通用申请' }
 function displayApprovalName(raw?: string): string {
   const value = String(raw ?? '')
   const key = value.trim().toLowerCase()

@@ -1063,7 +1063,7 @@ async fn read_exists(
 /// 读端 x_read.person 按登录账号过滤，写端不归一化就会静默丢数据。比较口径与
 /// is_admin / 会话一致：精确相等，不做大小写折叠。两跳都解析不到返回 None，
 /// 由调用方放进 unresolvedList，不写库。
-async fn resolve_read_person(client: &Client, value: &str) -> Result<Option<String>, AppError> {
+pub(crate) async fn resolve_read_person(client: &impl deadpool_postgres::GenericClient, value: &str) -> Result<Option<String>, AppError> {
     let login = client
         .query_opt(
             "SELECT unique_id FROM auth_person WHERE unique_id = $1",
@@ -2414,6 +2414,48 @@ pub async fn work_create_with_serial(
     work_start_impl(pool, process_id, Some(title), body, &session.person_unique).await
 }
 
+pub async fn startable(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> H {
+    crate::u4_session(session)?;
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client.query(
+        "SELECT id, name, process_definition, create_time::text FROM x_process_definition \
+         WHERE deleted_at IS NULL AND status = 'enabled' ORDER BY category, name, id",
+        &[],
+    ).await?;
+    let mut flows = Vec::new();
+    for row in rows {
+        let definition = opt_str(&row, "process_definition");
+        let definition = serde_json::from_str::<Value>(&definition).unwrap_or_default();
+        let form = ["/begin/form", "/manualList/0/form"].into_iter()
+            .filter_map(|path| definition.pointer(path)?.as_str())
+            .find(|flag| !flag.trim().is_empty()).unwrap_or_default();
+        flows.push(json!({
+            "id": opt_str(&row, "id"), "name": opt_str(&row, "name"),
+            "createTime": opt_str(&row, "create_time"), "form": form,
+        }));
+    }
+    ok(Value::Array(flows))
+}
+
+pub async fn approvers(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> H {
+    let actor = crate::u4_session(session)?;
+    let keyword = params.get("name").map(String::as_str).unwrap_or_default().trim();
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client.query(
+        "SELECT unique_id AS id, name FROM auth_person WHERE locked IS NOT TRUE AND unique_id <> $1 \
+         AND (name ILIKE '%' || $2 || '%' OR unique_id = $3) ORDER BY name, unique_id LIMIT 20",
+        &[&actor.person_unique, &shared::db::escape_like(keyword), &keyword],
+    ).await?;
+    ok(Value::Array(rows.iter().map(row_to_json).collect()))
+}
+
 async fn work_start_impl(
     pool: Extension<Pool>,
     process_id: String,
@@ -2435,16 +2477,24 @@ async fn work_start_impl(
     }
     let mut client = shared::db::acquire(&pool).await?;
     let tx = client.transaction().await?;
-    let exists = tx
-        .query_one(
-            "SELECT COUNT(*) AS c FROM x_process_definition WHERE id = $1 OR name = $1",
+    let requested = body_str(&body, &["approver"]);
+    let assigned = !requested.is_empty();
+    let definition = tx
+        .query_opt(
+            "SELECT id, status FROM x_process_definition WHERE (id = $1 OR name = $1) AND deleted_at IS NULL ORDER BY (id = $1) DESC, id LIMIT 1 FOR SHARE",
             &[&process_id],
         )
         .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
-        .get::<_, i64>("c");
-    if exists == 0 {
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(definition) = definition else {
         return biz_err("process not found");
+    };
+    let process_id = opt_str(&definition, "id");
+    if assigned && opt_str(&definition, "status") != "enabled" {
+        return Err(AppError::BadRequest("流程未启用，请刷新后重新选择".into()));
+    }
+    if !assigned && (body.get("approver").is_some() || process_id == "oa-general-approval") {
+        return Err(AppError::BadRequest("请选择审批人".into()));
     }
     // 发起人以会话为权威：原取请求体 creator / person，任一登录用户可替他人建 work 并
     // 把首个待办塞给对方
@@ -2477,24 +2527,42 @@ async fn work_start_impl(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let (work_id, task_id) = if let Some(row) = inserted {
-        // 新单：初始化 start 待办 + 数据 bundle
         let work_id: String = row.get("id");
+        let assignee = if assigned {
+            let login = resolve_read_person(&tx, &requested).await?
+                .ok_or_else(|| AppError::BadRequest("所选审批人尚未关联登录账号".into()))?;
+            if login == creator || tx.query_opt(
+                "SELECT 1 FROM auth_person WHERE unique_id = $1 AND locked IS NOT TRUE",
+                &[&login],
+            ).await?.is_none() {
+                return Err(AppError::BadRequest("请选择本人以外的可用审批账号".into()));
+            }
+            tx.execute("UPDATE x_work SET work_status = 'processing' WHERE id = $1", &[&work_id]).await?;
+            login
+        } else {
+            creator.clone()
+        };
+        let form = body.get("formData").cloned().unwrap_or_else(|| json!({}));
+        if !form.is_object() {
+            return Err(AppError::BadRequest("表单数据必须是对象".into()));
+        }
         let task_id = Uuid::new_v4().to_string();
         let app_name = crate::resolve_application_name(&tx, &work_id).await?;
         tx.execute(
-            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time) \
-             VALUES ($1, $2, $3, 'start', '', $4, $5, 'active', NOW())",
-            &[&task_id, &format!("start:{title}"), &work_id, &creator, &app_name],
+            "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, task_status, start_time, activity_name, process) \
+             VALUES ($1, $2, $3, 'start', $6, $4, $5, 'active', NOW(), $7, $8)",
+            &[&task_id, &title, &work_id, &assignee, &app_name, &if assigned { "oa-approval" } else { "" }, &if assigned { "审批" } else { "起始环节" }, &process_id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         // 初始化该 work 的数据 bundle（scope='work'），使前端填报数据可 PUT/GET（update 需行存在）
         tx.execute(
-            "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, '{}'::jsonb)",
-            &[&work_id],
+            "INSERT INTO x_data (scope, bundle, data) VALUES ('work', $1, $2::jsonb)",
+            &[&work_id, &form],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        record_insert_tx(&tx, &work_id, "submit", "提交申请", &creator).await?;
         (work_id, task_id)
     } else {
         // 同 creator+键已存在（顺序重试或并发胜出者）：回读原单与原 start 待办，不新增任何行。
@@ -2525,7 +2593,7 @@ async fn work_start_impl(
         (existing, original_task)
     };
     tx.commit().await?;
-    ok(json!({ "id": work_id, "taskId": task_id }))
+    ok(json!({ "id": work_id, "taskId": task_id, "formSaved": body.get("formData").is_some() }))
 }
 
 /// GET work/{id}
@@ -2725,18 +2793,24 @@ pub async fn work_v3_retract_body(
     let tx = client.transaction().await?;
     let row = tx
         .query_opt(
-            "SELECT creator FROM x_work WHERE id = $1 FOR UPDATE",
+            "SELECT creator, work_status FROM x_work WHERE id = $1 FOR UPDATE",
             &[&work],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let Some(creator) = row.map(|r| opt_str(&r, "creator")) else {
+    let Some(row) = row else {
         return biz_err("work not found");
     };
+    let creator = opt_str(&row, "creator");
     u4_require_actor_of(&pool.0, &session, Some(&creator)).await?;
+    let work_status = opt_str(&row, "work_status");
+    crate::work_actions::validate_work_action(
+        crate::work_actions::WorkAction::Retract,
+        &work_status,
+    )?;
     let n = tx
         .execute(
-            "UPDATE x_work SET work_status = 'retracted' WHERE id = $1",
+            "UPDATE x_work SET work_status = 'retracted', end_time = NOW() WHERE id = $1",
             &[&work],
         )
         .await
@@ -2746,7 +2820,7 @@ pub async fn work_v3_retract_body(
     }
     tx.execute(
         "UPDATE x_task SET task_status = 'cancelled', end_time = NOW() \
-         WHERE work = $1 AND end_time IS NULL",
+         WHERE work = $1 AND task_status IN ('active','pending','processing')",
         &[&work],
     )
     .await
@@ -3335,6 +3409,13 @@ mod work_idempotency_tests {
     async fn cleanup(client: &deadpool_postgres::Object, prefix: &str, work_ids: &[String]) {
         let pat = format!("{prefix}%");
         if !work_ids.is_empty() {
+            for statement in [
+                "DELETE FROM x_record WHERE work_id = ANY($1)",
+                "DELETE FROM pp_c_taskcompleted WHERE xjob = ANY($1)",
+                "DELETE FROM x_workcompleted WHERE work_id = ANY($1)",
+            ] {
+                client.execute(statement, &[&work_ids]).await.unwrap();
+            }
             client
                 .execute("DELETE FROM x_task WHERE work = ANY($1)", &[&work_ids])
                 .await
@@ -3369,6 +3450,70 @@ mod work_idempotency_tests {
     /// 从 work_start_impl 返回值里取 id/taskId 信封数据。
     fn data_of(res: H) -> Value {
         res.unwrap().0.data.expect("成功信封必须带 data")
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn assigned_approval_round_trip_preserves_form_and_history() {
+        let pool = shared::testing::test_pool();
+        let client = pool.get().await.unwrap();
+        let prefix = tag();
+        let applicant = format!("{prefix}-a");
+        let reviewer = format!("{prefix}-b");
+        insert_process(&client, &prefix).await;
+        client.execute(
+            "INSERT INTO auth_person (id, unique_id, name, password_hash, locked) VALUES ($1, $1, $1, '', false)",
+            &[&reviewer],
+        ).await.unwrap();
+        let database = || Extension(pool.clone());
+        let actor = |login: &str| Some(Extension(shared::testing::test_session(login)));
+        let candidates = data_of(approvers(database(), actor(&applicant), axum::extract::Query(
+            std::collections::HashMap::from([("name".to_owned(), reviewer.clone())]),
+        )).await);
+        assert_eq!(candidates, json!([{"id": reviewer, "name": reviewer}]));
+        let available = data_of(startable(database(), actor(&applicant)).await);
+        assert!(available.as_array().unwrap().iter().any(|flow| flow["id"] == prefix));
+        let start = || work_start_impl(database(), prefix.clone(), None, json!({
+            "title": "采购申请", "approver": reviewer, "formData": {"qty": 1, "item": "纸"}
+        }), &applicant);
+        let created = data_of(start().await);
+        assert_eq!(created["formSaved"], true);
+        let work = created["id"].as_str().unwrap().to_string();
+        let task = created["taskId"].as_str().unwrap().to_string();
+        let detail = data_of(crate::task_id(database(), actor(&reviewer), Path(task.clone())).await);
+        assert_eq!(detail["person"], reviewer);
+        assert_eq!(detail["formData"]["qty"], 1);
+        assert!(crate::task_complete(database(), actor(&reviewer), Path(task.clone()), Some(Json(json!({"formPatch": []})))).await.is_err());
+        let returned = data_of(crate::work_v2_id_rollback(database(), actor(&reviewer), Path(work.clone()), Some(Json(json!({"reason":"核对数量"})))).await);
+        assert_eq!(returned["toPerson"], applicant);
+        let revision = returned["newTaskId"].as_str().unwrap().to_string();
+        let revised = data_of(crate::task_complete(database(), actor(&applicant), Path(revision), Some(Json(json!({"formPatch":{"qty":2}})))).await);
+        assert_eq!(revised["formSaved"], true);
+        let next: String = client.query_one(
+            "SELECT id FROM x_task WHERE work=$1 AND person=$2 AND task_status='active' AND activity_token='oa-approval' AND process=$3",
+            &[&work, &reviewer, &prefix],
+        ).await.unwrap().get(0);
+        let detail = data_of(crate::task_id(database(), actor(&reviewer), Path(next.clone())).await);
+        assert_eq!(detail["formData"], json!({"qty":2,"item":"纸"}));
+        data_of(crate::task_complete(database(), actor(&reviewer), Path(next.clone()), Some(Json(json!({"formPatch":{"confirmed":true}})))).await);
+        assert!(crate::task_reject(database(), actor(&reviewer), Path(next), None).await.is_err());
+        let completed = client.query_one(
+            "SELECT data, (SELECT count(*) FROM pp_c_taskcompleted WHERE xjob=$1), (SELECT count(*) FROM x_record WHERE work_id=$1), (SELECT count(*) FROM x_workcompleted WHERE work_id=$1) FROM x_data JOIN x_work ON bundle=id WHERE id=$1 AND scope='work' AND work_status='completed' AND end_time IS NOT NULL",
+            &[&work],
+        ).await.unwrap();
+        assert_eq!(completed.get::<_, Value>(0), json!({"qty":2,"item":"纸","confirmed":true}));
+        assert_eq!(completed.get::<_, i64>(1), 3);
+        assert_eq!(completed.get::<_, i64>(2), 4);
+        assert_eq!(completed.get::<_, i64>(3), 1);
+        let second = data_of(start().await);
+        let rejected = second["id"].as_str().unwrap().to_string();
+        data_of(crate::task_reject(database(), actor(&reviewer), Path(second["taskId"].as_str().unwrap().to_string()), None).await);
+        client.query_one(
+            "SELECT 1 FROM x_work JOIN pp_c_taskcompleted ON xjob=x_work.id WHERE x_work.id=$1 AND x_work.work_status='rejected' AND x_work.end_time IS NOT NULL AND pp_c_taskcompleted.task_status='rejected' AND xperson=$2 AND NOT EXISTS (SELECT 1 FROM x_task WHERE work=$1 AND end_time IS NULL)",
+            &[&rejected, &reviewer],
+        ).await.unwrap();
+        cleanup(&client, &prefix, &[work, rejected]).await;
+        client.execute("DELETE FROM auth_person WHERE id=$1", &[&reviewer]).await.unwrap();
     }
 
     /// 带库（[ignore]）：同一幂等键重复提交只建一单，第二次返回原 id/taskId。
@@ -3659,7 +3804,7 @@ mod work_idempotency_tests {
         cleanup(&client, &prefix, &[wid]).await;
     }
 
-    /// t76 F4：事务中途失败（x_task.title 超长触发 DB 错误）后回滚，同键重试仍能成功建单。
+    /// t76 F4：写入工作后表单校验失败必须回滚，同键重试仍能成功建单。
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn t76_failed_transaction_does_not_poison_idempotency_key() {
@@ -3671,17 +3816,15 @@ mod work_idempotency_tests {
         insert_process(&client, &pid).await;
         let creator = format!("{prefix}-u");
         let key = format!("{prefix}-retry-key");
-        // x_work.title 与 x_task.title 均为 VARCHAR(500)，但 x_task 的 title 为 "start:" + title，
-        // 500 字符标题可以通过 x_work INSERT，却会在同一事务的 x_task INSERT 处真实失败并回滚。
         let bad = work_start_impl(
             Extension(pool.clone()),
             pid.clone(),
             None,
-            serde_json::json!({"title": "x".repeat(500), "idempotencyKey": &key}),
+            serde_json::json!({"title": "retry", "formData": [], "idempotencyKey": &key}),
             &creator,
         )
         .await;
-        assert!(bad.is_err(), "注入的 x_task.title 超长必须导致事务失败");
+        assert!(matches!(bad, Err(AppError::BadRequest(_))), "非法表单必须导致事务失败");
         let cnt: i64 = client
             .query_one(
                 "SELECT count(*) FROM x_work WHERE creator=$1 AND idempotency_key=$2",

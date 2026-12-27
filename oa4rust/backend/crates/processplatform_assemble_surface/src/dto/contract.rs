@@ -548,23 +548,22 @@ fn dto_contract_process_manager() {
     }
 }
 
-/// t930：work_u2_v3_retract 的两条 SELECT 里，xid / id 从不进入响应或后续逻辑。
-/// 第一条只 `get::<_, "xjob">`，第二条仅作存在性检查（`tc.is_none()`）。
-/// 钉住这两列不再出现在投影里，注入反证应在此变红。
+/// work_u2_v3_retract 必须消费新栈真源 x_task / x_work：旧实现查 pp_c_task /
+/// pp_c_work，而新栈从不写这两张遗留表，桌面「撤回」因此恒返回 task not found。
+/// 同时钉住 SELECT 只投影真正消费的列（不把未用列带进投影）。
 #[test]
-fn dto_contract_retract_unused_projection_columns_are_gone() {
+fn dto_contract_retract_reads_x_task_truth_source() {
     let body = function_body(include_str!("../work.rs"), "work_u2_v3_retract");
-    // 源码文本里双引号是转义的 \"，用 raw string 逐字匹配源码而非求值后的字符串。
     assert!(
-        !body.contains(r#"SELECT xid, xjob FROM \"pp_c_task\""#),
-        "任务查询只消费 xjob，xid 投影已收敛，不得回退"
+        !body.contains(r#"\"pp_c_task\""#),
+        "撤回不得再查遗留表 pp_c_task（新栈不写入该表）"
     );
     assert!(
-        body.contains(r#"SELECT xjob FROM \"pp_c_task\" WHERE xid = ANY($1)"#),
-        "任务查询必须保留按 xid 过滤 + 投影 xjob 的语义"
+        body.contains(r#"SELECT work FROM x_task WHERE id = ANY($1)"#),
+        "任务查询必须按 x_task 真源过滤并投影 work"
     );
     assert!(
-        !body.contains(r#"SELECT id FROM \"pp_c_taskcompleted\""#),
-        "已办存在性检查用 SELECT 1，id 投影已收敛，不得回退"
+        !body.contains(r#"SELECT xid, xjob FROM"#),
+        "任务查询只消费 work，不得回退到未使用的 xid 投影"
     );
 }

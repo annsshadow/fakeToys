@@ -139,14 +139,13 @@ describe('R16b P2-02 已办流转按钮本页展开（R16-F1 回归守卫）', (
     expect(flowBlock, '流转区不得出现审批动作').not.toMatch(/approveTask|rejectTask|saveFormData/ )
   })
 
-  it('R16b-F2 结果筛选诚实禁用态：按结果筛选暂未接入服务端分页，禁用控件并显示说明', () => {
+  it('结果筛选仅作用于本页，驳回、退回和重送不能混为同一种结果', () => {
     const text = src()
     const html = tpl(text)
-    expect(text, '数据源不可用标记').toMatch(/resultUnavailable\s*=\s*ref\(true\)/)
-    expect(html, '结果筛选 select 禁用').toMatch(/<select[^>]*v-model="resultFilter"[^>]*:disabled="resultUnavailable"/)
-    expect(html, '应用结果按钮禁用').toMatch(/@click="onApplyResult"[^>]*:disabled="resultUnavailable"/)
-    expect(html, '禁用态说明文案').toMatch(/按结果筛选暂未接入服务端分页/)
-    expect(html, '办理结果必须消费服务端 taskStatus，不得写死占位').toContain('statusLabel(row.taskStatus)')
+    expect(html).toContain('筛选本页')
+    expect(html).not.toMatch(/<select[^>]*v-model="resultFilter"[^>]*disabled/)
+    for (const result of ['驳回', '退回', '补正重送']) expect(html).toContain(`value="${result}"`)
+    expect(html, '办理结果区分审批与补正').toContain('statusLabel(row.taskStatus, row.activityUnique)')
     expect(html, '办理结果不得再写死 —').not.toContain('办理结果：—')
   })
 })

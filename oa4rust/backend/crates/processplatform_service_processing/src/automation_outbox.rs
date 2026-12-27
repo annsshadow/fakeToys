@@ -2875,12 +2875,12 @@ mod t86_drain_tests {
         }
         let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
         struct ControlledSender {
-            started: tokio::sync::mpsc::UnboundedSender<()>,
+            started: tokio::sync::mpsc::UnboundedSender<String>,
             gate: Arc<tokio::sync::Notify>,
         }
         impl OutboxSender for ControlledSender {
-            async fn send(&self, _url: &str, _payload: &Value) -> Result<(), String> {
-                let _ = self.started.send(());
+            async fn send(&self, _url: &str, payload: &Value) -> Result<(), String> {
+                let _ = self.started.send(payload["event_key"].as_str().unwrap().to_owned());
                 self.gate.notified().await;
                 Ok(())
             }
@@ -2894,7 +2894,7 @@ mod t86_drain_tests {
         let worker = tokio::spawn(async move {
             run_outbox_once(&worker_client, &sender, 3, Some(&shutdown_rx)).await
         });
-        tokio::time::timeout(std::time::Duration::from_secs(5), started_rx.recv())
+        let inflight = tokio::time::timeout(std::time::Duration::from_secs(5), started_rx.recv())
             .await
             .expect("sender 应开始投递第一行")
             .expect("started channel 不应关闭");
@@ -2917,8 +2917,12 @@ mod t86_drain_tests {
             .map(|r| (r.get(0), r.get(1), r.get(2), r.get(3)))
             .collect();
         assert_eq!(remaining.len(), 3);
-        assert_eq!(remaining[0].1, "delivered");
-        for row in &remaining[1..] {
+        assert!(keys.contains(&inflight));
+        for row in &remaining {
+            if row.0 == inflight {
+                assert_eq!(row.1, "delivered");
+                continue;
+            }
             assert_eq!(
                 row.1, "pending",
                 "未投递的已认领行必须立即回到 pending，不得留租约等待过期：{row:?}"
