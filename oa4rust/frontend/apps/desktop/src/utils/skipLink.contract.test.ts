@@ -8,11 +8,10 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { installSkipLink } from './skipLink'
 
-/** Read the real theme CSS and feed it to jsdom so layouts are exercised. */
+/** Read the real single-source theme CSS and feed it to jsdom so layouts are exercised. */
 function loadThemeCss() {
   const here = path.dirname(fileURLToPath(import.meta.url))
-  const frontendRoot = path.resolve(here, '../../../..')
-  const css = readFileSync(path.join(frontendRoot, 'packages/ui/src/theme/dark.css'), 'utf-8')
+  const css = readFileSync(path.resolve(here, '../styles/o2-design.css'), 'utf-8')
   const style = document.createElement('style')
   style.textContent = css
   document.head.appendChild(style)

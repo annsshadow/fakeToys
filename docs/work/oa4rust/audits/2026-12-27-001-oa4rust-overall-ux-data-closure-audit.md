@@ -170,7 +170,7 @@
 ### P1（2–4 周）体验统一：一套视觉与组件
 
 - `o2-design.css` 唯一 token 源；补齐 `--color-warning` 等别名；移除 `@oa4rust/ui` 顶部旧 theme import；统一 `--space-*` 数值；
-- 裸 `<table>` → `<DataTable>`（9 → 0）；`AttendanceApp.vue` 63 处 `prompt(` → `FormDialog`；
+- 裸 `<table>` → `<DataTable>`（9 → 0）；`AttendanceApp.vue` 63 处 `prompt(` 已通过 `localPrompt` → `FormDialog`（见 §7.3 口径修正）；
 - Playwright 视觉回归（计算样式 + 截图）；
 - 验收：32 个视图 token 命中 100%；无裸 prompt/confirm；列表页统一 DataTable；CI 视觉断言通过。
 
@@ -248,7 +248,15 @@
   `ContentReviewView`、`LogViewerApp`）全部迁至 `<DataTable>`；共享 `DataTable` 补行 Enter/空格键盘语义 +
   新增 `DataTable.keyboard.test.ts`；同步 R15/R23/R521/R523/R539/R565/R607/t988 等契约断言。
   验证：406 文件 / 2714 用例全过、typecheck 全过、vite build 成功，已热更测试服（见 ops §10）。
-- P1 `AttendanceApp.vue` 63 处裸 `prompt()` → `FormDialog`；
-- P1 旧 theme import 收敛 / `--space-*` 冲突清理；
+- P1 `AttendanceApp.vue` 63 处 `prompt(` **口径已修正**：`AttendanceApp.vue:453-455` 将 `prompt` 别名指向
+  `localPrompt`（`utils/localPrompt.ts` 封装 `FormDialog`），模板挂载 `<LocalPromptHost />`，并非原生
+  `window.prompt`；相关契约 `AttendanceApp.*.contract.test.ts` 与 `localPrompt.contract.test.ts` 已覆盖。
+  原「63 处裸 prompt」待办撤销，改为在后续 P2 评估这些 ID/名称录入是否应升级为表单化批量交互。
+- P1 旧 theme import 收敛 / `--space-*` 冲突清理：**已落地**（待提交）：`packages/ui/src/index.ts` 移除 7 条旧
+  `./theme/*.css` 导入；`o2-design.css` 承接全部 122 个在用 `var(--*)` 令牌、双主题 `color-scheme`、
+  完整 `prefers-reduced-motion` 四项 `!important` 守卫、`:focus-visible` 焦点环、`.skip-link` / `.skeleton` /
+  `.glass-card` / `.ai-*` / `.o2-btn` / `.o2-table*` 全局类；`--space-*` 统一为 4/8/12/16/20/24/32/40/48/64px。
+  同步 `aiDesignTokens`、`reducedMotion`、`colorScheme`、`skipLink` 四条契约指向唯一令牌源。
+  验证：`pnpm exec vitest run` 406 文件 / 2714 用例全过、`pnpm typecheck` 全过、`@oa4rust/desktop` 构建成功（入口 `index-CM_0TnwL.css` / `index-D-gPg5LU.js`）。
 - P2 后端遗留面：28 处 `NotImplemented`（501）、628 处 `legacy_success`、773 处 `SKIPPED` 收敛与活端点清单；
 - P3 文档数字自动校验、契约测试行为化。
