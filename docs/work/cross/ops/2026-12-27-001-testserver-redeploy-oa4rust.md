@@ -57,3 +57,11 @@
 - 部署：打包 `oa4rust-web-faed2b8.tgz`（md5 `8bdc8bf696aa7225f29c26ab7d58b3e5`）→ scp 到远端 `/tmp` → LF 部署脚本解压到 `web.incoming-<TS>` 校验入口后 `cp -a web web.bak-<TS>` 原子切换 → 清理旧临时目录。备份 `web.bak-20261227-164106`。
 - 验证：`systemctl is-active oa4rust` = active；域名级回环冒烟：`/oa4rust/` 200（`<title>OA4Rust</title>`）、入口 `index-D_sHkjQx.js` 200 且远端/本地 md5 一致（`2bcffc28613fbdbb4adb8ca82bbb2f3a`）、SPA 路由 200、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 返回合法 JSON 信封。
 - 回滚：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-164106 /usr/local/oa4rust/web`。
+## 8. 三次重部：前端热更 `d4af76f`（2026-12-27 17:11）
+
+- 触发：`d4af76fa3`（P0-1 收尾：草稿箱/文档/考勤明细/授权列表统一 `unwrapPage`、总数缺失不伪造、清理死门面 `countStarted`），仅前端改动。
+- 构建：`pnpm --filter @oa4rust/desktop exec vite build` → 入口 `index-D3DTyN40.js`。
+- 部署：`oa4rust-web-d4af76f.tgz`（md5 `d0e4ae658de70400edf1f53aa8e30be4`）→ 远端 `/tmp` → 同一 LF 原子切换脚本 → 备份 `web.bak-20261227-171151`。
+- 验证：`systemctl is-active oa4rust` = active；域名级回环冒烟：`/oa4rust/` 200（`<title>OA4Rust</title>`）、入口 `index-D3DTyN40.js` 200 且远端/本地 md5 一致（`a2af6a01d0f9dd7461da1b8a3426b951`）、SPA 路由 200、`/oa4rust-api/health` = `ok`、`authentication/captcha` 200、`authentication/who` 返回合法 JSON 信封。
+- 前端验证：`pnpm exec vitest run` 405 文件 / 2712 用例全过；`pnpm typecheck` 全过；vite build 成功。
+- 回滚：`mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-171151 /usr/local/oa4rust/web`。
