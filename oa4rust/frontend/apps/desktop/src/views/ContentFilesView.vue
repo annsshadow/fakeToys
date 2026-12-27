@@ -85,11 +85,8 @@ function retryUpload(): void {
 }
 function reload(): void { void folderQuery.refetch(); void filesQuery.refetch() }
 // ── 下载：带鉴权的同源请求取字节，再交给 downloadBlob 落盘 ──
-// SDK 没有导出 baseUrl：main.ts 在入口统一用 api.setBase 注入前缀。
-// 这里读同一 api 实例的运行时 base（TS private 只是编译期修饰），不另存一份前缀字面量。
 function apiBaseUrl(): string {
-  const base = (api as unknown as { base?: string }).base ?? ''
-  return base.replace(/\/+$/, '')
+  return api.resolveDownloadUrl('/file/assemble/control/file/-').replace(/\/file\/assemble\/control\/file\/[^/]*$/, '')
 }
 async function downloadFile(target?: Record<string, unknown>): Promise<void> {
   resetWriteState()

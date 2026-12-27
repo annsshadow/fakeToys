@@ -260,3 +260,26 @@
   验证：`pnpm exec vitest run` 406 文件 / 2714 用例全过、`pnpm typecheck` 全过、`@oa4rust/desktop` 构建成功（入口 `index-CM_0TnwL.css` / `index-D-gPg5LU.js`）。
 - P2 后端遗留面：28 处 `NotImplemented`（501）、628 处 `legacy_success`、773 处 `SKIPPED` 收敛与活端点清单；
 - P3 文档数字自动校验、契约测试行为化。
+
+### 7.5 已落地：P0 数据闭环修复 + 日历提交回归（`6a28b4cb2`）
+
+- 站内通知生产/消费闭环：后端 `message_assemble_communicate` 新增当前人 `x_message_instant`
+  分页/未读计数/已读端点（`instant/notice/paging|unread/count|read`，私有面按 person 归属，
+  兼容 `deleted_at`，跨用户已读返回 `updated=0`）；门面 `workbenchService.listNotice/
+  noticeUnreadCount/readNotice`；`MessageCenterView` 新增「站内通知」区块与标为已读，
+  `WorkbenchToday` 待阅消息/近期消息改读真实投递表。真库测试 `instant_notice_paging_unread_and_read_close_the_loop`
+  覆盖 401/归属/分页/未读/跨用户防护/已读。
+- 回收站：`recycleService`（`list/resume/permanentDelete/empty`）统一经 `guardEnvelope`，
+  `RecycleApp` 改走门面与 vue-query，写后重载服务端列表，不再本地数组过滤；同步更新 R384 契约。
+- 头像上传：`Personal.vue` 从 404 的 `POST /person/icon/{person}` 改为真实 `PUT /person/icon`
+  multipart 端点，成功后刷新会话与用户资料，并处理 `type:error` 信封。
+- 内容审核：退回文案如实说明「撤销发布并恢复草稿」；`listForReview` 待审分页仍为下一轮 P1 项。
+- 考勤：申诉审核成功同步刷新申诉列表，列表加载拦截 `type:error`；`appealStatus` 增加 `audited`；
+  请假统计卡片保持合法兼容口径。
+- 修复前序提交 `7e27dbb8a` 误删的 `POST /calendar/event/create|update|remove` 三行真实写调用，
+  以及 `activeCalId` 在 `activeCal` 初始化前求值的 TDZ 问题。
+- 验证：`message_assemble_communicate` 真库 98 passed；桌面 `pnpm typecheck` 与 `vite build` 通过；
+  全量 vitest 296/298 文件通过（唯一业务失败 `R612` 在重跑时 5/5 通过；`e2e/approval-flow.spec.ts`
+  为 Playwright 文件被 vitest 收集，非本轮引入）；已提交并推送 `6a28b4cb2`。
+- 仍待推进：内容审核服务端分页、回收站/消息中心新增能力尚未部署到测试服；下一轮继续审计
+  搜索导航、文件下载、账号分页、OrgDirectory、MyTeam、日历双轨与考勤直连收敛。

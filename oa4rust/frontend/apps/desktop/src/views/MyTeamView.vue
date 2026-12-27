@@ -114,7 +114,9 @@ function asMembers(value: unknown): Row[] {
 function memberKey(row: Row): string { return String(row.id ?? row.unique ?? row.name ?? '—') }
 const membersQuery = useQuery({ queryKey: ['r45', 'org', 'my-team'], queryFn: async () => asMembers(await orgPersonService.teamMembers()) })
 const members = computed(() => membersQuery.data.value ?? [])
-const leaderId = computed(() => String(members.value[0]?.leaderId ?? ''))
+const serverLeaderId = computed(() => String(members.value.find((row) => String(row.leaderId ?? '').trim())?.leaderId ?? ''))
+const confirmedLeaderId = ref('')
+const leaderId = computed(() => confirmedLeaderId.value || serverLeaderId.value)
 const deptQuery = useQuery({ queryKey: ['r45', 'org', 'department-tree'], queryFn: async () => asRows(await orgPersonService.getDepartmentTree()) })
 const unitNames = computed<Map<string, string>>(() => {
   const map = new Map<string, string>()
@@ -233,11 +235,14 @@ async function confirmWrite(): Promise<void> {
     } else {
       const response = (await orgPersonService.setTeamLeader(action.newLeaderId ?? '')) as any
       writeNotice.value = '负责人已更新：' + String(response?.data?.previousLeaderId ?? '未设置') + ' → ' + String(response?.data?.leaderId ?? action.newLeaderId)
+      confirmedLeaderId.value = String(response?.data?.leaderId ?? action.newLeaderId ?? '')
     }
     pending.value = null
     // 成功后按服务器权威态刷新，不用本地拼接冒充结果。
     await membersQuery.refetch()
+    confirmedLeaderId.value = ''
   } catch (error) {
+    confirmedLeaderId.value = ''
     // 保留 pending 便于重试；负责人写失败时翻译成可执行中文并保留原文，其余写操作仍直出后端原因。
     const raw = error instanceof Error ? error.message : String(error)
     if (action.kind === 'leader') {

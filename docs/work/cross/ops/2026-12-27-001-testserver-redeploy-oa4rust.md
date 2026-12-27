@@ -106,3 +106,15 @@
 - 观察：Cookie 会话写请求缺少站点 `Origin` 时返回 403，属 CSRF 中间件预期行为；接口冒烟通过显式携带公开站点 Origin 完成（非绕过，未改动安全配置）。
 - 回滚：后端 `systemctl stop oa4rust && install -m 0755 /usr/local/oa4rust/oa4rust.bak-20261227-202455 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`；前端 `mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-202455 /usr/local/oa4rust/web`。数据库 129 仅回填非空约束、130 仅新增默认流程定义，回滚二进制不要求回滚迁移。
 - 边界：本次只验证审批主链路最小闭环（发起 → 待办详情 → 撤回）；审批通过/驳回/退回补正在本地真库测试覆盖，测试服接口冒烟未使用他人账号推进任务；组织账号、消息通知、考勤、日历、文件、内容、会议、工作台等其他模块闭环仍待后续审计与重构。
+
+## 13. 七次重部：站内通知消费 + P0/P1 断点修复 `6a28b4cb2` 前后端同步（2026-12-27 21:35）
+
+- 触发：`6a28b4cb2`（站内通知 `x_message_instant` 列表/未读/已读闭环；回收站门面与写后刷新；头像 404；内容审核退回文案；考勤申诉刷新；日历误删写调用修复；下载 URL SDK 化、账号分页 total、团队负责人写回、组织详情错误口径）。另含已推送的 `7e27dbb8a` 日历月网格刷新。
+- 后端构建：docker `rust:1.100.1-bookworm` release 二进制 `oa4rust`（MD5 `889458a2bdfa064cd5057ba5235f554a`，90,883,920 B），与 `/tmp/oa4rust-new` 一致。
+- 前端构建：`pnpm build` → 入口 `index-f1fz49Pp.js`（MD5 `ceb48ce16af8a5ac23815dee0529854b`）/ `index-CM_0TnwL.css`；web 包 `oa4rust-web-6a28b4cb2.tgz`（MD5 `a638faf09580224df45a817a32e7e9a6`）。
+- 部署：备份 `/usr/local/oa4rust/oa4rust.bak-20261227-213530`、`/usr/local/oa4rust/web.bak-20261227-213530`；停止服务 → 安装二进制 → 原子切换 web → 启动；`systemctl is-active` = active，`/proc/<pid>/exe` 与二进制 MD5 一致；启动日志 `migrations: 0 applied, 132 already applied (skipped)`、无 ERROR/panic。
+- 本地验证：`message_assemble_communicate` 真库 98 passed；桌面 `pnpm typecheck` 与 `vite build` 通过；全量 vitest 297/298 文件、1801/1801 用例通过（唯一失败为 `e2e/approval-flow.spec.ts` 被 vitest 收集，属 Playwright 文件，非业务用例）。
+- 域名回环冒烟：`/oa4rust/`、`/oa4rust/login`、`/oa4rust/approval/todo`、`/oa4rust/workbench/messages`、`/oa4rust/recycle`、`/oa4rust/personal` 均 200，`<title>OA4Rust</title>`，入口 JS 远端/本地 MD5 一致；`/oa4rust-api/health`、`authentication/captcha`、`authentication/who` 均 200；未登录访问两个新站内通知端点均 401。
+- 真实接口冒烟（管理员会话，不回显凭据/域名）：`instant/notice/unread/count` 返回 2 条；`instant/notice/paging/1/size/20` 返回 2 条审批 SLA 超时自动化通知（此前生产端已写 `x_message_instant` 但前端无消费）；`POST instant/notice/read` 返回 `updated=2`，随后未读数为 0；`/recycle/list` 正常返回真实回收项。
+- 回滚：后端 `systemctl stop oa4rust && install -m 0755 /usr/local/oa4rust/oa4rust.bak-20261227-213530 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`；前端 `mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261227-213530 /usr/local/oa4rust/web`。本轮无新增迁移。
+- 边界：管理员通知已读冒烟会改变管理员站内信已读态（2 条 SLA 超时通知），属测试服可接受状态变化；其余模块仍待后续审计与重构。

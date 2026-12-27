@@ -96,7 +96,7 @@
             {{ loadingMore ? '加载中…' : '加载更多' }}
           </button>
         </div>
-        <Pagination :page="page" :page-size="pageSize" :total="filteredAccounts.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
+        <Pagination :page="page" :page-size="pageSize" :total="serverTotal ?? filteredAccounts.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </AsyncState>
     </section>
 

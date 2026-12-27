@@ -289,12 +289,12 @@ const detailQuery = useQuery({
   enabled: computed(() => !!selectedPersonId.value),
   queryFn: async () => {
     const response: any = await orgPersonService.getPersonDetail(selectedPersonId.value)
-    return (response?.data?.data ?? response?.data ?? response ?? {}) as Record<string, unknown>
+    return (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>
   },
 })
 const personDetail = computed(() => detailQuery.data.value ?? null)
 // t196：403 = 无管理员权限，交给 od-admin-required 提示；不再伪装成空列表或原始错误。
-const directoryForbidden = computed(() => isForbiddenError(treeQuery.error.value ?? peopleQuery.error.value))
+const directoryForbidden = computed(() => isForbiddenError(treeQuery.error.value) || isForbiddenError(peopleQuery.error.value))
 const loadError = computed(() => {
   if (directoryForbidden.value) return ''
   const e = treeQuery.error.value ?? peopleQuery.error.value
