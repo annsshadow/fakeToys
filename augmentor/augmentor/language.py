@@ -81,8 +81,12 @@ def translate_dataset(items: List[Dict[str, Any]], *, backend: Any,
 
     Returns:
         `total` / `batches` / `batch_size` / `target_lang` / `supported_langs` / `items` /
-        `failed` / `failed_indices`（**全数据集** 0 起下标，升序）/ `errors`（前 20 条
-        `{index, error}` 样本）/ `errors_truncated`
+        `failed` / `failed_indices`（**全数据集** 0 起下标，升序）/ `skipped` /
+        `skipped_indices`（全数据集下标，升序；空文本或已是目标语言、未调用模型的
+        条目）/ `errors`（前 20 条 `{index, error}` 样本）/ `errors_truncated`
+
+        `failed=0` 不代表每条都经模型翻译：实际翻译条数是
+        `total - failed - skipped`。
 
     Raises:
         ModelNotConfiguredError: backend 为 None
@@ -121,6 +125,8 @@ def translate_dataset(items: List[Dict[str, Any]], *, backend: Any,
     translated: List[Dict[str, Any]] = []
     failures: List[Dict[str, Any]] = []
     failed_total = 0
+    skipped_total = 0
+    skipped_indices: List[int] = []
     for start in range(0, len(items), batch_size):
         report = support.batch_translate(
             items[start:start + batch_size],
@@ -130,6 +136,8 @@ def translate_dataset(items: List[Dict[str, Any]], *, backend: Any,
         )
         translated.extend(report["items"])
         failed_total += report["failed"]
+        skipped_total += report["skipped"]
+        skipped_indices.extend(index + start for index in report["skipped_indices"])
         failures.extend({"index": record["index"] + start, "error": record["error"]}
                         for record in report["errors"])
 
@@ -143,6 +151,8 @@ def translate_dataset(items: List[Dict[str, Any]], *, backend: Any,
         "items": translated,
         "failed": failed_total,
         "failed_indices": [record["index"] for record in failures],
+        "skipped": skipped_total,
+        "skipped_indices": skipped_indices,
         "errors": failures[:sample_limit],
         "errors_truncated": failed_total > sample_limit,
     }

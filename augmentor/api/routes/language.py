@@ -136,6 +136,9 @@ class TranslateResponse(BaseModel):
     后四只是失败回执面（L221 / A270）：逐条翻译异常过去被吞成「回退原文」，端点回 200 时
     调用方读不出产物里混着原文。`failed_indices` 是全量下标（可直接指回 `input_file`），
     `errors` 是前 20 条样本、`errors_truncated` 说明样本是否收窄——计数与下标不随样本收窄。
+    `skipped` / `skipped_indices` 是未调用模型的条目（源文本为空/缺失，或已是目标
+    语言）：`failed=0` 不等于每条都翻了，实际经模型翻译的条数为
+    `total - failed - skipped`。
 
     `output_file` 只在请求给了落盘口时才非空，值是**已 resolve 的绝对路径**（与
     `convert` / `aggregate` 同形）：调用方拿它去核对盘上那一份，而不是把响应体里的
@@ -154,6 +157,8 @@ class TranslateResponse(BaseModel):
     output_file: Optional[str] = None
     failed: int
     failed_indices: List[int]
+    skipped: int = 0
+    skipped_indices: List[int] = []
     errors: List[Dict[str, Any]]
     errors_truncated: bool
     token_usage: TokenUsage

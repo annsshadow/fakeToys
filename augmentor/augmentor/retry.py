@@ -15,6 +15,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Tuple, Type
 
+from .exceptions import ModelResponseError
 from .validation import require_count, require_positive, require_ratio, require_seconds
 
 logger = logging.getLogger(__name__)
@@ -440,7 +441,10 @@ def classify_error(exc: BaseException) -> Tuple[bool, Optional[float]]:
        若有 ``Retry-After`` 则优先采用；
     3. 其它 4xx（400 / 401 / 403 / 404 / 422…）→ **不可重试**：
        这类是请求本身有问题，重试只会浪费配额与时间；
-    4. 无法判定状态码的异常 → **可重试**（保持既有的宽松行为）。
+    4. ``ModelResponseError``（响应正文为空 / 被截断 / 被内容过滤）→
+       **不可重试**：请求已经成功返回，重发同一份 prompt 只会再花一次配额并
+       大概率得到同样的截断结果；
+    5. 无法判定状态码的异常 → **可重试**（保持既有的宽松行为）。
 
     Args:
         exc: 异常实例
@@ -448,6 +452,9 @@ def classify_error(exc: BaseException) -> Tuple[bool, Optional[float]]:
     Returns:
         ``(是否可重试, 建议等待秒数)``
     """
+    if isinstance(exc, ModelResponseError):
+        return False, None
+
     # requests 惰性导入：缺失时降级为状态码判断（与曾经的顶层 try/except 同语义）。
     try:
         import requests

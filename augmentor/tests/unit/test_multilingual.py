@@ -141,7 +141,8 @@ class TestBatchTranslate:
         support = MultilingualSupport(model_backend=FakeBackend())
         assert support.batch_translate([]) == {
             "items": [], "total": 0, "failed": 0,
-            "failed_indices": [], "errors": [],
+            "failed_indices": [], "skipped": 0,
+            "skipped_indices": [], "errors": [],
         }
 
     def test_rejects_unsupported_target(self):
