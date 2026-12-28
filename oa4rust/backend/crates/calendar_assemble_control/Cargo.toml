@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 publish.workspace = true
 name = "calendar_assemble_control"
 version.workspace = true
@@ -22,3 +22,4 @@ workspace = true
 
 [dev-dependencies]
 shared = { path = "../shared", features = ["testing"] }
+calendar = { path = "../calendar" }
