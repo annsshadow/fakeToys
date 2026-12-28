@@ -65,7 +65,7 @@ def load_sentence_model() -> Any:
 
     from sentence_transformers import SentenceTransformer
 
-    return SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+    return SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2", local_files_only=not _model_download_allowed())
 
 
 def _hash_degrade(reason: str) -> Tuple[str, ...]:
@@ -166,9 +166,9 @@ def embed_texts_with_mode(texts: List[str], dimension: int) -> Tuple[EmbeddedVec
                 )
             vectors = list(normalize_vectors(rows))
             return EmbeddedVectors(vectors, _REAL_BACKEND, dimension), backend
-        except (ImportError, VectorError) as exc:
+        except (ImportError, OSError, VectorError) as exc:
             logger.warning("C19 真实语义嵌入不可用，降级为哈希嵌入：%s", exc)
-            reason = "model_unavailable" if isinstance(exc, ImportError) else f"dimension: {exc}"
+            reason = "model_unavailable" if isinstance(exc, (ImportError, OSError)) else f"dimension: {exc}"
             degraded_reasons = _hash_degrade(reason)
     else:
         degraded_reasons = _hash_degrade("model_unavailable")
@@ -390,3 +390,10 @@ def _chroma_status(backend: str, dimension: int,
         "collection": collection,
         "storage_dir": str(root),
     }
+
+
+def _model_download_allowed() -> bool:
+    """联网下载模型是否被显式允许（与 model_manager 同一口径）。"""
+    from .model_manager import model_download_allowed
+
+    return model_download_allowed()

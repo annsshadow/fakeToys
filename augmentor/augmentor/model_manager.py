@@ -3,11 +3,23 @@
 
 """共享模型管理器 - 单例模式"""
 
-import threading
 import logging
+import os
+import threading
 from typing import Optional
 
 logger = logging.getLogger(__name__)
+
+#: 是否允许联网下载 HuggingFace 模型；默认关闭。离线环境里 huggingface_hub
+#: 会对不可达请求反复退避重试（实测一次加载 >150s），而模型缺失本来就有确定性
+#: 降级路径；需要首次下载时显式设 AUGMENTOR_ALLOW_MODEL_DOWNLOAD=1。
+_MODEL_DOWNLOAD_ENV = "AUGMENTOR_ALLOW_MODEL_DOWNLOAD"
+
+
+def model_download_allowed() -> bool:
+    """当前进程是否允许联网下载 HuggingFace 模型（默认不允许）。"""
+    value = os.environ.get(_MODEL_DOWNLOAD_ENV, "")
+    return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
 class ModelManager:
@@ -50,7 +62,10 @@ class ModelManager:
             
             try:
                 from sentence_transformers import SentenceTransformer
-                self._sentence_model = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
+                self._sentence_model = SentenceTransformer(
+                    'paraphrase-multilingual-MiniLM-L12-v2',
+                    local_files_only=not model_download_allowed(),
+                )
                 logger.info("加载 sentence-transformers 模型成功（共享实例）")
                 return self._sentence_model
             except ImportError:

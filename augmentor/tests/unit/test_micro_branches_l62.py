@@ -84,8 +84,9 @@ class TestModelManagerRaceBranches:
 
     def test_loads_sentence_transformer_success_path(self, monkeypatch):
         class _FakeST:
-            def __init__(self, name):
+            def __init__(self, name, **kwargs):
                 self.name = name
+                self.kwargs = kwargs
 
         fake_st = ModuleType("sentence_transformers")
         fake_st.SentenceTransformer = _FakeST
@@ -93,8 +94,19 @@ class TestModelManagerRaceBranches:
 
         mm = ModelManager()
         mm._sentence_model = None
-        assert isinstance(mm.get_sentence_model(), _FakeST)
+        loaded = mm.get_sentence_model()
+        assert isinstance(loaded, _FakeST)
+        assert loaded.kwargs["local_files_only"] is True
         mm._sentence_model = None
+
+    def test_model_download_is_opt_in_via_env(self, monkeypatch):
+        """默认只用本地缓存；显式设 AUGMENTOR_ALLOW_MODEL_DOWNLOAD=1 才允许联网下载"""
+        from augmentor.model_manager import model_download_allowed
+
+        monkeypatch.delenv("AUGMENTOR_ALLOW_MODEL_DOWNLOAD", raising=False)
+        assert model_download_allowed() is False
+        monkeypatch.setenv("AUGMENTOR_ALLOW_MODEL_DOWNLOAD", "1")
+        assert model_download_allowed() is True
 
 
 class TestErnieTokenDoubleCheck:
