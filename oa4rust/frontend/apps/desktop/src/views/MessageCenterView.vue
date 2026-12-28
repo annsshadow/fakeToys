@@ -16,6 +16,25 @@
         <li v-for="(item, i) in noticeItems" :key="i" class="o2-list-row"><div class="o2-row-main"><span class="o2-row-title">{{ item.content }}</span></div><div class="o2-row-sub"><span>{{ item.sender ?? '—' }}</span><span>{{ item.createTime }}</span></div></li>
       </ul>
     </section>
+    <section class="o2-card notice-section" aria-label="站内通知">
+      <div class="o2-panel-head">
+        <h2>站内通知</h2>
+        <span class="o2-panel-head__meta">未读 {{ noticeUnreadValue ?? '—' }} 条 · 共 {{ notices.length }} 条</span>
+      </div>
+      <ul v-if="notices.length" class="o2-list notice-rows">
+          <li v-for="row in notices" :key="row.id" class="o2-list-row">
+            <div class="o2-row-main">
+              <span v-if="!row.isRead" class="o2-pill o2-pill--danger">●未读</span>
+              <span v-else class="o2-pill">已读</span>
+              <span class="o2-row-title">{{ noticeText(row) }}</span>
+            </div>
+            <div class="o2-row-sub"><span>站内通知</span><span>{{ timeText(row.createTime) }}</span></div>
+            <div v-if="!row.isRead" class="o2-row-actions"><button type="button" class="o2-cta-link" @click="markNoticeRead(row)">标为已读</button></div>
+            <div v-if="expandedNoticeId === String(row.id)" class="mc-row-detail"><p class="mc-detail-content">{{ row.body }}</p></div>
+          </li>
+      </ul>
+      <p v-else class="o2-panel-head__meta">暂无站内通知</p>
+    </section>
     <section class="o2-card list-section" role="region" aria-label="消息列表">
       <div class="o2-panel-head">
         <h2>近期消息</h2>
@@ -42,11 +61,20 @@ import { computed, ref } from 'vue'
 import { AsyncState, EmptyState, PageHeader, NoticeBar } from '@oa4rust/ui'
 import { workbenchService } from '../../../../packages/apis/src/domainFacades'
 import { formatBusinessDateTime, parseServerDate } from '../utils/date'
+import { unwrapPage } from '../utils/pageEnvelope'
 import { describeListError } from './listQuery'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 const size = ref(20)
 const unread = useQuery({ queryKey: ['r4', 'workbench', 'unread'], queryFn: async () => { const r: any = requireSuccess(await workbenchService.unreadCount()); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
 const unreadValue = computed<number | null>(() => unread.data.value ?? null)
+const noticeUnread = useQuery({ queryKey: ['r4', 'workbench', 'noticeUnread'], queryFn: async () => { const r: any = requireSuccess(await workbenchService.noticeUnreadCount()); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
+const noticeUnreadValue = computed<number | null>(() => noticeUnread.data.value ?? null)
+const noticesQuery = useQuery({
+  queryKey: ['r4', 'workbench', 'notices', size],
+  queryFn: async () => unwrapPage(await workbenchService.listNotice(1, size.value)).rows,
+})
+const notices = computed<any[]>(() => noticesQuery.data.value ?? [])
+const expandedNoticeId = ref('')
 const messages = useQuery({ queryKey: ['r4', 'workbench', 'messages', size], queryFn: async () => { const r: any = requireSuccess(await workbenchService.listRecentMessages(size.value)); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
 const rows = computed<any[]>(() => messages.data.value ?? [])
 function noticeText(item: unknown): string { const row = item as Record<string, unknown>; return String(row.title ?? row.content ?? row.text ?? row.subject ?? String(row.id ?? '')) }
@@ -56,7 +84,14 @@ function conversationLabel(row: any): string { const id = String(row.conversatio
 // 时间展示统一为 YYYY-MM-DD HH:mm：先判可解析，再交给既有 formatBusinessDateTime。
 // 该函数解析失败时回落原始值，而本页要求空值/脏值显示「—」，故这里先判一次（不新建格式化逻辑）。
 function timeText(value: unknown): string { return parseServerDate(value) ? formatBusinessDateTime(value) : '—' }
-const noticeItems = computed(() => rows.value.slice(0, 3).map((row) => ({ content: noticeText(row), sender: row.sender ?? row.from ?? null, createTime: timeText(row.createTime) })))
+const noticeItems = computed(() => {
+  const digest = notices.value.slice(0, 3).map((row) => ({
+    content: noticeText(row),
+    sender: '站内通知',
+    createTime: timeText(row.createTime),
+  }))
+  return digest.length ? digest : rows.value.slice(0, 3).map((row) => ({ content: noticeText(row), sender: row.sender ?? row.from ?? null, createTime: timeText(row.createTime) }))
+})
 const loadError = computed(() => { const f = [unread, messages].find((q) => q.isError.value); return f ? describeListError('消息中心数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r4', 'workbench'] }) }
@@ -88,6 +123,16 @@ async function markRead(row: any): Promise<void> {
     markReadError.value = describeFailure('标记已读失败', error)
   } finally {
     markingRead.delete(conversationId)
+  }
+}
+async function markNoticeRead(row: any): Promise<void> {
+  markReadError.value = ''
+  try {
+    requireSuccess(await workbenchService.readNotice(String(row.id)))
+    await qc.invalidateQueries({ queryKey: ['r4', 'workbench', 'notices'] })
+    await qc.invalidateQueries({ queryKey: ['r4', 'workbench', 'noticeUnread'] })
+  } catch (error) {
+    markReadError.value = describeFailure('标记已读失败', error)
   }
 }
 </script>

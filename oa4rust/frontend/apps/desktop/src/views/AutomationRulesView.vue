@@ -79,23 +79,23 @@
         title="暂无自动化规则"
         description="创建规则后，审批完成会自动执行动作。"
       />
-      <table v-else-if="rules.length" class="o2-table" data-testid="automation-rule-table">
-        <thead>
-          <tr><th>名称</th><th>触发事件</th><th>动作</th><th>启用</th><th>操作</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="rule in rules" :key="rule.id" data-testid="automation-rule-row">
-            <td class="o2-cell-strong">{{ rule.name }}</td>
-            <td>{{ rule.event }}</td>
-            <td>{{ describeAction(rule) }}</td>
-            <td>{{ rule.enabled ? '已启用' : '已停用' }}</td>
-            <td class="o2-cell-actions">
-              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'编辑规则 ' + rule.name" @click="openEdit(rule)">编辑</button>
-              <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :aria-label="'删除规则 ' + rule.name" @click="askDelete(rule)">删除</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <DataTable
+        v-else-if="rules.length"
+        :columns="columns"
+        :rows="tableRows"
+        :row-key="(row) => String(row.id ?? '')"
+        :table-attrs="{ 'data-testid': 'automation-rule-table' }"
+        :row-attrs="() => ({ 'data-testid': 'automation-rule-row' })"
+      >
+        <template #cell-name="{ row }"><span class="o2-cell-strong">{{ rowName(row) }}</span></template>
+        <template #cell-event="{ row }">{{ rowEvent(row) }}</template>
+        <template #cell-action="{ row }">{{ rowAction(row) }}</template>
+        <template #cell-enabled="{ row }">{{ rowEnabled(row) }}</template>
+        <template #actions="{ row }">
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'编辑规则 ' + rowName(row)" @click="editRow(row)">编辑</button>
+          <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :aria-label="'删除规则 ' + rowName(row)" @click="deleteRow(row)">删除</button>
+        </template>
+      </DataTable>
 
       <ConfirmDialog
         :open="deleteTarget !== null"
@@ -116,7 +116,8 @@
 <script setup lang="ts">
 import { approvalTaskService, type AutomationRule } from '../../../../packages/apis/src/domainFacades'
 import { useSession } from '@oa4rust/sdk/vue'
-import { PageHeader, AsyncState, EmptyState, ConfirmDialog } from '@oa4rust/ui'
+import { PageHeader, AsyncState, EmptyState, ConfirmDialog, DataTable } from '@oa4rust/ui'
+import type { TableColumn } from '@oa4rust/ui'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { toast } from '../utils/toast'
 
@@ -124,6 +125,20 @@ const session = useSession()
 const isAdmin = computed(() =>
   (session.state.user?.roles ?? []).some((role) => String(role).toLowerCase() === 'admin'),
 )
+
+const columns: TableColumn[] = [
+  { key: 'name', label: '名称' },
+  { key: 'event', label: '触发事件' },
+  { key: 'action', label: '动作' },
+  { key: 'enabled', label: '启用' },
+]
+const tableRows = computed<Record<string, unknown>[]>(() => rules.value as unknown as Record<string, unknown>[])
+function rowName(row: Record<string, unknown>): string { return String(row.name ?? '') }
+function rowEvent(row: Record<string, unknown>): string { return String(row.event ?? '') }
+function rowAction(row: Record<string, unknown>): string { return describeAction(row as unknown as AutomationRule) }
+function rowEnabled(row: Record<string, unknown>): string { return row.enabled ? '已启用' : '已停用' }
+function editRow(row: Record<string, unknown>): void { openEdit(row as unknown as AutomationRule) }
+function deleteRow(row: Record<string, unknown>): void { askDelete(row as unknown as AutomationRule) }
 
 const rules = ref<AutomationRule[]>([])
 const loading = ref(false)

@@ -32,6 +32,14 @@ pub struct WorklogListRow {
 
 impl WorklogListRow {
     pub(crate) fn from_row(row: &Row) -> Self {
+        let mut content = row.get::<_, Option<String>>("xcontent").unwrap_or_default();
+        if row.get::<_, Option<String>>("xactivityType").as_deref() == Some("return") {
+            if let Ok(event) = serde_json::from_str::<serde_json::Value>(&content) {
+                if let Some(reason) = event.get("reason").and_then(|value| value.as_str()) {
+                    content = reason.to_owned();
+                }
+            }
+        }
         Self {
             id: row.get::<_, Option<String>>("xid").unwrap_or_default(),
             job: row.get::<_, Option<String>>("xjob").unwrap_or_default(),
@@ -60,7 +68,7 @@ impl WorklogListRow {
                 .get::<_, Option<String>>("xupdateTime")
                 .unwrap_or_default(),
             // t149：审批意见原文（x_record.content）与动作中文语义（按 record_type 映射，SQL 侧已映射）。
-            content: row.get::<_, Option<String>>("xcontent").unwrap_or_default(),
+            content,
             action: row.get::<_, Option<String>>("xaction").unwrap_or_default(),
         }
     }

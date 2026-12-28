@@ -2,13 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { App } from 'vue'
-import './theme/dark.css'
-import './theme/tokens.css'
-import './theme/modern.css'
-import './theme/ai-tokens.css'
-import './theme/table.css'
-import './theme/list.css'
-import './theme/button.css'
 
 import AppShell from './components/AppShell.vue'
 import LoginScreen from './components/LoginScreen.vue'

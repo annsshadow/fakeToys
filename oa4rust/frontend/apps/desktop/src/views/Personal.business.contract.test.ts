@@ -60,6 +60,17 @@ vi.mock('@oa4rust/sdk', () => ({
     },
     upload: () => Promise.resolve({ type: 'success', data: {} }),
   },
+  ApiError: class ApiError extends Error {
+    status = 0
+    payload?: unknown
+    constructor(message: string, status = 0, payload?: unknown) {
+      super(message)
+      this.status = status
+      this.payload = payload
+    }
+  },
+  extractErrorMessage: (payload: any) =>
+    payload?.type === 'error' ? String(payload?.message ?? payload?.prompt ?? '') : '',
 }))
 
 vi.mock('../utils/toast', () => ({

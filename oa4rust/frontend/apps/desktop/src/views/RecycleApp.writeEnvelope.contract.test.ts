@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment node
 /**
- * R384 契约：PC RecycleApp.vue 五个真实写链在 HTTP200 + type:error、
- * 权威 resumed/deleted:false、批量 allSettled fulfilled 假成功时，
- * 必须错误提示、不得删行/清空/误报成功。
+ * R384 契约：PC RecycleApp.vue 五个真实写链经 recycleService 门面发出，
+ * 在 HTTP200 + type:error、权威 resumed/deleted:false、批量 allSettled fulfilled 假成功时，
+ * 必须错误提示、不得重载列表/误报成功；成功写入后必须重载服务端真列表。
  * type 判定为主：type:success（或 type 缺省且 success 非 false）为成功前提；
  * 传 flagKey 时额外要求 data[flagKey] 或顶层 [flagKey] 严格 === true。
- * 源码级函数体真执行（Function/AsyncFunction 注入 ref/toast/confirmMsg），非文本断言。
+ * 源码级函数体真执行（Function/AsyncFunction 注入 ref/toast/confirmMsg/recycleService/loadItems），非文本断言。
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -71,6 +71,11 @@ const succeeded: Succeeded = helperBody
   ? (new Function('resp', 'flagKey', stripTs(helperBody!)) as Succeeded)
   : ((() => false) as Succeeded)
 
+const reloadBody = safeBody('async function loadItems(')
+const reloadItems: (...args: unknown[]) => Promise<void> = reloadBody
+  ? (new AsyncFn('reloadListQueries', 'qc', 'RECYCLE_QUERY_KEY', 'selectedIds', stripTs(reloadBody!)) as (...args: unknown[]) => Promise<void>)
+  : (async () => {})
+
 function ref<T>(v: T): { value: T } {
   return { value: v }
 }
@@ -106,18 +111,23 @@ function makeCtx(opts: Opts) {
   let postCalls = 0,
     deleteCalls = 0,
     confirmCalls = 0,
+    reloadCalls = 0,
     respondIdx = 0
   const response = (): unknown => {
     if (opts.reject) throw opts.reject
     if (opts.resps) return opts.resps[respondIdx++]
     return opts.resp
   }
-  const api = {
-    post: async (): Promise<unknown> => {
+  const recycleService = {
+    resume: async (): Promise<unknown> => {
       postCalls++
       return response()
     },
-    delete: async (): Promise<unknown> => {
+    permanentDelete: async (): Promise<unknown> => {
+      deleteCalls++
+      return response()
+    },
+    empty: async (): Promise<unknown> => {
       deleteCalls++
       return response()
     },
@@ -125,6 +135,10 @@ function makeCtx(opts: Opts) {
   const confirmMsg = async (): Promise<boolean> => {
     confirmCalls++
     return opts.confirmed !== false
+  }
+  const loadItems = async (): Promise<void> => {
+    reloadCalls++
+    await reloadItems(() => Promise.resolve(), {}, [], selectedIds)
   }
   const a = { id: 'R384-A', name: '项目A', deleted: true }
   const b = { id: 'R384-B', name: '项目B', deleted: true }
@@ -134,8 +148,9 @@ function makeCtx(opts: Opts) {
   const busy = ref<boolean>(opts.busy ?? false)
   const inject = [
     'recycleWriteSucceeded',
+    'loadItems',
     'ref',
-    'api',
+    'recycleService',
     'toast',
     'confirmMsg',
     'allItems',
@@ -143,7 +158,7 @@ function makeCtx(opts: Opts) {
     'busy',
     'item',
   ]
-  const args = [succeeded, ref, api, toast, confirmMsg, allItems, selectedIds, busy, a]
+  const args = [succeeded, loadItems, ref, recycleService, toast, confirmMsg, allItems, selectedIds, busy, a]
   const run = (sig: string): Promise<void> => (compile(sig, inject) as (...a: unknown[]) => Promise<void>)(...args)
   return {
     toasts,
@@ -155,7 +170,7 @@ function makeCtx(opts: Opts) {
     runBatchResume: () => run('async function batchResume('),
     runBatchDelete: () => run('async function batchDelete('),
     runEmptyRecycle: () => run('async function emptyRecycle('),
-    counts: (): Record<string, number> => ({ postCalls, deleteCalls, confirmCalls }),
+    counts: (): Record<string, number> => ({ postCalls, deleteCalls, confirmCalls, reloadCalls }),
   }
 }
 
@@ -194,6 +209,7 @@ describe('R384 单项目写链失败保留行', () => {
     expect(ctx.toasts.error.join('|')).toContain('R384 resume rejected')
     expect(ctx.allItems.value.length).toBe(3)
     expect(ctx.selectedIds.value.length).toBe(0)
+    expect(ctx.counts().reloadCalls).toBe(0)
   })
   it('resume resumed:false：权威 bool 失败保留行', async () => {
     const ctx = makeCtx({ resp: { type: 'success', data: { resumed: false }, message: '未恢复' } })
@@ -201,12 +217,14 @@ describe('R384 单项目写链失败保留行', () => {
     expect(ctx.toasts.success.length).toBe(0)
     expect(ctx.toasts.error.join('|')).toContain('未恢复')
     expect(ctx.allItems.value.length).toBe(3)
+    expect(ctx.counts().reloadCalls).toBe(0)
   })
   it('permanentDelete type:error：透传错误、不删行', async () => {
     const ctx = makeCtx({ resp: { type: 'error', message: 'R384 delete rejected' } })
     await ctx.runPermanentDelete()
     expect(ctx.toasts.error.join('|')).toContain('R384 delete rejected')
     expect(ctx.allItems.value.length).toBe(3)
+    expect(ctx.counts().reloadCalls).toBe(0)
   })
   it('permanentDelete deleted:false：保留行', async () => {
     const ctx = makeCtx({ resp: { type: 'success', data: { deleted: false }, message: '未删除' } })
@@ -214,6 +232,7 @@ describe('R384 单项目写链失败保留行', () => {
     expect(ctx.toasts.success.length).toBe(0)
     expect(ctx.toasts.error.join('|')).toContain('未删除')
     expect(ctx.allItems.value.length).toBe(3)
+    expect(ctx.counts().reloadCalls).toBe(0)
   })
   it('permanentDelete confirm 取消：零 DELETE、零行变动', async () => {
     const ctx = makeCtx({ confirmed: false, resp: { type: 'success', data: { deleted: true } } })
@@ -225,14 +244,13 @@ describe('R384 单项目写链失败保留行', () => {
     const ctx = makeCtx({ resp: { type: 'success', data: { resumed: true } } })
     await ctx.runResume()
     expect(ctx.toasts.error.length).toBe(0)
-    expect(ctx.allItems.value.length).toBe(2)
-    expect(ctx.allItems.value.some((x: any) => x.id === 'R384-A')).toBe(false)
+    expect(ctx.counts().reloadCalls).toBe(1)
   })
   it('permanentDelete 真成功（deleted:true）删行', async () => {
     const ctx = makeCtx({ resp: { type: 'success', data: { deleted: true } } })
     await ctx.runPermanentDelete()
     expect(ctx.toasts.error.length).toBe(0)
-    expect(ctx.allItems.value.length).toBe(2)
+    expect(ctx.counts().reloadCalls).toBe(1)
   })
   it('非2xx resume：catch 报错保留行', async () => {
     const ctx = makeCtx({ reject: new Error('HTTP 500') })
@@ -240,6 +258,7 @@ describe('R384 单项目写链失败保留行', () => {
     expect(ctx.toasts.success.length).toBe(0)
     expect(ctx.toasts.error.join('|')).toContain('HTTP 500')
     expect(ctx.allItems.value.length).toBe(3)
+    expect(ctx.counts().reloadCalls).toBe(0)
   })
 })
 
@@ -257,6 +276,7 @@ describe('R384 批量写链按 helper 判真', () => {
     expect(ctx.toasts.error.join('|')).toContain('E-A')
     expect(ctx.allItems.value.length).toBe(3)
     expect(ctx.selectedIds.value.length).toBe(2)
+    expect(ctx.counts().reloadCalls).toBe(0)
   })
   it('batchResume 混合成功/失败：仅成功项删行，ok 按真实成功数', async () => {
     const ctx = makeCtx({
@@ -269,9 +289,7 @@ describe('R384 批量写链按 helper 判真', () => {
     await ctx.runBatchResume()
     expect(ctx.toasts.success.join('|')).toContain('已恢复 1 个项目')
     expect(ctx.toasts.success.join('|')).toContain('1 个失败')
-    expect(ctx.allItems.value.length).toBe(2)
-    expect(ctx.allItems.value.some((x: any) => x.id === 'R384-A')).toBe(false)
-    expect(ctx.allItems.value.some((x: any) => x.id === 'R384-B')).toBe(true)
+    expect(ctx.counts().reloadCalls).toBe(1)
     expect(ctx.selectedIds.value).toEqual(['R384-B'])
   })
   it('batchDelete 全 type:error：ok=0、失败保留行', async () => {
@@ -286,6 +304,7 @@ describe('R384 批量写链按 helper 判真', () => {
     expect(ctx.toasts.success.length).toBe(0)
     expect(ctx.allItems.value.length).toBe(3)
     expect(ctx.selectedIds.value.length).toBe(2)
+    expect(ctx.counts().reloadCalls).toBe(0)
   })
   it('batchDelete 混合成功/失败：仅成功项删行，ok 按真实成功数', async () => {
     const ctx = makeCtx({
@@ -298,9 +317,7 @@ describe('R384 批量写链按 helper 判真', () => {
     await ctx.runBatchDelete()
     expect(ctx.toasts.success.join('|')).toContain('已永久删除 1 个项目')
     expect(ctx.toasts.success.join('|')).toContain('1 个失败')
-    expect(ctx.allItems.value.length).toBe(2)
-    expect(ctx.allItems.value.some((x: any) => x.id === 'R384-A')).toBe(false)
-    expect(ctx.allItems.value.some((x: any) => x.id === 'R384-B')).toBe(true)
+    expect(ctx.counts().reloadCalls).toBe(1)
   })
   it('batchResume confirm 取消：零 POST、零行变动', async () => {
     const ctx = makeCtx({ confirmed: false, selected: ['R384-A'], resp: { type: 'success', data: { resumed: true } } })
@@ -319,7 +336,7 @@ describe('R384 批量写链按 helper 判真', () => {
     await ctx.runBatchResume()
     expect(ctx.toasts.success.join('|')).toContain('已恢复 2 个项目')
     expect(ctx.toasts.error.length).toBe(0)
-    expect(ctx.allItems.value.length).toBe(1)
+    expect(ctx.counts().reloadCalls).toBe(1)
     expect(ctx.selectedIds.value.length).toBe(0)
   })
 })
@@ -330,6 +347,7 @@ describe('R384 emptyRecycle 失败不清空', () => {
     await ctx.runEmptyRecycle()
     expect(ctx.toasts.error.join('|')).toContain('R384 empty rejected')
     expect(ctx.allItems.value.length).toBe(3)
+    expect(ctx.counts().reloadCalls).toBe(0)
   })
   it('confirm 取消：零 DELETE、保留行', async () => {
     const ctx = makeCtx({ confirmed: false, resp: { type: 'success', data: { value: true } } })
@@ -341,7 +359,7 @@ describe('R384 emptyRecycle 失败不清空', () => {
     const ctx = makeCtx({ resp: { type: 'success', data: { value: true } } })
     await ctx.runEmptyRecycle()
     expect(ctx.toasts.error.length).toBe(0)
-    expect(ctx.allItems.value.length).toBe(0)
+    expect(ctx.counts().reloadCalls).toBe(1)
     expect(ctx.selectedIds.value.length).toBe(0)
   })
 })

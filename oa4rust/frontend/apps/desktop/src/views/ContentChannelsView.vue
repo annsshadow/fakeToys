@@ -47,23 +47,25 @@
       <p v-if="query.isLoading.value" role="status" class="cc-state">加载中...</p>
       <div v-else-if="loadError" role="alert" class="cc-state cc-error"><span>{{ loadError }}</span><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="reload">重试</button></div>
       <p v-else-if="!rows.length" role="status" class="cc-state">暂无栏目</p>
-      <div v-else class="o2-table-wrap">
-        <table class="o2-table cc-table">
-          <thead><tr><th>名称</th><th>上级</th><th class="o2-cell-num">排序</th><th>状态</th><th>描述</th><th>更新</th><th>操作</th></tr></thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.id ?? row.name" data-testid="content-channel-row">
-              <td class="o2-cell-strong">{{ row.name ?? '—' }}</td>
-              <td>{{ row.parentId ?? '—' }}</td><td class="o2-cell-num">{{ row.sortOrder ?? '—' }}</td>
-              <td><StatusTag :status="String(row.status ?? '')" :label-map="STATUS_LABELS" :tone-map="STATUS_TONES" /></td>
-              <td>{{ row.description ?? '—' }}</td><td>{{ formatBusinessDateTime(row.updateTime ?? '—') }}</td>
-              <td class="cc-row-actions">
-                <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="editRow(row)">编辑</button>
-                <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!row.id" @click="askDeleteRow(row)">删除</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="tableRows"
+        :row-key="(row) => String(row.id ?? row.name ?? '')"
+        :table-attrs="{ class: 'cc-table' }"
+        :row-attrs="() => ({ 'data-testid': 'content-channel-row' })"
+      >
+        <template #cell-name="{ row }"><span class="o2-cell-strong">{{ row.name ?? '—' }}</span></template>
+        <template #cell-parentId="{ row }">{{ row.parentId ?? '—' }}</template>
+        <template #cell-sortOrder="{ row }">{{ row.sortOrder ?? '—' }}</template>
+        <template #cell-status="{ row }"><StatusTag :status="String(row.status ?? '')" :label-map="STATUS_LABELS" :tone-map="STATUS_TONES" /></template>
+        <template #cell-description="{ row }">{{ row.description ?? '—' }}</template>
+        <template #cell-updateTime="{ row }">{{ formatBusinessDateTime(String(row.updateTime ?? '—')) }}</template>
+        <template #actions="{ row }">
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="editTableRow(row)">编辑</button>
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!row.id" @click="deleteTableRow(row)">删除</button>
+        </template>
+      </DataTable>
     </section>
     <section class="o2-card back-section" role="region" aria-label="返回内容中心">
       <h2 class="cc-back-title">返回内容中心</h2>
@@ -75,7 +77,8 @@
 import { columnAdminService, contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
-import { ConfirmDialog, PageHeader, StatusTag } from '@oa4rust/ui'
+import { ConfirmDialog, DataTable, PageHeader, StatusTag } from '@oa4rust/ui'
+import type { TableColumn } from '@oa4rust/ui'
 import { describeFailure } from './envelopeGuard'
 import { describeListError } from './listQuery'
 import { formatBusinessDateTime } from '../utils/date'
@@ -84,6 +87,17 @@ const STATUS_LABELS: Record<string, string> = { active: '启用', inactive: '停
 const STATUS_TONES: Record<string, string> = { active: 'success', inactive: 'neutral', draft: 'neutral', published: 'success', disabled: 'danger' }
 const query = useQuery({ queryKey: ['r31', 'content', 'channels'], queryFn: async () => { const response: any = await contentCenterService.listColumns(); const list = response?.data?.data ?? response?.data ?? []; return (Array.isArray(list) ? list : []) as ChannelRow[] }, staleTime: 30_000 })
 const rows = computed<ChannelRow[]>(() => query.data.value ?? [])
+const columns: TableColumn[] = [
+  { key: 'name', label: '名称' },
+  { key: 'parentId', label: '上级' },
+  { key: 'sortOrder', label: '排序', align: 'right' },
+  { key: 'status', label: '状态' },
+  { key: 'description', label: '描述' },
+  { key: 'updateTime', label: '更新' },
+]
+const tableRows = computed<Record<string, unknown>[]>(() => rows.value as unknown as Record<string, unknown>[])
+function editTableRow(row: Record<string, unknown>): void { editRow(row as unknown as ChannelRow) }
+function deleteTableRow(row: Record<string, unknown>): void { askDeleteRow(row as unknown as ChannelRow) }
 const loadError = computed(() => { const e = query.error.value; return e ? describeListError('栏目列表加载失败', e) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r31', 'content', 'channels'] }) }

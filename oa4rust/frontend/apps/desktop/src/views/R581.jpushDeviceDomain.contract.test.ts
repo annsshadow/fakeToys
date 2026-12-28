@@ -17,8 +17,11 @@ const source = readFileSync(resolve(import.meta.dirname, 'JPushApp.vue'), 'utf8'
 
 /** 设备列表来自设备域，而不是 x_jpush 推送通道实体域。 */
 function readsDeviceDomain(src: string): boolean {
-  return /api\.get\(\s*['"]\/jpush\/device\/list['"]\s*\)/.test(src)
-    && !/api\.get\(\s*['"]\/jpush_assemble_control\/device\/list\/jpush['"]\s*\)/.test(src)
+  return /listDevices:\s*\(\)\s*=>\s*guardEnvelope\(api\.get\(\s*['"]\/jpush\/device\/list['"]\s*\)\)/.test(
+    readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8'),
+  )
+    && /jpushService\.listDevices\(\)/.test(src)
+    && !/jpush_assemble_control\/device\/list\/jpush/.test(src)
 }
 
 /** 设备身份取真实列，不再用 x_jpush_device 并不存在的 alias/regId/deviceId。 */
@@ -41,8 +44,10 @@ function deletesByRealId(src: string): boolean {
   const end = src.indexOf('\n}', start)
   const body = src.slice(start, end < 0 ? undefined : end)
   return /deviceLabel\(d\)/.test(body)
-    && body.includes('/jpush/core/entity/device/')
-    && /encodeURIComponent\(\s*String\(\s*d\.id/.test(body)
+    && /jpushService\.deleteCoreDevice\(\s*String\(\s*d\.id\s*\?\?\s*''\s*\)\s*\)/.test(body)
+    && /deleteCoreDevice:\s*\(id: string\)\s*=>\s*guardEnvelope\(api\.delete\(`\/jpush\/core\/entity\/device\/\$\{encodeURIComponent\(id\)\}`\)\)/.test(
+      readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8'),
+    )
     && !/\bd\.alias\b/.test(body) && !/\bd\.regId\b/.test(body) && !/\bd\.deviceId\b/.test(body)
 }
 
@@ -53,8 +58,8 @@ function noUnknownPlaceholder(src: string): boolean {
 
 describe('R581 JPush 设备管理读真实设备域与字段', () => {
   it('① loadDevices 读 /jpush/device/list，不再读 x_jpush 通道实体列表', () => {
-    expect(source).toMatch(/api\.get\(\s*['"]\/jpush\/device\/list['"]\s*\)/)
-    expect(source).not.toMatch(/api\.get\(\s*['"]\/jpush_assemble_control\/device\/list\/jpush['"]\s*\)/)
+    expect(source).toMatch(/jpushService\.listDevices\(\)/)
+    expect(source).not.toMatch(/jpush_assemble_control\/device\/list\/jpush/)
     expect(source).toMatch(/devices\.value\s*=\s*r\.data\s*\?\?\s*\[\]/)
     expect(readsDeviceDomain(source)).toBe(true)
   })
@@ -75,7 +80,7 @@ describe('R581 JPush 设备管理读真实设备域与字段', () => {
   })
 
   it('④ 删除用真实设备 id 调 DELETE /jpush/core/entity/device/{id}，确认文案带真实标识', () => {
-    expect(source).toMatch(/encodeURIComponent\(\s*String\(\s*d\.id/)
+    expect(source).toMatch(/jpushService\.deleteCoreDevice\(\s*String\(\s*d\.id/)
     expect(source).toMatch(/确定删除设备「\$\{\s*deviceLabel\(d\)\s*\}」？/)
     expect(deletesByRealId(source)).toBe(true)
   })

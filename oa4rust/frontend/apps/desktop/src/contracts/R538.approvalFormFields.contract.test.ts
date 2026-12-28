@@ -50,7 +50,7 @@ vi.mock('@oa4rust/sdk', () => ({
     },
     post: (path: string, body?: unknown) => {
       H.calls.push({ verb: 'post', path, body })
-      return Promise.resolve({ type: 'success', data: {} })
+      return Promise.resolve({ type: 'success', data: { formSaved: true } })
     },
     put: (path: string, body?: unknown) => {
       H.calls.push({ verb: 'put', path, body })
@@ -143,7 +143,7 @@ describe('R538 审批表单字段可读：正向', () => {
     second.app.unmount()
   })
 
-  it('⑨运行时：改动表单字段后审批通过 → 先 complete 再把脏字段 PUT 回写并跳转', async () => {
+  it('⑨运行时：审批和表单修改一起提交，服务端确认保存后不再单独覆盖表单', async () => {
     H.detail = { task_status: 'active', work: 'work-1', formData: { reason: '差旅报销' } }
     const { host, app } = await mountView()
     const input = inputByLabel(host, '事由')
@@ -154,8 +154,8 @@ describe('R538 审批表单字段可读：正向', () => {
     const approve = Array.from(host.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes('审批通过')) as HTMLButtonElement
     approve.click()
     for (let i = 0; i < 200; i++) { await Promise.resolve(); await nextTick() }
-    expect(H.calls).toContainEqual({ verb: 'post', path: '/task/task-1/complete', body: { opinion: '' } })
-    expect(H.calls).toContainEqual({ verb: 'put', path: '/processplatform/service/processing/data/work/work-1', body: { reason: '改后的事由' } })
+    expect(H.calls).toContainEqual({ verb: 'post', path: '/task/task-1/complete', body: { opinion: '', formPatch: { reason: '改后的事由' } } })
+    expect(H.calls.some((call) => call.verb === 'put')).toBe(false)
     expect(H.pushed, '提交后必须离开详情页').toContain('/approval/todo')
     app.unmount()
   })

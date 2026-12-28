@@ -3,11 +3,8 @@
 /**
  * R190 全局主题样式标准契约：原生表单控件配色跟随主题（CSS color-scheme）。
  *
- * 主题通过 <html data-theme="dark|light"> 切换，但整套 dark.css 只定义了
- * 自定义属性与 scoped 样式，从未声明 color-scheme。浏览器因此不知道页面是深色
- * 还是浅色：<select> 下拉、<input type="date"> 日历、input autofill 背景、
- * Firefox 滚动条与原生 checkbox/radio 都会按系统默认（通常浅色）渲染，
- * 在深色主题下出现刺眼的浅色原生控件——真实的一致性与可读性缺陷。
+ * 主题通过 <html data-theme="dark|light"> 切换，o2-design.css 是两个主题
+ * 的单一真源；两个主题块各自声明 color-scheme，让浏览器原生控件跟随主题。
  * 注意这与 prefers-color-scheme 媒体查询（仅检测系统偏好）完全不同。
  * 本测试钉死两个主题块各自声明正确的 color-scheme，防止回归。
  */
@@ -17,12 +14,13 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const frontendRoot = path.resolve(here, '../../../..')
-const themeCss = readFileSync(path.join(frontendRoot, 'packages/ui/src/theme/dark.css'), 'utf8')
+const themeCss = readFileSync(path.resolve(here, '../styles/o2-design.css'), 'utf8')
 
 /** 取 [data-theme="x"] 的花括号块内容。 */
 function themeBlock(theme: 'dark' | 'light'): string {
-  const start = themeCss.indexOf(`[data-theme="${theme}"]`)
+  const start = theme === 'dark'
+    ? themeCss.indexOf(':root.dark,\nhtml.dark,\n[data-theme="dark"]')
+    : themeCss.indexOf('[data-theme="light"]')
   expect(start, `主题块 ${theme} 不存在`).toBeGreaterThan(-1)
   const open = themeCss.indexOf('{', start)
   const close = themeCss.indexOf('}', open)

@@ -162,6 +162,7 @@ async fn task_complete_null_activity_token_does_not_panic() {
     let pool = fresh_scratch(db).await;
     {
         let c = pool.get().await.expect("scratch 连接");
+        c.execute("INSERT INTO x_work (id, title, process) VALUES ('w1', 't', 'p')", &[]).await.unwrap();
         c.execute(
             "INSERT INTO x_task (id, title, work, activity_token, person, task_status) \
              VALUES ('tk1', 't', 'w1', NULL, $1, 'active')",
@@ -188,6 +189,7 @@ async fn task_reject_null_activity_token_does_not_panic() {
     let pool = fresh_scratch(db).await;
     {
         let c = pool.get().await.expect("scratch 连接");
+        c.execute("INSERT INTO x_work (id, title, process) VALUES ('w1', 't', 'p')", &[]).await.unwrap();
         c.execute(
             "INSERT INTO x_task (id, title, work, activity_token, person, task_status) \
              VALUES ('tk1', 't', 'w1', NULL, $1, 'active')",

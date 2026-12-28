@@ -232,6 +232,11 @@ export class ApiClient {
     }
   }
 
+  /** 文件下载等需要完整认证 URL + 凭据的场景使用，避免外部读取 private base。 */
+  resolveDownloadUrl(path: string): string {
+    return this.resolveUrl(path).toString()
+  }
+
   /**
    * SSE 流式 POST（实现见 stream.ts 的 `stream`）。
    * 401 刷新语义、R134 空闲超时（`options.timeoutMs` 表示「多久没有字节」）都不变。

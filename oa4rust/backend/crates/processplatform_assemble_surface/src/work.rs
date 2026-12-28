@@ -1708,10 +1708,12 @@ pub async fn work_u2_v3_retract(
         return Ok(Json(ActionResult::error("retractTaskList is required")));
     }
     let client = shared::db::acquire(&pool).await?;
-    // 1) 所有任务存在且属于同一个 job（ExceptionEntityNotExist / 单 job 校验）
+    // 1) 所有任务存在（x_task 真源）且属于同一个 work。
+    //    旧实现查 pp_c_task / pp_c_work（032 遗留表），而新栈 work_start / task_complete
+    //    只写 x_work / x_task；桌面「我发起的 → 撤回」因此恒返回 task not found。
     let rows = client
         .query(
-            "SELECT xjob FROM \"pp_c_task\" WHERE xid = ANY($1)",
+            "SELECT work FROM x_task WHERE id = ANY($1) AND deleted_at IS NULL",
             &[&wi.retractTaskList],
         )
         .await
@@ -1719,54 +1721,75 @@ pub async fn work_u2_v3_retract(
     if rows.len() != wi.retractTaskList.len() {
         return Ok(Json(ActionResult::error("task not found")));
     }
-    let jobs: std::collections::HashSet<String> = rows
+    let works: std::collections::HashSet<String> = rows
         .iter()
-        .map(|r| r.get::<_, Option<String>>("xjob").unwrap_or_default())
+        .map(|r| r.get::<_, Option<String>>("work").unwrap_or_default())
         .collect();
-    if jobs.len() != 1 {
+    if works.len() != 1 {
         return Ok(Json(ActionResult::error(
-            "tasks must belong to the same job",
+            "tasks must belong to the same work",
         )));
     }
-    let job = rows
+    let work = rows
         .iter()
-        .find_map(|r| r.get::<_, Option<String>>("xjob"))
+        .find_map(|r| r.get::<_, Option<String>>("work"))
         .unwrap_or_default();
-    // 2) IDOR：请求者必须持有该 job 的已办（joinInquire 语义以持有已办近似）
-    let tc = client
-        .query_opt(
-            "SELECT 1 FROM \"pp_c_taskcompleted\" WHERE xjob = $1 AND xperson = $2 \
-             ORDER BY create_time DESC LIMIT 1",
-            &[&job, &sess.person_unique],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if tc.is_none() {
-        return Ok(Json(ActionResult::error("taskCompleted not found")));
-    }
-    // 3) 事务执行召回：移除被召回的下游任务并触碰工作更新时间
+    drop(client);
+    // 2) 事务：锁 work → 归属门（发起人或 admin）→ 状态机 → 撤回。
     let mut tx_client = shared::db::acquire(&pool).await?;
     let tx = tx_client
         .transaction()
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let deleted = tx
+    let work_row = tx
+        .query_opt(
+            "SELECT creator, work_status FROM x_work WHERE id = $1 FOR UPDATE",
+            &[&work],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let Some(work_row) = work_row else {
+        return Ok(Json(ActionResult::error("work not found")));
+    };
+    let creator: Option<String> = work_row.get("creator");
+    crate::require_actor_opt(&pool.0, &sess, creator.as_deref()).await?;
+    let work_status: String = work_row
+        .get::<_, Option<String>>("work_status")
+        .unwrap_or_default();
+    processplatform_service_processing::work_actions::validate_work_action(
+        processplatform_service_processing::work_actions::WorkAction::Retract,
+        &work_status,
+    )?;
+    tx.execute(
+        "UPDATE x_work SET work_status = $1, end_time = NOW() WHERE id = $2",
+        &[&"retracted", &work],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let cancelled = tx
         .execute(
-            "DELETE FROM \"pp_c_task\" WHERE xid = ANY($1)",
-            &[&wi.retractTaskList],
+            "UPDATE x_task SET task_status = $1, end_time = NOW() \
+             WHERE work = $2 AND task_status IN ('active','pending','processing')",
+            &[&"cancelled", &work],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     tx.execute(
-        "UPDATE \"pp_c_work\" SET \"xupdateTime\" = NOW() WHERE xjob = $1",
-        &[&job],
+        "INSERT INTO x_record (id, work_id, record_type, content, creator, create_time) \
+         VALUES ($1, $2, $3, $4, $5, NOW())",
+        &[
+            &uuid::Uuid::new_v4().to_string(),
+            &work,
+            &"retract",
+            &format!("v3 retract: {} task(s) cancelled", cancelled),
+            &sess.person_unique,
+        ],
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     tx.commit().await?;
-    drop(client);
     Ok(Json(ActionResult::success(serde_json::json!({
-        "retracted": deleted as i64, "job": job,
+        "retracted": cancelled as i64, "job": work,
     }))))
 }
 #[derive(Debug, Default, Deserialize)]

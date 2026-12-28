@@ -72,13 +72,14 @@
 </template>
 
 <script setup lang="ts">
-import { api } from '@oa4rust/sdk'
 import { computed, ref } from 'vue'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { recycleService } from '../../../../packages/apis/src/domainFacades'
 import { formatBusinessDateTime } from '../utils/date'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
-import { describeListError } from './listQuery'
+import { describeListError, reloadListQueries } from './listQuery'
 
 type RecycleItem = {
   id: string
@@ -91,9 +92,21 @@ type RecycleItem = {
   deleteTime?: string
 }
 
-const loading = ref(false)
-const allItems = ref<RecycleItem[]>([])
-const loadError = ref('')
+const RECYCLE_QUERY_KEY = ['recycle', 'list'] as const
+const qc = useQueryClient()
+const query = useQuery({
+  queryKey: RECYCLE_QUERY_KEY,
+  queryFn: async () => {
+    const response = await recycleService.list()
+    return (response?.data ?? []) as RecycleItem[]
+  },
+  staleTime: 10_000,
+})
+const allItems = computed(() => query.data.value ?? [])
+const loading = computed(() => query.isLoading.value)
+const loadError = computed(() =>
+  query.isError.value ? describeListError('回收站加载失败', query.error.value) : '',
+)
 const busy = ref(false)
 const keyword = ref('')
 const typeFilter = ref('all')
@@ -147,35 +160,25 @@ function toggleSelectAll() {
 }
 
 async function loadItems() {
-  loading.value = true
-  loadError.value = ''
-  try {
-    const r = await api.get('/recycle/list')
-    allItems.value = r.data ?? []
-    selectedIds.value = []
-  } catch (e) {
-    loadError.value = describeListError('回收站加载失败', e)
-  } finally {
-    loading.value = false
-  }
+  await reloadListQueries(qc, RECYCLE_QUERY_KEY)
+  selectedIds.value = []
 }
 
 function recycleWriteSucceeded(resp: any, flagKey?: string): boolean {
   if (!resp || typeof resp !== 'object') return false
   if (resp.type === 'error' || resp.success === false) return false
-  if (!(resp.type === 'success' || (resp.type === undefined && resp.success !== false))) return false
   if (flagKey !== undefined) return (resp.data?.[flagKey] ?? resp[flagKey]) === true
   return true
 }
 
 async function resume(item: RecycleItem) {
   try {
-    const r: any = await api.post(`/recycle/resume/${item.id}`, null)
+    const r: any = await recycleService.resume(item.id)
     if (!recycleWriteSucceeded(r, 'resumed')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
     }
-    allItems.value = allItems.value.filter((i) => i.id !== item.id)
+    await loadItems()
     selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
   } catch (e: any) {
     toast.error(`恢复失败: ${e?.message ?? ''}`)
@@ -187,12 +190,12 @@ async function permanentDelete(item: RecycleItem) {
   busy.value = true
   try {
     if (!(await confirmMsg(`确定永久删除「${item.name || item.id}」？此操作不可恢复。`))) return
-    const r: any = await api.delete(`/recycle/${item.id}/delete`)
+    const r: any = await recycleService.permanentDelete(item.id)
     if (!recycleWriteSucceeded(r, 'deleted')) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
     }
-    allItems.value = allItems.value.filter((i) => i.id !== item.id)
+    await loadItems()
     selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)
@@ -207,7 +210,7 @@ async function batchResume() {
   busy.value = true
   try {
     const ids = [...selectedIds.value]
-    const results = await Promise.allSettled(ids.map((id) => api.post(`/recycle/resume/${id}`, null)))
+    const results = await Promise.allSettled(ids.map((id) => recycleService.resume(id)))
     const succeededIds: string[] = []
     const failedMessages: string[] = []
     results.forEach((r, idx) => {
@@ -220,7 +223,7 @@ async function batchResume() {
         )
     })
     const ok = succeededIds.length
-    allItems.value = allItems.value.filter((i) => !succeededIds.includes(i.id))
+    if (ok > 0) await loadItems()
     selectedIds.value = ids.filter((id) => !succeededIds.includes(id))
     if (ok > 0) toast.success(`已恢复 ${ok} 个项目${ok < ids.length ? `，${ids.length - ok} 个失败` : ''}`)
     if (failedMessages.length > 0) toast.error(failedMessages.join('；'))
@@ -237,7 +240,7 @@ async function batchDelete() {
   busy.value = true
   try {
     const ids = [...selectedIds.value]
-    const results = await Promise.allSettled(ids.map((id) => api.delete(`/recycle/${id}/delete`)))
+    const results = await Promise.allSettled(ids.map((id) => recycleService.permanentDelete(id)))
     const succeededIds: string[] = []
     const failedMessages: string[] = []
     results.forEach((r, idx) => {
@@ -250,7 +253,7 @@ async function batchDelete() {
         )
     })
     const ok = succeededIds.length
-    allItems.value = allItems.value.filter((i) => !succeededIds.includes(i.id))
+    if (ok > 0) await loadItems()
     selectedIds.value = ids.filter((id) => !succeededIds.includes(id))
     if (ok > 0) toast.success(`已永久删除 ${ok} 个项目${ok < ids.length ? `，${ids.length - ok} 个失败` : ''}`)
     if (failedMessages.length > 0) toast.error(failedMessages.join('；'))
@@ -266,12 +269,12 @@ async function emptyRecycle() {
   busy.value = true
   try {
     if (!(await confirmMsg('确定清空回收站？所有项目将被永久删除。'))) return
-    const r: any = await api.delete('/recycle/empty')
+    const r: any = await recycleService.empty()
     if (!recycleWriteSucceeded(r)) {
       toast.error(r?.message || '操作未生效，请刷新后重试')
       return
     }
-    allItems.value = []
+    await loadItems()
     selectedIds.value = []
   } catch (e: any) {
     toast.error(`清空失败: ${e?.message ?? ''}`)
@@ -284,8 +287,6 @@ function formatDate(d?: string) {
   // 与全站列表一致：YYYY-MM-DD HH:mm（不再用 toLocaleString 的斜杠格式）；空值保留「-」。
   return d ? formatBusinessDateTime(d) : '-'
 }
-
-loadItems()
 </script>
 
 <style scoped>

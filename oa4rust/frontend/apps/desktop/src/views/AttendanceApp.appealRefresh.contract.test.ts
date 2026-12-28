@@ -30,7 +30,7 @@ describe('考勤申诉写操作后消费服务器权威态（R280）', () => {
   for (const [name, signature] of writes) {
     it(`${name} 成功后刷新请假申请列表，避免渲染层误报旧状态`, () => {
       const body = functionBody(signature)
-      const post = body.indexOf('api.post(')
+      const post = body.indexOf('attendanceService.')
       const refresh = body.indexOf('loadAppeals()')
       const catchIdx = body.indexOf('} catch')
       expect(post, '必须存在 api.post 写操作').toBeGreaterThan(-1)

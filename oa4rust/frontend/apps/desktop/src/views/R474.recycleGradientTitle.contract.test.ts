@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createApp, h, nextTick } from 'vue'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const H = vi.hoisted(() => ({ calls: [] as Array<{ verb: string; path: string }> }))
@@ -21,7 +22,6 @@ vi.mock('@oa4rust/sdk', () => ({
     get: (path: string) => {
       H.calls.push({ verb: 'get', path })
       if (path.startsWith('/recycle/list')) {
-        // 视图读的是 `r.data ?? []`，这一格必须是数组本身。
         return Promise.resolve({ type: 'success', data: [] })
       }
       return Promise.resolve({ type: 'success', data: { data: [], count: 0 } })
@@ -39,6 +39,8 @@ vi.mock('@oa4rust/sdk', () => ({
       return Promise.resolve({ type: 'success', data: {} })
     },
   },
+  ApiError: class ApiError extends Error {},
+  extractErrorMessage: () => '',
   useSession: () => ({ state: { user: null } }),
 }))
 vi.mock('../utils/toast', () => ({
@@ -70,6 +72,7 @@ async function mountView(): Promise<{ host: HTMLElement; unmount: () => void }> 
   const host = document.createElement('div')
   document.body.appendChild(host)
   const app = createApp(View)
+  app.use(VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) })
   app.component('router-link', {
     props: ['to'],
     setup(props: any, { slots }: any) {

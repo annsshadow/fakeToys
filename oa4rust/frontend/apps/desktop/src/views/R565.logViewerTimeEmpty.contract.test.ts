@@ -74,8 +74,8 @@ const GUARDS: Guard[] = [
     id: '①时间列在第一列',
     run: (source) => {
       if (!source.includes('formatBusinessDateTime(')) return '时间列未复用既有格式化器'
-      const th = source.indexOf('<th>时间</th>')
-      const app = source.indexOf('<th>应用</th>')
+      const th = source.indexOf("{ key: 'create_time', label: '时间' }")
+      const app = source.indexOf("{ key: 'app_id', label: '应用' }")
       if (th < 0) return '缺时间列表头'
       if (app < 0 || th > app) return '时间列不在第一列'
       const tdTime = source.indexOf('formatBusinessDateTime(item.create_time)')
@@ -96,7 +96,8 @@ const GUARDS: Guard[] = [
       // 筛选后空态块自身跨多行，不能按固定行号找表格：取它之后第一个 v-else 分支，必须是表格。
       const rest = lines.slice(i + 4)
       const nextBranch = rest.findIndex((l) => /v-(else-if|else)\b/.test(l))
-      if (nextBranch < 0 || !rest[nextBranch].includes('v-else class="data-table"')) return '表格未紧随筛选后空态'
+      const branch = nextBranch >= 0 ? rest.slice(Math.max(0, nextBranch - 1), nextBranch + 4).join(' ') : ''
+      if (nextBranch < 0 || !branch.includes('<DataTable') || !branch.includes('v-else')) return '表格未紧随筛选后空态'
       return ''
     },
   },
@@ -169,7 +170,10 @@ describe('R565 日志查看器时间列 / 筛选空态 / 详情关键字', () =>
   })
 
   it('⑥反证：时间列挪到最后一列时守卫①必红', () => {
-    const mutated = SRC.replace('<th>时间</th><th>应用</th>', '<th>应用</th>').replace('<th>详情（未收录原文按原样展示）</th>', '<th>详情（未收录原文按原样展示）</th><th>时间</th>')
+    const mutated = SRC.replace("  { key: 'create_time', label: '时间' },\n", '').replace(
+      "  { key: 'operation_detail', label: '详情（未收录原文按原样展示）' },",
+      "  { key: 'operation_detail', label: '详情（未收录原文按原样展示）' },\n  { key: 'create_time', label: '时间' },",
+    )
     expect(mutated).not.toBe(SRC)
     expect(failuresOf(mutated)).toEqual(['①时间列在第一列：时间列不在第一列'])
     expect(passedCount(mutated)).toBe(GUARDS.length - 1)

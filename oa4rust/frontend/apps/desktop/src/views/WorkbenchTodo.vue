@@ -58,6 +58,7 @@ import { computed, ref } from 'vue'
 import { PageHeader, NoticeBar, AsyncState, EmptyState, Pagination, StatusTag } from '@oa4rust/ui'
 import { requireSuccess } from './envelopeGuard'
 import { formatBusinessDateTime } from '../utils/date'
+import { unwrapPage } from '../utils/pageEnvelope'
 interface TodoRow { id: string; title?: string; source?: string; dueTime?: string; status?: string; work?: string; processName?: string; taskStatus?: string; createTime?: string; applicationName?: string; activityName?: string; jobId?: string; currentNode?: string }
 const TODO_STATUS_TONES: Record<string, string> = { '待处理': 'warning', '已审批': 'success', '已退回': 'danger' }
 const QUERY_KEY = ['r14', 'workbench', 'todo']
@@ -65,13 +66,12 @@ const keyword = ref(''); const appliedKeyword = ref(''); const sortBy = ref<'cre
 const query = useQuery({
   queryKey: computed(() => [...QUERY_KEY, page.value, pageSize.value]),
   queryFn: async () => {
-    const response: any = requireSuccess(await workbenchService.getMyTodos(page.value, pageSize.value))
-    const list = response?.data?.data ?? response?.data ?? []
-    const rows = (Array.isArray(list) ? list : []) as TodoRow[]
-    // 服务端信封是 {data,type,message,date,spent,size,count,position}，没有 total：总数优先取 count，再退 total，最后退本页行数。
-    const rawTotal = response?.data?.count ?? response?.data?.total ?? response?.total
-    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : rows.length
-    return { rows: rows.map((row) => ({ ...row, source: row.source ?? row.processName ?? row.work, status: row.status ?? row.taskStatus ?? '待处理' })), total }
+    const response = requireSuccess(await workbenchService.getMyTodos(page.value, pageSize.value))
+    const envelope = unwrapPage<TodoRow>(response)
+    return {
+      rows: envelope.rows.map((row) => ({ ...row, source: row.source ?? row.processName ?? row.work, status: row.status ?? row.taskStatus ?? '待处理' })),
+      total: envelope.total,
+    }
   }, staleTime: 30_000,
 })
 const qc = useQueryClient()
@@ -82,7 +82,7 @@ const visibleTodos = computed(() => {
   const matchKw = appliedKeyword.value.trim().toLowerCase()
   return matchKw ? items.filter((r) => String(r.title ?? '').toLowerCase().includes(matchKw)) : items
 })
-const totalCount = computed(() => query.data.value?.total ?? 0)
+const totalCount = computed<number | null>(() => query.data.value?.total ?? null)
 const sortedTodos = computed(() => { const rows = [...visibleTodos.value]; const key = sortBy.value; rows.sort((a, b) => String(a[key] ?? '').localeCompare(String(b[key] ?? ''))); return rows })
 const sortLabel = computed(() => ({ createTime: '创建时间', title: '标题', status: '状态' })[sortBy.value])
 function onSearch(): void { appliedKeyword.value = keyword.value; page.value = 1 }

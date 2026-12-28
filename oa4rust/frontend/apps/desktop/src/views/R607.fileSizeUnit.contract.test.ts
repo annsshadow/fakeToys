@@ -10,13 +10,14 @@ import { describe, expect, it } from 'vitest'
 import { formatFileSize } from '../utils/formatSize'
 
 const SRC = readFileSync(fileURLToPath(new URL('./ContentFilesView.vue', import.meta.url)), 'utf8')
+const DATA_TABLE_SRC = readFileSync(fileURLToPath(new URL('../../../../packages/ui/src/components/DataTable.vue', import.meta.url)), 'utf8')
 
 function lineWith(src: string, needle: string): string {
   return src.split('\n').find((l) => l.includes(needle)) ?? ''
 }
 
 function listExpr(src: string): string {
-  const m = lineWith(src, '<td class="align-right">').match(/\{\{([^}]*)\}\}/)
+  const m = lineWith(src, '#cell-size').match(/\{\{([^}]*)\}\}/)
   return m ? m[1].trim() : ''
 }
 
@@ -89,10 +90,10 @@ const GUARDS: Guard[] = [
     id: 'G5',
     run: (src) => {
       const anchors = [
-        'data-testid="content-file-row"',
-        'role="button"',
-        ":aria-label=\"'预览 ' +",
-        '@keydown.enter="openPreview(f)"',
+        "'data-testid': 'content-file-row'",
+        "role: 'button'",
+        "'aria-label': '预览 ' +",
+        '@row-click="openPreview"',
         'fileTimeText(f)',
         'data-testid="content-file-preview"',
       ]
@@ -147,6 +148,7 @@ describe('R607 文件大小统一口径', () => {
   })
   it('⑥ 文件行 testid / role / aria-label / 键盘绑定与更新时间列保持不变', () => {
     expect(guard('G5').run(SRC)).toBe('')
+    expect(DATA_TABLE_SRC, '共享表格须支持行 Enter/空格键盘触发').toContain("event.key !== 'Enter' && event.key !== ' '")
   })
 })
 

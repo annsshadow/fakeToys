@@ -3,9 +3,10 @@
 /**
  * R300 AI 风格令牌层契约：确保 AI-native 设计令牌可落地且不被回归破坏。
  *
- * ai-tokens.css 是新增的令牌层（--ai-* + .ai-*），不改 dark.css 的受测色值。
- * 本测试钉死三条意图：① 令牌层经 ui 入口产出；② 双主题各自定义品牌渐变/8px 栅格/
- * 克制玻璃面板；③ 组件类只消费令牌、骨架屏动画走令牌缓动（可被全局 reduced-motion 收敛）。
+ * C9 收敛后，--ai-* 令牌与 .ai-* 类迁入桌面端唯一令牌源 o2-design.css，与基线同源。
+ * 本测试钉死三条意图：① 单一令牌源经 main.ts 加载且不依赖旧 theme 导入；
+ * ② 双主题各自定义品牌渐变/8px 栅格/克制玻璃面板；③ 组件类只消费令牌、
+ * 骨架屏动画走令牌缓动（可被全局 reduced-motion 收敛）。
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -13,9 +14,10 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const frontendRoot = path.resolve(here, '../../../..')
-const aiCss = readFileSync(path.join(frontendRoot, 'packages/ui/src/theme/ai-tokens.css'), 'utf8')
-const uiIndex = readFileSync(path.join(frontendRoot, 'packages/ui/src/index.ts'), 'utf8')
+const desktopRoot = path.resolve(here, '..')
+const aiCss = readFileSync(path.join(desktopRoot, 'styles/o2-design.css'), 'utf8')
+const mainTs = readFileSync(path.join(desktopRoot, 'main.ts'), 'utf8')
+const uiIndex = readFileSync(path.resolve(desktopRoot, '../../../packages/ui/src/index.ts'), 'utf8')
 
 const AI_CLASSES = ['.ai-panel', '.ai-gradient-text', '.ai-brand-fill', '.ai-skeleton-line']
 
@@ -24,7 +26,7 @@ function escapeRegExp(value: string): string {
 }
 
 /** 按花括号配对取块内容，容忍任意空白与属性引号风格，且支持嵌套规则。 */
-function blockAfter(source: string, opener: RegExp, label: string): string {
+export function blockAfter(source: string, opener: RegExp, label: string): string {
   const match = opener.exec(source)
   expect(match, `缺少 ${label}`).not.toBeNull()
   const open = source.indexOf('{', match!.index)
@@ -40,10 +42,16 @@ function blockAfter(source: string, opener: RegExp, label: string): string {
 }
 
 function themeBlock(theme: 'dark' | 'light'): string {
-  return blockAfter(aiCss, new RegExp(`\\[data-theme=['"]${theme}['"]\\]`), `${theme} 主题块`)
+  const base = blockAfter(aiCss, /:root\s*\{/, 'light 基线令牌块')
+  if (theme === 'dark') {
+    const override = blockAfter(aiCss, /:root\.dark,\s*html\.dark,\s*\[data-theme=["']dark["']\]/, 'dark 主题覆盖块')
+    return `${base}\n${override}`
+  }
+  const override = blockAfter(aiCss, /\[data-theme=["']light["']\]/, 'light 主题覆盖块')
+  return `${base}\n${override}`
 }
 
-function ruleBlock(cls: string): string {
+export function ruleBlock(cls: string): string {
   return blockAfter(aiCss, new RegExp(`${escapeRegExp(cls)}\\s*\\{`), `${cls} 规则`)
 }
 
@@ -54,8 +62,9 @@ function cssVar(block: string, name: string): string {
 }
 
 describe('R300 AI 风格令牌层可落地契约', () => {
-  it('ai-tokens.css 经 ui 包入口导入，随 style.css 产出', () => {
-    expect(uiIndex).toMatch(/import\s+['"]\.\/theme\/ai-tokens\.css['"]/)
+  it('AI 令牌与 o2-design.css 同源，经 desktop main.ts 加载且无旧 theme 双轨', () => {
+    expect(mainTs).toMatch(/import\s+['"]\.\/styles\/o2-design\.css['"]/)
+    expect(uiIndex).not.toMatch(/import\s+['"]\.\/theme\//)
   })
 
   for (const theme of ['dark', 'light'] as const) {

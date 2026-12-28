@@ -57,7 +57,9 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
     expect(lines[idxLoading + 1], 'error 态未紧随 loading').toContain('v-else-if="items.length === 0 && loadError"')
     expect(lines[idxLoading + 2], 'empty 态未紧随 error').toContain('v-else-if="items.length === 0"')
     expect(lines[idxLoading + 3], '筛选后空态未紧随 empty').toContain('v-else-if="filtered.length === 0"')
-    expect(lines[idxLoading + 4], 'table 态未紧随筛选后空态').toContain('v-else class="data-table"')
+    const tableBranch = lines.slice(idxLoading + 4, idxLoading + 10).join(' ')
+    expect(tableBranch, 'table 态未紧随筛选后空态').toMatch(/<DataTable\s+v-else/)
+    expect(tableBranch, '表格仍保留 data-table 语义类').toContain(":table-attrs=\"{ class: 'data-table' }\"")
     expect(result).toContain('@retry="reload"')
     for (const col of ['item.create_time', 'item.app_id', 'item.operation_type', 'item.operation_level', 'item.person_id', 'item.ip_address', 'item.operation_detail']) {
       expect(result, '列缺失 ' + col).toContain(col)
@@ -71,8 +73,8 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
   it('script 关键逻辑与 style B5 令牌段逐字保留', () => {
     const s = src()
     for (const anchor of [
-      "import { api } from '@oa4rust/sdk'",
-      "const listEp = '/log/list'",
+      "import { logService } from '../../../../packages/apis/src/domainFacades'",
+      'await logService.list()',
       "const search = ref('')",
       'const { loadError, reload } = useListError({',
       'const filtered = computed(() =>',

@@ -97,7 +97,23 @@ pub async fn worklog_list_workorworkcompleted_workOrWorkCompleted(
     u4_work_read_access(&pool.0, &client, &session, &workOrWorkCompleted).await?;
     let rows = client
         .query(
-            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\", \"xcontent\", \"xaction\" FROM (SELECT r.id AS xid, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork, '' AS \"xworkCompleted\", COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, COALESCE(NULLIF(TRIM(r.person), ''), NULLIF(TRIM(t.person), ''), NULLIF(TRIM(r.creator), ''), '') AS xperson, '' AS xidentity, COALESCE(NULLIF(TRIM(r.activity), ''), NULLIF(TRIM(t.activity), ''), '') AS xactivity, CASE TRIM(COALESCE(NULLIF(TRIM(t.activity_token), ''), '')) WHEN 'begin' THEN '起始环节' WHEN 'start' THEN '起始环节' WHEN 'end' THEN '结束环节' ELSE COALESCE(NULLIF(TRIM(t.activity_name), ''), NULLIF(TRIM(t.activity_token), ''), NULLIF(TRIM(t.activity), ''), '') END AS \"xactivityName\", COALESCE(NULLIF(TRIM(r.record_type), ''), '') AS \"xactivityType\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xcreateTime\", COALESCE(to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS'), '') AS \"xupdateTime\", COALESCE(NULLIF(TRIM(r.content), ''), '') AS \"xcontent\", CASE TRIM(COALESCE(NULLIF(TRIM(r.record_type), ''), '')) WHEN 'complete' THEN '审批通过' WHEN 'reject' THEN '驳回' WHEN 'terminate' THEN '终止' WHEN 'urge' THEN '催办' WHEN 'touch_delay' THEN '催办延时' WHEN 'rollback' THEN '回滚' WHEN 'transfer' THEN '流转' WHEN 'long_detained' THEN '长期滞留' ELSE COALESCE(NULLIF(TRIM(r.record_type), ''), '') END AS \"xaction\" FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL LEFT JOIN x_task t ON t.id = r.task_id AND t.deleted_at IS NULL WHERE r.deleted_at IS NULL AND LOWER(TRIM(r.record_type)) IN ('complete', 'reject', 'terminate', 'urge', 'touch_delay', 'long_detained', 'rollback', 'transfer')) AS rec WHERE rec.xwork = $1 ORDER BY \"xcreateTime\" DESC",
+            "SELECT xid, xjob, xwork, \"xworkCompleted\", xtitle, xperson, xidentity, xactivity, \"xactivityName\", \"xactivityType\", \"xcreateTime\", \"xupdateTime\", \"xcontent\", \"xaction\" FROM (SELECT r.id AS xid, \
+             COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xjob, \
+             COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AS xwork, '' AS \"xworkCompleted\", \
+             COALESCE(NULLIF(TRIM(r.title), ''), NULLIF(TRIM(w.title), ''), '') AS xtitle, \
+             COALESCE(NULLIF(TRIM(r.person), ''), NULLIF(TRIM(r.creator), ''), NULLIF(TRIM(t.person), ''), '') AS xperson, '' AS xidentity, \
+             COALESCE(NULLIF(TRIM(r.activity), ''), NULLIF(TRIM(t.activity), ''), '') AS xactivity, \
+             CASE TRIM(t.activity_token) WHEN 'begin' THEN '起始环节' WHEN 'start' THEN '起始环节' WHEN 'end' THEN '结束环节' \
+               ELSE COALESCE(NULLIF(TRIM(t.activity_name), ''), NULLIF(TRIM(t.activity_token), ''), NULLIF(TRIM(t.activity), ''), '') END AS \"xactivityName\", \
+             LOWER(TRIM(r.record_type)) AS \"xactivityType\", r.create_time AS occurred, \
+             to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS') AS \"xcreateTime\", to_char(r.create_time, 'YYYY-MM-DD HH24:MI:SS') AS \"xupdateTime\", \
+             TRIM(r.content) AS \"xcontent\", CASE LOWER(TRIM(r.record_type)) \
+               WHEN 'submit' THEN '提交申请' WHEN 'return' THEN '退回' WHEN 'resubmit' THEN '补正重送' WHEN 'retract' THEN '撤回' \
+               WHEN 'complete' THEN '审批通过' WHEN 'reject' THEN '驳回' WHEN 'terminate' THEN '终止' WHEN 'urge' THEN '催办' \
+               WHEN 'touch_delay' THEN '催办延时' WHEN 'rollback' THEN '回滚' WHEN 'transfer' THEN '流转' WHEN 'long_detained' THEN '长期滞留' \
+             END AS \"xaction\" FROM x_record r LEFT JOIN x_work w ON w.id = COALESCE(NULLIF(TRIM(r.work_id), ''), NULLIF(TRIM(r.work), '')) AND w.deleted_at IS NULL \
+             LEFT JOIN x_task t ON t.id = r.task_id AND t.deleted_at IS NULL WHERE r.deleted_at IS NULL) AS rec \
+             WHERE rec.xwork = $1 AND rec.\"xaction\" IS NOT NULL ORDER BY occurred DESC, xid",
             &[&workOrWorkCompleted],
         )
         .await

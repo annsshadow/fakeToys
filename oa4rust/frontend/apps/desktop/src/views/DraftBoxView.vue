@@ -7,6 +7,7 @@ import { AsyncState, ConfirmDialog, DataTable, EmptyState, NoticeBar, PageHeader
 import type { TableColumn } from '@oa4rust/ui'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 import { formatBusinessDateTime } from '../utils/date'
+import { unwrapPage } from '../utils/pageEnvelope'
 
 /**
  * 审批与任务 · 草稿箱：列表 / 继续编辑 / 删除全部走 /processplatform/assemble/surface/draft 真端点。
@@ -19,20 +20,17 @@ const qc = useQueryClient()
 const page = ref(1)
 const pageSize = ref(20)
 
-interface DraftListPage { rows: Record<string, unknown>[]; total: number }
+interface DraftListPage { rows: Record<string, unknown>[]; total: number | null }
 
 const listQuery = useQuery({
   queryKey: computed(() => ['r516', 'draft', 'list', page.value, pageSize.value]),
   queryFn: async (): Promise<DraftListPage> => {
-    const response = requireSuccess(await draftService.listMine(page.value, pageSize.value)) as { data?: unknown; count?: unknown }
-    const payload = response?.data ?? response
-    const list = Array.isArray(payload) ? (payload as Record<string, unknown>[]) : []
-    const count = Number((response as { count?: unknown })?.count)
-    return { rows: list, total: Number.isFinite(count) ? count : list.length }
+    const response = requireSuccess(await draftService.listMine(page.value, pageSize.value))
+    return unwrapPage<Record<string, unknown>>(response)
   },
 })
 const rows = computed<Record<string, unknown>[]>(() => listQuery.data.value?.rows ?? [])
-const total = computed(() => listQuery.data.value?.total ?? 0)
+const total = computed<number | null>(() => listQuery.data.value?.total ?? null)
 const loadError = computed(() => {
   const e: unknown = listQuery.error.value
   return e instanceof Error ? e.message : ''
@@ -138,7 +136,7 @@ async function confirmDelete(): Promise<void> {
       <section class="o2-card draft-panel">
         <div class="o2-panel-head">
           <h2>我的草稿</h2>
-          <span class="o2-panel-head__meta">共 {{ total }} 条</span>
+          <span class="o2-panel-head__meta">共 {{ total ?? '—' }} 条</span>
         </div>
         <EmptyState v-if="rows.length === 0" title="暂无保存的草稿" description="在发起流程页填写后点「保存草稿」就会出现在这里" />
         <template v-else>

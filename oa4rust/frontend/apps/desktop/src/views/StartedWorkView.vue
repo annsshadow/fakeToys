@@ -8,7 +8,7 @@
       <section class="o2-card list-panel" data-testid="started-work-list">
         <div class="o2-panel-head">
           <h2>我发起的审批</h2>
-          <span class="o2-panel-head__meta">当前为前端筛选</span>
+          <span class="o2-panel-head__meta">搜索当前页 · 点击标题查看进度</span>
         </div>
         <form class="o2-searchbar" @submit.prevent="onSearch">
           <span class="o2-searchbar__field">
@@ -22,35 +22,53 @@
         <p v-if="worksQuery.isLoading.value" class="state">加载中...</p>
         <EmptyState v-else-if="works.length === 0" title="暂无我发起的审批" description="发起流程后会出现在这里。" action-label="去发起流程" @action="goStart" />
         <div v-else class="table-wrap">
-          <table class="o2-table works-table">
-            <thead><tr><th>事项标题</th><th>当前节点</th><th>发起时间</th><th>状态</th><th>操作</th></tr></thead>
-            <tbody>
-              <tr v-for="(w, i) in filteredWorks" :key="String(w.id ?? w.workId ?? i)" data-testid="started-work-row">
-                <td>
-                  <span class="work-title">{{ readableStartedTitle(String(w.title ?? w.name ?? w.processName ?? ''), String(w.processName ?? '')) }}</span>
-                  <span v-if="foldRawKeySubtext(String(w.title ?? w.name ?? ''))" class="work-title-raw">{{ foldRawKeySubtext(String(w.title ?? w.name ?? '')) }}</span>
-                </td>
-                <td data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</td>
-                <td>{{ formatBusinessDateTime(w.createTime ?? w.startTime ?? '') || '—' }}</td>
-                <td data-testid="started-work-status">{{ statusLabel(workStatusOf(w)) }}</td>
-                <td class="row-actions">
-                  <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w) || urgeBusy" :title="isWorkCompleted(w) ? '已完成，无需催办' : undefined" @click="urge(w)">催办</button>
-                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'撤回 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkCompleted(w)" :title="isWorkCompleted(w) ? '已完成，不能撤回' : undefined" @click="askRetract(w)">撤回</button>
+          <DataTable :columns="startedColumns" :rows="filteredWorks" :row-key="startedRowKey" :row-attrs="startedRowAttrs" empty-text="没有匹配的事项">
+            <template #cell-title="{ row: w }">
+              <button type="button" class="work-title" @click="showHistory(w)">{{ readableStartedTitle(String(w.title ?? w.name ?? w.processName ?? ''), String(w.processName ?? '')) }}</button>
+              <span v-if="foldRawKeySubtext(String(w.title ?? w.name ?? ''))" class="work-title-raw">{{ foldRawKeySubtext(String(w.title ?? w.name ?? '')) }}</span>
+            </template>
+            <template #cell-node="{ row: w }">
+              <span data-testid="started-work-node">{{ displayNodeName(w.currentActivity ?? w.activity ?? w.currentNode ?? w.nodeName) }}</span>
+            </template>
+            <template #cell-createTime="{ row: w }">
+              {{ formatBusinessDateTime(w.createTime ?? w.startTime ?? '') || '—' }}
+            </template>
+            <template #cell-status="{ row: w }">
+              <span data-testid="started-work-status">{{ statusLabel(workStatusOf(w)) }}</span>
+            </template>
+            <template #actions="{ row: w }">
+              <div class="row-actions">
+                  <button type="button" class="o2-btn o2-btn--primary o2-btn--sm" :aria-label="'催办 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkTerminal(w) || urgeBusy" :title="isWorkCompleted(w) ? '已完成，无需催办' : undefined" @click="urge(w)">催办</button>
+                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'撤回 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkTerminal(w) || retractBusy" :title="isWorkTerminal(w) ? '事项已结束，不能撤回' : undefined" @click="askRetract(w)">撤回</button>
                   <button type="button" class="o2-btn o2-btn--danger o2-btn--sm" :aria-label="'终止 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" :disabled="isWorkTerminal(w) || terminateBusy" :title="isWorkTerminal(w) ? '事项已结束，不能终止' : undefined" @click="askTerminate(w)">终止</button>
                   <span v-if="isWorkCompleted(w)" class="work-status-hint" data-testid="started-work-urge-blocked">已完成，无需催办</span>
                   <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :aria-label="'抄送 ' + readableStartedTitle(String(w.title ?? w.name ?? ''), String(w.processName ?? ''))" @click="openCc(w)">抄送</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              </div>
+            </template>
+          </DataTable>
           <p v-if="retractStatus" class="state" role="status" data-testid="started-work-retract-status">{{ retractStatus }}</p>
           <p v-if="terminateStatus" class="state" role="status" data-testid="started-work-terminate-status">{{ terminateStatus }}</p>
         </div>
+        <Pagination v-if="total !== null && total > 0" :page="page" :page-size="pageSize" :total="total"
+          @update:page="page = $event" @update:page-size="pageSize = $event; page = 1" />
       </section>
       <section class="o2-card node-panel" data-testid="started-work-urge">
-        <h2>催办状态</h2>
+        <h2>审批进度</h2>
+        <template v-if="selectedWork">
+          <strong>{{ selectedWork.title }}</strong>
+          <p v-if="historyLoading" role="status">正在加载流转记录…</p>
+          <p v-else-if="historyError" role="alert">{{ historyError }}</p>
+          <p v-else-if="!history.length">暂无流转记录</p>
+          <ol v-else class="history">
+            <li v-for="event in history" :key="String(event.id)">
+              <strong>{{ event.action }}</strong> · {{ event.person }}
+              <time>{{ formatBusinessDateTime(event.createTime) }}</time>
+              <p v-if="event.content && event.content !== event.action">{{ event.content }}</p>
+            </li>
+          </ol>
+        </template>
+        <p v-else class="state">点击事项标题查看处理意见和流转时间。</p>
         <template v-if="urgeStatus"><p class="state" role="status">{{ urgeStatus }}</p></template>
-        <p v-else class="state">从列表点击「催办」推进当前节点</p>
       </section>
     </div>
     <div v-if="ccOpen" class="o2-drawer-backdrop" @click="closeCc"></div>
@@ -75,7 +93,8 @@ import { approvalTaskService, orgPersonService } from '../../../../packages/apis
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { computed, ref } from 'vue'
-import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog, OrganizationSelector, type OrganizationSelectorItem } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, AsyncState, EmptyState, ConfirmDialog, OrganizationSelector, DataTable, Pagination, type OrganizationSelectorItem, type TableColumn } from '@oa4rust/ui'
+import { unwrapPage } from '../utils/pageEnvelope'
 import { requireSuccess, describeFailure } from './envelopeGuard'
 import { displayTodoTitle, foldRawKeySubtext, isRawProcessKey } from '../utils/processTitle'
 import { formatBusinessDateTime } from '../utils/date'
@@ -86,6 +105,14 @@ const urgeStatus = ref('')
 const confirmOpen = ref(false)
 const pendingWork = ref<StartedRow | null>(null)
 type StartedRow = Record<string, unknown>
+const startedColumns: TableColumn[] = [
+  { key: 'title', label: '事项标题' },
+  { key: 'node', label: '当前节点' },
+  { key: 'createTime', label: '发起时间' },
+  { key: 'status', label: '状态' },
+]
+function startedRowKey(w: StartedRow, index: number): string { return String(w.id ?? w.workId ?? index) }
+function startedRowAttrs(): Record<string, string> { return { 'data-testid': 'started-work-row' } }
 function asRows(value: unknown): StartedRow[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as StartedRow[]) : [] }
 // 数据源只给活动标识（如 start / s3-process-* / UUID），不给节点中文名：已知标识映射为可读名，
 // 其余机器标识一律不直出，无中文的英文 token 也不进主视觉。
@@ -109,7 +136,30 @@ function isWorkCompleted(w: StartedRow): boolean { return workStatusOf(w).trim()
 const qc = useQueryClient()
 const router = useRouter()
 function goStart(): void { void router.push('/approval/start') }
-const worksQuery = useQuery({ queryKey: ['r9', 'approval', 'started'], queryFn: async () => requireSuccess(await approvalTaskService.listStarted()) })
+const page = ref(1)
+const pageSize = ref(20)
+const worksQuery = useQuery({ queryKey: computed(() => ['r9', 'approval', 'started', page.value, pageSize.value]), queryFn: async () => requireSuccess(await approvalTaskService.listStarted(page.value, pageSize.value)) })
+const total = computed(() => unwrapPage<StartedRow>(worksQuery.data.value).total)
+const selectedWork = ref<StartedRow | null>(null)
+const history = ref<StartedRow[]>([])
+const historyError = ref('')
+const historyLoading = ref(false)
+let historyRequest = 0
+async function showHistory(work: StartedRow): Promise<void> {
+  const request = ++historyRequest
+  selectedWork.value = work
+  historyLoading.value = true
+  historyError.value = ''
+  history.value = []
+  try {
+    const response = requireSuccess(await approvalTaskService.listFlowLog(String(work.id ?? work.workId)))
+    if (request === historyRequest) history.value = asRows(response)
+  } catch (error) {
+    if (request === historyRequest) historyError.value = describeFailure('流转记录加载失败', error)
+  } finally {
+    if (request === historyRequest) historyLoading.value = false
+  }
+}
 const works = computed(() => asRows(worksQuery.data.value))
 const filteredWorks = computed(() => { const kw = appliedKeyword.value.trim().toLowerCase(); return works.value.filter((w) => { const matchKw = !appliedKeyword.value || String(w.title ?? w.name ?? w.processName ?? '').toLowerCase().includes(kw); return matchKw }) })
 const loadError = computed(() => { const e: any = worksQuery.error.value; return e instanceof Error ? e.message : '' })
@@ -127,7 +177,7 @@ const pendingRetractWork = ref<StartedRow | null>(null)
 const retractStatus = ref('')
 const retractMessage = computed(() => '将撤回「' + String(pendingRetractWork.value?.title ?? pendingRetractWork.value?.name ?? '该事项') + '」当前的活动任务；服务端确认前不计为成功。')
 function askRetract(work: StartedRow): void {
-  if (isWorkCompleted(work)) { retractStatus.value = '该事项已完成，不能撤回'; return }
+  if (isWorkTerminal(work)) { retractStatus.value = '该事项已结束，不能撤回'; return }
   pendingRetractWork.value = work
   retractOpen.value = true
   retractStatus.value = '撤回待确认（服务端未确认）'
@@ -166,7 +216,7 @@ const terminateMessage = computed(() => `将终止「${String(pendingTerminateWo
 // 终态（已完成/已终止/已撤回/已取消）只读：与后端 work_actions 同口径。按钮可见性只是 UX，真门在服务端。
 function isWorkTerminal(w: StartedRow): boolean {
   if (isWorkCompleted(w)) return true
-  return ['terminated', 'retracted', 'cancelled'].includes(workStatusOf(w).trim().toLowerCase())
+  return ['terminated', 'retracted', 'cancelled', 'rejected', 'rerouted'].includes(workStatusOf(w).trim().toLowerCase())
 }
 function askTerminate(work: StartedRow): void {
   if (isWorkTerminal(work)) { terminateStatus.value = '该事项已结束，不能终止'; return }
@@ -310,11 +360,14 @@ async function submitCc(): Promise<void> {
 .started-work-master{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:var(--space-4);align-items:start}
 /* 卡片 / 标题 / 检索条一律消费 o2-design.css 共享原语，本页只保留表格与布局胶水。 */
 .table-wrap{overflow-x:auto}
-.works-table{width:100%;border-collapse:collapse;font-size:13px}
-.works-table th,.works-table td{padding:var(--space-3);border-bottom:1px solid var(--hairline);text-align:left;color:var(--ink-secondary)}
 .state{padding:var(--space-4);text-align:center;color:var(--ink-muted)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
-.work-title{display:block}
+.work-title{display:block;border:0;background:none;padding:0;color:var(--brand);text-align:left;font:inherit;cursor:pointer}
+.work-title:hover{text-decoration:underline}
+.history{padding-left:var(--space-4);overflow-wrap:anywhere}
+.history li{padding:var(--space-2) 0;border-bottom:1px solid var(--hairline)}
+.history time{display:block;font-size:var(--font-size-xs);color:var(--ink-muted)}
+.history p{margin:var(--space-1) 0}
 .work-title-raw{display:block;font-size:12px;color:var(--ink-muted)}
 .row-actions{display:flex;flex-wrap:wrap;gap:var(--space-1)}
 .work-status-hint{font-size:12px;color:var(--ink-muted);align-self:center}

@@ -34,7 +34,7 @@ impl WorkAction {
 pub fn is_terminal_work_status(status: &str) -> bool {
     matches!(
         status,
-        "completed" | "terminated" | "retracted" | "cancelled"
+        "completed" | "terminated" | "retracted" | "cancelled" | "rejected" | "rerouted"
     )
 }
 
@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn terminal_statuses_reject_every_action() {
-        for status in ["completed", "terminated", "retracted", "cancelled"] {
+        for status in ["completed", "terminated", "retracted", "cancelled", "rejected", "rerouted"] {
             for action in [
                 WorkAction::Retract,
                 WorkAction::Terminate,
