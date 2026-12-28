@@ -140,9 +140,9 @@ class DatasetAuditor:
                 )
 
         # 总体判定（空数据集已在入口早退，此处 items 必非空）
-        report.ready = not any(
-            f.startswith(("检测到", "与参考集存在")) for f in report.findings
-        )
+        report.ready = not ((report.pii_matches and self.pii_free_required)
+                            or report.duplicate_count or report.empty_field_rate > 0.5
+                            or report.leak_count)
 
         logger.info(
             "审计完成: %d 条，ready=%s，findings=%s",

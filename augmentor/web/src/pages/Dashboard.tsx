@@ -1,12 +1,31 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { Button, Card, Col, Row, Space, Statistic, Tag } from 'antd'
+import { Alert, Button, Card, Col, Row, Space, Statistic, Tag } from 'antd'
 import AugmentForm from '../components/AugmentForm'
 import ResultError from '../components/ResultError'
 import VersionTimeline from '../components/VersionTimeline'
 import { useAsyncResource } from '../hooks/useAsyncResource'
-import { getConfig, getModels, getVersions, healthCheck } from '../services/api'
+import { getConfig, getModels, getServiceStatus, getVersions, healthCheck } from '../services/api'
 import type { VersionInfo } from '../types/api'
+
+/**
+ * 把 `/api/status` 的 model_state 分类翻译成可执行的排查指引。
+ *
+ * 没有模型后端时后端仍接受增强任务（异步任务逐条记失败），所以这里必须
+ * 把「为什么不可用、下一步去哪改」直接说清楚，而不是只报一个布尔值。
+ */
+function modelUnavailableHint(modelState: string | null): string {
+  switch (modelState) {
+    case 'unconfigured':
+      return '默认模型未配置可用的后端（通常是缺少 API Key）。请在 config.yaml 的 models 段配置密钥，或设置对应环境变量（如 BAIDU_API_KEY / OPENAI_API_KEY），也可以启用本地 Ollama，然后重启服务。'
+    case 'unreachable':
+      return '模型后端不可达：请检查模型服务地址、网络连接或本地 Ollama 是否已启动，然后重启服务。'
+    case 'timeout':
+      return '模型后端请求超时：请检查模型服务是否过载或网络是否稳定，然后重启服务。'
+    default:
+      return '当前没有可用的模型后端：请到「配置管理」检查模型配置，保存后重启服务。'
+  }
+}
 
 /**
  * 平台仪表盘
@@ -31,7 +50,9 @@ export default function Dashboard() {
   const versions = useAsyncResource(getVersions, {
     failText: '加载版本列表失败',
   })
-
+  const serviceStatus = useAsyncResource(getServiceStatus, {
+    failText: '加载服务状态失败',
+  })
   const versionList: VersionInfo[] | null = versions.data ? versions.data.versions || [] : null
   // 列表按 created_at 倒序，回滚只改 current 指针、不改 created_at ⇒
   // current 会落在中间/末尾，首项只是「最新创建」。认后端 current 字段；
@@ -44,9 +65,36 @@ export default function Dashboard() {
         : null
     : null
   const modelNames = models.data?.models || []
+  const modelAvailable = serviceStatus.data?.model_available
+  const modelState = serviceStatus.data?.model_state ?? null
+  const modelDefault =
+    serviceStatus.data?.model_default || config.data?.default_model || models.data?.default || '-'
 
   return (
     <div>
+      {serviceStatus.error ? (
+        <ResultError
+          title="加载服务状态失败"
+          detail={serviceStatus.error}
+          staleAt={serviceStatus.lastOkAt}
+          onRetry={serviceStatus.run}
+          style={{ marginBottom: 16 }}
+        />
+      ) : null}
+      {modelAvailable === false ? (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={`模型后端不可用：默认模型 ${modelDefault} 当前无法调用`}
+          description={modelUnavailableHint(modelState)}
+          action={
+            <Button size="small" href={`${import.meta.env.BASE_URL}settings`}>
+              前往配置管理
+            </Button>
+          }
+        />
+      ) : null}
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col span={6}>
           <Card loading={health.loading && !health.data}>
@@ -104,7 +152,7 @@ export default function Dashboard() {
           <Card loading={models.loading && !models.data}>
             {models.data ? (
               <>
-                <Statistic title="可用模型数" value={modelNames.length} />
+                <Statistic title="已配置模型数" value={modelNames.length} />
                 <div style={{ color: '#888', fontSize: 12 }}>
                   去重阈值 {config.data?.dedup?.threshold ?? '-'}
                 </div>
@@ -154,9 +202,9 @@ export default function Dashboard() {
 
       <Row gutter={16}>
         <Col span={14}>
-          <AugmentForm />
+          <AugmentForm modelAvailable={modelAvailable} />
           <Card
-            title="可用模型"
+            title="已配置模型"
             style={{ marginTop: 16 }}
             loading={models.loading && !models.data}
             extra={
@@ -186,7 +234,7 @@ export default function Dashboard() {
                     ))}
                   </Space>
                 ) : (
-                  <span style={{ color: '#888' }}>暂无可用模型</span>
+                  <span style={{ color: '#888' }}>暂无已配置模型</span>
                 )}
               </>
             ) : models.error ? (

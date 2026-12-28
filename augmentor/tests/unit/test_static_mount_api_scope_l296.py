@@ -40,7 +40,7 @@ from starlette.responses import PlainTextResponse
 from starlette.routing import Match, Route
 from starlette.staticfiles import StaticFiles
 
-from api.main import _NonApiStaticMount, app
+from api.main import _NonApiStaticMount, _SpaFiles, app
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MAIN_PY = ROOT / "api" / "main.py"
@@ -104,11 +104,19 @@ class TestTheMountItself:
             Route("/api/known", known, methods=["GET"]),
             _NonApiStaticMount(
                 "/",
-                app=StaticFiles(directory=str(dist), html=True),
+                app=_SpaFiles(directory=str(dist), html=True),
                 name="static",
             ),
         ])
         return TestClient(mini, raise_server_exceptions=False)
+
+    def test_only_html_navigation_falls_back_to_the_router(self, static_http):
+        headers = {"Accept": "text/html,application/xhtml+xml"}
+        for page in ("/quality", "/unknown/page"):
+            assert static_http.get(page, headers=headers).text == "<html>index</html>"
+        for missing in ("/api/nope", "/assets/missing", "/missing.js"):
+            assert static_http.get(missing, headers=headers).status_code == 404
+        assert static_http.post("/quality", headers=headers).status_code == 405
 
     def test_unknown_api_paths_are_not_swallowed(self, static_http):
         for method in API_METHODS:

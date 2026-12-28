@@ -41,7 +41,7 @@ class TestPiiSignal:
         assert any("PII" in f for f in report.findings)
 
     def test_pii_free_not_required_flag(self):
-        items = [{"instruction": "邮箱 a@b.com", "input": "", "output": ""}]
+        items = [{"instruction": "邮箱 a@b.com", "input": "x", "output": "y"}]
         auditor = DatasetAuditor(pii_free_required=False)
         report = auditor.audit(items)
         assert report.pii_matches == 1
@@ -60,6 +60,7 @@ class TestDuplicateSignal:
         assert report.duplicate_count >= 1
         assert report.duplicate_rate > 0
         assert any("重复" in f for f in report.findings)
+        assert report.ready is False
 
 
 class TestEmptyFieldSignal:
@@ -71,6 +72,7 @@ class TestEmptyFieldSignal:
         report = DatasetAuditor(fields=["instruction", "output"]).audit(items)
         assert report.empty_field_rate > 0.5
         assert any("空字段" in f for f in report.findings)
+        assert report.ready is False
 
 
 class TestLeakageSignal:

@@ -499,6 +499,12 @@ INTERNAL_ERROR_DETAIL = "服务器内部错误，详情见服务端日志"
 #: （实测 ``[Errno 22] Invalid argument: 'D:\\deploy\\root\\a\nb.json'``）。
 INVALID_PATH_NAME_DETAIL = "文件路径含当前系统不接受的字符或超出长度上限"
 
+#: 可视化缺依赖返回给客户端的固定文案（不回异常原文，不写服务端路径）。
+VISUALIZATION_DEPS_MISSING_DETAIL = (
+    "缺少可视化依赖（wordcloud / matplotlib / scikit-learn），无法生成图表；"
+    "请安装 requirements.txt 中的可视化依赖后重启服务"
+)
+
 #: 这两个 errno 的含义是「这个名字在任何账户下都不可能成立」，与磁盘满 / 权限缺失一类
 #: 服务端状态不同： EINVAL 是名字里有系统禁止的字符，ENAMETOOLONG 是名字过长。
 #: 实测 Windows 把「名字里有控制符」与「名字 5000 字符」都折成 errno 22，Linux 的
@@ -631,6 +637,7 @@ from augmentor.exceptions import (  # noqa: E402  （刻意放在函数之下，
     QualityError,
     UnsupportedFormatError,
     VectorError,
+    VisualizationError,
 )
 
 #: 400 档放行的**具名**域判决类型（**按类型放行，不按父类 `ValueError` 放行**）。
@@ -1013,6 +1020,10 @@ def raise_boundary_error(
     """
     if not_found_types and isinstance(exc, not_found_types):
         raise HTTPException(status_code=404, detail=not_found)
+    if isinstance(exc, VisualizationError):
+        # 可选可视化依赖（wordcloud / matplotlib / scikit-learn）缺失：不是服务端
+        # 未知故障，也不是请求方参数错误 ⇒ 503 + 可行动的缺失清单，而不是 200 空图。
+        raise HTTPException(status_code=503, detail=VISUALIZATION_DEPS_MISSING_DETAIL)
     if isinstance(exc, json.JSONDecodeError):
         # A280 / L314：坏 JSON 文件是**客户端那份文件**的错 ⇒ 400 + 同一句中文判决
         # （与 `to_http_error` 那一档逐字同源 ⇒ 判据住一处；只回行列号，不回原文）。

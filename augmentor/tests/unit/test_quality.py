@@ -1105,3 +1105,81 @@ class TestFallbackDiversityRefSets:
         assert scorer._existing_ngram_texts == refs
         assert scorer._existing_texts == [], "n-gram 侧不该写向量侧的参照切片"
         assert scorer._existing_embeddings == []
+
+
+class TestFallbackChineseScoring:
+    """无模型降级路径下的中文语义/相关性近似（旧口径会把好变体全部滤光）"""
+
+    def test_chinese_paraphrase_passes_default_threshold(self):
+        """「如何申请入住」→「请问怎么申请入住呢」+ 对应回答，不应被默认阈值拦下
+
+        旧口径：整串 bigram Jaccard 得 semantic=0.30 / relevance=0.067 /
+        total=0.417 < 0.6，真实中文增强产物因此恒为空数组。
+        """
+        scorer = QualityScorer(threshold=0.6)
+        result = scorer.score(
+            "如何申请入住",
+            "请问怎么申请入住呢",
+            "您可以通过 App 提交入住申请，审核通过后办理入住。",
+        )
+        assert result.semantic_similarity >= 0.8
+        assert result.relevance >= 0.7
+        assert result.passed is True
+
+    def test_unrelated_variant_is_still_filtered(self):
+        """无关变体必须继续被拦下——放宽不能变成放水"""
+        scorer = QualityScorer(threshold=0.6)
+        result = scorer.score(
+            "如何申请入住",
+            "今天天气怎么样",
+            "您可以通过 App 提交入住申请，审核通过后办理入住。",
+        )
+        assert result.total_score < 0.6
+        assert result.passed is False
+
+    def test_fake_backend_variant_remains_filtered(self):
+        """假后端那种「变体问题 N」与原问题/回答都不相似，必须仍被滤掉"""
+        scorer = QualityScorer(threshold=0.6)
+        result = scorer.score(
+            "如何申请入住安居乐寓0？",
+            "变体问题 0",
+            "您可以通过官方 App 提交申请，上传身份证明后等待审核。",
+        )
+        assert result.passed is False
+
+    def test_stop_phrase_does_not_eat_content_words(self):
+        """去掉「请问」之后，内容词「申请」不能再被单字「请」拆碎"""
+        from augmentor.quality import _content_bigrams, _content_units
+
+        assert _content_units("请问怎么申请入住呢") == ["申", "请", "入", "住"]
+        assert "申请" in _content_bigrams("请问怎么申请入住呢")
+
+    def test_batch_fallback_matches_single_score(self):
+        """batch_score 与 score 的降级口径必须一致，否则同一份数据两条路径两个结论"""
+        scorer = QualityScorer(threshold=0.6)
+        items = [{
+            "original": "如何申请入住",
+            "generated": "请问怎么申请入住呢",
+            "output": "您可以通过 App 提交入住申请，审核通过后办理入住。",
+        }]
+        single = scorer.score(items[0]["original"], items[0]["generated"], items[0]["output"])
+        batch = scorer.batch_score(items)[0]
+        assert batch.semantic_similarity == pytest.approx(single.semantic_similarity)
+        assert batch.relevance == pytest.approx(single.relevance)
+        assert batch.total_score == pytest.approx(single.total_score)
+
+    def test_english_word_overlap_still_works(self):
+        """英文按整词覆盖：同主题回答高分，无关回答低分"""
+        scorer = QualityScorer(threshold=0.6)
+        related = scorer.score(
+            "How to apply for a room",
+            "How can I apply for a room",
+            "You can apply for a room through the app.",
+        )
+        unrelated = scorer.score(
+            "How to apply for a room",
+            "How can I apply for a room",
+            "The weather is nice today.",
+        )
+        assert related.relevance > 0.5
+        assert unrelated.relevance < 0.2

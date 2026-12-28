@@ -28,7 +28,7 @@ from .quality import QualityScorer
 from .dedup import Deduplicator
 from .export import Exporter, ExportFormat, NATIVE_FORMATS
 from .streaming import _iter_json_array_items, _peek_first_non_space
-from .context import ContextAugmentor
+from .exceptions import DataValidationError
 from .checkpoint import CheckpointManager
 from .memory_monitor import MemoryMonitor, get_memory_summary
 from .versioning import VersionManager
@@ -153,18 +153,12 @@ class AugmentorPipeline:
             default_format=self.config.export.default_format
         )
         
-        # 对话上下文增强器
-        self.context_augmentor = ContextAugmentor(
-            model_backend=self.model_backend,
-            num_turns=self.config.context.num_turns
-        ) if self.model_backend else None
-        
-        # 断点管理器
         self.checkpoint_manager = CheckpointManager(
             checkpoint_dir="checkpoints",
             auto_save_interval=self.config.augmentation.auto_save_interval
         )
         
+
         # 版本管理器
         # A409：`max_versions` 是**保留份数**——自动快照这一路每跑一次增强就落
         # 一份全量副本，而这一族此前没有任何一侧封顶 ⇒ N 次增强在盘上留 N 份
@@ -180,14 +174,20 @@ class AugmentorPipeline:
         # 主动学习选样器
         self.sampler = ActiveSampler()
         
-        # 领域扩展器
-        # L341/A273：扩展器属性已从公开面撤除，能力留在 SDK 的 DomainExpander.batch_expand
-        
-        # 实验追踪器
-        # L341/A273：追踪器属性同样撤除，能力留在 SDK 的 ExperimentTracker.log_metric
-        
-        # 可视化器
         self.visualizer = DataVisualizer()
+
+    def _seed_context(self, item: Dict) -> Dict:
+        """仅保留本条种子的最近几轮历史，不跨样本拼接。"""
+        history = item.get("history")
+        if not self.config.context.enabled or not history:
+            return {}
+        if not isinstance(history, list):
+            raise DataValidationError("history 必须是对话列表")
+        limit = self.config.context.num_turns
+        if isinstance(history[0], dict) and "role" in history[0]:
+            limit *= 2
+
+        return {"history": history[-limit:]}
     
     @staticmethod
     def build_task_id(input_file: str) -> str:
@@ -217,10 +217,10 @@ class AugmentorPipeline:
         # 原 JSON 用 json.dumps 生成而不是手拼字符串字面量：instruction 里带引号或
         # 换行时，手拼的 `"instruction": "{instruction}"` 会把发给模型的 prompt 里的
         # JSON 结构撑破（A109）。
-        seed_json = json.dumps([{"instruction": instruction}], ensure_ascii=False)
+        seed_json = json.dumps([{**self._seed_context(item), "instruction": instruction}], ensure_ascii=False)
         return f"""作为AI领域数据增强专家，你的任务是把原JSON对象中的instruction字段内容在保持相同含义的情况下，扩充为{self.config.augmentation.variants_per_seed}种不同的提问方式，新JSON对象只需包含instruction字段，并将新JSON对象追加到JSON数组里面，注意最终结果只需要JSON数组，不需要任何说明文字，原JSON对象如下：{seed_json}"""
 
-    def _parse_variants(self, response: str, output: str, seed_input: str = "") -> List[Dict]:
+    def _parse_variants(self, response: str, output: str, seed_input: str = "", context=None) -> List[Dict]:
         """把模型响应解析成变体列表（同步/异步共用）。
 
         # 为什么复用 `extract_json_array`
@@ -235,7 +235,7 @@ class AugmentorPipeline:
         for v in variants[:self.config.augmentation.variants_per_seed]:
             if isinstance(v, dict) and "instruction" in v:
                 result.append({
-                    "instruction": v["instruction"],
+                    **(context or {}), "instruction": v["instruction"],
                     "input": seed_input,
                     "output": output
                 })
@@ -256,7 +256,7 @@ class AugmentorPipeline:
         output = item.get("output", "")
         try:
             response = self.model_backend.generate(self._variants_prompt(item))
-            return self._parse_variants(response, output, item.get("input", ""))
+            return self._parse_variants(response, output, item.get("input", ""), self._seed_context(item))
         except Exception as e:
             logger.warning(f"生成变体失败: {e}")
 
@@ -290,7 +290,7 @@ class AugmentorPipeline:
         output = item.get("output", "")
         try:
             response = await self.model_backend.agenerate(self._variants_prompt(item))
-            return self._parse_variants(response, output, item.get("input", ""))
+            return self._parse_variants(response, output, item.get("input", ""), self._seed_context(item))
         except Exception as e:
             logger.warning(f"生成变体失败（异步）: {e}")
 
@@ -307,22 +307,22 @@ class AugmentorPipeline:
         scorer 时那会变成锁竞争 —— 流水线的并行路径一直用「不使用已有生成
         文本」的简化口径，别在重构时顺手改回批量版（会改变多样性判定的语义）。
         """
-        filtered = []
+        filtered, scores = [], []
         for v in variants:
             score = self.quality_scorer.score(
                 item.get("instruction", ""),
                 v.get("instruction", ""),
                 v.get("output", "")
             )
+            scores.append(getattr(score, "total_score", None))
             if score.passed:
                 filtered.append({
-                    "instruction": v.get("instruction", ""),
+                    **self._seed_context(item), "instruction": v.get("instruction", ""),
                     "input": item.get("input", ""),  # 血缘：seed input（无则空串）
                     "output": v.get("output", "")
                 })
-        return _QualityFilteredVariants(
-            filtered, filtered_count=len(variants) - len(filtered)
-        )
+        return _QualityFilteredVariants(filtered, filtered_count=len(variants) - len(filtered),
+            avg_quality_score=_mean_scores(scores))
 
     def _process_single_item(self, 
                             idx: int, 
@@ -485,7 +485,7 @@ class AugmentorPipeline:
                 existing_generated = existing_generated[-max_existing_window:]
 
             if use_checkpoint:
-                self.checkpoint_manager.update_progress(idx, True, checkpoint=ckpt)
+                self.checkpoint_manager.update_progress(idx, True, quality_score=getattr(variants, "avg_quality_score", None), checkpoint=ckpt)
 
             processed += 1
             if processed % 10 == 0:
@@ -791,7 +791,7 @@ class AugmentorPipeline:
                     
                     # 更新断点
                     if use_checkpoint:
-                        self.checkpoint_manager.update_progress(idx, True,
+                        self.checkpoint_manager.update_progress(idx, True, quality_score=getattr(variants, "avg_quality_score", None),
                                                                 checkpoint=ckpt)
                     
                     logger.info(f"生成 {len(variants)} 个变体")
@@ -942,13 +942,13 @@ class AugmentorPipeline:
             result = []
             for item in filtered:
                 result.append({
-                    "instruction": item["generated"],
+                    **self._seed_context(seed_item), "instruction": item["generated"],
                     "input": seed_item.get("input", ""),  # 血缘：seed input
                     "output": item["output"]
                 })
             # T199：条数挂在返回值上，串行支路据此累计（不落共享实例态）
-            return _QualityFilteredVariants(
-                result, filtered_count=len(items_to_score) - len(filtered)
+            return _with_avg_quality(
+                result, items_to_score, filtered
             )
         
         return variants
@@ -1050,8 +1050,11 @@ class AugmentorPipeline:
         Returns:
             图表文件路径字典。`config.visualization.enabled` 为 False 时是**空字典**
             而不是抛错（L215）：这一族键是阶段开关，关掉的意思是「这一步别做」，
-            不是「这个能力不存在」。调用方（含 `GET /api/visualize/{filename}`）
-            因此拿到 200 与空清单，形状不变。
+            不是「这个能力不存在」。显式请求出图的 API 和 CLI 会报告未启用。
+
+        Raises:
+            VisualizationError: 缺少所请求图表需要的可选依赖（由
+                `DataVisualizer.generate_all_visualizations` 显式抛出，不再静默回空字典）
 
         出厂配置下这一节是 `true` ⇒ 接上之后随包行为零漂移。
         """
@@ -1129,8 +1132,8 @@ class AugmentorPipeline:
                     with open(output_path, 'r', encoding='utf-8') as f:
                         all_results = json.load(f)
                 else:
-                    logger.warning(
-                        f"断点显示已处理 {skipped} 条，但输出文件不存在，仅能保留本轮结果")
+                    ckpt, remaining_indices, skipped = self._recover_missing_output(
+                        task_id, ckpt, items, remaining_indices, skipped)
         
         # 使用原生异步批处理：模型等待期间不占线程（AU-P1）。
         # `_run_batch_async` 用信号量约束在飞请求数，`gather` 保序返回
@@ -1152,7 +1155,7 @@ class AugmentorPipeline:
             quality_filtered += getattr(variants, "filtered_count", 0)
             all_results.extend(variants)
             if use_checkpoint:
-                self.checkpoint_manager.update_progress(idx, True, checkpoint=ckpt)
+                self.checkpoint_manager.update_progress(idx, True, quality_score=getattr(variants, "avg_quality_score", None), checkpoint=ckpt)
         
         if use_checkpoint:
             self.checkpoint_manager.save_checkpoint(ckpt)
@@ -1224,8 +1227,32 @@ class _QualityFilteredVariants(list):
     读者去读 `filtered_count`。
     """
 
-    __slots__ = ("filtered_count",)
+    __slots__ = ("filtered_count", "avg_quality_score")
 
-    def __init__(self, iterable=(), filtered_count: int = 0):
+    def __init__(self, iterable=(), filtered_count: int = 0,
+                 avg_quality_score: Optional[float] = None):
         super().__init__(iterable)
         self.filtered_count = filtered_count
+        self.avg_quality_score = avg_quality_score
+
+
+def _mean_scores(scores):
+    """逐条打分结果的平均总分；无有效分数时返回 None。"""
+    values = [float(s) for s in scores if s is not None]
+    return sum(values) / len(values) if values else None
+
+
+def _mean_filter_scores(filtered):
+    """批量质量闸返回列表（带 scores）的平均总分；无评分时返回 None。"""
+    scores = getattr(filtered, "scores", None) or []
+    values = [float(s.total_score) for s in scores if s is not None]
+    return sum(values) / len(values) if values else None
+
+
+def _with_avg_quality(result, items_to_score, filtered):
+    """构造串行质量闸的返回列表，附上被挡条数与平均质量分。"""
+    return _QualityFilteredVariants(
+        result,
+        filtered_count=len(items_to_score) - len(filtered),
+        avg_quality_score=_mean_filter_scores(filtered),
+    )

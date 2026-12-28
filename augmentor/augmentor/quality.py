@@ -14,14 +14,14 @@ from pathlib import Path
 from typing import Any, List, Dict, Optional
 from dataclasses import dataclass
 import numpy as np
-from .model_manager import model_manager
+from .model_manager import model_download_allowed, model_manager
 from .exceptions import QualityError, DataValidationError, ModelNotConfiguredError
 from .validation import require_bool, require_count, require_item_text, require_ratio, require_ratio_list
 from .config import QUALITY_THRESHOLD_RANGE
 
 logger = logging.getLogger(__name__)
 
-# 字符 n-gram 的阶数（多样性/相关性 fallback 共用的口径，改动会改变所有分数）
+# 字符 n-gram 的阶数（多样性维度与 fallback 兜底口径共用，改动会改变这些分数）
 _NGRAM_SIZE = 2
 # judge 分数解析模式（t375）：模块级预编译，避免热路径上字面量 re.search 的重复编译
 _JUDGE_SCORE_PATTERN = re.compile(r"(-?\d+(?:\.\d+)?)")
@@ -165,10 +165,10 @@ class QualityScorer:
         if self._cross_encoder is None:
             try:
                 from sentence_transformers import CrossEncoder
-                self._cross_encoder = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')
+                self._cross_encoder = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2', local_files_only=not model_download_allowed())
                 logger.info("加载 cross-encoder 模型成功")
-            except ImportError:
-                logger.warning("cross-encoder 未安装，使用简化评分")
+            except Exception:
+                logger.warning("cross-encoder 未安装或加载失败，使用简化评分")
                 self._cross_encoder = "fallback"
     
     def _ngram_similarity(self, text1: str, text2: str, n: int = _NGRAM_SIZE) -> float:
@@ -195,7 +195,7 @@ class QualityScorer:
             相似度分数 (0-1)
         """
         if self._model == "fallback":
-            return self._ngram_similarity(text1, text2)
+            return _fallback_semantic_similarity(text1, text2)
         
         embeddings = self._model.encode([text1, text2])
         similarity = np.dot(embeddings[0], embeddings[1]) / (
@@ -215,7 +215,7 @@ class QualityScorer:
         """
         if self._cross_encoder == "fallback":
             # 使用 n-gram 相似度
-            return self._ngram_similarity(question, answer)
+            return _fallback_relevance(question, answer)
         
         score = self._cross_encoder.predict([(question, answer)])
         # 归一化到 0-1
@@ -586,7 +586,7 @@ class QualityScorer:
             semantic_sims = np.clip(semantic_sims, 0, 1)
         else:
             semantic_sims = np.array([
-                self._ngram_similarity(orig, gen)
+                _fallback_semantic_similarity(orig, gen)
                 for orig, gen in zip(originals, generateds)
             ])
         
@@ -597,7 +597,7 @@ class QualityScorer:
             relevance_scores = np.clip((relevance_scores + 1) / 2, 0, 1)
         else:
             relevance_scores = np.array([
-                self._ngram_similarity(gen, out)
+                _fallback_relevance(gen, out)
                 for gen, out in zip(generateds, outputs)
             ])
         
@@ -679,7 +679,7 @@ class QualityScorer:
             else:
                 logger.debug(f"过滤低质量样本: {score.total_score:.3f} < {self.threshold}")
         
-        return filtered
+        return _ScoredFilterList(filtered, scores)
     
     def generate_report(self, 
                        items: List[Dict],
@@ -754,3 +754,140 @@ class QualityScorer:
             "semantic_similarity": self.semantic_fallback,
             "relevance": self.relevance_fallback,
         }
+
+
+# ---------------------------------------------------------------------------
+# fallback（无 sentence-transformers / cross-encoder）时的确定性近似评分
+#
+# 没有模型时，语义相似度与回答相关性都退化为整串字符 bigram 的 Jaccard：
+# 它要求两段文本长度接近、字面高度重合。真实的中文增强结果几乎必然被判负
+# （例如原问题「如何申请入住」、变体「请问怎么申请入住呢」、回答「您可以通过
+# App 提交入住申请，审核通过后办理入住。」：旧口径 semantic=0.30、
+# relevance=0.067、total=0.417 < 0.6，好变体被质量闸全部滤光，产物为空）。
+#
+# 这里改为两个可解释的确定性近似，只在 fallback 分支使用；模型路径与多样性
+# 维度（仍用 `_ngram_similarity` 的 bigram Jaccard）都不受影响：
+# - 语义相似度：先去掉疑问词/代词/语气词等不承载主题的停用短语，再把剩余内容
+#   切成「内容单元」（单个汉字 + 英文/数字词），对单元集合与相邻内容 bigram
+#   分别算对称 Dice 后加权平均。同义改写不再被长度差拖垮，无关文本仍接近 0。
+# - 回答相关性：问题内容单元被回答覆盖的比例，与问题内容 bigram 被回答覆盖的
+#   比例取平均。回答很长时不再因为「分母变大」而被稀释成接近 0。
+# ---------------------------------------------------------------------------
+
+#: 停用短语：疑问词、代词、语气助词等不承载「在问什么」的成分。
+#: 长词在前，避免「怎么样」先被「怎么」切碎；只收中文短语，英文停用词在
+#: `_content_units` 里按整词过滤。
+_FALLBACK_STOP_PHRASES = tuple(sorted((
+    "可不可以", "能不能", "为什么", "有没有", "是不是", "怎么样", "请问", "怎么",
+    "怎样", "如何", "为何", "什么", "哪些", "哪个", "哪里", "哪儿", "多少", "是否",
+    "能否", "我们", "你们", "他们", "这个", "那个", "这些", "那些", "一下", "帮我",
+    "吗", "呢", "吧", "啊", "呀", "嘛", "哦",
+), key=len, reverse=True))
+
+#: 英文停用词（整词匹配）
+_FALLBACK_STOP_WORDS = frozenset({
+    "a", "an", "the", "is", "are", "was", "were", "be", "am", "do", "does", "did",
+    "can", "could", "should", "would", "will", "what", "how", "why", "when", "where",
+    "which", "who", "whom", "whose", "i", "you", "we", "they", "he", "she", "it",
+    "me", "my", "your", "our", "their", "his", "her", "its", "this", "that", "these",
+    "those", "to", "of", "in", "on", "for", "and", "or", "but", "with", "about",
+    "from", "by", "at", "as", "please",
+})
+
+#: 内容单元：连续英文/数字词，或单个汉字（标点与空白自然被丢弃）
+_FALLBACK_UNIT_PATTERN = re.compile(r"[a-z0-9]+|[\u4e00-\u9fff]")
+#: 连续片段：连续汉字串，或连续英文/数字词（用于取相邻 bigram）
+_FALLBACK_RUN_PATTERN = re.compile(r"[a-z0-9]+|[\u4e00-\u9fff]+")
+
+
+def _strip_fallback_stop_phrases(text: str) -> str:
+    """小写化并去掉中文停用短语（替换成空格，切断相邻内容单元）"""
+    lowered = text.lower()
+    for phrase in _FALLBACK_STOP_PHRASES:
+        if phrase in lowered:
+            lowered = lowered.replace(phrase, " ")
+    return lowered
+
+
+def _content_units(text: str) -> List[str]:
+    """内容单元列表（保留重复，集合比较由调用方做）"""
+    cleaned = _strip_fallback_stop_phrases(text)
+    units: List[str] = []
+    for match in _FALLBACK_UNIT_PATTERN.finditer(cleaned):
+        token = match.group(0)
+        if token.isascii() and token in _FALLBACK_STOP_WORDS:
+            continue
+        units.append(token)
+    return units
+
+
+def _content_bigrams(text: str) -> frozenset:
+    """内容 bigram 集合：连续汉字串里相邻两字组成的二元组
+
+    停用短语先被替换成空格，因此不会跨过被删掉的词拼出原文里不存在的组合；
+    英文/数字按整词参与单元覆盖率，不在这里切 bigram。
+    """
+    cleaned = _strip_fallback_stop_phrases(text)
+    bigrams = set()
+    for match in _FALLBACK_RUN_PATTERN.finditer(cleaned):
+        run = match.group(0)
+        if run.isascii():
+            continue
+        for index in range(len(run) - 1):
+            bigrams.add(run[index:index + 2])
+    return frozenset(bigrams)
+
+
+def _dice_sets(left, right) -> float:
+    """对称 Dice 系数：2|A∩B| / (|A|+|B|)，任一侧为空返回 0"""
+    if not left or not right:
+        return 0.0
+    total = len(left) + len(right)
+    return 2.0 * len(left & right) / total if total else 0.0
+
+
+def _fallback_semantic_similarity(text1: str, text2: str) -> float:
+    """无 embedding 模型时的语义相似度近似（内容单元 Dice + 内容 bigram Dice）"""
+    if text1 == text2:
+        return 1.0 if _char_ngrams(text1) else 0.0
+    units1, units2 = set(_content_units(text1)), set(_content_units(text2))
+    if not units1 or not units2:
+        # 空串或全停用词：退回原 bigram Jaccard，保持「相同为 1、空串为 0」的口径
+        return _jaccard(_char_ngrams(text1), _char_ngrams(text2))
+    unit_dice = _dice_sets(units1, units2)
+    bigrams1, bigrams2 = _content_bigrams(text1), _content_bigrams(text2)
+    if bigrams1 and bigrams2:
+        return 0.4 * unit_dice + 0.6 * _dice_sets(bigrams1, bigrams2)
+    return unit_dice
+
+
+def _fallback_relevance(question: str, answer: str) -> float:
+    """无 cross-encoder 时的回答相关性近似（问题内容单元与 bigram 的覆盖率）"""
+    if question == answer:
+        return 1.0 if _char_ngrams(question) else 0.0
+    q_units = _content_units(question)
+    answer_units = set(_content_units(answer))
+    if not q_units or not answer_units:
+        return _jaccard(_char_ngrams(question), _char_ngrams(answer))
+    q_set = set(q_units)
+    coverage = len(q_set & answer_units) / len(q_set)
+    q_bigrams = _content_bigrams(question)
+    if q_bigrams:
+        answer_bigrams = _content_bigrams(answer)
+        bigram_coverage = len(q_bigrams & answer_bigrams) / len(q_bigrams)
+        return 0.5 * coverage + 0.5 * bigram_coverage
+    return coverage
+
+
+class _ScoredFilterList(list):
+    """`filter_by_quality` 的返回列表：附带本批评分供进度均值读取。
+
+    列表子类对既有调用方透明（`len` / 迭代 / 相等比较 / JSON 序列化都按
+    list），只有需要评分的调用方读 `scores`。
+    """
+
+    __slots__ = ("scores",)
+
+    def __init__(self, iterable, scores):
+        super().__init__(iterable)
+        self.scores = scores

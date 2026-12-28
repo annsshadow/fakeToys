@@ -16,7 +16,7 @@
  * 自动 cleanup 不生效，必须显式 `cleanup()`；antd 的 message 容器挂在
  * RTL 容器之外，必须显式 `destroy()`。
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 import type { AppConfig } from '../types/api'
@@ -47,6 +47,7 @@ const spies = vi.hoisted(() => ({
   getModels: null as unknown as ReturnType<typeof vi.fn>,
   getVersions: null as unknown as ReturnType<typeof vi.fn>,
   healthCheck: null as unknown as ReturnType<typeof vi.fn>,
+  getServiceStatus: null as unknown as ReturnType<typeof vi.fn>,
 }))
 
 vi.mock('../services/api', async (importOriginal) => {
@@ -55,17 +56,21 @@ vi.mock('../services/api', async (importOriginal) => {
   spies.getModels = vi.fn()
   spies.getVersions = vi.fn()
   spies.healthCheck = vi.fn()
+  spies.getServiceStatus = vi.fn()
   return {
     ...actual,
     getConfig: spies.getConfig,
     getModels: spies.getModels,
     getVersions: spies.getVersions,
     healthCheck: spies.healthCheck,
+    getServiceStatus: spies.getServiceStatus,
   }
 })
 
 vi.mock('../components/AugmentForm', () => ({
-  default: () => <div data-testid="augment-form-stub" />,
+  default: (props: { modelAvailable?: boolean }) => (
+    <div data-testid="augment-form-stub" data-model-available={String(props.modelAvailable)} />
+  ),
 }))
 
 vi.mock('../components/VersionTimeline', () => ({
@@ -118,6 +123,23 @@ const CONFIG: AppConfig = {
   },
   web: { max_upload_bytes: 268435456 },
 }
+
+const HEALTHY_STATUS = {
+  status: 'ok',
+  version: '3.0.0',
+  model_default: 'ernie',
+  model_available: true,
+  model_retry_count: 0,
+  model_retry_wait_seconds: null,
+  model_generate_seconds: 0,
+  response_cache: null,
+  dependencies: {},
+  model_state: null,
+}
+
+beforeEach(() => {
+  spies.getServiceStatus.mockResolvedValue(HEALTHY_STATUS)
+})
 
 afterEach(() => {
   cleanup()
@@ -274,11 +296,11 @@ describe('Dashboard 三态与旧读数（t241 D1）', () => {
       expect(container.querySelectorAll('.ant-skeleton').length).toBeGreaterThan(0),
     )
     expect(container.querySelectorAll('.ant-statistic')).toHaveLength(0)
-    expect(screen.queryByText('可用模型数')).not.toBeInTheDocument()
+    expect(screen.queryByText('已配置模型数')).not.toBeInTheDocument()
     expect(screen.queryByText('版本快照数')).not.toBeInTheDocument()
     expect(screen.queryByText('服务状态')).not.toBeInTheDocument()
     expect(screen.queryByText('默认模型')).not.toBeInTheDocument()
-    expect(screen.queryByText('暂无可用模型')).not.toBeInTheDocument()
+    expect(screen.queryByText('暂无已配置模型')).not.toBeInTheDocument()
     expect(screen.queryByTestId('timeline-stub')).not.toBeInTheDocument()
   })
 
@@ -292,8 +314,8 @@ describe('Dashboard 三态与旧读数（t241 D1）', () => {
       expect(container.querySelectorAll('.ant-alert-error').length).toBeGreaterThanOrEqual(1),
     )
     expect(container.textContent).toContain('加载模型列表失败')
-    // 失败的模型卡不渲染统计读数 ⇒ 页面上不会出现「可用模型数 0」
-    expect(screen.queryByText('可用模型数')).not.toBeInTheDocument()
+    // 失败的模型卡不渲染统计读数 ⇒ 页面上不会出现「已配置模型数 0」
+    expect(screen.queryByText('已配置模型数')).not.toBeInTheDocument()
     // 其他成功的源照常渲染真实值（mockAllOk 给 1 个版本 ⇒ 快照数 1，而不是 '-'）
     await waitFor(() => expect(statisticValue(container, '版本快照数')).toBe('1'))
     expect(statisticValue(container, '服务状态')).toBe('正常')
@@ -304,7 +326,7 @@ describe('Dashboard 三态与旧读数（t241 D1）', () => {
     expect(retries.length).toBeGreaterThanOrEqual(1)
     fireEvent.click(retries[0])
 
-    await waitFor(() => expect(statisticValue(container, '可用模型数')).toBe('2'))
+    await waitFor(() => expect(statisticValue(container, '已配置模型数')).toBe('2'))
     expect(spies.getModels).toHaveBeenCalledTimes(2)
     expect(container.querySelectorAll('.ant-alert-error')).toHaveLength(0)
     expect(screen.queryByRole('button', { name: /重\s*试/ })).not.toBeInTheDocument()
@@ -313,7 +335,7 @@ describe('Dashboard 三态与旧读数（t241 D1）', () => {
   const FAIL_CASES = [
     { fn: 'healthCheck' as const, stat: '服务状态', text: '服务健康检查失败' },
     { fn: 'getConfig' as const, stat: '默认模型', text: '加载配置失败' },
-    { fn: 'getModels' as const, stat: '可用模型数', text: '加载模型列表失败' },
+    { fn: 'getModels' as const, stat: '已配置模型数', text: '加载模型列表失败' },
     { fn: 'getVersions' as const, stat: '版本快照数', text: '加载版本列表失败' },
   ]
   for (const c of FAIL_CASES) {
@@ -342,8 +364,8 @@ describe('Dashboard 三态与旧读数（t241 D1）', () => {
 
     const { container } = render(<Dashboard />)
 
-    await waitFor(() => expect(screen.getByText('暂无可用模型')).toBeInTheDocument())
-    expect(statisticValue(container, '可用模型数')).toBe('0')
+    await waitFor(() => expect(screen.getByText('暂无已配置模型')).toBeInTheDocument())
+    expect(statisticValue(container, '已配置模型数')).toBe('0')
     expect(statisticValue(container, '版本快照数')).toBe('0')
     expect(screen.getByTestId('timeline-stub')).toHaveAttribute('data-count', '0')
   })
@@ -409,14 +431,14 @@ describe('Dashboard 三态与旧读数（t241 D1）', () => {
     expect(screen.queryByRole('button', { name: /重\s*试/ })).not.toBeInTheDocument()
   })
 
-  it('可用模型标签列表刷新失败：保留旧标签并标明「显示的是上次读数」，重试恢复', async () => {
+  it('已配置模型标签列表刷新失败：保留旧标签并标明「显示的是上次读数」，重试恢复', async () => {
     mockAllOk()
     const { container } = render(<Dashboard />)
 
     // 只认模型名标签（蓝/绿），橙色的是 ResultError 的「上次读数」标记，不算
     const modelCard = () =>
       Array.from(container.querySelectorAll('.ant-card')).find(
-        (c) => c.querySelector('.ant-card-head-title')?.textContent === '可用模型',
+        (c) => c.querySelector('.ant-card-head-title')?.textContent === '已配置模型',
       ) as HTMLElement
     const tagTexts = () =>
       Array.from(modelCard().querySelectorAll('.ant-tag-blue, .ant-tag-green')).map(
@@ -438,5 +460,63 @@ describe('Dashboard 三态与旧读数（t241 D1）', () => {
 
     await waitFor(() => expect(tagTexts()).toEqual(['ernie']))
     expect(modelCard().textContent).not.toContain('显示的是上次读数')
+  })
+})
+
+describe('Dashboard 模型可用性引导', () => {
+  const mockReadsOk = () => {
+    spies.healthCheck.mockResolvedValue({ status: 'ok', version: '3.0.0' })
+    spies.getConfig.mockResolvedValue(CONFIG)
+    spies.getModels.mockResolvedValue({ models: ['ernie', 'openai'], default: 'ernie' })
+    spies.getVersions.mockResolvedValue({ versions: [] })
+  }
+
+  it('模型不可用时显示警告与配置指引，并把状态传给快速增强表单', async () => {
+    mockReadsOk()
+    spies.getServiceStatus.mockResolvedValue({
+      ...HEALTHY_STATUS,
+      model_available: false,
+      model_state: 'unconfigured',
+    })
+
+    render(<Dashboard />)
+
+    await waitFor(() => expect(document.body.textContent).toContain('模型后端不可用'))
+    expect(document.body.textContent).toContain('config.yaml')
+    expect(document.body.textContent).toContain('重启服务')
+    expect(screen.getByTestId('augment-form-stub')).toHaveAttribute('data-model-available', 'false')
+    expect(screen.getByRole('link', { name: /前往配置管理/ })).toHaveAttribute('href', '/settings')
+  })
+
+  it('模型可用时不显示不可用警告，并把可用状态传给快速增强表单', async () => {
+    mockReadsOk()
+
+    render(<Dashboard />)
+
+    await waitFor(() =>
+      expect(screen.getByTestId('augment-form-stub')).toHaveAttribute(
+        'data-model-available',
+        'true',
+      ),
+    )
+    expect(document.body.textContent).not.toContain('模型后端不可用')
+  })
+
+  it('状态接口失败时显示错误面，重试成功后恢复', async () => {
+    mockReadsOk()
+    spies.getServiceStatus.mockRejectedValueOnce({
+      response: { status: 500, data: { detail: '状态服务炸了' } },
+    })
+
+    render(<Dashboard />)
+
+    await waitFor(() => expect(document.body.textContent).toContain('加载服务状态失败'))
+    expect(document.body.textContent).toContain('状态服务炸了')
+
+    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }))
+
+    await waitFor(() => expect(document.body.textContent).not.toContain('加载服务状态失败'))
+    expect(document.body.textContent).not.toContain('模型后端不可用')
+    expect(spies.getServiceStatus).toHaveBeenCalledTimes(2)
   })
 })

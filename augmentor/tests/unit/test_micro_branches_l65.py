@@ -28,8 +28,11 @@ class TestVisualizerAll:
             visualizer, "generate_topic_cluster",
             lambda items, text_key: "visualizations/topic.png",
         )
+        monkeypatch.setattr(
+            visualizer, "_require_dependencies", lambda wanted, has_scores: None
+        )
         results = visualizer.generate_all_visualizations(
-            [{"instruction": "如何申请？"}]
+            [{"instruction": "如何申请？"}], types=["topic_cluster"]
         )
         assert results.get("topic_cluster") == "visualizations/topic.png"
 

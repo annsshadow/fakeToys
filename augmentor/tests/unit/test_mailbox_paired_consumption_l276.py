@@ -65,7 +65,6 @@ def _pipeline(tmp_path, variants=1, threads=2):
     p.checkpoint_manager = CheckpointManager(checkpoint_dir=str(tmp_path / "checkpoints"))
     backend = _FakeBackend(variants)
     p.model_backend = backend
-    p.context_augmentor.model_backend = backend
     return p
 
 

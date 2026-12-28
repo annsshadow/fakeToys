@@ -55,14 +55,14 @@ def _client_and_config(monkeypatch):
 
 
 def test_mapping_is_exact_and_all_endpoints_really_exist():
-    """映射表逐格钉住：十节、七个端点都在真实 OpenAPI 里、五节明确无消费者。"""
+    """映射表逐格钉住：十节、七个端点都在真实 OpenAPI 里、四节明确无消费者。"""
     from api.main import app
 
     assert set(STAGE_ENDPOINTS) == set(SECTIONS)
     assert len(_OWNER) == 7
     assert set(deps.stage_gates(AppConfig())) == set(SECTIONS)
     assert NO_CONSUMER_SECTIONS == frozenset(
-        {"context", "expander", "tracker", "active_learning", "frameworks"}
+        {"expander", "tracker", "active_learning", "frameworks"}
     ), "无消费者节变了 ⇒ 要么真接了消费者，要么漏了映射，先补证据再改这格"
 
     spec = app.openapi()

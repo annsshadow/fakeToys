@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _stub_charts(viz, monkeypatch, timeline="timeline.png"):
     """四类老图一律返回空串（本机没装 matplotlib / wordcloud 时的真实形状）"""
+    monkeypatch.setattr(viz, "_require_dependencies", lambda wanted, has_scores: None)
     monkeypatch.setattr(viz, "generate_wordcloud", lambda items, key: "")
     monkeypatch.setattr(viz, "generate_length_distribution", lambda items, key: "")
     monkeypatch.setattr(viz, "generate_topic_cluster", lambda items, key: "")

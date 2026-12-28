@@ -256,12 +256,24 @@ class _NonApiStaticMount(Mount):
         return super().matches(scope)
 
 
+class _SpaFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            target = Path(path)
+            if (exc.status_code != 404 or target.suffix or target.parts[:1] == ("assets",)
+                    or "text/html" not in Request(scope).headers.get("accept", "")):
+                raise
+            return await super().get_response("index.html", scope)
+
+
 if _static_dir.is_dir():
     # `app.mount()` 内部固定构造 `Mount`，收不了子类 ⇒ 按它的实现直接往路由表尾部追加。
     app.router.routes.append(
         _NonApiStaticMount(
             "/",
-            app=StaticFiles(directory=str(_static_dir), html=True),
+            app=_SpaFiles(directory=str(_static_dir), html=True),
             name="static",
         )
     )
