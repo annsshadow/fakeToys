@@ -121,6 +121,8 @@ describe('C13 隐私白名单', () => {
       location: '上海某路1号',
       nickname: '真名',
       token: 'ACCESS_SECRET',
+      token_id: 'ACCESS_SECRET',
+      seed_prefix: { nested: 1 },
       replay_hash: 'abcdef0123456789',
     } as any)
     const q = t.telemetryEvents()
