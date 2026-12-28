@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from .base import ModelBackend, extract_json_array
 from ..config import ModelConfig
-from ..exceptions import ModelGenerateError, ModelNotConfiguredError
+from ..exceptions import ModelGenerateError, ModelNotConfiguredError, ModelResponseError
 
 logger = logging.getLogger(__name__)
 
@@ -93,10 +93,55 @@ class OpenAIBackend(ModelBackend):
 
     @staticmethod
     def _parse_response(data: Any) -> str:
-        """从响应体取首个 choice 的正文。同步/异步共用，避免两处各判一次空。"""
+        """从响应体取首个 choice 的正文。同步/异步共用，避免两处各判一次空。
+
+        空正文与截断响应必须出声：推理型模型（如 Magpie 的 group/safe-free）会把
+        `max_tokens` 全部耗在 `reasoning_content` 上，HTTP 仍是 200，但
+        `message.content` 为 null / 空串。旧实现把 None 原样返回，翻译层随后
+        `None.strip()` 抛 AttributeError，或把空串当成翻译成功把原文抹掉。
+        """
         if "choices" not in data or len(data["choices"]) == 0:
             raise ModelGenerateError(f"API 响应异常: {data}")
-        return data["choices"][0]["message"]["content"]
+        choice = data["choices"][0]
+        # 直接下标取 message/content：缺字段时保留 KeyError('message'/'content')
+        # 的既有错误口径（被 generate 包成 ModelGenerateError）。
+        message = choice["message"]
+        content = message["content"]
+        finish_reason = choice.get("finish_reason")
+        reasoning = message.get("reasoning_content")
+        usage = data.get("usage") if isinstance(data, dict) else None
+        details = usage.get("completion_tokens_details") if isinstance(usage, dict) else None
+        reasoning_tokens = (
+            details.get("reasoning_tokens") if isinstance(details, dict) else None
+        )
+
+        if finish_reason == "length":
+            facts = ["finish_reason=length"]
+            if content is None or (isinstance(content, str) and not content.strip()):
+                facts.append("content 为空")
+            if isinstance(reasoning, str) and reasoning.strip():
+                facts.append(f"reasoning_content {len(reasoning)} 字符")
+            if reasoning_tokens is not None:
+                facts.append(f"reasoning_tokens={reasoning_tokens}")
+            raise ModelResponseError(
+                "模型响应被截断（" + "，".join(facts) + "）；"
+                "输出额度可能被推理内容耗尽，请调大 models.<name>.max_output_tokens "
+                "或改用非推理模型"
+            )
+        if finish_reason == "content_filter":
+            raise ModelResponseError(
+                "模型响应被内容过滤拦截（finish_reason=content_filter），未返回可用正文"
+            )
+        if not isinstance(content, str) or not content.strip():
+            hint = ""
+            if isinstance(reasoning, str) and reasoning.strip():
+                hint = f"；响应仅含 reasoning_content（{len(reasoning)} 字符），未返回正文"
+            raise ModelResponseError(
+                f"模型响应正文为空（finish_reason={finish_reason!r}）{hint}；"
+                "请检查 models.<name>.max_output_tokens 是否被推理内容耗尽，"
+                "或改用非推理模型"
+            )
+        return content
 
     def _call_api(self, prompt: str) -> str:
         """调用 OpenAI API（使用连接池）

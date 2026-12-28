@@ -452,10 +452,7 @@ const asLevel = (r: unknown) => r as RecomputeLevelStat
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">结算重算审计</div>
-      <p class="page-subtitle">
-        服务端重算与上报不符的记录。判读要点：<strong>不符集中在少数关卡</strong>说明引擎某段算错（回滚），
-        <strong>不符只来自一个号</strong>说明玩家在作弊（封号）—— 两者的处置完全相反，不要混为一谈。
-      </p>
+      <p class="page-subtitle">核查重算不符：集中关卡偏引擎问题，集中单号偏作弊。</p>
       </div>
     </div>
 

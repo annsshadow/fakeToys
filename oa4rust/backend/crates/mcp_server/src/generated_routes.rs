@@ -11590,6 +11590,22 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_instant_notice_paging_page_size_size",
+        method: HttpMethod::Get,
+        path: "/message/assemble/communicate/instant/notice/paging/{page}/size/{size}",
+        description: "instant_notice_paging_page_size_size handler",
+        path_params: &["page", "size"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_instant_notice_unread_count",
+        method: HttpMethod::Get,
+        path: "/message/assemble/communicate/instant/notice/unread/count",
+        description: "instant_notice_unread_count handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_mass_enable_type_get",
         method: HttpMethod::Get,
         path: "/message/assemble/communicate/mass/enable/type",
@@ -11714,6 +11730,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         method: HttpMethod::Post,
         path: "/message/assemble/communicate/instant/currentperson/consumed/mockputtopost",
         description: "instant_currentperson_consumed_mockputtopost handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_message_assemble_communicate_message_assemble_communicate_instant_notice_read",
+        method: HttpMethod::Post,
+        path: "/message/assemble/communicate/instant/notice/read",
+        description: "instant_notice_read handler",
         path_params: &[],
         body_params: &[],
     },
@@ -24110,6 +24134,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         body_params: &[],
     },
     RouteDef {
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_approvers",
+        method: HttpMethod::Get,
+        path: "/processplatform/service/processing/approvers",
+        description: "u2::approvers handler",
+        path_params: &[],
+        body_params: &[],
+    },
+    RouteDef {
         tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_attachment_workcompleted_id_workcompletedid",
         method: HttpMethod::Get,
         path: "/processplatform/service/processing/attachment/workcompleted/{id}/{workCompletedId}",
@@ -24419,6 +24451,14 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
         path: "/processplatform/service/processing/snap/{id}/restore",
         description: "crate::snap_id_restore handler",
         path_params: &["id"],
+        body_params: &[],
+    },
+    RouteDef {
+        tool_name: "legacy_processplatform_service_processing_processplatform_service_processing_startable",
+        method: HttpMethod::Get,
+        path: "/processplatform/service/processing/startable",
+        description: "u2::startable handler",
+        path_params: &[],
         body_params: &[],
     },
     RouteDef {
@@ -26128,4 +26168,4 @@ pub static GENERATED_ROUTE_DEFS: &[RouteDef] = &[
 ];
 
 /// 生成的工具总数
-pub const GENERATED_TOOL_COUNT: usize = 3265;
+pub const GENERATED_TOOL_COUNT: usize = 3270;

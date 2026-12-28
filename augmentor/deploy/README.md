@@ -18,7 +18,7 @@
 | `DOMAIN` | 测试域名 | 本地 `.local.keys`（本仓约定，值不读不回显） |
 | `AUGMENTOR_API_KEY` | 写鉴权口令 | 本地 `.local.keys` 或部署环境注入 |
 | `VITE_BASE` | 前端子路径 | 构建时注入 `/augmentor/` |
-| `VITE_API_BASE` | 前端 API 基址 | 构建时注入 `https://<YOUR_TEST_DOMAIN>/augmentor-api/api` |
+| `VITE_API_BASE` | 前端 API 基址 | 同源相对路径 `/augmentor-api/api`（缺省时由 `VITE_BASE` 推导；**不得烘入真实域名或占位符**） |
 
 `augmentor/deploy/.local.keys` 与 `.env` 必须在 `.gitignore` 中（本仓根 `.gitignore` 已拦
 `.env` / `.env.*` / `*.env` / `*.local.keys` / `remote-config.env`），**真值文件只留在部署机**。
@@ -27,7 +27,7 @@
 
 ```bash
 cd augmentor/web
-VITE_BASE=/augmentor/ VITE_API_BASE=https://$DOMAIN/augmentor-api/api npm run build
+VITE_BASE=/augmentor/ VITE_API_BASE=/augmentor-api/api npm run build
 npm run build:check      # 产物体检（已兼容子路径资源引用）
 ```
 
@@ -51,7 +51,7 @@ curl http://127.0.0.1:8000/api/health
 ## 步骤 C：挂到测试域名子路径
 
 1. 将 `augmentor/deploy/nginx/augmentor-test.conf` 拷到 `/etc/nginx/conf.d/augmentor/10-test.conf`。
-2. 在 home.conf 的 server 块内加 `include /etc/nginx/conf.d/augmentor/*.conf;`。
+2. 在测试域名对应的 server 块内加 `include /etc/nginx/conf.d/augmentor/*.conf;`。
 3. 把 `<远端前端目录>` 替换为真实部署目录（部署机上改，不入库）。
 4. `nginx -t && nginx -s reload`。
 

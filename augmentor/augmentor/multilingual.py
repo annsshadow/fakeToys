@@ -10,7 +10,7 @@ import logging
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Optional, Any
-from .exceptions import DataValidationError, ModelNotConfiguredError
+from .exceptions import DataValidationError, ModelNotConfiguredError, ModelResponseError
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +136,13 @@ class MultilingualSupport:
             target_lang=self._lang_name(target_lang),
             text=text
         )
-        return self.model_backend.generate(prompt).strip()
+        generated = self.model_backend.generate(prompt)
+        if not isinstance(generated, str) or not generated.strip():
+            raise ModelResponseError(
+                f"模型返回空译文（目标语言 {target_lang}）；"
+                "请检查模型输出是否被推理内容耗尽或触发了内容过滤"
+            )
+        return generated.strip()
 
     def batch_translate(self,
                         items: List[Dict],
@@ -154,8 +160,15 @@ class MultilingualSupport:
         Returns:
             报告字典：`items`（与输入等长、顺序一致，失败条目回退原文）、`total`、
             `failed`、`failed_indices`（**本清单内**的 0 起下标，升序）、
+            `skipped`、`skipped_indices`（未调用模型、无需翻译的下标，升序：源文本
+            缺失/为空，或检测语言已等于目标语言）、
             `errors`（本批**全部**失败记录，`{index, error}`，error 是
             `异常类名: 消息`）。
+
+            `failed=0` 不等于「每条都翻了」：实际经模型翻译的条数为
+            `total - failed - skipped`。空白/缺失字段的条目原样返回（不注入
+            `{text_key}_original`、不盖 `language` 戳、不把原文抹成空串）；已是目标
+            语言的条目保持既有归一形状（保留原文、盖目标语言戳）但不调用模型。
 
         **为什么返回报告而不是清单**：这一族逐条异常过去被
         `except Exception as e: logger.error(...)` 吞成「回退原文」，返回形状与全部成功时
@@ -177,18 +190,32 @@ class MultilingualSupport:
 
         if not items:
             return {"items": [], "total": 0, "failed": 0,
-                    "failed_indices": [], "errors": []}
+                    "failed_indices": [], "skipped": 0,
+                    "skipped_indices": [], "errors": []}
 
         results: List[Optional[Dict]] = [None] * len(items)
+        skipped_indices: List[int] = []
 
         def translate_item(index: int, item: Dict) -> tuple:
-            translated_text = self.translate(item.get(text_key, ""), target_lang)
+            source_text = item.get(text_key, "")
+            if not isinstance(source_text, str) or not source_text.strip():
+                # 空/缺失字段没有可翻译内容：原样保留，不能抹成空串或盖上语言戳。
+                return index, dict(item), "skipped"
+            if self.detect_language(source_text) == target_lang:
+                # 已是目标语言：保留既有归一形状（_original + language），但不调模型。
+                new_item = dict(item)
+                if keep_original:
+                    new_item[f"{text_key}_original"] = source_text
+                new_item[text_key] = source_text
+                new_item["language"] = target_lang
+                return index, new_item, "skipped"
+            translated_text = self.translate(source_text, target_lang)
             new_item = dict(item)
             if keep_original:
-                new_item[f"{text_key}_original"] = item.get(text_key, "")
+                new_item[f"{text_key}_original"] = source_text
             new_item[text_key] = translated_text
             new_item["language"] = target_lang
-            return index, new_item
+            return index, new_item, "translated"
 
         failures: List[Dict[str, Any]] = []
 
@@ -198,8 +225,10 @@ class MultilingualSupport:
 
             for future in as_completed(futures):
                 try:
-                    index, new_item = future.result()
+                    index, new_item, outcome = future.result()
                     results[index] = new_item
+                    if outcome == "skipped":
+                        skipped_indices.append(index)
                 except Exception as e:
                     index = futures[future]
                     logger.error(f"翻译失败: {e}")
@@ -209,6 +238,7 @@ class MultilingualSupport:
         # `as_completed` 给的是完成顺序而不是输入顺序，回执要稳定就得自己排。
         failures.sort(key=lambda record: record["index"])
         failed_indices = [record["index"] for record in failures]
+        skipped_indices.sort()
 
         return {
             "items": [
@@ -218,6 +248,8 @@ class MultilingualSupport:
             "total": len(items),
             "failed": len(failures),
             "failed_indices": failed_indices,
+            "skipped": len(skipped_indices),
+            "skipped_indices": skipped_indices,
             "errors": failures,
         }
 

@@ -3454,7 +3454,9 @@ pub async fn instant_currentperson_consumed_put(
 /// 当前登录人的站内通知（`x_message_instant`）统一列表/计数/已读：
 /// 审批自动化与 legacy connector 均写这张表，按 person 归属（私人面，admin 不特赦）。
 fn instant_notice_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
-    let create_time = row.get::<_, Option<String>>("create_time").unwrap_or_default();
+    let create_time = row
+        .get::<_, Option<String>>("create_time")
+        .unwrap_or_default();
     Value::Object(serde_json::Map::from_iter([
         ("id".to_string(), Value::String(row.get("id"))),
         (
@@ -3470,7 +3472,10 @@ fn instant_notice_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
             Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
         ),
         ("createTime".to_string(), Value::String(create_time)),
-        ("isRead".to_string(), Value::Bool(row.get::<_, Option<bool>>("consumed").unwrap_or(false))),
+        (
+            "isRead".to_string(),
+            Value::Bool(row.get::<_, Option<bool>>("consumed").unwrap_or(false)),
+        ),
     ]))
 }
 
@@ -3525,7 +3530,10 @@ pub async fn instant_notice_unread_count(
         .get(0);
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
-            ("count".to_string(), Value::Number(serde_json::Number::from(count))),
+            (
+                "count".to_string(),
+                Value::Number(serde_json::Number::from(count)),
+            ),
             ("person".to_string(), Value::String(actor)),
         ]),
     ))))
@@ -3567,7 +3575,10 @@ pub async fn instant_notice_read(
     };
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
-            ("updated".to_string(), Value::Number(serde_json::Number::from(updated as i64))),
+            (
+                "updated".to_string(),
+                Value::Number(serde_json::Number::from(updated as i64)),
+            ),
             ("person".to_string(), Value::String(actor)),
         ]),
     ))))

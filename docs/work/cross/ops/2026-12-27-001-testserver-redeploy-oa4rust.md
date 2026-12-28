@@ -130,3 +130,13 @@
 - 本地验证：`cargo check --workspace --tests` 通过；`attendance` 12 单测 + `r597b_appeal_status_fix` 2 真库契约全绿；`cms_assemble_control` 469 单测 + R600 3 契约全绿；桌面 `pnpm typecheck`、`pnpm build`、297 文件 / 1801 用例（排除 Playwright 文件）全过。
 - 回滚：后端 `systemctl stop oa4rust && install -m 0755 /usr/local/oa4rust/oa4rust.bak-20261228-003828 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`；前端 `mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261228-003828 /usr/local/oa4rust/web`。本轮无新增迁移，回滚只换二进制/静态目录。
 - 边界：未做登录后 UI 全流程 E2E；`AttendanceApp` 高级配置/游标族剩余直连、`JPushApp` 直连、后端 `LIMIT 200` 与 501/占位面收敛仍见审计 §7.8 遗留项。
+
+## 15. 九次重部：#570 恢复与最终闭环 `2dbf210d2` 测试服部署（2026-12-28）
+
+- 触发与来源：最终集成提交 `2dbf210d2`（`fix(oa4rust): sync attendance field inventory snapshot with real COUNT contract`），汇总 #570 恢复（`64a13e90d`、`e767581b0`、`8c98f670e`）及本轮分页/门面/后端闭环与文档同步；部署触发时间戳 `TS=20261228-144744`（UTC）。来源证据：t10 最终发布记录（oa-release，仅记录非敏感字段）。PR #690 保持 **OPEN**，待全量 CI（含 `security-regression`）全绿后再合并；本次部署产物已从该集成提交构建，未回退 #570 恢复项。
+- 后端构建：Linux release 二进制 `oa4rust`，MD5 `6350285e538cf660c8c5ed1221566c87`，与源码提交一致。
+- 前端构建：`pnpm --filter @oa4rust/desktop build` → 入口 `index-CYdlxGAU.js` / `index-CM_0TnwL.css`（CSS 与 §14 一致，JS 为本轮新入口）。
+- 部署与备份：备份 `/usr/local/oa4rust/oa4rust.bak-20261228-144744` 与 `/usr/local/oa4rust/web.bak-20261228-144744`；按 §14 流程停止服务 → 安装二进制 → 解压并原子切换 web → 启动（不覆盖配置/凭据，凭据仅由部署环境注入）。
+- 部署验证：`systemctl is-active` = active；`/health` 200 `ok`；远端二进制与 `/proc/<pid>/exe` MD5 均等于本地 `6350285e538cf660c8c5ed1221566c87`；域名回环 `/oa4rust/` 与 SPA 路由、入口 JS/CSS 均 200，入口文件名为 `index-CYdlxGAU.js` / `index-CM_0TnwL.css`；`/oa4rust-api/health`、`authentication/captcha`、`authentication/who` 均 200；未登录访问 `/oa4rust-api/attendance/appeal/list?page=1` 返回 401（门禁未回退）。全程仅使用占位符域名，不回显真实域名/IP/凭据。
+- 冒烟与边界：本机完成 P0 冒烟（`/health` + 回环 + API 401 + 二进制 MD5）；PR #690 未合并，CI 全绿仍待最终确认；登录后 UI 全流程 E2E 与逐页独立验收见 t12（测试服独立验收工程师），本部署记录不替代该验收。501/legacy_success/SKIPPED 剩余项与 owner/期限沿用 `docs/work/oa4rust/audits/2026-12-28-001-oa4rust-live-endpoint-inventory-audit.md` §2.4，未将生成式 SKIPPED 计为通过。
+- 回滚：后端 `systemctl stop oa4rust && install -m 0755 /usr/local/oa4rust/oa4rust.bak-20261228-144744 /usr/local/oa4rust/oa4rust && systemctl start oa4rust`；前端 `mv /usr/local/oa4rust/web /usr/local/oa4rust/web.bad && mv /usr/local/oa4rust/web.bak-20261228-144744 /usr/local/oa4rust/web`。本轮无新增迁移，回滚只换二进制/静态目录；不触碰配置/密钥。

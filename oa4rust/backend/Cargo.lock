@@ -850,6 +850,7 @@ name = "calendar_assemble_control"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "calendar",
  "deadpool-postgres",
  "serde",
  "serde_json",

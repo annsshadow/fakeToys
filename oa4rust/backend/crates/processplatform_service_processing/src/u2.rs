@@ -1063,7 +1063,10 @@ async fn read_exists(
 /// 读端 x_read.person 按登录账号过滤，写端不归一化就会静默丢数据。比较口径与
 /// is_admin / 会话一致：精确相等，不做大小写折叠。两跳都解析不到返回 None，
 /// 由调用方放进 unresolvedList，不写库。
-pub(crate) async fn resolve_read_person(client: &impl deadpool_postgres::GenericClient, value: &str) -> Result<Option<String>, AppError> {
+pub(crate) async fn resolve_read_person(
+    client: &impl deadpool_postgres::GenericClient,
+    value: &str,
+) -> Result<Option<String>, AppError> {
     let login = client
         .query_opt(
             "SELECT unique_id FROM auth_person WHERE unique_id = $1",
@@ -2420,18 +2423,22 @@ pub async fn startable(
 ) -> H {
     crate::u4_session(session)?;
     let client = shared::db::acquire(&pool).await?;
-    let rows = client.query(
-        "SELECT id, name, process_definition, create_time::text FROM x_process_definition \
+    let rows = client
+        .query(
+            "SELECT id, name, process_definition, create_time::text FROM x_process_definition \
          WHERE deleted_at IS NULL AND status = 'enabled' ORDER BY category, name, id",
-        &[],
-    ).await?;
+            &[],
+        )
+        .await?;
     let mut flows = Vec::new();
     for row in rows {
         let definition = opt_str(&row, "process_definition");
         let definition = serde_json::from_str::<Value>(&definition).unwrap_or_default();
-        let form = ["/begin/form", "/manualList/0/form"].into_iter()
+        let form = ["/begin/form", "/manualList/0/form"]
+            .into_iter()
             .filter_map(|path| definition.pointer(path)?.as_str())
-            .find(|flag| !flag.trim().is_empty()).unwrap_or_default();
+            .find(|flag| !flag.trim().is_empty())
+            .unwrap_or_default();
         flows.push(json!({
             "id": opt_str(&row, "id"), "name": opt_str(&row, "name"),
             "createTime": opt_str(&row, "create_time"), "form": form,
@@ -2446,7 +2453,11 @@ pub async fn approvers(
     axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> H {
     let actor = crate::u4_session(session)?;
-    let keyword = params.get("name").map(String::as_str).unwrap_or_default().trim();
+    let keyword = params
+        .get("name")
+        .map(String::as_str)
+        .unwrap_or_default()
+        .trim();
     let client = shared::db::acquire(&pool).await?;
     let rows = client.query(
         "SELECT unique_id AS id, name FROM auth_person WHERE locked IS NOT TRUE AND unique_id <> $1 \
@@ -2529,15 +2540,25 @@ async fn work_start_impl(
     let (work_id, task_id) = if let Some(row) = inserted {
         let work_id: String = row.get("id");
         let assignee = if assigned {
-            let login = resolve_read_person(&tx, &requested).await?
+            let login = resolve_read_person(&tx, &requested)
+                .await?
                 .ok_or_else(|| AppError::BadRequest("所选审批人尚未关联登录账号".into()))?;
-            if login == creator || tx.query_opt(
-                "SELECT 1 FROM auth_person WHERE unique_id = $1 AND locked IS NOT TRUE",
-                &[&login],
-            ).await?.is_none() {
+            if login == creator
+                || tx
+                    .query_opt(
+                        "SELECT 1 FROM auth_person WHERE unique_id = $1 AND locked IS NOT TRUE",
+                        &[&login],
+                    )
+                    .await?
+                    .is_none()
+            {
                 return Err(AppError::BadRequest("请选择本人以外的可用审批账号".into()));
             }
-            tx.execute("UPDATE x_work SET work_status = 'processing' WHERE id = $1", &[&work_id]).await?;
+            tx.execute(
+                "UPDATE x_work SET work_status = 'processing' WHERE id = $1",
+                &[&work_id],
+            )
+            .await?;
             login
         } else {
             creator.clone()
@@ -3467,53 +3488,128 @@ mod work_idempotency_tests {
         ).await.unwrap();
         let database = || Extension(pool.clone());
         let actor = |login: &str| Some(Extension(shared::testing::test_session(login)));
-        let candidates = data_of(approvers(database(), actor(&applicant), axum::extract::Query(
-            std::collections::HashMap::from([("name".to_owned(), reviewer.clone())]),
-        )).await);
+        let candidates = data_of(
+            approvers(
+                database(),
+                actor(&applicant),
+                axum::extract::Query(std::collections::HashMap::from([(
+                    "name".to_owned(),
+                    reviewer.clone(),
+                )])),
+            )
+            .await,
+        );
         assert_eq!(candidates, json!([{"id": reviewer, "name": reviewer}]));
         let available = data_of(startable(database(), actor(&applicant)).await);
-        assert!(available.as_array().unwrap().iter().any(|flow| flow["id"] == prefix));
-        let start = || work_start_impl(database(), prefix.clone(), None, json!({
-            "title": "采购申请", "approver": reviewer, "formData": {"qty": 1, "item": "纸"}
-        }), &applicant);
+        assert!(
+            available
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|flow| flow["id"] == prefix)
+        );
+        let start = || {
+            work_start_impl(
+                database(),
+                prefix.clone(),
+                None,
+                json!({
+                    "title": "采购申请", "approver": reviewer, "formData": {"qty": 1, "item": "纸"}
+                }),
+                &applicant,
+            )
+        };
         let created = data_of(start().await);
         assert_eq!(created["formSaved"], true);
         let work = created["id"].as_str().unwrap().to_string();
         let task = created["taskId"].as_str().unwrap().to_string();
-        let detail = data_of(crate::task_id(database(), actor(&reviewer), Path(task.clone())).await);
+        let detail =
+            data_of(crate::task_id(database(), actor(&reviewer), Path(task.clone())).await);
         assert_eq!(detail["person"], reviewer);
         assert_eq!(detail["formData"]["qty"], 1);
-        assert!(crate::task_complete(database(), actor(&reviewer), Path(task.clone()), Some(Json(json!({"formPatch": []})))).await.is_err());
-        let returned = data_of(crate::work_v2_id_rollback(database(), actor(&reviewer), Path(work.clone()), Some(Json(json!({"reason":"核对数量"})))).await);
+        assert!(
+            crate::task_complete(
+                database(),
+                actor(&reviewer),
+                Path(task.clone()),
+                Some(Json(json!({"formPatch": []})))
+            )
+            .await
+            .is_err()
+        );
+        let returned = data_of(
+            crate::work_v2_id_rollback(
+                database(),
+                actor(&reviewer),
+                Path(work.clone()),
+                Some(Json(json!({"reason":"核对数量"}))),
+            )
+            .await,
+        );
         assert_eq!(returned["toPerson"], applicant);
         let revision = returned["newTaskId"].as_str().unwrap().to_string();
-        let revised = data_of(crate::task_complete(database(), actor(&applicant), Path(revision), Some(Json(json!({"formPatch":{"qty":2}})))).await);
+        let revised = data_of(
+            crate::task_complete(
+                database(),
+                actor(&applicant),
+                Path(revision),
+                Some(Json(json!({"formPatch":{"qty":2}}))),
+            )
+            .await,
+        );
         assert_eq!(revised["formSaved"], true);
         let next: String = client.query_one(
             "SELECT id FROM x_task WHERE work=$1 AND person=$2 AND task_status='active' AND activity_token='oa-approval' AND process=$3",
             &[&work, &reviewer, &prefix],
         ).await.unwrap().get(0);
-        let detail = data_of(crate::task_id(database(), actor(&reviewer), Path(next.clone())).await);
+        let detail =
+            data_of(crate::task_id(database(), actor(&reviewer), Path(next.clone())).await);
         assert_eq!(detail["formData"], json!({"qty":2,"item":"纸"}));
-        data_of(crate::task_complete(database(), actor(&reviewer), Path(next.clone()), Some(Json(json!({"formPatch":{"confirmed":true}})))).await);
-        assert!(crate::task_reject(database(), actor(&reviewer), Path(next), None).await.is_err());
+        data_of(
+            crate::task_complete(
+                database(),
+                actor(&reviewer),
+                Path(next.clone()),
+                Some(Json(json!({"formPatch":{"confirmed":true}}))),
+            )
+            .await,
+        );
+        assert!(
+            crate::task_reject(database(), actor(&reviewer), Path(next), None)
+                .await
+                .is_err()
+        );
         let completed = client.query_one(
             "SELECT data, (SELECT count(*) FROM pp_c_taskcompleted WHERE xjob=$1), (SELECT count(*) FROM x_record WHERE work_id=$1), (SELECT count(*) FROM x_workcompleted WHERE work_id=$1) FROM x_data JOIN x_work ON bundle=id WHERE id=$1 AND scope='work' AND work_status='completed' AND end_time IS NOT NULL",
             &[&work],
         ).await.unwrap();
-        assert_eq!(completed.get::<_, Value>(0), json!({"qty":2,"item":"纸","confirmed":true}));
+        assert_eq!(
+            completed.get::<_, Value>(0),
+            json!({"qty":2,"item":"纸","confirmed":true})
+        );
         assert_eq!(completed.get::<_, i64>(1), 3);
         assert_eq!(completed.get::<_, i64>(2), 4);
         assert_eq!(completed.get::<_, i64>(3), 1);
         let second = data_of(start().await);
         let rejected = second["id"].as_str().unwrap().to_string();
-        data_of(crate::task_reject(database(), actor(&reviewer), Path(second["taskId"].as_str().unwrap().to_string()), None).await);
+        data_of(
+            crate::task_reject(
+                database(),
+                actor(&reviewer),
+                Path(second["taskId"].as_str().unwrap().to_string()),
+                None,
+            )
+            .await,
+        );
         client.query_one(
             "SELECT 1 FROM x_work JOIN pp_c_taskcompleted ON xjob=x_work.id WHERE x_work.id=$1 AND x_work.work_status='rejected' AND x_work.end_time IS NOT NULL AND pp_c_taskcompleted.task_status='rejected' AND xperson=$2 AND NOT EXISTS (SELECT 1 FROM x_task WHERE work=$1 AND end_time IS NULL)",
             &[&rejected, &reviewer],
         ).await.unwrap();
         cleanup(&client, &prefix, &[work, rejected]).await;
-        client.execute("DELETE FROM auth_person WHERE id=$1", &[&reviewer]).await.unwrap();
+        client
+            .execute("DELETE FROM auth_person WHERE id=$1", &[&reviewer])
+            .await
+            .unwrap();
     }
 
     /// 带库（[ignore]）：同一幂等键重复提交只建一单，第二次返回原 id/taskId。
@@ -3824,7 +3920,10 @@ mod work_idempotency_tests {
             &creator,
         )
         .await;
-        assert!(matches!(bad, Err(AppError::BadRequest(_))), "非法表单必须导致事务失败");
+        assert!(
+            matches!(bad, Err(AppError::BadRequest(_))),
+            "非法表单必须导致事务失败"
+        );
         let cnt: i64 = client
             .query_one(
                 "SELECT count(*) FROM x_work WHERE creator=$1 AND idempotency_key=$2",

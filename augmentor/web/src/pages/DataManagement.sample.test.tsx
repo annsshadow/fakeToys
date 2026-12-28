@@ -423,45 +423,37 @@ describe('RAG 卡的渲染面', () => {
   })
 })
 
-describe('三张卡上的诚实口径', () => {
-  /**
-   * 每一句都是探针在真实端点上量到的静默形状：少了它们，用户会把「塌成一个分组」读成
-   * 「分层生效了」、把「填了目标条数」读成「任何策略都会截断」。
-   */
-  it('采样的越界判决、分层折叠与 seed 语义都写在卡上', () => {
+describe('三张卡的精简提示', () => {
+  it('采样卡保留条数优先、越界 400 与分层折叠口径，不铺陈实现细节', () => {
     render(<DataManagement />)
 
     const page = document.body.textContent || ''
-    expect(page).toContain('条数赢')
+    expect(page).toContain('以条数为准')
     expect(page).toContain('一律 400')
-    expect(page).toContain('一种结局')
-    expect(page).not.toContain('没有判据')
-    expect(page).toContain('塌成一个分组')
-    expect(page).toContain('前 10 个字符')
-    expect(page).toContain('A292')
-    expect(page).toContain('A296')
+    expect(page).toContain('并成一组')
+    expect(page).not.toContain('A292')
+    expect(page).not.toContain('A296')
   })
 
-  it('聚合的三个不可设旋钮、空转的目标条数与同源自比都写在卡上', () => {
+  it('聚合卡保留 random_state、目标条数范围与冲突不落盘口径', () => {
     render(<DataManagement />)
 
     const page = document.body.textContent || ''
-    expect(page).toContain('不可复现')
-    expect(page).toContain('完全空转')
-    expect(page).toContain('同一个源内部')
-    expect(page).toContain('A293')
-    expect(page).toContain('A294')
-    expect(page).toContain('A297')
+    expect(page).toContain('random_state')
+    expect(page).toContain('仅对 weighted 生效')
+    expect(page).toContain('冲突条目不落盘')
+    expect(page).not.toContain('A293')
+    expect(page).not.toContain('A294')
+    expect(page).not.toContain('A297')
   })
 
-  it('RAG 的配置侧旋钮与第四份默认字面量都写在卡上', () => {
+  it('RAG 卡保留服务端默认与配置来源口径', () => {
     render(<DataManagement />)
 
     const page = document.body.textContent || ''
-    expect(page).toContain('只从服务端配置读')
-    expect(page).toContain('静默忽略')
-    expect(page).toContain('第四份默认字面量')
-    expect(page).toContain('A295')
+    expect(page).toContain('服务端默认')
+    expect(page).toContain('只从服务端配置读取')
+    expect(page).not.toContain('A295')
   })
 
   it('三条都是写盘端点：回执只在点完之后出现，页面上没有「预览落盘内容」这种东西', async () => {

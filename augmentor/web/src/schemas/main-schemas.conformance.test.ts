@@ -464,7 +464,8 @@ describe('zod schema ↔ 后端 response_model 契约', () => {
     // t108：VersionInfo/VersionDetailResponse.parent_version ×2 + StatusResponse.model_state
     // + VersionDataResponse.effective_page_size ⇒ 437 → 441
     // t128：ConfigResponse.web（上传上限回显，供前端预检）⇒ 441 → 442
-    expect(pythonFields).toBe(442)
+    // t13：TranslateResponse 新增 skipped / skipped_indices ⇒ 442 → 444
+    expect(pythonFields).toBe(444)
   })
 
   it('full-schemas 的「文件:行号」映射与类定义现量一致', () => {

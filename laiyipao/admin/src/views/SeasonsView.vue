@@ -151,10 +151,7 @@ onActivated(() => {
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">赛季管理</div>
-        <p class="page-subtitle">
-          赛季按 Asia/Shanghai 业务日生效；同一时间只允许一个赛季启用。
-          启用第二个赛季会被引擎拒绝，请先停用当前赛季。
-        </p>
+        <p class="page-subtitle">赛季按 Asia/Shanghai 生效；同一时间仅允许一个启用赛季。</p>
       </div>
     </div>
 

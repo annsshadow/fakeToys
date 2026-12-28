@@ -1827,10 +1827,13 @@ mod u2c_tests {
             "INSERT INTO auth_person (id, unique_id, name, password_hash, locked) VALUES ($1, $1, $1, '', false)",
             &[&reviewer],
         ).await.unwrap();
-        client.execute(
-            "INSERT INTO x_process_definition (id, name, status) VALUES ($1, $1, 'enabled')",
-            &[&applicant],
-        ).await.unwrap();
+        client
+            .execute(
+                "INSERT INTO x_process_definition (id, name, status) VALUES ($1, $1, 'enabled')",
+                &[&applicant],
+            )
+            .await
+            .unwrap();
         let started = processing::u2::work_create(Extension(pool.clone()), actor(&applicant).map(Extension),
             Json(json!({"process":applicant,"title":"审批流转验收","approver":reviewer,"formData":{"reason":"申请"}})),
         ).await.unwrap().0.data.unwrap();
@@ -1839,34 +1842,78 @@ mod u2c_tests {
         let todo = format!("{base}/task/list/my/paging/1/size/20");
         let (_, inbox) = call_json(pool.clone(), "GET", &todo, actor(&reviewer)).await;
         assert_eq!(ids_of(&inbox), vec![task]);
-        let returned = processing::work_v2_id_rollback(Extension(pool.clone()), actor(&reviewer).map(Extension),
-            Path(work.to_owned()), Some(Json(json!({"reason":"补充附件"}))),
-        ).await.unwrap().0.data.unwrap();
+        let returned = processing::work_v2_id_rollback(
+            Extension(pool.clone()),
+            actor(&reviewer).map(Extension),
+            Path(work.to_owned()),
+            Some(Json(json!({"reason":"补充附件"}))),
+        )
+        .await
+        .unwrap()
+        .0
+        .data
+        .unwrap();
         let revision = returned["newTaskId"].as_str().unwrap();
         let (_, inbox) = call_json(pool.clone(), "GET", &todo, actor(&applicant)).await;
         assert_eq!(ids_of(&inbox), vec![revision]);
-        let (_, done) = call_json(pool.clone(), "GET", &format!("{base}/taskcompleted/list/my/paging/1/size/20"), actor(&reviewer)).await;
+        let (_, done) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/taskcompleted/list/my/paging/1/size/20"),
+            actor(&reviewer),
+        )
+        .await;
         assert_eq!(done["data"][0]["taskStatus"], "returned");
         assert_eq!(done["data"][0]["job"], work);
-        let (_, result) = call_json_body(pool.clone(), "POST", &format!("{base}/work/v3/retract"), actor(&applicant), json!({"retractTaskList":[revision]})).await;
+        let (_, result) = call_json_body(
+            pool.clone(),
+            "POST",
+            &format!("{base}/work/v3/retract"),
+            actor(&applicant),
+            json!({"retractTaskList":[revision]}),
+        )
+        .await;
         assert_eq!(result["data"]["retracted"], 1);
         let (_, inbox) = call_json(pool.clone(), "GET", &todo, actor(&applicant)).await;
         assert_eq!(inbox["count"], 0);
-        let (_, history) = call_json(pool.clone(), "GET", &format!("{base}/worklog/list/workorworkcompleted/{work}"), actor(&applicant)).await;
+        let (_, history) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/worklog/list/workorworkcompleted/{work}"),
+            actor(&applicant),
+        )
+        .await;
         assert_eq!(history["data"][0]["action"], "撤回");
         assert_eq!(history["data"][1]["content"], "补充附件");
         assert_eq!(history["data"][2]["action"], "提交申请");
-        let (_, mine) = call_json(pool.clone(), "GET", &format!("{base}/work/list/my/paging/1/size/20"), actor(&applicant)).await;
+        let (_, mine) = call_json(
+            pool.clone(),
+            "GET",
+            &format!("{base}/work/list/my/paging/1/size/20"),
+            actor(&applicant),
+        )
+        .await;
         assert_eq!(mine["data"][0]["workStatus"], "retracted");
         for statement in [
-            "DELETE FROM x_record WHERE work_id=$1", "DELETE FROM pp_c_taskcompleted WHERE xjob=$1",
-            "DELETE FROM x_data WHERE scope='work' AND bundle=$1", "DELETE FROM x_task WHERE work=$1",
+            "DELETE FROM x_record WHERE work_id=$1",
+            "DELETE FROM pp_c_taskcompleted WHERE xjob=$1",
+            "DELETE FROM x_data WHERE scope='work' AND bundle=$1",
+            "DELETE FROM x_task WHERE work=$1",
             "DELETE FROM x_work WHERE id=$1",
         ] {
             client.execute(statement, &[&work]).await.unwrap();
         }
-        client.execute("DELETE FROM auth_person WHERE id=$1", &[&reviewer]).await.unwrap();
-        client.execute("DELETE FROM x_process_definition WHERE id=$1", &[&applicant]).await.unwrap();
+        client
+            .execute("DELETE FROM auth_person WHERE id=$1", &[&reviewer])
+            .await
+            .unwrap();
+        client
+            .execute(
+                "DELETE FROM x_process_definition WHERE id=$1",
+                &[&applicant],
+            )
+            .await
+            .unwrap();
     }
 
     #[tokio::test]

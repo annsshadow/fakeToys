@@ -281,7 +281,7 @@ evaluation:
 # 向量数据库配置
 vector:
   # 启用向量数据库
-  enabled: false
+  enabled: true
   
   # 后端 (faiss / chromadb)
   backend: faiss

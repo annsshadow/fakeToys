@@ -1481,7 +1481,7 @@ processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/atta
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/attachment/v2/upload/workorworkcompleted/{flag}/base64	attachment_u2b_v2_upload_base64	R5-已认证+体内门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/correlation/job/{job}	correlation_job_job	R7-已认证+体内无会话无门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/correlation/job/{job}/delete	correlation_job_job_delete	R5-已认证+体内门禁
-processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/correlation/update/job/{job}	correlation_update_job_job	R7-已认证+体内无会话无门禁
+processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/correlation/update/job/{job}	correlation_update_job_job	R5-已认证+体内门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/create	create_surface	R5-已认证+体内门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/data/fetch/job/{job}	data_fetch_job_job	R7-已认证+体内无会话无门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/data/job/{job}/array/data	data_job_job_array_data	R7-已认证+体内无会话无门禁
@@ -1628,7 +1628,7 @@ processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/serv
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/service/work/touch/{id}	service_work_id_touch	R5-已认证+体内门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/service/work/{id}/touch/mockputtopost	service_work_id_touch_mockputtopost	R5-已认证+体内门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/sign/mockdeletetoget/{id}	sign_id_mockdeletetoget	R5-已认证+体内门禁
-processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/sign/save/task/{taskId}	sign_save_task_taskId	R7-已认证+体内无会话无门禁
+processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/sign/save/task/{taskId}	sign_save_task_taskId	R5-已认证+体内门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/sign/task/mockdeletetoget/{taskId}	sign_task_taskId_mockdeletetoget	R5-已认证+体内门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/snap/list/filter/{page}/size/{size}/manage	snap_u2_manage_filter_paging	R5-已认证+体内门禁
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/snap/list/my/filter/{page}/size/{size}	snap_list_my_filter_page_size_size	R7-已认证+体内无会话无门禁

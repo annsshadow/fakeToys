@@ -1005,6 +1005,90 @@ mod tests {
 
     // SKIPPED: mass_id_mockdeletetoget requires Session parameter
     // SKIPPED: instant_currentperson_consumed_put requires Session parameter
+    #[tokio::test]
+    async fn test_instant_notice_paging_page_size_size() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/message/assemble/communicate/instant/notice/paging/test-id/size/test-id")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "instant_notice_paging_page_size_size route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_instant_notice_unread_count() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/message/assemble/communicate/instant/notice/unread/count")
+                    .method("GET")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "instant_notice_unread_count route should be registered"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn test_instant_notice_read() {
+        let pool = shared::testing::test_pool();
+        let app = crate::router(pool);
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/message/assemble/communicate/instant/notice/read")
+                    .method("POST")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        if response.status() == StatusCode::NOT_FOUND {
+            // Route-presence probe: an unregistered path hits the axum fallback
+            // (empty 404 body); a matched handler may legitimately answer 404
+            // (e.g. NotFound for missing row) but always with a JSON envelope.
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap_or_default();
+            assert!(
+                !bytes.is_empty(),
+                "instant_notice_read route should be registered"
+            );
+        }
+    }
+
     // SKIPPED: im_conversation not accessible
     // SKIPPED: im_conversation_business_businessId not accessible
     // SKIPPED: im_conversation_list_my not accessible

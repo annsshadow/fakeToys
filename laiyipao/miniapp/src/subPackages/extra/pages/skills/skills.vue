@@ -495,6 +495,8 @@ const compositeSkills = computed(() => {
       pierce: s.pierce,
       aoe_radius: s.aoe_radius,
       chain: s.chain,
+      apply_element: s.apply_element,
+      apply_stacks: s.apply_stacks,
       unlock_level: s.unlock_level,
       tier: recipe?.out_tier ?? 0,
       materialA: recipe ? byId.get(recipe.a)?.name ?? `#${recipe.a}` : '—',

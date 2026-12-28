@@ -239,7 +239,8 @@ mod dto_contract_tests {
         let files: [(&str, usize); 27] = [
             (include_str!("../application.rs"), 9),
             (include_str!("../applicationdict.rs"), 27),
-            (include_str!("../correlation.rs"), 4),
+            // t6：correlation 归属门 UPDATE 后读回 new IdTimeRow 新增 1 处窄三键投影（4 → 5）。
+            (include_str!("../correlation.rs"), 5),
             // t508：data.rs 的 9 个 mockdeletetoget 收敛为 1 个共享 core，窄投影 66 → 58。
             (include_str!("../data.rs"), 58),
             (include_str!("../datarecord.rs"), 2),
@@ -261,7 +262,7 @@ mod dto_contract_tests {
             // #445：遗留 GET 别名的只读 SELECT 委托到 POST 取号实现，窄三键投影 6 → 5。
             (include_str!("../serialnumber.rs"), 5),
             (include_str!("../service.rs"), 2),
-            (include_str!("../sign.rs"), 6),
+            (include_str!("../sign.rs"), 7),
             (include_str!("../task.rs"), 45),
             (include_str!("../taskcompleted.rs"), 31),
             (include_str!("../work.rs"), 53),

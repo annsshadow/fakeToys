@@ -169,9 +169,11 @@ import type {
   VisualizeResponse,
 } from '../types/api'
 
-// 默认 '/api' 与根路径部署一致；子路径部署时可用 VITE_API_BASE 显式指向
-// 同源的 /augmentor-api/api（由 nginx 剥离前缀反代到后端）。
-const API_BASE = import.meta.env.VITE_API_BASE || '/api'
+// 默认 '/api' 与根路径部署一致；子路径部署（VITE_BASE=/augmentor/）按 nginx 约定
+// 自动推导同源的 /augmentor-api/api，避免构建时把真实域名或 <占位符> 烘进产物。
+// 需要覆盖时仍可用 VITE_API_BASE 显式指定同源路径。
+const basePath = (import.meta.env.VITE_BASE || '/').replace(/\/+$/, '')
+const API_BASE = import.meta.env.VITE_API_BASE || (basePath ? `${basePath}-api/api` : '/api')
 
 const api = axios.create({
   baseURL: API_BASE,

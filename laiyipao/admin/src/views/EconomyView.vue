@@ -486,10 +486,7 @@ loadOrders()
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">经济与商城</div>
-      <p class="page-subtitle">
-        货币<strong>净流入为正</strong>意味着在贬值。这与 I-1 的反通胀设计直接相关：
-        如果金币能靠刷战斗无限增长，「正确元素搭配」的优势就会被数值堆叠淹没。
-      </p>
+      <p class="page-subtitle">关注货币净流入与商城消耗，识别回收压力。</p>
       </div>
     </div>
 

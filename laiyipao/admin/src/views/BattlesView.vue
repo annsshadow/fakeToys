@@ -439,11 +439,7 @@ const asRow = (r: unknown) => r as AdminBattleView
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">战斗记录与验真</div>
-      <p class="page-subtitle">
-        每条记录的 <code>replay_hash</code> 都是可复现凭证：拿 <code>battle_id</code> 换回种子后本地重放，
-        算出的哈希不一致即证明分数被篡改。这里<strong>不重放</strong>（重放要跑完整引擎），
-        只做结构化审查与快速异常标记。
-      </p>
+      <p class="page-subtitle">按 <code>replay_hash</code> 审查异常战斗；本页不重放，只做结构化标记。</p>
       </div>
     </div>
 

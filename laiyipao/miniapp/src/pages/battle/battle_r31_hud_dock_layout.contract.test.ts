@@ -71,15 +71,30 @@ describe("R31 战斗 HUD 独立信息条：不遮挡真实战场", () => {
     expect(overlay).not.toMatch(/position\s*:\s*absolute/)
   })
 
-  it("信息条内部滚动时，主读数与控制行 sticky 常驻，不被详情挤出视口", () => {
-    const stickyMain = ruleOf(style, ".overlay-top > .hud-row:first-child")
+  it("t18：倍速控制行位于信息条最上面并 sticky 顶部常驻，说明栏在其下方", () => {
+    const overlayOpen = template.indexOf('class="overlay-top"')
+    const controlsAt = template.indexOf('class="hud-row hud-row-controls"')
+    const readoutAt = template.indexOf('class="hp-box"')
+    const r27AiAt = template.indexOf('class="r27-ai-note"')
+    const reactionAt = template.indexOf('class="reaction-feed"')
+    const r24At = template.indexOf('class="r24-element-hud"')
+    const sigilAt = template.indexOf('class="battle-sigil-rail"')
+    expect(controlsAt).toBeGreaterThan(overlayOpen)
+    expect(readoutAt).toBeGreaterThan(controlsAt)
+    expect(r27AiAt).toBeGreaterThan(controlsAt)
+    expect(reactionAt).toBeGreaterThan(controlsAt)
+    expect(r24At).toBeGreaterThan(controlsAt)
+    expect(sigilAt).toBeGreaterThan(r24At)
+    // 倍速档位属于最上面的控制行，而不是被说明栏挤到下方
+    expect(template.slice(controlsAt, readoutAt)).toContain('class="speed-row"')
+
     const stickyControls = ruleOf(style, ".overlay-top > .hud-row-controls")
-    expect(stickyMain).toMatch(/position\s*:\s*sticky/)
-    expect(stickyMain).toMatch(/top\s*:\s*0/)
     expect(stickyControls).toMatch(/position\s*:\s*sticky/)
-    expect(stickyControls).toMatch(/bottom\s*:\s*0/)
-    expect(style).toMatch(/\.overlay-top\s*>\s*\.hud-row:first-child\s*\{\s*order:\s*1;\s*\}/)
-    expect(style).toMatch(/\.overlay-top\s*>\s*\.hud-row-controls\s*\{\s*order:\s*2;\s*\}/)
+    expect(stickyControls).toMatch(/top\s*:\s*0/)
+    expect(stickyControls).not.toMatch(/bottom\s*:\s*0/)
+    // 旧紧凑档的 order 重排会把控制行推到说明栏之后，t18 起不再需要
+    expect(style).not.toMatch(/\.overlay-top\s*>\s*\.hud-row:first-child\s*\{\s*order:\s*1;\s*\}/)
+    expect(style).not.toMatch(/\.overlay-top\s*>\s*\.hud-row-controls\s*\{\s*order:\s*2;\s*\}/)
   })
 
   it("画布尺寸跟随舞台实测值，并同步渲染器 viewport（含 ResizeObserver 与卸载清理）", () => {
@@ -94,12 +109,10 @@ describe("R31 战斗 HUD 独立信息条：不遮挡真实战场", () => {
 })
 
 describe("R31 紧凑视口与可访问性契约", () => {
-  it("矮视口媒体查询存在，主读数与控制行排在可滚动详情之前", () => {
+  it("矮视口媒体查询存在，控制行已在 DOM 置顶、无需 order 重排", () => {
     expect(compact).not.toBe("")
     expect(compact).toMatch(/\.overlay-top\s*\{[^}]*max-height\s*:\s*min\(44vh,\s*200px\)/)
-    expect(compact).toMatch(/\.overlay-top\s*>\s*\.hud-row:first-child\s*\{\s*order:\s*1;\s*\}/)
-    expect(compact).toMatch(/\.overlay-top\s*>\s*\.hud-row-controls\s*\{\s*order:\s*2;\s*\}/)
-    expect(compact).toMatch(/\.overlay-top\s*>\s*\*\s*\{\s*order:\s*3;\s*\}/)
+    expect(compact).not.toMatch(/order\s*:/)
     expect(compact).toMatch(/\.r27-wave-progress\s*\{[^}]*height:\s*24px/)
     expect(compact).toMatch(/\.r27-progress-text\s*\{[^}]*font-size:\s*11px/)
     expect(compact).toMatch(/\.pause-btn\s*\{[^}]*width:\s*26px;\s*height:\s*26px/)

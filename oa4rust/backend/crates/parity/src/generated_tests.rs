@@ -10,7 +10,7 @@
 // is registered on the crate's Router.  A NOT_FOUND (404) response means the
 // route is missing from the Rust implementation — a parity gap.
 //
-// Crates: 37   Routes: 2782   Tests: 2781
+// Crates: 37   Routes: 2787   Tests: 2786
 
 use axum::http::StatusCode;
 use tower::util::ServiceExt;
@@ -25229,7 +25229,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_message_assemble_communicate → message_assemble_communicate (44 routes) ──
+    // ── x_message_assemble_communicate → message_assemble_communicate (47 routes) ──
     #[tokio::test]
     async fn parity__message_assemble_communicate__connector_create() {
         let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
@@ -25712,6 +25712,72 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on message_assemble_communicate: /message/assemble/communicate/instant/list/{{id}}/prev/{{count}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__message_assemble_communicate__instant_notice_paging_page_size_size() {
+        let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/message/assemble/communicate/instant/notice/paging/test-id/size/test-id")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on message_assemble_communicate: /message/assemble/communicate/instant/notice/paging/{{page}}/size/{{size}} (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__message_assemble_communicate__instant_notice_read() {
+        let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/message/assemble/communicate/instant/notice/read")
+                    .method(axum::http::Method::POST)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on message_assemble_communicate: /message/assemble/communicate/instant/notice/read (POST)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__message_assemble_communicate__instant_notice_unread_count() {
+        let router = oa4rust::message_assemble_communicate::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/message/assemble/communicate/instant/notice/unread/count")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on message_assemble_communicate: /message/assemble/communicate/instant/notice/unread/count (GET)"
         );
     }
     #[tokio::test]
@@ -54591,7 +54657,7 @@ use tower::util::ServiceExt;
         );
     }
 
-    // ── x_processplatform_service_processing → processplatform_service_processing (210 routes) ──
+    // ── x_processplatform_service_processing → processplatform_service_processing (212 routes) ──
     #[tokio::test]
     async fn parity__processplatform_service_processing__gateway_join() {
         let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
@@ -55184,6 +55250,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on processplatform_service_processing: /processplatform/service/processing/applicationdict/{{id}}/{{p0}}/{{p1}}/{{p2}}/{{p3}}/{{p4}}/{{p5}}/{{p6}}/{{p7}}/data (PUT)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__approvers() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/processplatform/service/processing/approvers")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /processplatform/service/processing/approvers (GET)"
         );
     }
     #[tokio::test]
@@ -57274,6 +57362,28 @@ use tower::util::ServiceExt;
         assert!(
             parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
             "parity: route missing on processplatform_service_processing: /processplatform/service/processing/snap/{{id}}/restore (GET)"
+        );
+    }
+    #[tokio::test]
+    async fn parity__processplatform_service_processing__startable() {
+        let router = oa4rust::processplatform_service_processing::router(shared::testing::test_pool());
+        let response = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/processplatform/service/processing/startable")
+                    .method(axum::http::Method::GET)
+                    .body(axum::body::Body::empty())
+                    .expect("build request"),
+            )
+            .await
+            .expect("oneshot dispatch");
+        let (parts, body) = response.into_parts();
+        let bytes = axum::body::to_bytes(body, usize::MAX)
+            .await
+            .expect("read parity body");
+        assert!(
+            parts.status != StatusCode::NOT_FOUND || !bytes.is_empty(),
+            "parity: route missing on processplatform_service_processing: /processplatform/service/processing/startable (GET)"
         );
     }
     #[tokio::test]
@@ -59466,5 +59576,5 @@ use tower::util::ServiceExt;
 // ──────────────────────────────────────────────────────────────────────────────
 #[test]
 fn parity_generated_test_count() {
-    assert!(2781 > 0, "no parity tests generated — check the Python script output");
+    assert!(2786 > 0, "no parity tests generated — check the Python script output");
 }

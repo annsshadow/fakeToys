@@ -122,9 +122,32 @@ pub async fn correlation_update_job_job(
     axum::extract::Path(job): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     // t440：写方法却只 SELECT 一行就返回成功，且无会话门。
-    // 本动作没有真实实现，会话门后返回明确错误，绝不假成功。
-    let _ = pool;
-    crate::u4_require_session(session)?;
-    let _ = job;
-    Err(AppError::NotImplemented)
+    // 最小闭环：归属门（u4_require_ppc_person 内含会话门，PP_C_JOB 无 creator_person 列，
+    // 归属走 xperson 空归属 → fail-closed 仅 admin，admin 放行）→ 存在性校验（行缺失 404）
+    // → 写库路径=UPDATE "xupdateTime"=NOW()（写语义与同族 data.rs/correlation.rs 的
+    // update 一致）→ 读回 IdTimeRow。绝不假成功：任一环节未过都返回明确错误。
+    crate::u4_require_ppc_person(&pool.0, session, "PP_C_JOB", &job).await?;
+    let client = shared::db::acquire(&pool.0).await?;
+    if client
+        .execute(
+            "UPDATE PP_C_JOB SET \"xupdateTime\" = NOW() WHERE xid = $1",
+            &[&job],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        == 0
+    {
+        return Err(AppError::NotFound);
+    }
+    let row = client
+        .query_opt(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_JOB WHERE xid = $1",
+            &[&job],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    match row {
+        Some(row) => Ok(Json(ActionResult::success(IdTimeRow::from_row(&row)))),
+        None => Err(AppError::NotFound),
+    }
 }

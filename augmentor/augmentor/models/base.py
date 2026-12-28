@@ -415,7 +415,11 @@ class ModelBackend(ABC):
         if cached is not None:
             return cached
 
+        attempts_made = 0
+
         def _attempt() -> str:
+            nonlocal attempts_made
+            attempts_made += 1
             with self._lock:
                 self._request_count += 1
             started = time.monotonic()
@@ -459,7 +463,7 @@ class ModelBackend(ABC):
             )
         except Exception as e:
             raise ModelGenerateError(
-                f"API 调用失败，共尝试 {attempts} 次: {e}"
+                f"API 调用失败，共尝试 {attempts_made} 次: {e}"
             ) from e
 
         self._cache_store(prompt, result, cache_key)
@@ -518,7 +522,11 @@ class ModelBackend(ABC):
         if cached is not None:
             return cached
 
+        attempts_made = 0
+
         async def _attempt() -> str:
+            nonlocal attempts_made
+            attempts_made += 1
             with self._lock:
                 self._request_count += 1
             started = time.monotonic()
@@ -553,7 +561,7 @@ class ModelBackend(ABC):
             )
         except Exception as e:
             raise ModelGenerateError(
-                f"API 调用失败，共尝试 {attempts} 次: {e}"
+                f"API 调用失败，共尝试 {attempts_made} 次: {e}"
             ) from e
 
         self._cache_store(prompt, result, cache_key)

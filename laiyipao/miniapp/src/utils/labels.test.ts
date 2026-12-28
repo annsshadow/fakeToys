@@ -13,7 +13,7 @@
  *    而空白看起来像「数量是 0」——比显示英文 key 更误导。
  */
 import { describe, expect, it } from 'vitest'
-import { affixName, currencyName, payloadName, periodName, qualityName, rewardLabel } from '@/utils/labels'
+import { affixName, applyElementText, currencyName, payloadName, periodName, qualityName, rewardLabel } from '@/utils/labels'
 
 describe('currencyName', () => {
   it('translates every known currency to a distinct Chinese label', () => {
@@ -174,5 +174,13 @@ describe('payloadName 商城产出上屏（单一来源）', () => {
   it('keeps gem_instance as a one-gem phrase and unknown keys verbatim', () => {
     expect(payloadName('gem_instance')).toBe('随机宝石 1 颗')
     expect(payloadName('season_token')).toBe('season_token')
+  })
+})
+describe('applyElementText', () => {
+  it('无层数与非元素保持诚实文案，不写死层数', () => {
+    expect(applyElementText('fire', 0)).toBe('施加焰')
+    expect(applyElementText('fire', undefined)).toBe('施加焰')
+    expect(applyElementText('unknown', 2)).toBe('不施加元素')
+    expect(applyElementText('ice', 3)).toBe('施加冰 ×3 层')
   })
 })

@@ -246,7 +246,8 @@ class TestBatchSizeIsConsumed:
         assert result == {
             "total": 0, "batches": 0, "batch_size": 10, "target_lang": "en",
             "supported_langs": ["zh", "en"], "items": [],
-            "failed": 0, "failed_indices": [], "errors": [], "errors_truncated": False,
+            "failed": 0, "failed_indices": [], "skipped": 0, "skipped_indices": [],
+            "errors": [], "errors_truncated": False,
         }
         assert backend.calls == 0
 

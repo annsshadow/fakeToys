@@ -1618,14 +1618,41 @@ mod u2_tests {
         let owner = "t-instant-notice-owner";
         let other = "t-instant-notice-other";
         let c = pool.get().await.unwrap();
-        c.execute("DELETE FROM x_message_instant WHERE id LIKE 't-instant-notice-%'", &[])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_message_instant WHERE id LIKE 't-instant-notice-%'",
+            &[],
+        )
+        .await
+        .unwrap();
         for (id, person, consumed, title, ts) in [
-            ("t-instant-notice-1", owner, false, "审批通过", "2026-12-01 10:00:01"),
-            ("t-instant-notice-2", owner, true, "已读通知", "2026-12-01 10:00:02"),
-            ("t-instant-notice-3", owner, false, "催办通知", "2026-12-01 10:00:03"),
-            ("t-instant-notice-4", other, false, "他人通知", "2026-12-01 10:00:04"),
+            (
+                "t-instant-notice-1",
+                owner,
+                false,
+                "审批通过",
+                "2026-12-01 10:00:01",
+            ),
+            (
+                "t-instant-notice-2",
+                owner,
+                true,
+                "已读通知",
+                "2026-12-01 10:00:02",
+            ),
+            (
+                "t-instant-notice-3",
+                owner,
+                false,
+                "催办通知",
+                "2026-12-01 10:00:03",
+            ),
+            (
+                "t-instant-notice-4",
+                other,
+                false,
+                "他人通知",
+                "2026-12-01 10:00:04",
+            ),
         ] {
             c.execute(
                 "INSERT INTO x_message_instant (id, person, consumed, title, body, type, create_time) \
@@ -1643,7 +1670,10 @@ mod u2_tests {
             }
         };
         let base = "/message/assemble/communicate/instant/notice";
-        for uri in [&format!("{base}/paging/1/size/10"), &format!("{base}/unread/count")] {
+        for uri in [
+            &format!("{base}/paging/1/size/10"),
+            &format!("{base}/unread/count"),
+        ] {
             let (status, _) = get_json(app(None), uri).await;
             assert_eq!(status, StatusCode::UNAUTHORIZED, "{uri} 必须 401");
         }
@@ -1682,8 +1712,11 @@ mod u2_tests {
         assert_eq!(body["data"]["updated"].as_i64(), Some(1));
         let (_, body) = get_json(app(Some(owner)), &format!("{base}/unread/count")).await;
         assert_eq!(body["data"]["count"].as_i64(), Some(0), "{body}");
-        c.execute("DELETE FROM x_message_instant WHERE id LIKE 't-instant-notice-%'", &[])
-            .await
-            .unwrap();
+        c.execute(
+            "DELETE FROM x_message_instant WHERE id LIKE 't-instant-notice-%'",
+            &[],
+        )
+        .await
+        .unwrap();
     }
 }

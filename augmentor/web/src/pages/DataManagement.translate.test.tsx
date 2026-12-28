@@ -258,12 +258,12 @@ describe('翻译回执面', () => {
     expect(failed).toContain('25 条没翻成')
     // 下标只列前 10 个并以省略号收尾：25 条全列会把回执撑成一屏
     expect(failed).toContain('0、1、2、3、4、5、6、7、8、9 …')
-    expect(failed).toContain('这些条目在产物里是**原文**')
+    expect(failed).toContain('产物里回退原文')
     expect(failed).toContain('错误样本 20 条')
-    expect(failed).toContain('已收窄，计数与下标不受影响')
+    expect(failed).toContain('已收窄')
   })
 
-  it('服务端 400 的判决原话照抄，回执区不出现（multilingual.enabled 出厂 false 那一档）', async () => {
+  it('服务端 400 的判决原话照抄到失败回执，成功回执不出现（multilingual.enabled 出厂 false 那一档）', async () => {
     // 这句 detail 逐字抄自 `api/routes/language.py` 的翻译端点（L236 复核）：页面不翻译、
     // 不改写，用户看见的就是服务端那串字
     spies.translateDataset.mockRejectedValue({
@@ -278,27 +278,23 @@ describe('翻译回执面', () => {
     ack()
     click()
 
-    await screen.findByText(/翻译路径未启用/, undefined, { timeout: 15000 })
+    await waitFor(() => expect(labeled('翻译失败回执')).not.toBeNull(), { timeout: 15000 })
+    expect(labeled('翻译失败回执')?.textContent).toContain('翻译路径未启用')
     expect(labeled('翻译回执')).toBeNull()
   })
 })
 
-describe('翻译卡上的诚实口径', () => {
-  /**
-   * 每一句都是探针在真实端点上量到的形状：少了它们，用户会把「200 且 failed=0」读成
-   * 「翻成了」（A322 那一格正是 200 / 0 次调用 / 产物里凭空多两个键），也会把
-   * 「留空即不落盘」读成「总会留一份」。
-   */
-  it('落盘口、403 先于花钱、字段名零判决与样本上限都写在卡上', () => {
+describe('翻译卡的精简提示', () => {
+  it('保留落盘/越界/必填/样本上限口径，不再铺陈实现细节与审计编号', () => {
     render(<DataManagement />)
 
     const page = document.body.textContent || ''
-    expect(page).toContain('A283')
-    expect(page).toContain('A322')
-    expect(page).toContain('越界落点回 403 且模型调用 **0** 次')
-    expect(page).toContain('已 resolve 的绝对路径')
-    expect(page).toContain('errors 只有前 20 条样本')
-    expect(page).toContain('language 目标语言戳')
-    expect(page).toContain('别把「200 且 failed=0」读成翻成了')
+    expect(page).toContain('落盘文件名留空即不落盘')
+    expect(page).toContain('越界回 403')
+    expect(page).toContain('翻译字段必填')
+    expect(page).toContain('未翻成条目回退原文')
+    expect(page).toContain('errors 仅前 20 条')
+    expect(page).not.toContain('A283')
+    expect(page).not.toContain('A322')
   })
 })

@@ -175,7 +175,7 @@ FRONT_SRC = ROOT / "web" / "src"
 
 #: `api.get('...')` / `` api.post(`/x/${id}`, ...) `` —— 只认显式的路径字面量或模板串首段
 CALL = re.compile(r"\bapi\.(get|post|put|delete|patch)\(\s*[`'\"]([^`'\"]*)[`'\"]")
-BASE_URL = re.compile(r"""const\s+API_BASE\s*=\s*import\.meta\.env\.VITE_API_BASE\s*\|\|\s*['"](/api)['"]""")
+BASE_URL = re.compile(r"""const\s+API_BASE\s*=\s*import\.meta\.env\.VITE_API_BASE\s*\|\|\s*\(basePath\s*\?\s*`\$\{basePath\}-api/api`\s*:\s*['"](/api)['"]\)""")
 SUBCOMMAND = re.compile(r"add_parser\(\s*[`'\"]([a-z0-9_\-]+)[`'\"]")
 
 #: axios 的查询对象 `params: { page, page_size: pageSize }`；块内不许再套花括号

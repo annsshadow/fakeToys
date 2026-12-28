@@ -1074,9 +1074,7 @@ mod office_preview_tests {
 
         let resp = crate::attachment2_list_filter_name(
             axum::Extension(pool.clone()),
-            Some(axum::Extension(shared::testing::test_session(
-                "u2p",
-            ))),
+            Some(axum::Extension(shared::testing::test_session("u2p"))),
             axum::extract::Path("_".to_string()),
         )
         .await

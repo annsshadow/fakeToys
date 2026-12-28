@@ -555,7 +555,7 @@ fn dto_contract_process_manager() {
 fn dto_contract_retract_reads_x_task_truth_source() {
     let body = function_body(include_str!("../work.rs"), "work_u2_v3_retract");
     assert!(
-        !body.contains(r#"\"pp_c_task\""#),
+        !body.contains("FROM pp_c_task"),
         "撤回不得再查遗留表 pp_c_task（新栈不写入该表）"
     );
     assert!(

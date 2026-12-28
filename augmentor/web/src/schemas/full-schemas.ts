@@ -614,6 +614,9 @@ export const translateResponseSchema = z.object({
   output_file: z.string().nullable(),
   failed: z.number(),
   failed_indices: z.array(z.number()),
+  // t13：后端 skipped / skipped_indices 带默认值，旧响应可能缺席
+  skipped: z.number().optional(),
+  skipped_indices: z.array(z.number()).optional(),
   errors: z.array(z.record(z.string(), z.unknown())),
   errors_truncated: z.boolean(),
   token_usage: z.object({

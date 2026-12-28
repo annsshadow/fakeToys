@@ -69,6 +69,13 @@ describe('skills.vue 合成技能详情', () => {
     expect(text).toContain('热量 46')
     expect(text).toContain('冷却 1.9s')
     expect(text).toContain('溅射 190')
+    expect(text).toContain('施加焰 ×3 层')
     expect(text).toContain('需 Lv.30')
+    const uni = (globalThis as any).uni
+    await card.find('.r3-ai-cta').trigger('click')
+    expect(uni.navigateTo).toHaveBeenCalledWith({
+      url: '/pages/bag/bag?tab=skills&skill=31',
+      fail: expect.any(Function),
+    })
   })
 })

@@ -1203,7 +1203,12 @@ pub async fn work_v2_id_terminate_manage(
     axum::extract::Path(id): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     // t413：processing 里没有 terminate/manage 的真实对应物（只有 GET terminate）。
-    // 按「宁可明确失败，绝不假成功」：先过归属门，再回 501 NotImplemented。
+    // t6：能力下线入口（维持 501，绝不假成功）——surface 的 PP_C_WORK 是 legacy 表，
+    // 而 processing 的 work_v2_id_terminate 写 x_work/x_task/x_record 新引擎表，
+    // 两套表状态机不通，跨 crate 委托会 404。owner 口径：前端活端点应迁移到
+    // processing `/processplatform/service/processing/work/v2/{id}/terminate`（或
+    // `/work/{id}/terminate`），迁移完成后下线条目 2 路由；本路由在迁移前保留
+    // 归属门 + 501，保证越权者拿到明确错误而非假成功。
     u4_require_work_actor(&pool.0, session, &id).await?;
     Err(AppError::NotImplemented)
 }

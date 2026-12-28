@@ -158,10 +158,9 @@
           <view v-if="r20Ai" class="r20-ai-note">
             <text class="r20-ai-title">AI · 战斗效率诊断</text>
             <text class="r20-ai-conclusion">{{ r20Ai.conclusion }}</text>
-            <text class="r20-ai-basis">依据：数据来自全量battle_records近30天；近 30 天 battle_records 的 shots/hits/heat_max 聚合；场次以 battle_records 行数为准</text>
+            <text class="r20-ai-basis">依据：近 30 天 battle_records 聚合 · 辅助诊断非权威结算依据，权威请看 replay_hash</text>
             <text class="r20-ai-cta" data-r20-cta role="button" @click="goStage()" tabindex="0" @keydown.enter="goStage()">去战斗→</text>
           </view>
-          <text class="r20-honest-note">辅助诊断非权威结算依据，权威请看 replay_hash</text>
         </template>
         <view v-else class="r20-efficiency-empty" role="status" aria-live="polite">
           <text>近 30 天无战斗记录</text>
@@ -295,17 +294,19 @@
                     <text class="r25-impact-name">{{ row.reactionName }}</text>
                     <text class="r25-impact-damage">{{ fmt(row.total_damage) }} 伤害</text>
                     <text class="r25-impact-share">{{ row.damage_share_pct.toFixed(1) }}%</text>
-                    <text class="r25-impact-count">权威{{ row.count }}次</text>
-                    <text class="r25-impact-events">事件{{ row.events }}条</text>
+                    <text class="r25-impact-count">权威{{ row.count }}次 · 事件{{ row.events }}条</text>
                   </view>
                   <text v-if="reactionTimelineTruncated" class="r25-truncated-note">已截断，仅统计前 200 条</text>
                 </view>
                 <text v-else class="r25-impact-empty">本局无逐次反应伤害记录</text>
                 <view class="r25-ai-note">
                   <text class="r25-ai-conclusion">{{ r25Conclusion }}</text>
-                  <text class="r25-ai-basis">依据：本局 reaction_timeline.events 的 damage 聚合；触发次数以 reactions_used 为准</text>
                   <text class="r25-ai-cta">下一局优先凑齐该元素组合 →</text>
-                  <text class="r25-ai-honesty">辅助展示非伤害权威,权威以 replay_hash 为准</text>
+                  <text class="r25-basis-toggle" role="button" tabindex="0" :aria-expanded="r25BasisOpen ? 'true' : 'false'" @click.stop="r25BasisOpen = !r25BasisOpen" @keydown.enter.stop="r25BasisOpen = !r25BasisOpen">{{ r25BasisOpen ? '收起依据 ▴' : '查看依据 ▾' }}</text>
+                  <block v-if="r25BasisOpen">
+                    <text class="r25-ai-basis">依据：本局 reaction_timeline.events 的 damage 聚合；触发次数以 reactions_used 为准</text>
+                    <text class="r25-ai-honesty">辅助展示非伤害权威,权威以 replay_hash 为准</text>
+                  </block>
                 </view>
               </view>
               <!-- R14 §C.1：建议下方给服务端权威 CTA；E2E 选择器 #r14-advice-action-btn.r14-advice-cta[data-r14-source=battle]，空态 .r14-advice-empty -->
@@ -799,6 +800,7 @@ const reactionImpact = computed(() => {
   rows.sort((a, b) => b.total_damage - a.total_damage || a.reaction.localeCompare(b.reaction))
   return rows
 })
+const r25BasisOpen = ref(false)
 const r25Conclusion = computed(() => {
   const rows = reactionImpact.value
   if (!rows.length) return '本局无逐次反应伤害记录，不编造主力'
@@ -1436,7 +1438,6 @@ onShow(() => {
 .r20-ai-title { font-size: 22rpx; font-weight: 700; color: var(--accent); }
 .r20-ai-conclusion, .r20-ai-basis { font-size: 21rpx; line-height: 1.5; color: var(--text); }
 .r20-ai-cta { font-size: 22rpx; color: var(--fire); }
-.r20-honest-note { display: block; margin-top: 10rpx; font-size: 20rpx; color: var(--dim); }
 .r20-efficiency-empty { display: flex; flex-direction: column; gap: 6rpx; margin: 16rpx 0; padding: 16rpx; font-size: 22rpx; color: var(--dim); background: var(--panel); border: 1rpx dashed var(--border); border-radius: 14rpx; }
 
 /* 复制回放哈希（2026-11-01 新一轮第 87 轮） */
@@ -1517,7 +1518,8 @@ onShow(() => {
 .r25-impact-count { color: var(--accent); }
 .r25-truncated-note, .r25-impact-empty { color: var(--muted); font-size: 20rpx; }
 .r25-ai-note { display: flex; flex-direction: column; gap: 4rpx; margin-top: 10rpx; padding-top: 8rpx; border-top: 1rpx solid var(--border); }
-.r25-ai-conclusion { color: var(--text); font-size: 21rpx; }
-.r25-ai-basis, .r25-ai-honesty { color: var(--muted); font-size: 19rpx; }
-.r25-ai-cta { color: var(--accent); font-size: 20rpx; font-weight: 700; }
+.r25-ai-conclusion { color: var(--text); font-size: 23rpx; }
+.r25-ai-basis, .r25-ai-honesty { color: var(--muted); font-size: 22rpx; }
+.r25-basis-toggle { align-self: flex-start; color: var(--dim); font-size: 22rpx; padding: 6rpx 0; }
+.r25-ai-cta { color: var(--accent); font-size: 23rpx; font-weight: 700; }
 </style>

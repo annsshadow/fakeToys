@@ -486,9 +486,11 @@ export const personalService = {
     guardEnvelope(api.get(`/person/empower/${encodeURIComponent(id)}/${on ? 'enable' : 'disable'}`)),
 }
 
-// 考勤主链路门面：明细/请假/申诉的真实读写端点统一经 guardEnvelope，
-// 避免 HTTP 200 + type:error 被当成功数据渲染，也避免各视图散落裸 api.*。
+// 考勤门面：主链路（明细/请假/申诉）与 AttendanceApp 进阶面板（v2 配置/考勤组/排班/
+// 统计展示/钉钉企微同步等）的全部读写端点统一经 guardEnvelope，拦截 HTTP 200 +
+// type=error 的假成功信封；每条路径/动词逐一对照后端注册表，不新增未注册路由。
 export const attendanceService = {
+  // ── 主链路：明细 / 请假 / 申诉 ──
   listDetails: (month: string, page: number, size = 20) =>
     guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/filter/list?month=${encodeURIComponent(month)}&page=${page}&size=${size}`)),
   listLeaves: (page: number, size: number, body: Record<string, unknown> = {}) =>
@@ -509,6 +511,596 @@ export const attendanceService = {
     guardEnvelope(api.post('/attendance/assemble/control/attendancesetting/enable/type', { code, enabled })),
   exportStatistics: (body: { startDate: string; endDate: string; person: string }) =>
     guardEnvelope(api.post('/attendance/assemble/control/v2/detail/statistic/export/filter', body)),
+  runStatistic: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/statistic/do', body)),
+  // ── v2 配置 / 控件 / 模板 / 统计 ──
+  getV2Config: () => guardEnvelope(api.get('/attendance/assemble/control/v2/config')),
+  getV2MyControls: () => guardEnvelope(api.get('/attendance/assemble/control/v2/my/controls')),
+  getV2LeaveTemplate: () => guardEnvelope(api.get('/attendance/assemble/control/v2/leave/template')),
+  getV2ConfigPerson: () => guardEnvelope(api.get('/attendance/assemble/control/v2/config/person')),
+  saveV2Config: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/config', body)),
+  saveV2ConfigPerson: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/config/person', body)),
+  getV2RecordTemplate: () => guardEnvelope(api.get('/attendance/assemble/control/v2/record/template')),
+  getV2DetailStatisticRecord: (detailId: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/detail/statistic/${encodeURIComponent(detailId)}/list/record`)),
+  filterV2DetailStatistic: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/detail/statistic/filter', body)),
+  getUuidRandom: () => guardEnvelope(api.get('/attendance/assemble/control/uuid/random')),
+  // ── v2 考勤组 / 排班 / 班次 ──
+  listV2Groups: (page: number, size: number, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/group/list/${page}/size/${size}`, body)),
+  getV2Group: (id: string) => guardEnvelope(api.get(`/attendance/assemble/control/v2/group/${encodeURIComponent(id)}`)),
+  createV2Group: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/group', body)),
+  updateV2Group: (body: Record<string, unknown>) =>
+    guardEnvelope(api.put('/attendance/assemble/control/v2/group', body)),
+  deleteV2Group: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/group/${encodeURIComponent(id)}/delete`)),
+  refreshV2GroupParticipate: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/group/${encodeURIComponent(id)}/refresh/participate`)),
+  rebuildV2GroupDetail: (groupId: string, date: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/v2/group/rebuild/detail/group/${encodeURIComponent(groupId)}/date/${encodeURIComponent(date)}`,
+      ),
+    ),
+  getV2GroupByPersonDate: (person: string, date: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/v2/group/person/${encodeURIComponent(person)}/date/${encodeURIComponent(date)}`,
+      ),
+    ),
+  listV2GroupSchedulesFilter: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/groupschedule/list/filter', body)),
+  getV2GroupScheduleConfig: (groupId: string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/v2/groupschedule/config/group/${encodeURIComponent(groupId)}`),
+    ),
+  listV2GroupScheduleMonth: (groupId: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/v2/groupschedule/list/group/${encodeURIComponent(groupId)}/month/${encodeURIComponent(month)}`,
+      ),
+    ),
+  createV2GroupSchedule: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/groupschedule', body)),
+  listV2Shifts: (page: number, size: number, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/shift/list/${page}/size/${size}`, body)),
+  getV2Shift: (id: string) => guardEnvelope(api.get(`/attendance/assemble/control/v2/shift/${encodeURIComponent(id)}`)),
+  createV2Shift: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/shift/create', body)),
+  updateV2Shift: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/shift/update', body)),
+  deleteV2Shift: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/shift/delete/${encodeURIComponent(id)}`)),
+  // ── v2 请假 / 打卡记录 / 申诉 / 明细 ──
+  createV2Leave: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/leave', body)),
+  deleteV2Leave: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/leave/delete/${encodeURIComponent(id)}`)),
+  importV2Leave: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/leave/import', body)),
+  getV2LeaveImportResultFlag: (flag: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/leave/import/result/flag/${encodeURIComponent(flag)}`)),
+  listV2Records: (page: number, size: number, body?: Record<string, unknown>) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/record/list/${page}/size/${size}`, body)),
+  getV2Record: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/record/${encodeURIComponent(id)}`)),
+  deleteV2RecordByPeople: (person: string, date: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/v2/record/delete/people/${encodeURIComponent(person)}/date/${encodeURIComponent(date)}`,
+      ),
+    ),
+  importV2RecordsDaily: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/record/import/daily', body)),
+  importV2Records: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/record/import', body)),
+  listV2Appeals: (page: number, size: number, body?: Record<string, unknown>) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/appeal/list/${page}/size/${size}`, body)),
+  listV2ManagerAppeals: (page: number, size: number, body?: Record<string, unknown>) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/appeal/list/manager/${page}/size/${size}`, body)),
+  getV2Appeal: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}`)),
+  getV2AppealManagerStatus: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/manager/status`)),
+  resetV2AppealStatus: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/reset/status`)),
+  getV2AppealStartCheck: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/start/check`)),
+  startV2AppealProcess: (id: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/start/process`, {})),
+  endV2AppealProcess: (id: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/appeal/${encodeURIComponent(id)}/end/process`, {})),
+  listV2Details: (page: number, size: number, body?: Record<string, unknown>) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/detail/list/${page}/size/${size}`, body)),
+  rebuildV2Detail: (person: string, date: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/v2/detail/rebuild/person/${encodeURIComponent(person)}/date/${encodeURIComponent(date)}`,
+      ),
+    ),
+  checkV2MyRestDate: (date: string) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/my/rest/date/check', { date })),
+  // ── v2 打卡点 ──
+  createV2Workplace: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/workplace', body)),
+  deleteV2Workplace: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/v2/workplace/${encodeURIComponent(id)}`)),
+  listV2WorkplacesByIds: (ids: string[]) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/workplace/list/ids', { ids })),
+  listV2WorkplacesAll: () => guardEnvelope(api.get('/attendance/assemble/control/v2/workplace/list/all')),
+  // ── 打卡地点 / 设置项 ──
+  listWorkplaces: () => guardEnvelope(api.get('/attendance/assemble/control/workplace/list/all')),
+  createWorkplace: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/workplace', body)),
+  deleteWorkplace: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/workplace/${encodeURIComponent(id)}`)),
+  getWorkplace: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/workplace/${encodeURIComponent(id)}`)),
+  listSettings: () => guardEnvelope(api.get('/attendance/assemble/control/attendancesetting/list/all')),
+  createSetting: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancesetting', body)),
+  deleteSetting: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendancesetting/${encodeURIComponent(id)}`)),
+  getSetting: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancesetting/${encodeURIComponent(id)}`)),
+  getSettingByCode: (code: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancesetting/code/${encodeURIComponent(code)}`)),
+  getAttendanceTypeEnable: () => guardEnvelope(api.get('/attendance/assemble/control/attendancesetting/enable/type')),
+  // ── 考勤明细（v1 / 移动端 / 分析 / 归档 / 筛选游标）──
+  createDetail: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancedetail', body)),
+  getDetail: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/${encodeURIComponent(id)}`)),
+  deleteDetail: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendancedetail/${encodeURIComponent(id)}`)),
+  receiveDetail: (id: string) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancedetail/recive', { id })),
+  receiveMobileDetail: (personId: string, date: string) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancedetail/mobile/recive', { personId, date })),
+  listMobileMyDetails: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancedetail/mobile/my', body)),
+  getMobileMyDetail: () => guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/mobile/my')),
+  listDetailsByFile: (fileId: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/list/${encodeURIComponent(fileId)}`)),
+  listMobileDetails: (page: number, count: number) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/mobile/filter/list/page/${page}/count/${count}`)),
+  getMobileDetail: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/mobile/${encodeURIComponent(id)}`)),
+  previewMobileDetails: () =>
+    guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/mobile/mobilepreview')),
+  deleteMobileDetail: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendancedetail/mobile/${encodeURIComponent(id)}`)),
+  analyseDetail: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancedetail/analyse', body)),
+  getDetailAnalyseById: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/analyse/id/${encodeURIComponent(id)}`)),
+  analyseDetailById: (id: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/attendancedetail/analyse/id/${encodeURIComponent(id)}`, {})),
+  analyseDetailRange: (startDate: string, endDate: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/attendancedetail/analyse/${encodeURIComponent(startDate)}/${encodeURIComponent(endDate)}`,
+      ),
+    ),
+  redoDetailAnalyse: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancedetail/analyse/redo', body)),
+  archiveDetailById: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/archive/${encodeURIComponent(id)}`)),
+  archiveDetail: (id: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/attendancedetail/archive/${encodeURIComponent(id)}`, {})),
+  checkDetailWithPersonByCycle: (year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/attendancedetail/checkDetailWithPersonByCycle/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  listDetailFilterTopUnit: () =>
+    guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/filter/list/topUnit')),
+  listDetailFilterUnit: () => guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/filter/list/unit')),
+  listDetailFilterUser: () => guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/filter/list/user')),
+  listDetailFilterTopUnitByPut: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put('/attendance/assemble/control/attendancedetail/filter/list/topUnit', body)),
+  listDetailFilterUnitByPut: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put('/attendance/assemble/control/attendancedetail/filter/list/unit', body)),
+  listDetailFilterUserByPut: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put('/attendance/assemble/control/attendancedetail/filter/list/user', body)),
+  listDetailFilterNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/attendancedetail/filter/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listDetailFilterPrev: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/attendancedetail/filter/list/${encodeURIComponent(id)}/prev/${count}`),
+    ),
+  listDetailFilterNextByPut: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/attendancedetail/filter/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  listDetailFilterPrevByPut: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/attendancedetail/filter/list/${encodeURIComponent(id)}/prev/${count}`, body),
+    ),
+  listNonesignPersons: () =>
+    guardEnvelope(api.get('/attendance/assemble/control/attendancedetail/list/persons/nonesign')),
+  listNonesignPersonsByPut: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put('/attendance/assemble/control/attendancedetail/list/persons/nonesign', body)),
+  // ── 申诉（v1 attendanceappealInfo 及兼容归档）──
+  putAppealAudit: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put('/attendance/assemble/control/attendanceappealInfo/audit', body)),
+  putAppealCheck: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.put('/attendance/assemble/control/attendanceappealInfo/check', body)),
+  putAppealStatus: (id: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(id)}`, body),
+    ),
+  getAppealArchive: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(id)}`)),
+  deleteAppeal: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendanceappealInfo/${encodeURIComponent(id)}`)),
+  getAppealInfo: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendanceappealInfo/${encodeURIComponent(id)}`)),
+  listAppealInfoFilterNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/attendanceappealInfo/filter/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listAppealInfoFilterPrev: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/attendanceappealInfo/filter/list/${encodeURIComponent(id)}/prev/${count}`),
+    ),
+  listAppealInfoManagerNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/attendanceappealInfo/manager/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listAppealInfoFilterNextByPut: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/attendanceappealInfo/filter/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  listAppealInfoManagerNextByPut: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/attendanceappealInfo/manager/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  startAppealWorkflow: (id: string) =>
+    guardEnvelope(
+      api.post(`/attendance/assemble/control/attendanceappealInfo/workflow/appeal/${encodeURIComponent(id)}`, {}),
+    ),
+  syncAppealWorkflow: (appealId: string) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceappealInfo/workflow/sync', { appealId })),
+  archiveAppealLegacy: (id: string) =>
+    guardEnvelope(api.post(`/attendance/appeal/archive/${encodeURIComponent(id)}`, {})),
+  // ── 自助假期 / 简易假期 ──
+  listSelfHolidays: () => guardEnvelope(api.get('/attendance/assemble/control/attendanceselfholiday/list/all')),
+  createSelfHoliday: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceselfholiday', body)),
+  deleteSelfHoliday: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(id)}`)),
+  getSelfHoliday: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendanceselfholiday/${encodeURIComponent(id)}`)),
+  listSelfHolidayFilterNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/attendanceselfholiday/filter/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listSelfHolidayFilterPrev: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/attendanceselfholiday/filter/list/${encodeURIComponent(id)}/prev/${count}`),
+    ),
+  listSelfHolidayFilterNextByPut: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/attendanceselfholiday/filter/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  listSelfHolidayFilterPrevByPut: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/attendanceselfholiday/filter/list/${encodeURIComponent(id)}/prev/${count}`, body),
+    ),
+  getSelfHolidaySimpleByDocId: (docId: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/selfholidaysimple/docId/${encodeURIComponent(docId)}`)),
+  deleteSelfHolidaySimple: (docId: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/selfholidaysimple/docId/${encodeURIComponent(docId)}`)),
+  // ── 排班设置 / 员工配置 / 工作日 / 管理员 / 统计需求日志 / 统计周期 / 导入文件 ──
+  listSchedules: () => guardEnvelope(api.get('/attendance/assemble/control/attendanceschedulesetting/list/all')),
+  createSchedule: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceschedulesetting', body)),
+  deleteSchedule: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendanceschedulesetting/${encodeURIComponent(id)}`)),
+  getSchedule: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendanceschedulesetting/${encodeURIComponent(id)}`)),
+  listSchedulesByUnit: (unit: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendanceschedulesetting/list/unit/${encodeURIComponent(unit)}`)),
+  listSchedulesByTopUnit: (unit: string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/attendanceschedulesetting/list/topUnit/${encodeURIComponent(unit)}`),
+    ),
+  listEmployeeConfigs: () => guardEnvelope(api.get('/attendance/assemble/control/attendanceemployeeconfig/list/all')),
+  createEmployeeConfig: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceemployeeconfig', body)),
+  deleteEmployeeConfig: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendanceemployeeconfig/${encodeURIComponent(id)}`)),
+  getEmployeeConfig: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendanceemployeeconfig/${encodeURIComponent(id)}`)),
+  listWorkdayConfigs: () => guardEnvelope(api.get('/attendance/assemble/control/attendanceworkdayconfig/list/all')),
+  createWorkdayConfig: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceworkdayconfig', body)),
+  deleteWorkdayConfig: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendanceworkdayconfig/${encodeURIComponent(id)}`)),
+  getWorkdayConfig: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendanceworkdayconfig/${encodeURIComponent(id)}`)),
+  filterWorkdayConfigs: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceworkdayconfig/filter', body)),
+  listAdmins: () => guardEnvelope(api.get('/attendance/assemble/control/attendanceadmin/list/all')),
+  createAdmin: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceadmin', body)),
+  deleteAdmin: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendanceadmin/${encodeURIComponent(id)}`)),
+  getAdmin: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendanceadmin/${encodeURIComponent(id)}`)),
+  listStatRequireLogs: () =>
+    guardEnvelope(api.get('/attendance/assemble/control/attendancestatisticrequirelog/list/all')),
+  createStatRequireLog: (body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancestatisticrequirelog', body)),
+  deleteStatRequireLog: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(id)}`)),
+  getStatRequireLog: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancestatisticrequirelog/${encodeURIComponent(id)}`)),
+  createStatisticalCycle: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancestatisticalcycle', body)),
+  deleteStatisticalCycle: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendancestatisticalcycle/${encodeURIComponent(id)}`)),
+  getStatisticalCycle: (id: string) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancestatisticalcycle/${encodeURIComponent(id)}`)),
+  deleteImportFile: (id: string) =>
+    guardEnvelope(api.delete(`/attendance/assemble/control/attendanceimportfileinfo/${encodeURIComponent(id)}`)),
+  // ── 考勤核心实体（attendance / attendance_core_entity / attendance_core_record）──
+  listAttendanceRecords: () => guardEnvelope(api.get('/attendance/record/list')),
+  listStatisticalCycles: () => guardEnvelope(api.get('/attendance/statistical/cycle/list/all')),
+  listEmployeeConfigsAll: () => guardEnvelope(api.get('/attendance/employee/config/list/all')),
+  listAdminsLegacy: () => guardEnvelope(api.get('/attendance/admin/list/all')),
+  listRulesLegacy: () => guardEnvelope(api.get('/attendance/rule/list')),
+  listCoreRecords: () => guardEnvelope(api.get('/attendance/core/entity/record/list')),
+  listCoreRules: () => guardEnvelope(api.get('/attendance/core/entity/rule/list')),
+  createCoreRecord: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/core/entity/record/create', body)),
+  updateCoreRecord: (id: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/update`, body)),
+  deleteCoreRecord: (id: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/attendance/core/entity/record/${encodeURIComponent(id)}/delete`, body)),
+  createCoreRule: (body: Record<string, unknown>) =>
+    guardEnvelope(api.post('/attendance/core/entity/rule/create', body)),
+  updateCoreRule: (id: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/update`, body)),
+  deleteCoreRule: (id: string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/attendance/core/entity/rule/${encodeURIComponent(id)}/delete`, body)),
+  // ── 考勤控制规则 ──
+  listControlRules: () => guardEnvelope(api.get('/attendance/assemble/control/rule/list')),
+  toggleRule: (id: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/rule/${encodeURIComponent(id)}/toggle`, {})),
+  // ── 钉钉 / 企微同步与统计 ──
+  listDingdingSync: () => guardEnvelope(api.get('/attendance/assemble/control/dingding/sync/list')),
+  listQywxSync: () => guardEnvelope(api.get('/attendance/assemble/control/qywx/sync/list')),
+  startDingdingSync: (from: string, to: string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/dingding/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`),
+    ),
+  startQywxSync: (from: string, to: string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/qywx/sync/from/${encodeURIComponent(from)}/to/${encodeURIComponent(to)}/start`),
+    ),
+  triggerDingdingPersonStat: (year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/dingding/statistic/person/year/${encodeURIComponent(year)}/month/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getDingdingYearUnitStat: (year: string, month: string, day: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/dingding/statistic/unit/year/${encodeURIComponent(year)}/month/${encodeURIComponent(month)}/day/${encodeURIComponent(day)}`,
+      ),
+    ),
+  getQywxYearPersonStat: (year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/qywx/statistic/person/year/${encodeURIComponent(year)}/month/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getQywxYearUnitStat: (year: string, month: string, day: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/qywx/statistic/unit/year/${encodeURIComponent(year)}/month/${encodeURIComponent(month)}/day/${encodeURIComponent(day)}`,
+      ),
+    ),
+  getDingdingPersonStat: (id: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/dingdingstatistic/person/${encodeURIComponent(id)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getDingdingPersonUnitStat: (id: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/dingdingstatistic/person/unit/${encodeURIComponent(id)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getDingdingUnitMonthStat: (id: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/dingdingstatistic/unit/${encodeURIComponent(id)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getQywxPersonStat: (id: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/qywxstatistic/person/${encodeURIComponent(id)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getQywxPersonUnitStat: (id: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/qywxstatistic/person/unit/${encodeURIComponent(id)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getQywxUnitMonthStat: (id: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/qywxstatistic/unit/${encodeURIComponent(id)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  // ── 统计展示：分页游标（GET 读 / PUT 筛选读，五个家族各下一屏、上一屏）──
+  listStatisticsPersonMonthNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/personMonth/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listStatisticsPersonMonthPrev: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/personMonth/list/${encodeURIComponent(id)}/prev/${count}`),
+    ),
+  listStatisticsTopUnitDayNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listStatisticsTopUnitDayPrev: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${encodeURIComponent(id)}/prev/${count}`),
+    ),
+  listStatisticsTopUnitMonthNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listStatisticsTopUnitMonthPrev: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${encodeURIComponent(id)}/prev/${count}`),
+    ),
+  listStatisticsUnitDayNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/unitDay/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listStatisticsUnitDayPrev: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/unitDay/list/${encodeURIComponent(id)}/prev/${count}`),
+    ),
+  listStatisticsUnitMonthNext: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/unitMonth/list/${encodeURIComponent(id)}/next/${count}`),
+    ),
+  listStatisticsUnitMonthPrev: (id: string, count: number | string) =>
+    guardEnvelope(
+      api.get(`/attendance/assemble/control/statisticshow/filter/unitMonth/list/${encodeURIComponent(id)}/prev/${count}`),
+    ),
+  putStatisticsPersonMonthNext: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/personMonth/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  putStatisticsPersonMonthPrev: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/personMonth/list/${encodeURIComponent(id)}/prev/${count}`, body),
+    ),
+  putStatisticsTopUnitDayNext: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  putStatisticsTopUnitDayPrev: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/topUnitDay/list/${encodeURIComponent(id)}/prev/${count}`, body),
+    ),
+  putStatisticsTopUnitMonthNext: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  putStatisticsTopUnitMonthPrev: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/topUnitMonth/list/${encodeURIComponent(id)}/prev/${count}`, body),
+    ),
+  putStatisticsUnitDayNext: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/unitDay/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  putStatisticsUnitDayPrev: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/unitDay/list/${encodeURIComponent(id)}/prev/${count}`, body),
+    ),
+  putStatisticsUnitMonthNext: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/unitMonth/list/${encodeURIComponent(id)}/next/${count}`, body),
+    ),
+  putStatisticsUnitMonthPrev: (id: string, count: number | string, body: Record<string, unknown> = {}) =>
+    guardEnvelope(
+      api.put(`/attendance/assemble/control/statisticshow/filter/unitMonth/list/${encodeURIComponent(id)}/prev/${count}`, body),
+    ),
+  // ── 统计展示：按日 / 按年月各维度只读 ──
+  getStatisticsUnitDay: (name: string, date: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/unit/day/${encodeURIComponent(name)}/${encodeURIComponent(date)}`,
+      ),
+    ),
+  getStatisticsUnitDayTopUnit: (name: string, date: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/unit/day/topUnit/${encodeURIComponent(name)}/${encodeURIComponent(date)}`,
+      ),
+    ),
+  getStatisticsUnitTopUnitMonth: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/unit/topUnit/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsPersonsUnitSubnested: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/persons/unit/subnested/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsUnitSubnested: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/unit/subnested/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsTopUnitMonth: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/topUnit/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsUnitMonth: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/unit/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsPerson: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/person/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsPersonsUnit: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/persons/unit/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsTopUnitDay: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/topUnit/day/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsUnitDayByMonth: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/unit/day/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
+  getStatisticsUnitSum: (name: string, year: string, month: string) =>
+    guardEnvelope(
+      api.get(
+        `/attendance/assemble/control/statisticshow/unit/sum/${encodeURIComponent(name)}/${encodeURIComponent(year)}/${encodeURIComponent(month)}`,
+      ),
+    ),
 }
 
 // JPush 运维门面：设备/模板/推送实体读写均经 guardEnvelope 拦截 HTTP 200 + type:error 假成功，

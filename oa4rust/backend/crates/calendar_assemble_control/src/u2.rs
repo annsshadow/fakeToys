@@ -22,7 +22,9 @@ use shared::{error::AppError, response::ActionResult};
 type ApiResult = Result<Json<ActionResult<Value>>, AppError>;
 
 /// 事件列表单次请求允许的最大页长（与 `CALENDAR_EVENT_PAGE_MAX` 同口径）。
-const EVENT_FILTER_DEFAULT_SIZE: i64 = shared::calendar_access::CALENDAR_EVENT_PAGE_MAX;
+/// 缺省页长与上限统一取 `shared::calendar_access::CALENDAR_EVENT_PAGE_MAX`
+///（`calendar` crate 的 `CALENDAR_EVENT_PAGE_MAX` 是同一常量的 re-export）。
+const EVENT_FILTER_PAGE_SIZE: i64 = shared::calendar_access::CALENDAR_EVENT_PAGE_MAX;
 
 /// 安全审计（round4-b70）：setting_create 真写收"会话存在档"门禁。
 /// 无会话（Option<Extension<Session>> = None）→ 401，门置于首个 DB 访问
@@ -721,8 +723,8 @@ pub async fn event_delete_all(
 
 /// PUT /calendar_assemble_control/event/list/filter —— 事件过滤列表
 ///
-/// 请求体支持 `page`（从 1 起，缺省 1）与 `size`（1..=100，缺省 100，
-/// 对齐 `CALENDAR_EVENT_PAGE_MAX`）；越界由 `page_window` 返回 400，不静默截断。
+/// 请求体支持 `page`（从 1 起，缺省 1）与 `size`（1..=`CALENDAR_EVENT_PAGE_MAX`，
+/// 缺省同值）；`page < 1`、`size` 越界与溢出偏移均返回 400，不静默截断。
 /// 返回 `legacy_success(rows, count, size)`：`count` 是与行查询同谓词的独立
 /// `COUNT(*)` 授权后总数，`size` 是生效页长。
 #[allow(non_snake_case)]
@@ -732,7 +734,17 @@ pub async fn event_list_filter(
     Json(body): Json<Value>,
 ) -> ApiResult {
     let page = body_i64_field(&body, "page")?.unwrap_or(1);
-    let size = body_i64_field(&body, "size")?.unwrap_or(EVENT_FILTER_DEFAULT_SIZE);
+    let size = body_i64_field(&body, "size")?.unwrap_or(EVENT_FILTER_PAGE_SIZE);
+    if page < 1 {
+        return Err(AppError::BadRequest(format!(
+            "page must be >= 1, got {page}"
+        )));
+    }
+    if !(1..=EVENT_FILTER_PAGE_SIZE).contains(&size) {
+        return Err(AppError::BadRequest(format!(
+            "size must be between 1 and {EVENT_FILTER_PAGE_SIZE}, got {size}"
+        )));
+    }
     let (size, offset) = shared::response::page_window(page, size)?;
     let client = shared::db::acquire(&pool).await?;
     let calendar_id: Option<String> = body
@@ -759,18 +771,20 @@ pub async fn event_list_filter(
            AND ($2::text IS NULL OR e.title ILIKE '%' || $2 || '%'){scope}"
     );
     let count_sql = format!("SELECT COUNT(*) AS c {base_sql}");
-    let data_sql = format!(
-        "SELECT e.id, e.calendar_id, e.title, e.content, e.location, e.start_time, e.end_time, \
-         e.all_day, e.visibility, e.status, e.createor \
-         {base_sql} \
-         ORDER BY e.start_time ASC, e.id ASC LIMIT $4::bigint OFFSET $5::bigint"
-    );
     let count_params: Vec<&(dyn deadpool_postgres::tokio_postgres::types::ToSql + Sync)> =
         if is_manager {
             vec![&calendar_id, &title]
         } else {
             vec![&calendar_id, &title, &session.person_unique]
         };
+    let limit_idx = count_params.len() + 1;
+    let offset_idx = count_params.len() + 2;
+    let data_sql = format!(
+        "SELECT e.id, e.calendar_id, e.title, e.content, e.location, e.start_time, e.end_time, \
+         e.all_day, e.visibility, e.status, e.createor \
+         {base_sql} \
+         ORDER BY e.start_time ASC, e.id ASC LIMIT ${limit_idx}::bigint OFFSET ${offset_idx}::bigint"
+    );
     let total: i64 = client
         .query_one(&count_sql, &count_params)
         .await
@@ -801,9 +815,7 @@ fn body_i64_field(body: &Value, field: &str) -> Result<Option<i64>, AppError> {
         Some(Value::String(s)) => s.parse::<i64>().map(Some).map_err(|_| {
             AppError::BadRequest(format!("{field} must be an integer between 1 and i64::MAX"))
         }),
-        Some(_) => Err(AppError::BadRequest(format!(
-            "{field} must be an integer"
-        ))),
+        Some(_) => Err(AppError::BadRequest(format!("{field} must be an integer"))),
     }
 }
 

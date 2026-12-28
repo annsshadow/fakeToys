@@ -170,8 +170,15 @@ async fn list_check_in_records_and_list_schedule_rules_paginate() {
             .await
             .expect("非法 page/size 收敛"),
     );
-    assert_eq!(records_clamped.0, records_default.0);
+    // parse_page 的既定口径（见 attendance::pagination_tests::defaults_and_clamping）：
+    // page<1 归 1、size 钳位到 1..=200；size=999 收敛为 200，因此 25 行全部返回。
+    assert_eq!(records_clamped.0.len(), 25);
+    assert_eq!(
+        &records_clamped.0[..records_default.0.len()],
+        records_default.0.as_slice(),
+        "size 被钳位到上限 200 后仍按同一顺序分页"
+    );
     assert_eq!(records_clamped.1, 25);
-    assert_eq!(rules_clamped.0.len(), 20);
+    assert_eq!(rules_clamped.0.len(), 25);
     assert_eq!(rules_clamped.1, 25);
 }

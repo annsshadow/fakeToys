@@ -17,7 +17,7 @@
 - t411 只读盘点候选 3：`augmentor/web/src/pages/Augmentation.tsx:104-120` 与
   `:387-421`——报告失败只有 toast，卡片显示「暂无报告」，与「还没查过」不可区分。
 - 同仓既有口径：`augmentor/web/src/components/ResultError.tsx` 统一错误面
-  （t241/t369/t413/t414/t415 同款）；`apiErrorDetail`（`augmentor/web/src/services/api.ts:267`）
+  （t241/t369/t413/t414/t415 同款）；`apiErrorDetail`（`augmentor/web/src/services/api.ts:269`）
   是唯一 detail 漏斗。
 - `loadReport` 的既有注释已写明：404 是正常结局（报告只在处理任务的 worker 内存里），
   判决要透给用户并清掉上一次那份——持久错误面正是把这条已有规则做实，

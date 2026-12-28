@@ -568,10 +568,7 @@ const asRow = (r: unknown) => r as AdminUserView
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">用户管理</div>
-      <p class="page-subtitle">
-        全部改动（封禁 / 发资源）都会写入审计日志。
-        「战力高但停在第 1 关」是需要人工看一眼的信号 —— 分数正确性由 I-6 哈希兜底，但资源异常仍要查。
-      </p>
+      <p class="page-subtitle">封禁与发放会写入审计；重点核查战力与进度异常账号。</p>
       </div>
     </div>
 

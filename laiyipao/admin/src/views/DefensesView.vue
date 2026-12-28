@@ -319,10 +319,7 @@ load()
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">防线值守</div>
-      <p class="page-subtitle">
-        玩家把构筑固化成防线快照，其他玩家挑战它时<strong>在客户端用同一套引擎本地模拟</strong>，
-        胜者窃取 10% 资源。服务端不跑战斗引擎，因此不需要维护两套引擎保持同步。
-      </p>
+      <p class="page-subtitle">查看防线快照与胜率异常，抽查可疑战报。</p>
       </div>
     </div>
 

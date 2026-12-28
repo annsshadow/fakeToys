@@ -3,6 +3,16 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// 构建时门禁：任何未替换的 <占位符> 都不许进入产物。
+// t24 事故：VITE_API_BASE 被写成含 <YOUR_TEST_DOMAIN> 的绝对 URL 并烘进 api chunk，
+// 浏览器 fetch 直接报 "Failed to parse URL"，页面所有接口全挂。
+for (const key of ['VITE_BASE', 'VITE_API_BASE'] as const) {
+  const value = process.env[key]
+  if (value && /[<>"'\s]/.test(value)) {
+    throw new Error(`${key} 含未替换的占位符或非法字符，请使用同源相对路径（如 /augmentor-api/api）`)
+  }
+}
+
 export default defineConfig({
   // 测试服子路径部署：默认 '/' 保持根路径行为不变；
   // 仅当显式注入 VITE_BASE 时才切到 /augmentor/ 等子路径。

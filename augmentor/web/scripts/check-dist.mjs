@@ -74,6 +74,16 @@ for (const ref of [...html.matchAll(/(?:src|href)="(?:\/[^"]*?\/)?(assets\/[^"]+
 }
 ok('index.html 引用的产物全部在场')
 
+// 7) 产物里不得烘入未替换的 <占位符>（t24：VITE_API_BASE 占位符导致页面 API 失效）
+const placeholder = /<[A-Z][A-Z0-9_]{2,}>/
+for (const f of [...files, 'index.html']) {
+  const target = f === 'index.html' ? path.join(dist, 'index.html') : path.join(assets, f)
+  if (placeholder.test(readFileSync(target, 'utf8'))) {
+    fail(`产物 ${f} 含未替换的 <占位符>，浏览器 API 基址会解析失败`)
+  }
+}
+ok('产物中无未替换的 <占位符>')
+
 if (process.exitCode) {
   console.error('[dist-check] 体检未通过')
 } else {

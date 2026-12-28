@@ -94,49 +94,6 @@ fn parse_page(query: &std::collections::HashMap<String, String>) -> (i64, i64, i
     (page, size, offset)
 }
 
-#[cfg(test)]
-mod pagination_tests {
-    use super::parse_page;
-    use std::collections::HashMap;
-
-    #[test]
-    fn defaults_and_clamping() {
-        let empty = HashMap::new();
-        assert_eq!(parse_page(&empty), (1, 20, 0));
-
-        let invalid = HashMap::from([
-            ("page".to_string(), "0".to_string()),
-            ("size".to_string(), "-5".to_string()),
-        ]);
-        assert_eq!(parse_page(&invalid), (1, 1, 0));
-
-        let non_numeric = HashMap::from([
-            ("page".to_string(), "abc".to_string()),
-            ("size".to_string(), "".to_string()),
-        ]);
-        assert_eq!(parse_page(&non_numeric), (1, 20, 0));
-
-        let oversized = HashMap::from([
-            ("page".to_string(), "99999999999999999999".to_string()),
-            ("size".to_string(), "999".to_string()),
-        ]);
-        let (page, size, offset) = parse_page(&oversized);
-        assert_eq!(page, 1, "超出 i64 的 page 收敛到 1");
-        assert_eq!(size, 200);
-        assert_eq!(offset, page.saturating_sub(1).saturating_mul(size));
-    }
-
-    #[test]
-    fn page_two_offset_is_exclusive_of_page_one() {
-        let query = HashMap::from([
-            ("page".to_string(), "2".to_string()),
-            ("size".to_string(), "20".to_string()),
-        ]);
-        let (page, size, offset) = parse_page(&query);
-        assert_eq!((page, size, offset), (2, 20, 20));
-    }
-}
-
 #[allow(non_snake_case)]
 pub async fn list_admins(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
@@ -427,7 +384,7 @@ pub async fn list_check_in_records(
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
         total,
-        0,
+        size,
     )))
 }
 
@@ -472,7 +429,7 @@ pub async fn list_schedule_rules(
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
         total,
-        0,
+        size,
     )))
 }
 
@@ -485,10 +442,7 @@ pub async fn list_appeal_records(
     let (_page, size, offset) = parse_page(&query);
 
     let total: i64 = client
-        .query_one(
-            "SELECT COUNT(*) AS n FROM x_attendance_appeal_info",
-            &[],
-        )
+        .query_one("SELECT COUNT(*) AS n FROM x_attendance_appeal_info", &[])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get("n");
@@ -542,7 +496,7 @@ pub async fn list_appeal_records(
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
         total,
-        0,
+        size,
     )))
 }
 
@@ -675,4 +629,47 @@ pub async fn archive_appeal(
             ),
         ]),
     ))))
+}
+
+#[cfg(test)]
+mod pagination_tests {
+    use super::parse_page;
+    use std::collections::HashMap;
+
+    #[test]
+    fn defaults_and_clamping() {
+        let empty = HashMap::new();
+        assert_eq!(parse_page(&empty), (1, 20, 0));
+
+        let invalid = HashMap::from([
+            ("page".to_string(), "0".to_string()),
+            ("size".to_string(), "-5".to_string()),
+        ]);
+        assert_eq!(parse_page(&invalid), (1, 1, 0));
+
+        let non_numeric = HashMap::from([
+            ("page".to_string(), "abc".to_string()),
+            ("size".to_string(), "".to_string()),
+        ]);
+        assert_eq!(parse_page(&non_numeric), (1, 20, 0));
+
+        let oversized = HashMap::from([
+            ("page".to_string(), "99999999999999999999".to_string()),
+            ("size".to_string(), "999".to_string()),
+        ]);
+        let (page, size, offset) = parse_page(&oversized);
+        assert_eq!(page, 1, "超出 i64 的 page 收敛到 1");
+        assert_eq!(size, 200);
+        assert_eq!(offset, page.saturating_sub(1).saturating_mul(size));
+    }
+
+    #[test]
+    fn page_two_offset_is_exclusive_of_page_one() {
+        let query = HashMap::from([
+            ("page".to_string(), "2".to_string()),
+            ("size".to_string(), "20".to_string()),
+        ]);
+        let (page, size, offset) = parse_page(&query);
+        assert_eq!((page, size, offset), (2, 20, 20));
+    }
 }
