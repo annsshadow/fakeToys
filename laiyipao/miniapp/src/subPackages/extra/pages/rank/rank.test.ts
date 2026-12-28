@@ -180,6 +180,20 @@ describe('rank.vue 排行榜', () => {
     expect(wrapper.text()).not.toContain('榜单加载失败')
   })
 
+  it('榜单可见但我的排名拉取失败 → 不误报「暂无成绩」，重试可恢复', async () => {
+    mockApi.fetchMyRank.mockRejectedValueOnce(new Error('排名服务超时'))
+    const { wrapper } = mountPage(Rank)
+    await flushPromises()
+    expect(wrapper.findAll('.rank-row').length).toBe(3)
+    expect(wrapper.text()).toContain('排名暂不可用')
+    expect(wrapper.text()).toContain('排名服务超时')
+    expect(wrapper.find('.my-rank').text()).not.toContain('暂无成绩')
+    await wrapper.find('.my-rank [role="button"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('排名服务超时')
+    expect(wrapper.text()).toContain('第 2 / 共 3 人')
+  })
+
   // ── R18 榜单视觉分层（2026-11-17 100 轮打磨 W 批）─────────────────
   it('R18 前三名 podium 奖牌、0 分行降权', async () => {
     mockApi.fetchLeaderboard.mockResolvedValue({

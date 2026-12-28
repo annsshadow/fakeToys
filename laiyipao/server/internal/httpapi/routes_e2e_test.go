@@ -458,8 +458,8 @@ func TestE2EMeConfigLeaderboard(t *testing.T) {
 	if !ok || build["attacker"] == nil {
 		t.Fatal("/me 必须下发 build.attacker（I-6 前提）")
 	}
-	if int(num(build, "active_slots")) < int(domain.BaseSkillSlots) {
-		t.Errorf("active_slots = %v，至少应为基础槽位 %d", build["active_slots"], domain.BaseSkillSlots)
+	if int(num(build, "active_slots")) < int(domain.ActiveSlots) {
+		t.Errorf("active_slots = %v，至少应为基础主动槽 %d", build["active_slots"], domain.ActiveSlots)
 	}
 
 	// /config 全量下发
@@ -920,7 +920,11 @@ func TestE2EBattleFullCycle(t *testing.T) {
 	if status != 200 || body["matched"] != false {
 		t.Errorf("不同哈希应 matched=false：%d %v", status, body)
 	}
-	status, _ = e.post(t, "/api/v1/battle/verify", tok, map[string]any{"battle_id": 999999999})
+	status, _ = e.post(t, "/api/v1/battle/verify", tok, map[string]any{"battle_id": battleID})
+	if status != fiber.StatusBadRequest {
+		t.Errorf("缺少回放哈希应 400，实际 %d", status)
+	}
+	status, _ = e.post(t, "/api/v1/battle/verify", tok, map[string]any{"battle_id": 999999999, "replay_hash": "0000000000000000"})
 	if status != fiber.StatusNotFound {
 		t.Errorf("未知战报验真应 404，实际 %d", status)
 	}

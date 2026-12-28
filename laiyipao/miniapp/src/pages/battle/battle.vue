@@ -1046,6 +1046,10 @@ function retryAfterSecondsOf(e: unknown): number {
 
 /** R10 §1I.2：结算卡上的养成前后视图只认同关两次真实结算的确定性差值。 */
 const growthCompare = ref<GrowthCompareView>(normalizeGrowthCompare([]))
+/** 养成前后对比历史战报拉取失败，在 setup 里记录并在 toast 中上报。 */
+function reportGrowthLoadError() {
+  uni.showToast({ title: '养成前后对比加载失败：历史战报暂时取不到', icon: 'none' })
+}
 const growthHashes = computed(() => growthCompare.value.hashes.join(' / ') || '—')
 
 /** R11：养成前后差值只改展示格式，不改差值本身或结算逻辑。 */
@@ -1063,6 +1067,7 @@ async function loadGrowthCompare(detail: import('@/api/client').BattleDetail) {
     const prior = (history.items ?? []).filter((x) => x.level_id === detail.level_id && x.replay_hash && x.replay_hash !== detail.replay_hash)[0]
     if (prior) baseline = await api.myBattleDetail(prior.id)
   } catch {
+    reportGrowthLoadError()
     baseline = null
   }
   growthCompare.value = baseline ? normalizeGrowthCompare([baseline, detail]) : normalizeGrowthCompare([])
@@ -1176,7 +1181,7 @@ const nextGoal = computed(() => {
       return `还差 ${target - score} 分就能拿 ${nextStar} 星（门槛 ${target} 分）—— 少漏怪、多触发反应就能提分。`
     }
   }
-  return '再稳一点，冲 3 星拿满钥匙。'
+  return '再稳一点，冲 3 星拿满三星奖励。'
 })
 
 /** R7 缺口2：战斗中实时显示距下一星差额；门槛来自关卡配置，分数来自引擎当前值。 */
@@ -2103,7 +2108,7 @@ async function setup() {
       // 漏怪伤害以 baseHpMax 为分母，改 level.base_hp 会把加成整个抵掉
       // （第 148–152 轮踩过的坑，见 domain/revive.go）。
       extraBaseHp: BigInt(token.extra_base_hp ?? 0),
-      // 可用槽位数同样由服务端权威下发（基础 5 槽 + 专精「额外插槽」）。
+      // 可用槽位数同样由服务端权威下发（基础 4 主动槽 + 专精「额外插槽」）。
       //
       // ⚠️ 缺省绝不能变：绝大多数战报是 4 槽的，
       // 引擎缺省取 ACTIVE_SLOTS = 4 才让历史战报照常重放。

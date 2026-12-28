@@ -163,6 +163,16 @@ func TestRunIsIdempotentAndComplete(t *testing.T) {
 		}
 	}
 
+	// keys 在当前版本只发不收：下架「钥匙串」而不是从表里删行，
+	// 保留历史 user_purchases 的外键目标，同时不让新玩家花钻石买无用货币。
+	var enabledKeyItems int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM shop_items WHERE code = 'shop_keys' AND enabled`).Scan(&enabledKeyItems); err != nil {
+		t.Fatalf("查钥匙串商品失败：%v", err)
+	}
+	if enabledKeyItems != 0 {
+		t.Errorf("shop_keys 仍在售（enabled=%d 行）：keys 无消耗入口，不能卖钥匙串", enabledKeyItems)
+	}
+
 	// 兑换码路径不返回计数，但必须落库且未被用过
 	var used int
 	if err := pool.QueryRow(ctx,

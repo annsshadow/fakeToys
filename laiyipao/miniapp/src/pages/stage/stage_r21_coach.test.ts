@@ -132,23 +132,24 @@ describe('stage.vue R21 个人卡点教练卡', () => {
     expect(text).toContain('尝试 9 次') // 真实 attempts
     expect(text).toContain('胜 2 次')
     expect(text).toContain('最好到第 5 波')
-    expect(text).toContain('依据：近 30 天 battle_records 的 level_id/result/wave_reached 聚合；连续失利沿用 StuckThreshold=2')
+    expect(text).toContain('依据：近 30 天的挑战次数、胜场与最高波次')
+    expect(text).toContain('连续失利 2 次')
     const cta = note.find('.r21-coach-cta')
     expect(cta.exists(), '缺少 CTA').toBe(true)
-    expect(cta.text()).toContain('去补强')
+    expect(cta.text()).toContain('查看该关详情')
     wrapper.unmount()
   })
 
-  it('诚实红线：辅助诊断非权威、不参与结算/score/星级/loot，权威看 replay_hash', async () => {
+  it('用玩家能理解的语言说明诊断不参与结算', async () => {
     const wrapper = await open()
     const card = wrapper.find('.r21-level-coach')
     expect(card.text()).toContain('辅助诊断')
-    expect(card.text()).toContain('replay_hash')
+    expect(card.text()).toContain('不会影响得分、星级或掉落')
     expect(card.text()).toContain('不参与结算')
     wrapper.unmount()
   })
 
-  it('空态：items=[] 或请求失败逐字「近 30 天无关卡尝试记录」，不显示 undefined/NaN', async () => {
+  it('空档案和请求失败分别提示，不显示无效跳转', async () => {
     mockApi.fetchMyLevelCoach.mockResolvedValue(coachResp({ items: [] }) as never)
     let wrapper = await open()
     expect(wrapper.find('.r21-coach-empty').exists()).toBe(true)
@@ -159,7 +160,8 @@ describe('stage.vue R21 个人卡点教练卡', () => {
 
     mockApi.fetchMyLevelCoach.mockRejectedValue(new Error('网络异常'))
     wrapper = await open()
-    expect(wrapper.find('.r21-coach-empty').text()).toBe('近 30 天无关卡尝试记录')
+    expect(wrapper.find('.r21-coach-empty').text()).toBe('个人突破档案暂不可用')
+    expect(wrapper.find('.r21-coach-cta').exists()).toBe(false)
     expect(um.mock.showToast).not.toHaveBeenCalled()
     wrapper.unmount()
   })

@@ -3,9 +3,12 @@
 package httpapi
 
 import (
+	"strconv"
+
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/laiyipao/server/internal/httpapi/httperr"
+	"github.com/laiyipao/server/internal/service"
 )
 
 // R21 玩家卡点教练端点：只接受 window_days=30（缺省 30），user_id 来自会话。
@@ -14,8 +17,9 @@ func (s *Server) meLevelCoach(c fiber.Ctx) error {
 	if len(vals) > 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "参数 window_days 不能重复")
 	}
-	if len(vals) == 1 && string(vals[0]) != "30" {
-		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "window_days 只接受 30")
+	window := strconv.Itoa(service.LevelCoachWindowDaysValue)
+	if len(vals) == 1 && string(vals[0]) != window {
+		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "window_days 只接受 "+window)
 	}
 	res, err := s.Svc.MeLevelCoach(c.RequestCtx(), userIDFrom(c))
 	if err != nil {

@@ -206,13 +206,45 @@ describe('shop.vue 商城页', () => {
     expect(mockApi.buyItem).toHaveBeenCalledWith(9)
   })
 
+  it('补给按实际数量汇总，售罄品不参与推荐，不同产出不混排', async () => {
+    const [gem, wash, revive] = shopList()
+    mockApi.fetchShop.mockResolvedValue([
+      { ...gem, bought_today: 3 }, wash, revive,
+      { ...revive, id: 15, name: '体力包', payload: { energy: 20 }, bought_today: 2 },
+    ] as any)
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    expect(wrapper.find('.r3-ai-conclusion').text()).toContain('续战令')
+    await wrapper.find('.shop-details').trigger('click')
+    expect(wrapper.find('.supply-chips').text()).toContain('体力 ×60')
+    expect(wrapper.find('.value-group').exists()).toBe(false)
+  })
+
   it('钱包拉不到时仍能下单：价格写在每一行里', async () => {
     mockApi.fetchWallet.mockRejectedValue(new Error('钱包炸了'))
     const { wrapper } = mountPage(Shop)
     await flushPromises()
     expect(wrapper.text()).toContain('30000 金币')
+    expect(wrapper.find('.clear-cost-row').text()).toContain('余额未知')
+    expect(wrapper.find('.cc-gap').exists()).toBe(false)
     await wrapper.findAll('.shop-row').at(0)!.find('.link')!.trigger('click')
     await flushPromises()
+    expect(um.mock.showModal.mock.calls[0]![0].content).toContain('余额未知')
+    expect(mockApi.buyItem).toHaveBeenCalledWith(9)
+  })
+
+  it('剩余余额不足时预先标出「余额不足」，但确认弹窗仍给玩家最终决定权', async () => {
+    mockApi.fetchWallet.mockResolvedValue({ coin: 52000, gem: 20, energy: 3, keys: 4, tokens: {} })
+    const { wrapper } = mountPage(Shop)
+    await flushPromises()
+    const row = wrapper.findAll('.shop-row').at(0)!
+    const link = row.find('.link')!
+    expect(link.text()).toContain('余额不足')
+    expect(link.classes()).toContain('link-cant-afford')
+    expect(link.attributes('aria-label')).toContain('余额不足：还差 40 钻石')
+    await link.trigger('click')
+    await flushPromises()
+    expect(um.mock.showModal.mock.calls[0]![0].content).toContain('余额不足：还差 40 钻石')
     expect(mockApi.buyItem).toHaveBeenCalledWith(9)
   })
 })

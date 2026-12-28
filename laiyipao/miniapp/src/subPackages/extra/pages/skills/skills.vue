@@ -5,7 +5,15 @@
         <text class="section-kicker-cn">技能构筑台</text>
         <text class="section-kicker-en">SKILL LOADOUT</text>
       </view>
-
+      <view class="card">
+        <view class="card-title">出战技能 · {{ store.loadout.filter(Boolean).length }}/{{ store.activeSlots }}</view>
+        <view class="loadout-line">
+          <text v-for="(id, index) in store.loadout" :key="index" class="chip" :class="{ hit: id }">{{ index + 1 }} · {{ id ? store.skillMap.get(id)?.name ?? '未知技能' : '空槽' }}</text>
+        </view>
+        <view class="btn btn-primary" role="button" tabindex="0" @click="openSkill()" @keydown.enter="openSkill()" @keydown.space.prevent="openSkill()">调整出战、升级与熔炼 →</view>
+        <view class="btn" role="button" tabindex="0" :aria-expanded="showAnalysis" @click="showAnalysis = !showAnalysis" @keydown.enter="showAnalysis = !showAnalysis" @keydown.space.prevent="showAnalysis = !showAnalysis">{{ showAnalysis ? '收起分析' : `查看反应搭配与换技建议 · ${r23Coverage.covered.length} 种反应` }}</view>
+      </view>
+      <view v-show="showAnalysis">
       <!-- R12 跨系统成长优先级：与首页 aiInsight 同源口径，四页统一短板结论 -->
       <view v-if="r12Priority" class="r12-priority r12-priority-enter">
         <view class="r12-priority-head">
@@ -29,9 +37,9 @@
         <view class="r23-ai-note">
           <text class="r23-ai-badge">AI · 构筑反应诊断</text>
           <text class="r23-ai-conclusion">{{ r23Coverage.aiConclusion }}</text>
-          <text class="r23-ai-basis">依据：构筑槽元素 × REACTION_PAIRS(源自引擎 lookupReaction)派生</text>
-          <text class="r23-ai-cta" role="button" tabindex="0" @click="r23GoLoadout" @keydown.enter="r23GoLoadout">去调整出战配置 →</text>
-          <text class="r23-ai-honesty">辅助诊断非伤害承诺，实际触发取决于释放顺序/命中/层数，权威以 replay_hash 为准</text>
+          <text class="r23-ai-basis">依据：出战技能实际施加的元素组合</text>
+          <text class="r23-ai-cta" role="button" tabindex="0" @click="r23GoLoadout" @keydown.enter="r23GoLoadout" @keydown.space.prevent="r23GoLoadout">去调整出战配置 →</text>
+          <text class="r23-ai-honesty">实际触发取决于释放顺序、命中与元素层数。</text>
         </view>
       </view>
       <view class="r3-kpi r3-enter">
@@ -54,12 +62,14 @@
         <view class="r3-progress"><view class="r3-progress-fill" :style="{ width: r3SkillPct + '%' }" /></view>
         <text class="r3-progress-num">已解锁 {{ ownedCount }}/{{ skills.length }}</text>
       </view>
+      </view>
       <view class="r3-filter" aria-label="按元素筛选技能">
         <text class="r3-chip" :class="{ active: r3Element === '' }" role="button" tabindex="0" :aria-pressed="r3Element === ''" @click="r3Element = ''" @keydown.enter="r3Element = ''">全部 {{ skills.length }}</text>
         <text v-for="el in ELEMENT_ORDER" :key="'f' + el" class="r3-chip" :class="{ active: r3Element === el }" role="button" tabindex="0" :aria-pressed="r3Element === el" @click="r3Element = el" @keydown.enter="r3Element = el">
           {{ ELEMENT_NAME[el] }}
         </text>
       </view>
+      <view v-show="showAnalysis">
       <view v-if="r6Loading" class="r6-skeleton r6-enter" role="status" aria-busy="true" aria-label="数据加载中">
         <view class="skeleton-row"><view class="skeleton-bar" style="width: 40%" /></view>
         <view class="skeleton-row"><view class="skeleton-bar" style="width: 88%" /></view>
@@ -82,7 +92,7 @@
           <text class="r6-why-toggle" role="button" @click="r6Open = !r6Open" tabindex="0" @keydown.enter="r6Open = !r6Open">为什么推荐 {{ r6Open ? '▴' : '▾' }}</text>
           <block v-if="r6Open">
             <text v-for="(line, i) in r6Rec.basis" :key="'b' + i" class="r6-why-line">{{ line }}</text>
-            <text class="r6-why-line">目标：{{ r6Rec.cta.route }}</text>
+            <text class="r6-why-line">下一步：{{ r6Rec.cta.label }}</text>
           </block>
         </view>
         <view v-if="r6Rec.status === 'empty'" class="r6-empty r3-empty" aria-live="polite" role="status">
@@ -144,6 +154,7 @@
         <text class="r3-ai-basis">依据：{{ r3AiSkill.basis }}</text>
         <text class="r3-ai-cta" role="button" @click="r3GoBag" tabindex="0" @keydown.enter="r3GoBag">去背包查看解锁 →</text>
       </view>
+      </view>
       <!-- t470：/config 失败可见且可重试，不把失败伪装成空表 -->
       <LoadErrorCard v-if="loadError" title="技能配置加载失败：" :message="loadError" @retry="loadPage()" />
       <!-- 加载中 / 空态（与敌人图鉴同款）-->
@@ -175,12 +186,14 @@
           placeholder-class="ph"
         />
         <text class="muted" style="display: block; margin-bottom: 12rpx">
-          数值直接来自服务端 /config，与游戏内实际生效的一致。
-          {{ ownedCount }} / {{ skills.length }} 个已解锁（背包可查看拥有状态）。
+          {{ ownedCount }} / {{ skills.length }} 个已解锁（背包可查看拥有状态）。选择已拥有的主动技能，可直达背包升级或换上。
+        </text>
+        <text class="dim" style="display: block; margin-bottom: 12rpx">
+          被动技能解锁后计入机制深度评分，不占主动槽，暂不提供战斗效果。
         </text>
         <!-- G66 技能元素×类型覆盖矩阵：每格「已拥有/总数」，缺口一眼可见 -->
-        <view class="card-title" style="font-size: 26rpx">元素 × 类型覆盖</view>
-        <view class="skill-matrix">
+        <view v-show="showAnalysis" class="card-title" style="font-size: 26rpx">元素 × 类型覆盖</view>
+        <view v-show="showAnalysis" class="skill-matrix">
           <view class="sm-row">
             <view class="sm-head" />
             <view v-for="k in kindCols" :key="'h' + k.key" class="sm-head">{{ k.label }}</view>
@@ -211,13 +224,15 @@
             <text class="kind-tag" :class="s.kind === 'active' ? 'kind-active' : 'kind-passive'">
               {{ s.kind === 'active' ? '主动' : '被动' }}
             </text>
-            <text v-if="isOwned(s.id)" class="chip hit">已拥有</text>
+            <text v-if="store.loadout.includes(s.id)" class="chip hit">出战中</text>
+            <text v-else-if="isOwned(s.id)" class="chip hit">已拥有</text>
             <!-- 第六批 R46：未解锁技能明示状态，避免「在图鉴看到却拿不到」的困惑 -->
             <text v-else class="chip">未解锁</text>
           </view>
           <text class="rxn-descr">{{ s.descr || '（服务端未提供说明）' }}</text>
           <view class="rxn-stats">
             <text class="stat">基础伤害 {{ s.base_damage }}</text>
+            <text v-if="s.kind === 'active'" class="stat">{{ applyText(s.apply_element, s.apply_stacks) }}</text>
             <text v-if="s.heat_cost > 0" class="stat">热量 {{ s.heat_cost }}</text>
             <text v-if="s.cooldown_ms > 0" class="stat">
               冷却 {{ (s.cooldown_ms / 1000).toFixed(1) }}s
@@ -228,11 +243,11 @@
             <!-- 第六批 R45：明确「需 Lv.N」而非裸数字 -->
             <text class="stat">需 Lv.{{ s.unlock_level }}</text>
           </view>
+          <view v-if="isOwned(s.id) && s.kind === 'active'" class="r3-ai-cta" role="button" tabindex="0" @click="openSkill(s.id)" @keydown.enter="openSkill(s.id)" @keydown.space.prevent="openSkill(s.id)">{{ store.loadout.includes(s.id) ? '查看升级' : '换上或升级' }} →</view>
         </view>
         </view>
-        <text v-if="!loadError && !skills.length" class="muted">技能表为空（配置未加载？）</text>
         <!-- R25 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
-        <view v-if="keyword && skills.length && r3FilteredSkills.length === 0" class="search-empty">
+        <view v-if="keyword && allSkillDefs.length && r3FilteredSkills.length === 0 && filteredCompositeSkills.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的技能</text>
           <text class="clear-search" role="button" tabindex="0" @click="keyword = ''" @keydown.enter="keyword = ''">清除搜索</text>
         </view>
@@ -244,14 +259,31 @@
         <text class="muted" style="display: block; margin-bottom: 12rpx">
           这些高阶技能不在常规解锁列表里，由背包熔炼两个材料技能获得。
         </text>
-        <view v-for="s in compositeSkills" :key="s.id" class="rxn composite">
+        <view v-for="s in filteredCompositeSkills" :key="s.id" class="rxn composite">
           <view class="rxn-head">
             <text class="rxn-name">{{ s.name }}</text>
             <text class="tag" :class="'tag-' + s.element">{{ elementName(s.element) }}</text>
             <text v-if="s.tier" class="chip">{{ s.tier }} 阶</text>
+            <text v-if="isOwned(s.id)" class="chip hit">已拥有</text>
+            <text v-else class="chip">未解锁</text>
           </view>
+          <text class="rxn-descr">{{ s.descr || '（服务端未提供说明）' }}</text>
           <text class="dim">合成：{{ s.materialA }} + {{ s.materialB }}</text>
+          <view class="rxn-stats">
+            <text class="stat">基础伤害 {{ s.base_damage }}</text>
+            <text class="stat">{{ applyText(s.apply_element, s.apply_stacks) }}</text>
+            <text v-if="s.heat_cost > 0" class="stat">热量 {{ s.heat_cost }}</text>
+            <text v-if="s.cooldown_ms > 0" class="stat">冷却 {{ (s.cooldown_ms / 1000).toFixed(1) }}s</text>
+            <text v-if="s.pierce > 1" class="stat">穿透 {{ s.pierce }}</text>
+            <text v-if="s.aoe_radius > 0" class="stat">溅射 {{ s.aoe_radius }}</text>
+            <text v-if="s.chain > 1" class="stat">连锁 {{ s.chain }}</text>
+            <text class="stat">需 Lv.{{ s.unlock_level }}</text>
+          </view>
+          <view class="r3-ai-cta" role="button" tabindex="0" @click="openSkill(s.id)" @keydown.enter="openSkill(s.id)" @keydown.space.prevent="openSkill(s.id)">{{ isOwned(s.id) ? '换上或升级' : '查看熔炼配方' }} →</view>
         </view>
+        <text v-if="compositeSkills.length && filteredCompositeSkills.length === 0" class="dim">
+          当前筛选下没有合成技能。
+        </text>
       </view>
 
       <!-- G109 技能效率榜 -->
@@ -290,7 +322,7 @@
         <text v-if="r7ApplyError" class="r7-error">{{ r7ApplyError }}</text>
         <text v-if="r7ApplyDone" class="apply-done" role="status" aria-live="polite">已替换为「{{ r7ApplyDone }}」，出战配置已更新。可点「完成」关闭。</text>
         <view class="r7-actions">
-          <text class="r7-btn" role="button" @click="closeR7Compare()" tabindex="0" @keydown.enter="closeR7Compare()">{{ r7ApplyDone ? '关闭' : '取消' }}</text>
+          <text class="r7-btn" role="button" @click="closeR7Compare()" tabindex="0" @keydown.enter="closeR7Compare()">取消</text>
           <text v-if="r7ApplyDone" class="r7-btn primary" role="button" @click="closeR7Compare()" tabindex="0" @keydown.enter="closeR7Compare()">完成</text>
           <text v-else class="r7-btn primary" :class="{ 'btn-disabled': r7Applying }" role="button" @click="r7ConfirmApply()" tabindex="0" @keydown.enter="r7ConfirmApply()">{{ r7Applying ? '写入中…' : '确认替换' }}</text>
         </view>
@@ -311,9 +343,10 @@ import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { fetchRecommendations, localFallbackCard, type R6Card } from '@/pages/_shared/r6Recommendation'
 import { fetchRecommendationImpact, type R7ImpactView } from '@/pages/_shared/r7ImpactApply'
 import { fetchLatestBattleCausal, normalizeBattleCausal, type BattleCausalView } from '@/pages/_shared/r7GameplayCausal'
-import { sourceName, windowName } from '@/utils/labels'
+import { sourceName, windowName, applyElementText } from '@/utils/labels'
 
 const store = useGameStore()
+const showAnalysis = ref(false)
 const loadError = ref('')
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板
   const selfRoute = '/subPackages/extra/pages/skills/skills'
@@ -345,11 +378,16 @@ const skills = computed(() => store.config?.skills ?? [])
 /* 这是图鉴最大的内容缺口。这里补上：产物 + 由哪两个材料熔炼而来。                 */
 /* 数据来自 config.composite_skills / recipes，纯客户端派生。                     */
 /* -------------------------------------------------------------------------- */
+const allSkillDefs = computed(() => [
+  ...(store.config?.skills ?? []),
+  ...(store.config?.composite_skills ?? []),
+])
+
 /** G109 技能效率榜：伤害/热量 与 伤害/秒，帮玩家在热量硬约束下选技能。 */
 const efficiencyRank = computed(() => {
   const rank = (fn: (s: any) => number) =>
-    [...skills.value]
-      .filter((s: any) => fn(s) > 0)
+    [...allSkillDefs.value]
+      .filter((s: any) => s.kind === 'active' && fn(s) > 0)
       .sort((a: any, b: any) => fn(b) - fn(a))
       .slice(0, 5)
   const byHeat = rank((s) => s.base_damage / Math.max(1, s.heat_cost))
@@ -367,11 +405,6 @@ const efficiencyRank = computed(() => {
     })),
   }
 })
-
-const allSkillDefs = computed(() => [
-  ...(store.config?.skills ?? []),
-  ...(store.config?.composite_skills ?? []),
-])
 
 /* -------------------------------------------------------------------------- */
 /* R23 备战态构筑反应覆盖诊断（纯客户端派生，只读不写 loadout）                  */
@@ -410,7 +443,7 @@ const r23Coverage = computed(() => {
   // captain 口径：apply_element 是引擎 applyElement 实际施加元素，与 R22 battle.vue 同源；
   // element 与之同源但 apply_element 才是引擎真值，空串过滤。
   const elements = Array.from(new Set(
-    store.loadout.slice(0, 4)
+    store.loadout.slice(0, store.activeSlots)
       .map((id) => byId.get(id)?.apply_element)
       .filter((e): e is Element => !!e && ELEMENT_ORDER.includes(e as Element)),
   ))
@@ -435,8 +468,14 @@ const r23Coverage = computed(() => {
 })
 
 function r23GoLoadout() {
-  // 本页即出战构筑页，CTA 只做聚焦提示，不写入任何 store 状态。
-  uni.showToast?.({ title: '调整下方出战槽位即可切换元素', icon: 'none' })
+  openSkill()
+}
+
+function openSkill(id?: number) {
+  uni.navigateTo({
+    url: id ? `/pages/bag/bag?tab=skills&skill=${id}` : '/pages/bag/bag',
+    fail: () => uni.showToast({ title: '背包打开失败，请重试', icon: 'none' }),
+  })
 }
 const compositeSkills = computed(() => {
   const byId = new Map(allSkillDefs.value.map((s) => [s.id, s]))
@@ -449,10 +488,33 @@ const compositeSkills = computed(() => {
       name: s.name,
       element: s.element,
       kind: s.kind,
+      descr: s.descr,
+      base_damage: s.base_damage,
+      heat_cost: s.heat_cost,
+      cooldown_ms: s.cooldown_ms,
+      pierce: s.pierce,
+      aoe_radius: s.aoe_radius,
+      chain: s.chain,
+      unlock_level: s.unlock_level,
       tier: recipe?.out_tier ?? 0,
       materialA: recipe ? byId.get(recipe.a)?.name ?? `#${recipe.a}` : '—',
       materialB: recipe ? byId.get(recipe.b)?.name ?? `#${recipe.b}` : '—',
     }
+  })
+})
+
+/** 合成技能也跟随关键词与元素筛选，避免搜索说「没有匹配」但下方仍列着同名技能。 */
+const filteredCompositeSkills = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  return compositeSkills.value.filter((s) => {
+    if (r3Element.value && s.element !== r3Element.value) return false
+    if (!kw) return true
+    return (
+      s.name.toLowerCase().includes(kw) ||
+      elementName(s.element).toLowerCase().includes(kw) ||
+      (s.materialA ?? '').toLowerCase().includes(kw) ||
+      (s.materialB ?? '').toLowerCase().includes(kw)
+    )
   })
 })
 
@@ -514,6 +576,11 @@ function elementName(e: Element): string {
   return ELEMENT_NAME[e] ?? e
 }
 
+/** R-new：技能图鉴补上「命中施加什么元素、叠几层」——构筑反应搭配的核心数据。 */
+function applyText(applyElement: string, stacks: number): string {
+  return applyElementText(applyElement, stacks)
+}
+
 /** R3 FilterBar：在既有搜索结果上按元素筛选，保留原搜索 computed 与加载入口。 */
 const r3Element = ref<Element | ''>('')
 const r3FilteredSkills = computed(() => {
@@ -526,7 +593,7 @@ const r3FilteredSkills = computed(() => {
 const r3AiSkill = computed(() => {
   const rank = efficiencyRank.value.byHeat
   if (!rank.length) return null
-  const pick = rank.find((r) => !ownedSkillIds.value.has(r.id)) ?? rank[0]
+  const pick = rank[0]
   const owned = ownedSkillIds.value.has(pick.id)
   return {
     id: pick.id,
@@ -585,7 +652,7 @@ const r7WhyUnavailable = computed(() => {
   if (r7Error.value) return r7Error.value
   const b = r6Rec.value?.basis ?? []
   const why = b.filter((x) => /没有|不足|尚|未|缺口|不符合|不满足|优先|需要|缺少/.test(x)).join('；') || b.join('；')
-  return why ? '服务端依据：' + why : '推荐接口未提供可执行的候选与替换参数'
+  return why ? '服务端依据：' + why : '当前没有可执行的替换方案（推荐数据暂未就绪）'
 })
 
 const r7BasisText = computed(() => {
@@ -614,14 +681,14 @@ async function loadR6Recommendation() {
       // R10 §1I.1：权威参数缺失是防作弊设计，不伪造 id/replace；直接展示服务端依据。
       const why = rec.basis.filter((x) => /没有|不足|尚|未|缺口|不符合|不满足|优先|需要|缺少/.test(x)).join('；') || rec.basis.join('；')
       r7Error.value = why
-        ? '服务端依据：' + why + '；本次没有可执行的候选/替换参数'
-        : '推荐接口未提供可执行的候选与替换参数'
+        ? '服务端依据：' + why + '；本次暂无可替换的候选'
+        : '当前没有可执行的替换方案（推荐数据暂未就绪）'
     }
   } else {
     r6Rec.value = localFallbackCard({
       context: "skills",
       headline: r3AiSkill.value ? r3AiSkill.value.conclusion : '本地规则引擎：技能表尚未到达，暂不写死推荐',
-      basis: ['依据：技能效率榜 + 热量硬约束；热度数据待接口下发'],
+      basis: ['依据：技能效率榜 + 热量硬约束；热度数据暂未就绪'],
       evidence: [{ metric: '技能解锁', value: ownedCount.value + '/' + skills.value.length, unit: '个', source: 'config/store', window: 'now' }],
       ctaLabel: '去背包查看解锁',
       ctaRoute: '/pages/bag/bag',
@@ -634,10 +701,12 @@ async function loadR6Recommendation() {
 function r6Go() {
   const cta = r6Rec.value?.cta
   if (!cta || !cta.route) return
+  if (r7Impact.value) return r7OpenCompare()
+  if (cta.route === selfRoute || '/subPackages/extra' + cta.route === selfRoute) return r23GoLoadout()
   const query = cta.params
     ? '?' + Object.entries(cta.params).map(([k, v]) => k + '=' + encodeURIComponent(String(v))).join('&')
     : ''
-  uni.navigateTo({ url: cta.route + query })
+  uni.navigateTo({ url: cta.route + query, fail: () => uni.showToast({ title: '页面打开失败，请重试', icon: 'none' }) })
 }
 
 void loadR6Recommendation()
@@ -695,16 +764,19 @@ async function r7ConfirmApply() {
   r7ApplyError.value = ''
   r7ApplyDone.value = ''
   try {
-    await store.loadLoadout()
-    const current = store.loadout.slice(0, 4)
-    while (current.length < 4) current.push(0)
+    if (!await store.loadLoadout()) {
+      r7ApplyError.value = '未能确认当前出战槽位，未写入任何配置。请重试'
+      return
+    }
+    const current = store.loadout.slice(0, store.activeSlots)
+    while (current.length < store.activeSlots) current.push(0)
     const slot = current.indexOf(impact.replacedId)
     if (slot < 0) {
       r7ApplyError.value = '当前出战槽位已变化，未写入任何配置。请重试'
       return
     }
     if (current.includes(impact.candidateId)) {
-      r7ApplyError.value = '推荐技能已在出战配置中，未重复写入。请重试'
+      r7ApplyError.value = '推荐技能已在出战配置中，无需重复替换'
       return
     }
     current[slot] = impact.candidateId
@@ -713,6 +785,8 @@ async function r7ConfirmApply() {
       r7ApplyError.value = '写入失败，原出战配置未改动。请重试'
       return
     }
+    // 写后同步：构筑评分依赖出战槽位的元素，刷新档案避免页面上的评分卡停留在旧值。
+    await store.refreshProfile()
     r7ApplyDone.value = impact.candidateName
     // R10：成功提示只在这个遮罩里；若立即关闭，玩家看不到写入结果。等玩家点「完成」。
     void loadR6Recommendation()
@@ -750,6 +824,8 @@ async function doLoadPage(): Promise<void> {
   // loadLoadout 自带序号守卫且失败回退本地值，幂等安全。
   await store.loadLoadout()
   pageLoaded = true
+  // setup 时的因果链拉取可能早于登录就绪（深链接/刷新直入）：登录与配置到位后重取一次。
+  void fetchLatestBattleCausal().then((v) => { r7Causal.value = v })
 }
 
 /** onLoad/onMounted/onShow 可能同时到达；统一走一条幂等加载路径。 */
@@ -761,10 +837,20 @@ function loadPage(): Promise<void> {
 
 onLoad(() => { void loadPage() })
 onMounted(() => { void loadPage() })
-onShow(() => { void loadPage() })
+onShow(() => {
+  // 首次展示由 onLoad/onMounted 的单飞路径负责；从背包改完出战槽位返回时，
+  // 只刷新权威槽位与已解锁状态（两者都可能已变化）。
+  if (pageLoaded) {
+    void store.loadLoadout()
+    void store.refreshProfile()
+  } else {
+    void loadPage()
+  }
+})
 </script>
 
 <style scoped>
+.loadout-line { display: flex; flex-wrap: wrap; gap: 12rpx; margin-bottom: 20rpx; }
 /* G109 技能效率榜 */
 .eff-row { display: flex; flex-direction: row; align-items: center; gap: 10rpx; margin: 8rpx 0; }
 .eff-name { width: 180rpx; flex-shrink: 0; font-size: 22rpx; }

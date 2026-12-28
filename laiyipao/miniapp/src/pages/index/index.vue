@@ -3,7 +3,8 @@
     <!-- 顶部资源栏（v2）：资源从纯文本改为图标胶囊 -->
     <view class="topbar" :style="{ paddingTop: statusBarPad }">
       <view class="player">
-        <view class="avatar">炮</view>
+        <SkinBadge v-if="store.profileBadge" :name="store.profileBadge.name" :passive="store.profileBadge.passive" />
+        <view v-else class="avatar">炮</view>
         <view class="player-info">
           <text class="nick">{{ store.nickname || '玩家' }}</text>
           <text class="dim">{{ store.isGuest ? '游客账号' : '账号登录' }}</text>
@@ -22,7 +23,7 @@
           <Icon name="bolt" :size="26" />
           <text class="mono">{{ store.wallet.energy }}</text>
         </view>
-        <!-- 第六批 R56：钥匙是第四种货币（me 页有用途说明），此前首页完全不显示 -->
+        <!-- 钥匙只读展示（三星通关等途径发放，当前版本暂无消耗入口；me 页有说明） -->
         <view class="res-pill">
           <text class="res-glyph">🔑</text>
           <text class="mono">{{ store.wallet.keys ?? 0 }}</text>
@@ -49,12 +50,45 @@
       <view class="card"><text class="muted">正在加载游戏配置…</text></view>
     </view>
 
-    <view v-else class="pad">
+    <view v-else class="pad safe-bottom home-content">
+      <!-- 主行动（v2 hero）：置顶首屏，玩家第一眼就能看到「该点哪里」（R7 痛点：此前被 AI/公告/评分卡压到底部） -->
+      <view class="action-card card-hero tap polish-surface polish-sheen polish-lift polish-press" @click="goStage" role="button" tabindex="0" :aria-label="'开始第 ' + store.unlockedLevel + ' 关'" @keydown.enter="goStage" @keydown.space.prevent="goStage">
+        <view class="flex-1">
+          <text class="action-kicker">当前关卡</text>
+          <text class="action-title">第 {{ store.unlockedLevel }} 关</text>
+          <text class="action-sub">守住防线，清完全部波次</text>
+          <!-- R62 已通关进度：让玩家感到「在往前走」 -->
+          <text v-if="store.maxStage > 0" class="action-progress">已通关 {{ store.maxStage }} 关</text>
+        </view>
+        <!-- G87 闯关进度环：通关比例一眼可见 -->
+        <view class="stage-ring-wrap">
+          <svg class="stage-ring" viewBox="0 0 80 80" aria-label="闯关进度">
+            <circle class="sr-bg" cx="40" cy="40" r="36" />
+            <circle
+              class="sr-fill" cx="40" cy="40" r="36" transform="rotate(-90 40 40)"
+              :stroke-dasharray="`${stageRing.dash} ${stageRing.rest}`"
+            />
+          </svg>
+          <text class="stage-ring-label">{{ stageRing.pct }}%</text>
+        </view>
+        <view class="action-go">
+          <text>开始</text>
+          <Icon name="chevron-right" :size="28" />
+        </view>
+      </view>
+
+      <!-- G134 章节里程碑 -->
+      <view v-if="chapterMilestone.nextBoss || chapterMilestone.nextChapter" class="card milestone-card">
+        <view class="card-title">下一目标</view>
+        <text v-if="chapterMilestone.nextBoss" class="ms-item">下一个首领：第 {{ chapterMilestone.nextBoss.id }} 关（还差 {{ chapterMilestone.nextBoss.gap }} 关）</text>
+        <text v-if="chapterMilestone.nextChapter" class="ms-item">下一章「{{ chapterMilestone.nextChapter.name }}」：还差 {{ chapterMilestone.nextChapter.gap }} 关</text>
+      </view>
+
       <!--
         R7 真实新玩家实测：首屏第一眼只有 AI 洞察/公告/评分，主行动「开始」要滚动很远才看到。
         这里给 0 通关玩家一条明确目标与下一步，且按钮直达同一套 goStage 导航，不做假入口。
       -->
-      <view v-if="store.maxStage === 0" class="card first-run-guide tap" role="button" tabindex="0" @click="goStage" @keydown.enter="goStage">
+      <view v-if="store.maxStage === 0" class="card first-run-guide tap" role="button" tabindex="0" @click="goStage" @keydown.enter="goStage" @keydown.space.prevent="goStage">
         <text class="first-run-kicker">新玩家先打第 {{ store.unlockedLevel }} 关</text>
         <text class="first-run-title">守住防线，清完全部波次</text>
         <text class="first-run-sub">打完就能解锁技能、装备与元素反应搭配，先在这里试一手。</text>
@@ -76,10 +110,10 @@
             </view>
           </view>
         </view>
-        <text class="ai-conclusion">{{ aiInsight.weak.label }}仅 {{ aiInsight.weak.pct }}%（权重 {{ aiInsight.weak.weightPct }}%）：优先补它，收益 {{ aiInsight.gain }}</text>
+        <text class="ai-conclusion">{{ aiInsight.weak.label }}完成 {{ aiInsight.weak.pct }}%（权重 {{ aiInsight.weak.weightPct }}%），补满最多再得 {{ aiInsight.gain }} 分</text>
         <text class="ai-evidence">依据：五维评分 / 补分边际收益 · 更新于本次进入</text>
         <view class="ai-cta-row">
-          <view class="btn ai-cta" role="button" tabindex="0" @click="go(aiInsight.hint)" @keydown.enter="go(aiInsight.hint)">去补强 →</view>
+          <view class="btn ai-cta" role="button" tabindex="0" @click="go(aiInsight.hint)" @keydown.enter="go(aiInsight.hint)" @keydown.space.prevent="go(aiInsight.hint)">去补强 →</view>
         </view>
       </view>
       <view v-else id="ai-insight" class="card ai-insight-card ai-empty" aria-label="AI 战术洞察">
@@ -90,10 +124,10 @@
             <text class="ai-sub">规则引擎 · 基于当前构筑</text>
           </view>
         </view>
-        <text class="ai-conclusion">AI 暂时没有足够构筑数据，先打一场战斗吧</text>
+        <text class="ai-conclusion">{{ ratingGrade.max && ratingGrade.total >= ratingGrade.max ? '五维评分已满，去挑战更高星级吧' : 'AI 暂时没有足够构筑数据，先打一场战斗吧' }}</text>
         <text class="ai-evidence">依据：五维评分 / 补分边际收益 · 更新于本次进入</text>
         <view class="ai-cta-row">
-          <view class="btn ai-cta" role="button" tabindex="0" @click="goStage" @keydown.enter="goStage">去战斗 →</view>
+          <view class="btn ai-cta" role="button" tabindex="0" @click="goStage" @keydown.enter="goStage" @keydown.space.prevent="goStage">去战斗 →</view>
         </view>
       </view>
 
@@ -218,7 +252,7 @@
               @keydown.enter="go(d.hint)"
               @keydown.space.prevent="go(d.hint)"
             >→ {{ d.hintLabel }}</text>
-            <text v-else class="dim-empty-hint" v-if="d.pct === 0">待培养</text>
+            <text v-else-if="d.pct === 0" class="dim-empty-hint">待培养</text>
           </view>
         </view>
 
@@ -230,7 +264,7 @@
       </view>
 
       <!-- G127 补分边际收益：先补哪一维最划算 -->
-      <view class="card">
+      <view v-if="marginalGain.length" class="card">
         <view class="card-title">最值得补的一维</view>
         <text class="dim" style="display: block; margin-bottom: 12rpx">按「权重 × 还差多少」排序，点条目直达对应页面。</text>
         <view
@@ -246,7 +280,7 @@
         >
           <text class="mg-rank">{{ i + 1 }}</text>
           <text class="flex-1">{{ m.label }}<text class="dim">（还差 {{ m.gap }}）</text></text>
-          <text class="mg-gain">收益 {{ m.gain }}</text>
+          <text class="mg-gain">最多 +{{ m.gain }} 分</text>
         </view>
       </view>
 
@@ -265,46 +299,15 @@
         </view>
       </view>
 
-      <!-- 主行动（v2 hero）：页面唯一的渐变强调块，一眼看到「该点哪里」 -->
-      <view class="action-card card-hero tap polish-surface polish-sheen polish-lift polish-press" @click="goStage" role="button" tabindex="0" :aria-label="'开始第 ' + store.unlockedLevel + ' 关'" @keydown.enter="goStage" @keydown.space.prevent="goStage">
-        <view class="flex-1">
-          <text class="action-kicker">当前关卡</text>
-          <text class="action-title">第 {{ store.unlockedLevel }} 关</text>
-          <text class="action-sub">守住防线，清完全部波次</text>
-          <!-- R62 已通关进度：让玩家感到「在往前走」 -->
-          <text v-if="store.maxStage > 0" class="action-progress">已通关 {{ store.maxStage }} 关</text>
-        </view>
-        <!-- G87 闯关进度环：通关比例一眼可见 -->
-        <view class="stage-ring-wrap">
-          <svg class="stage-ring" viewBox="0 0 80 80" aria-label="闯关进度">
-            <circle class="sr-bg" cx="40" cy="40" r="36" />
-            <circle
-              class="sr-fill" cx="40" cy="40" r="36" transform="rotate(-90 40 40)"
-              :stroke-dasharray="`${stageRing.dash} ${stageRing.rest}`"
-            />
-          </svg>
-          <text class="stage-ring-label">{{ stageRing.pct }}%</text>
-        </view>
-        <view class="action-go">
-          <text>开始</text>
-          <Icon name="chevron-right" :size="28" />
-        </view>
-      </view>
-
-      <!-- G134 章节里程碑 -->
-      <view v-if="chapterMilestone.nextBoss || chapterMilestone.nextChapter" class="card milestone-card">
-        <view class="card-title">下一目标</view>
-        <text v-if="chapterMilestone.nextBoss" class="ms-item">下一个首领：第 {{ chapterMilestone.nextBoss.id }} 关（还差 {{ chapterMilestone.nextBoss.gap }} 关）</text>
-        <text v-if="chapterMilestone.nextChapter" class="ms-item">下一章「{{ chapterMilestone.nextChapter.name }}」：还差 {{ chapterMilestone.nextChapter.gap }} 关</text>
-      </view>
 
       <!-- 功能入口（2026-11-16 分组）：
            15 个入口拆成「玩法」9 项 +「图鉴」6 项两组，每组都能被 3 整除，
            网格用 CSS Grid 恒定 3 列（修真机亚像素溢出导致的两列）。 -->
-      <view class="grid-group">
+      <view class="grid-group play-group">
         <view class="grid-group-head">
           <text class="grid-group-title">玩法</text>
           <text class="grid-group-count">{{ playMenus.length }}</text>
+          <text class="link home-mail" role="button" tabindex="0" @click="go('/subPackages/extra/pages/mail/mail')" @keydown.enter="go('/subPackages/extra/pages/mail/mail')" @keydown.space.prevent="go('/subPackages/extra/pages/mail/mail')">奖励邮件 →</text>
         </view>
         <view class="grid">
           <view v-for="m in playMenus" :key="m.path" class="grid-item tap" @click="go(m.path)" role="button" tabindex="0" :aria-label="m.label" @keydown.enter="go(m.path)" @keydown.space.prevent="go(m.path)">
@@ -348,7 +351,7 @@
           </view>
         </view>
         <text class="muted" style="display: block; margin-top: 12rpx">
-          敌人对不同元素的抗性不同。两种元素叠加会触发反应链；反应伤害中元素侧是主力，面板攻击力也有贡献但占比受限（权重上限 30%，具体以 damage.ts 实测为准）——
+          敌人对不同元素的抗性不同。两种元素叠加会触发反应链；反应伤害中元素侧是主力，面板攻击力也有贡献但占比受限（权重上限 30%，具体以实测为准）——
           低养成玩家靠元素搭配仍有翻盘空间。
         </text>
       </view>
@@ -367,6 +370,7 @@ import type { Announcement } from '@/api/client'
 import { indexShare } from '@/utils/share'
 import { ELEMENT_ORDER, ELEMENT_NAME, ELEMENT_COLOR } from '@/game/elements'
 import Icon from '@/components/Icon.vue'
+import SkinBadge from '@/components/SkinBadge.vue'
 
 const store = useGameStore()
 // 开发者提示只在开发构建可见（t226 L4）；生产构建里 import.meta.env.DEV 为常量 false，整段被剔除。
@@ -614,6 +618,7 @@ const chapterMilestone = computed(() => {
 
 /** G127 补分边际收益：每维补满还能涨多少总分（权重×缺口），给出最值得补的一维。 */
 const marginalGain = computed(() => {
+  if (!store.buildRating) return []
   const caps: Record<string, number> = {
     元素覆盖: 5, 反应链: 7, 专精投入: 8, 装备契合: 18, 机制深度: 8,
   }
@@ -621,11 +626,10 @@ const marginalGain = computed(() => {
     const cap = caps[d.label] ?? 1
     const cur = Number(String(d.value).split('/')[0]) || 0
     const gap = Math.max(0, cap - cur)
-    // 每补 1 点的总分增量 = 权重份额 × (总分 / cap)，用权重×缺口做可比排序
-    const gain = d.weightPct * gap
+    const gain = d.weight * gap
     return { label: d.label, gap, gain, hint: d.hint, hintLabel: d.hintLabel }
   })
-  return rows.sort((a, b) => b.gain - a.gain)
+  return rows.filter((row) => row.gain > 0).sort((a, b) => b.gain - a.gain)
 })
 
 /**
@@ -659,7 +663,7 @@ const attackerRows = computed(() => {
 
 const stageRing = computed(() => {
   const cap = store.config?.levels?.length ?? 0
-  const done = Math.max(0, Math.min(cap, store.unlockedLevel ?? 0))
+  const done = Math.max(0, Math.min(cap, store.maxStage))
   const pct = cap > 0 ? done / cap : 0
   const C = 2 * Math.PI * 36
   return { done, cap, pct: Math.round(pct * 100), dash: pct * C, rest: C - pct * C }
@@ -720,7 +724,7 @@ const DIM_HINT: Record<string, { path: string; label: string }> = {
   反应链: { path: '/pages/reactions/reactions', label: '看反应搭配' },
   专精投入: { path: '/subPackages/extra/pages/mastery/mastery', label: '去点亮专精' },
   装备契合: { path: '/pages/equipment/equipment', label: '去配装备' },
-  机制深度: { path: '/pages/bag/bag', label: '去装机制卡' },
+  机制深度: { path: '/pages/bag/bag', label: '查看被动技能解锁条件' },
 }
 
 function go(path: string) {
@@ -742,7 +746,7 @@ function goAnnouncements() {
 }
 
 function goStage() {
-  uni.navigateTo({ url: `/pages/stage/stage?level=${store.unlockedLevel}` })
+  go(`/pages/stage/stage?level=${store.unlockedLevel}`)
 }
 
 async function retry() {
@@ -1113,6 +1117,11 @@ onShareAppMessage(() => indexShare())
 }
 
 /* 分组标题（2026-11-16）：玩法 / 图鉴 两组入口 */
+.home-content { display: flex; flex-direction: column; }
+.home-content .action-card { order: -3; }
+.home-content .play-group { order: -2; }
+.home-content .grid-group:not(.play-group) { order: -1; }
+.home-mail { margin-left: auto; font-size: 24rpx; }
 .grid-group {
   margin-bottom: 8rpx;
 }

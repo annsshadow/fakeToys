@@ -74,7 +74,7 @@ beforeEach(() => {
   mockApi.fetchWallet.mockResolvedValue({ coin: 1, gem: 2, energy: 3, keys: 4, tokens: {} })
   mockApi.fetchMe.mockResolvedValue({ user_id: 7, build: null, build_rating: null, power: 9 } as any)
   mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [] })
-  mockApi.allocateMastery.mockResolvedValue({ points: 2, nodes: [11] })
+  mockApi.allocateMastery.mockResolvedValue({ points: 3, nodes: [11] })
   mockApi.resetMastery.mockResolvedValue({ reset_cleared: 1, points: 3, nodes: [], layer_limit: 2, base_slots: 4, total_slots: 4 })
 })
 
@@ -130,6 +130,24 @@ describe('mastery.vue 专精页', () => {
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '本层已选满 2 个', icon: 'none' })
   })
 
+  it('服务端 points 是总预算，花完最后一点后不再提示可点亮', async () => {
+    mockApi.fetchMastery.mockResolvedValue({ points: 2, nodes: [11] })
+    mockApi.allocateMastery.mockResolvedValue({ points: 2, nodes: [11, 13] })
+    const { wrapper } = mountPage(Mastery)
+    await flushPromises()
+    expect(wrapper.text()).toContain('可用 1 点')
+    expect(wrapper.find('.overview-card').exists()).toBe(false)
+    await wrapper.find('.overview-toggle').trigger('click')
+    expect(wrapper.find('.overview-card').isVisible()).toBe(true)
+    await wrapper.findAll('.node')[2]!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('可用 0 点')
+    expect(wrapper.find('.node.selectable').exists()).toBe(false)
+    expect(wrapper.find('.r3-ai').exists()).toBe(false)
+    await wrapper.findAll('.node')[1]!.trigger('keydown.enter')
+    expect(mockApi.allocateMastery).toHaveBeenCalledTimes(1)
+  })
+
   it('专精点不足 → 提示点数不足', async () => {
     mockApi.fetchMastery.mockResolvedValue({ points: 0, nodes: [] })
     const { wrapper } = mountPage(Mastery)
@@ -153,7 +171,7 @@ describe('mastery.vue 专精页', () => {
     expect(store.power).toBe(9)
 
     // 点亮第 1 层后，第 2 层节点解锁成功流
-    mockApi.allocateMastery.mockResolvedValue({ points: 1, nodes: [11, 13] })
+    mockApi.allocateMastery.mockResolvedValue({ points: 3, nodes: [11, 13] })
     const node13 = wrapper.findAll('.node').find((n) => n.text().includes('爆燃'))!
     expect(node13.classes()).not.toContain('locked')
     await node13.trigger('click')

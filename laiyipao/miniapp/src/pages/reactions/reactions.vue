@@ -266,7 +266,6 @@
           </view>
         </view>
         </view>
-        <text v-if="!allReactions.length" class="muted">反应表为空（配置未加载？）</text>
         <!-- R28 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && allReactions.length && r3FilteredReactions.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的反应</text>
@@ -610,7 +609,7 @@ async function loadR6Recommendation() {
     r6Rec.value = localFallbackCard({
       context: "reactions",
       headline: r3AiReaction.value ? r3AiReaction.value.conclusion : '本地规则引擎：反应表尚未到达，暂不写死推荐',
-      basis: ['依据：当前出战元素 + 反应表（' + allReactions.value.length + ' 条）；触发率数据待接口下发'],
+      basis: ['依据：当前出战元素 + 反应表（' + allReactions.value.length + ' 条）；触发率数据暂未就绪'],
       evidence: [{ metric: '可达反应', value: myReactions.value.length + '/' + allReactions.value.length, unit: '条', source: 'config/store', window: 'now' }],
       ctaLabel: '去调整出战技能',
       ctaRoute: '/subPackages/extra/pages/skills/skills',

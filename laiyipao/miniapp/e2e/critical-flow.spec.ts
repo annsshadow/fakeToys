@@ -12,11 +12,12 @@ import { expect, test } from '@playwright/test'
  */
 test('登录 → 关卡 → 战斗 → 结算 → 终局 → 邮件领取', async ({ page }) => {
   await page.goto('/')
-  await page.locator("input[placeholder='账号']").fill(process.env.LYP_E2E_USERNAME ?? '')
+  await page.locator("input[placeholder='用户名']").fill(process.env.LYP_E2E_USERNAME ?? '')
   await page.locator("input[placeholder='口令']").fill(process.env.LYP_E2E_PASSWORD ?? '')
   await page.getByText('登录', { exact: true }).click()
 
-  await page.getByText('继续挑战', { exact: false }).first().click()
+  await page.locator('.action-card').first().click()
+  await page.getByText('开始战斗', { exact: false }).first().click()
   await expect(page.locator('body')).toContainText('防线')
   await expect(page.getByText('返回关卡', { exact: true })).toBeVisible({ timeout: 120_000 })
   await page.getByText('返回关卡', { exact: true }).click()

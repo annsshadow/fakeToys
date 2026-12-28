@@ -24,7 +24,7 @@ const HEAVY = {
     structs: ['r5-section', 'r3-kpi', 'r3-data-grid', 'r3-empty'],
     basis: '签到记录 · 本周期',
     kicker: '每日签到',
-    empty: '今日任务已领完，明天再来',
+    empty: '当前周期暂无任务',
   },
   stage: {
     ai: 'r5AiStage', cta: 'r5GoLevel',

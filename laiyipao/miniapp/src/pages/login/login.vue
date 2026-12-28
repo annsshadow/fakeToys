@@ -5,7 +5,7 @@
       <view class="login-hero">
         <view class="avatar">炮</view>
         <text class="nick">来一炮</text>
-        <text class="dim">测试环境 · 账号登录</text>
+        <text class="dim">账号登录</text>
       </view>
 
       <!-- R5：轻量本机提示，不新增输入、不新增按钮、不打断登录提交 -->
@@ -25,9 +25,8 @@
 
       <view class="card">
         <text class="muted" style="display: block; margin-bottom: 20rpx">
-          本环境要求用账号登录，<b>全体测试者共用同一个账号</b> ——
-          这样金币、关卡进度、专精、战报都聚在同一个号上，
-          不会散成「每个浏览器一个游客号」。
+          使用测试账号登录：金币、关卡进度、专精与战报都记在这个账号上，
+          换浏览器也不会丢。
         </text>
         <text class="card-title" style="text-align: left">账号</text>
         <input
@@ -106,8 +105,7 @@
           {{ errMsg }}
         </text>
         <text class="dim" style="display: block; margin-top: 12rpx">
-          账号与口令与运营后台一致（服务端 <span class="mono">PLAYER_LOGIN_REQUIRED</span> 开启时，
-          启动会引导一个与超管同名的测试账号）。
+          登录后会自动载入你的构筑、关卡进度与战报。
         </text>
       </view>
     </view>
@@ -163,7 +161,7 @@ const showPassword = ref(false)
 const inputChecks = computed(() => [
   { label: '用户名已填', ok: username.value.trim().length > 0 },
   { label: '口令已填', ok: password.value.length > 0 },
-  { label: '口令与用户名不同', ok: password.value.length > 0 && password.value !== username.value },
+  { label: '可以登录', ok: username.value.trim().length > 0 && password.value.length > 0 },
 ])
 
 const usernamePrefilled = ref(false)

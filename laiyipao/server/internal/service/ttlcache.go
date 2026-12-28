@@ -91,6 +91,9 @@ type loadCall[T any] struct {
 //
 // `ttl <= 0` 恒不命中 —— 这是「关闭缓存」的表达方式，也是测试与
 // 排障时的开关（把环境变量设成 0 即回到「每次查库」）。
+//
+// 过期判断走 cacheEntryExpired：时钟回拨（now 早于 at）一律视为过期，
+// 避免回拨窗口内「负数 < ttl」被误判成命中而吐出旧值。
 func (c *ttlCache[T]) get(now time.Time, ttl time.Duration) (T, bool) {
 	var zero T
 	if ttl <= 0 {
@@ -98,7 +101,7 @@ func (c *ttlCache[T]) get(now time.Time, ttl time.Duration) (T, bool) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.ok || now.Sub(c.at) >= ttl {
+	if !c.ok || cacheEntryExpired(now, c.at, ttl) {
 		return zero, false
 	}
 	return c.val, true
@@ -110,6 +113,16 @@ func (c *ttlCache[T]) put(v T, now time.Time) {
 	c.val = v
 	c.at = now
 	c.ok = true
+}
+
+// cacheEntryExpired 判断条目是否过期。
+//
+// 时钟回拨时 now 早于 at：`now.Sub(at)` 是很大的负数，若直接拿它和 ttl
+// 比较，「now - at >= ttl」永远为假 —— 旧值会被误判成命中。因此把
+// `now.Before(at)`（严格早于）一律视为过期，宁可重新加载一次；
+// 同刻（now == at）仍按未过期处理，保证 put 后立即 get 命中。
+func cacheEntryExpired(now, at time.Time, ttl time.Duration) bool {
+	return now.Before(at) || now.Sub(at) >= ttl
 }
 
 // getOrLoad 命中即返回；未命中则加载，且**并发未命中只加载一次**（singleflight）。
@@ -156,7 +169,7 @@ func (c *ttlCache[T]) getOrLoad(ctx context.Context, now time.Time, ttl time.Dur
 	c.misses.Add(1)
 	c.mu.Lock()
 	// 双检：等锁期间可能刚有别的goroutine加载完并 put。
-	if c.ok && now.Sub(c.at) < ttl {
+	if c.ok && !cacheEntryExpired(now, c.at, ttl) {
 		v := c.val
 		c.mu.Unlock()
 		return v, nil
@@ -165,8 +178,13 @@ func (c *ttlCache[T]) getOrLoad(ctx context.Context, now time.Time, ttl time.Dur
 		// 已有人在加载：等它的结果，不重复打库。
 		call := c.inflight
 		c.mu.Unlock()
-		<-call.done
-		return call.val, call.err
+		select {
+		case <-call.done:
+			return call.val, call.err
+		case <-ctx.Done():
+			var zero T
+			return zero, ctx.Err()
+		}
 	}
 	// 我来当这次加载的 loader。
 	call := &loadCall[T]{done: make(chan struct{})}

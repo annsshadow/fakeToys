@@ -59,7 +59,7 @@
           </svg>
           <text class="r51-radar-honesty">非权威战斗数据；权威以 replay_hash 为准</text>
         </view>
-      <view class="r3-ai-cta" @click="r4GoMe()" role="button" tabindex="0" @keydown.enter="r4GoMe()">{{ r4AiMe.cta }} →</view>
+      <view class="r3-ai-cta" @click="r4GoMe()" role="button" tabindex="0" @keydown.enter="r4GoMe()" @keydown.space.prevent="r4GoMe()">{{ r4AiMe.cta }} →</view>
       </view>
       <view v-if="r4AiMe" class="r3-data-grid r4-grid">
         <view class="list-row"><view class="r3-row-main"><text class="r3-row-label">当前关卡</text><text class="r3-row-meta">服务端权威进度</text></view><text class="r3-row-value">第 {{ r4AiMe.level }} 关</text></view>
@@ -70,11 +70,12 @@
         <text class="r3-empty-slot">AI</text>
         <text class="r3-empty-title">AI 等待数据</text>
         <text class="r3-empty-reason">服务端评分尚未到达，先去专精页投入几点再回来看诊断。</text>
-        <view class="r3-empty-action" role="button" @click="r4GoMe()" tabindex="0" @keydown.enter="r4GoMe()">去专精页 →</view>
+        <view class="r3-empty-action" role="button" @click="r4GoMe()" tabindex="0" @keydown.enter="r4GoMe()" @keydown.space.prevent="r4GoMe()">去专精页 →</view>
       </view>
       <view class="card">
         <view class="row" style="gap: 20rpx">
-          <view class="avatar">炮</view>
+          <SkinBadge v-if="store.profileBadge" :name="store.profileBadge.name" :passive="store.profileBadge.passive" />
+          <view v-else class="avatar">炮</view>
           <view class="flex-1">
             <!-- 昵称 + 改名入口（2026-10-30 实质优化第 9 轮）。
                  昵称只在登录/引导时设置一次，此前**永远改不了**。
@@ -198,11 +199,11 @@
           <view class="res-cell">
             <text class="res-v mono">{{ store.wallet.keys }}</text>
             <text class="res-k">钥匙</text>
-            <text class="res-note">副本 / BOSS</text>
+            <text class="res-note">三星通关 / 任务发放</text>
           </view>
         </view>
         <text class="muted" style="display: block; margin-top: 12rpx">
-          四种货币各只有一个用途 —— 这样它们之间无法互相替代，也就没有「哪个更划算」的纠结。
+          金币、钻石、体力各有明确消耗；钥匙来自三星通关与任务 / 邮件，当前版本只发不收（暂无消耗入口）。
         </text>
       </view>
 
@@ -760,6 +761,7 @@ import { ref, computed, onMounted } from 'vue'
 import {onShow, onUnload} from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
+import SkinBadge from '@/components/SkinBadge.vue'
 import {
   runChallenge,
   validateSnapshot,
@@ -897,8 +899,23 @@ const unifiedTimeline = computed(() => {
 /** t618：记录/星级加载失败与在途态，避免把失败伪装成「还没有任何记录」或 0 星。 */
 const loadingRecords = ref(false)
 const retryingRecords = ref(false)
-const recordsLoadError = ref('')
+const recordErrors = ref<Record<string, string>>({})
+const recordsLoadError = computed(() =>
+  Object.entries(recordErrors.value).map(([label, msg]) => `${label}（${msg}）`).join('；'),
+)
 const starsLoadError = ref('')
+
+/** 逐类记录各自记错：多个接口同时失败时不再互相覆盖，只展示最后一条。 */
+function setRecordError(label: string, e: unknown) {
+  recordErrors.value = { ...recordErrors.value, [label]: loadErr(e) }
+}
+
+function clearRecordError(label: string) {
+  if (!(label in recordErrors.value)) return
+  const next = { ...recordErrors.value }
+  delete next[label]
+  recordErrors.value = next
+}
 
 const noRecordsYet = computed(() =>
   !loadingRecords.value &&
@@ -982,8 +999,9 @@ async function loadChallengeHistory() {
   try {
     const res = await api.myChallengeHistory()
     challengeHistory.value = res.items ?? []
+    clearRecordError('挑战记录')
   } catch (e) {
-    recordsLoadError.value = loadErr(e)
+    setRecordError('挑战记录', e)
   }
 }
 
@@ -992,8 +1010,9 @@ async function loadDefenseChallengeHistory() {
   try {
     const res = await api.myDefenseChallenges()
     defenseChallengeHistory.value = res.items ?? []
+    clearRecordError('被挑战记录')
   } catch (e) {
-    recordsLoadError.value = loadErr(e)
+    setRecordError('被挑战记录', e)
   }
 }
 
@@ -1069,14 +1088,20 @@ const r51RadarShape = computed(() => {
 
 function r4GoMe() {
   const p = r4AiMe.value
-  if (!p) return
-  uni.navigateTo({ url: p.hint })
+  const url = p?.hint || '/subPackages/extra/pages/mastery/mastery'
+  uni.navigateTo({
+    url,
+    fail: () => {
+      uni.showToast({ title: '页面打开失败，请检查网络后重试', icon: 'none' })
+    },
+  })
 }
 
 async function loadStars() {
   try {
     const r = await api.fetchMyStars()
     totalStars.value = Object.values(r.stars).reduce((sum, n) => sum + n, 0)
+    starsLoadError.value = ''
   } catch (e) {
     starsLoadError.value = loadErr(e)
   }
@@ -1089,8 +1114,9 @@ async function loadBattleHistory() {
   try {
     const res = await api.myBattleHistory()
     battleHistory.value = res.items ?? []
+    clearRecordError('战报')
   } catch (e) {
-    recordsLoadError.value = loadErr(e)
+    setRecordError('战报', e)
   }
 }
 
@@ -1188,8 +1214,9 @@ async function loadPurchases() {
   try {
     const res = await api.myPurchases()
     purchaseHistory.value = res.items ?? []
+    clearRecordError('购买记录')
   } catch (e) {
-    recordsLoadError.value = loadErr(e)
+    setRecordError('购买记录', e)
   }
 }
 
@@ -1200,8 +1227,9 @@ async function loadRedemptions() {
   try {
     const res = await api.myRedemptions()
     redemptionHistory.value = res.items ?? []
+    clearRecordError('兑换记录')
   } catch (e) {
-    recordsLoadError.value = loadErr(e)
+    setRecordError('兑换记录', e)
   }
 }
 
@@ -1222,8 +1250,9 @@ async function loadOrders() {
   try {
     const res = await api.myOrders()
     orderHistory.value = res.items ?? []
+    clearRecordError('订单记录')
   } catch (e) {
-    recordsLoadError.value = loadErr(e)
+    setRecordError('订单记录', e)
   }
 }
 
@@ -1232,7 +1261,7 @@ async function withRecordsGuard(makeRequests: () => Promise<unknown>[]) {
   if (retryingRecords.value) return
   retryingRecords.value = true
   loadingRecords.value = true
-  recordsLoadError.value = ''
+  recordErrors.value = {}
   starsLoadError.value = ''
   try {
     await Promise.all(makeRequests())

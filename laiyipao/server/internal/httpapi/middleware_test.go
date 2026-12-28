@@ -369,6 +369,22 @@ func TestRecoverPanicDoesNotKillProcess(t *testing.T) {
 	}
 }
 
+// TestRunRecoveredCatchesGoroutinePanic：/me 的并发 goroutine 走 runRecovered，
+// 服务层 panic 不得打挂进程，且必须落成 500 错误（而非静默 nil）。
+func TestRunRecoveredCatchesGoroutinePanic(t *testing.T) {
+	if err := runRecovered("test.panic", func() error {
+		panic("故意")
+	}); err == nil {
+		t.Fatal("runRecovered 捕获 panic 后必须返回非 nil 错误，调用方按 500 处理")
+	}
+	if err := runRecovered("test.ok", func() error { return nil }); err != nil {
+		t.Errorf("无 panic 时应原样返回 nil，实际 %v", err)
+	}
+	if err := runRecovered("test.err", func() error { return errors.New("boom") }); err == nil {
+		t.Error("业务 error 必须原样透传")
+	}
+}
+
 // --- CORS ---
 
 // withDevMode 临时切换包级 devMode，并在测试结束后还原。

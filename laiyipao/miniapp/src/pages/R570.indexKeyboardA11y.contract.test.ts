@@ -118,7 +118,8 @@ describe('R570 index.vue 9 类伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@keydown.space.prevent="go(')
     // t16：t963 公告失败重试新增第 13 处 @click，且已带完整键盘三件套（见 9b）。
     // 计数是防止新增裸 @click 的基线，不是语义上限；此处只更新基线，不放宽任何断言。
-    expect((source.match(/@click=/g) || []).length).toBe(13)
+    expect(source).toContain(`@keydown.space.prevent="go('/subPackages/extra/pages/mail/mail')"`)
+    expect((source.match(/@click=/g) || []).length).toBe(14)
   })
   it('9b annRetry（t963 第 13 处 @click）键盘可达：role/tabindex/aria-label/keydown 复用 loadAnnouncements', () => {
     const b = blockFrom('class="ann-retry"')

@@ -269,9 +269,10 @@ it('R8 难度曲线按机制拐点标注 boss/新敌种/地形，r5AiStage 改�
   expect(aiText).toMatch(/机制|拐点|节奏/)
   const aiBasis = wrapper.find('.r3-ai-basis')
   expect(aiBasis.exists()).toBe(true)
-  expect(aiBasis.text()).toMatch(/is_boss/)
-  expect(aiBasis.text()).toMatch(/敌种 id/)
-  expect(aiBasis.text()).toMatch(/地形 id/)
+  expect(aiBasis.text()).toMatch(/关卡首领/)
+  expect(aiBasis.text()).toMatch(/敌种/)
+  expect(aiBasis.text()).toMatch(/地形配置/)
+  expect(aiBasis.text()).not.toMatch(/is_boss|敌种 id|地形 id/)
   wrapper.unmount()
 })
 
@@ -334,6 +335,8 @@ describe('stage.vue 选关页', () => {
     const cells = wrapper.findAll('.level-cell')
     expect(cells.length).toBe(2)
     expect(cells[0]!.classes()).toContain('boss')
+    expect(wrapper.find('.stage-hero-cta').text()).toContain('第 3 关')
+    expect(wrapper.find('.stage-hero-cta').text()).toContain('未解锁')
     expect(cells[1]!.classes()).toContain('terrain')
     expect(wrapper.text()).not.toContain('卡关诊断') // diagnoseInfo 被重置
   })
@@ -423,13 +426,17 @@ describe('stage.vue 选关页', () => {
     expect(um.mock.showToast).toHaveBeenCalledTimes(1)
   })
 
-  it('startBattle：可进入 → 携带关卡号跳转战斗页（即使体力为 0，也由服务端裁定）', async () => {
+  it('体力不足不误开战，刷新余额后再次点击才进入所选关卡', async () => {
     const { wrapper, store } = mountPage(Stage)
     await flushPromises()
     store.setMaxStage(1) // unlockedLevel = 2
     triggerUniHook(wrapper.vm, 'onLoad', { level: '2' })
     await flushPromises()
     store.wallet.energy = 0
+    await wrapper.find('.btn-primary').trigger('click')
+    expect(um.mock.navigateTo).not.toHaveBeenCalled()
+    await flushPromises()
+    expect(store.wallet.energy).toBe(30)
     await wrapper.find('.btn-primary').trigger('click')
     expect(um.mock.navigateTo).toHaveBeenCalledWith(
       expect.objectContaining({ url: '/pages/battle/battle?level=2' }),

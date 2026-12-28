@@ -555,8 +555,8 @@ func TestBurnCloudIsFixedAreaDot(t *testing.T) {
 	}
 	_ = beforeRoll
 
-	if e.Enemies[1].HP >= 10000000 {
-		t.Error("半径内敌人没有受到火区伤害")
+	if damage := 10000000 - e.Enemies[1].HP; damage != 5000*TickMs/1000 {
+		t.Errorf("单次火区伤害 = %d，应按每秒 5000 伤害均摊", damage)
 	}
 	if e.Enemies[2].HP != 10000000 {
 		t.Errorf("半径外敌人被误伤：HP=%d", e.Enemies[2].HP)
@@ -570,6 +570,9 @@ func TestBurnCloudIsFixedAreaDot(t *testing.T) {
 	}
 	if len(e.BurnClouds) != 0 {
 		t.Errorf("4 秒后火区仍在：%d", len(e.BurnClouds))
+	}
+	if damage := 10000000 - e.Enemies[1].HP; damage != 20000 {
+		t.Errorf("4 秒火区总伤害 = %d，期望 20000", damage)
 	}
 }
 

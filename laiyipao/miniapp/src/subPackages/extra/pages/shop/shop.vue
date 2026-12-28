@@ -6,21 +6,20 @@
       <view class="wallet-bar">
         <view class="res-pill">
           <Icon name="gemcurrency" :size="26" />
-          <text class="mono">{{ wallet.gem ?? 0 }}</text>
+          <text class="mono">{{ walletKnown ? wallet.gem : '—' }}</text>
         </view>
         <view class="res-pill">
           <Icon name="coin" :size="26" />
-          <text class="mono">{{ wallet.coin ?? 0 }}</text>
+          <text class="mono">{{ walletKnown ? wallet.coin : '—' }}</text>
         </view>
         <view class="res-pill">
           <Icon name="bolt" :size="26" />
-          <text class="mono">{{ wallet.energy ?? 0 }}</text>
+          <text class="mono">{{ walletKnown ? wallet.energy : '—' }}</text>
         </view>
-        <!-- 第六批 R37：补上钥匙胶囊 —— keys 是真实货币（三星钥匙掉落、副本/BOSS 用途），
-             此前 shop 的 wallet-bar 只画了三种，商城正好是主要消费场景却看不到余额。 -->
+        <!-- 钥匙只读展示：三星通关等途径会发，当前版本暂无消耗入口，商城也不再售卖。 -->
         <view class="res-pill">
           <text class="res-glyph">🔑</text>
-          <text class="mono">{{ wallet.keys ?? 0 }}</text>
+          <text class="mono">{{ walletKnown ? wallet.keys : '—' }}</text>
         </view>
       </view>
       <view v-if="walletError" class="wallet-error" role="alert">
@@ -42,8 +41,8 @@
       <view class="r3-kpi r3-enter polish-surface polish-lift polish-rise">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ r3AiShop ? r3AiShop.name : '暂无推荐' }}</text>
-          <text class="r3-kpi-label">AI 推荐 · 当前最高性价比</text>
-          <text class="r3-kpi-sub">{{ r3AiShop ? r3AiShop.reason : '服务端价格表尚未到达' }}</text>
+          <text class="r3-kpi-label">今日补给建议</text>
+          <text class="r3-kpi-sub">{{ r3AiShop ? r3AiShop.reason : loading ? '正在读取商品' : '暂无可推荐的补给' }}</text>
         </view>
         <view class="r3-kpi-cell">
           <text class="r3-kpi-num">{{ items.length }}</text>
@@ -63,7 +62,7 @@
       <view v-if="r3AiShop" class="r3-ai r3-enter polish-surface polish-rise">
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
-          <text class="r3-ai-title">AI 建议 · 买什么最划算</text>
+          <text class="r3-ai-title">AI 建议 · 可购买的补给</text>
           <text class="r3-ai-engine">规则引擎</text>
         </view>
         <text class="r3-ai-conclusion">{{ r3AiShop.conclusion }}</text>
@@ -71,11 +70,12 @@
         <text class="r3-ai-cta" role="button" @click="r3FocusShopItem(r3AiShop.id)" tabindex="0" @keydown.enter="r3FocusShopItem(r3AiShop.id)">定位到该商品 →</text>
       </view>
 
-      <!-- G82 今日产出总览：今天还能补哪些资源 -->
+      <view v-if="!loading && items.length" class="link shop-details" role="button" tabindex="0" :aria-expanded="detailsOpen" @click="detailsOpen = !detailsOpen" @keydown.enter="detailsOpen = !detailsOpen" @keydown.space.prevent="detailsOpen = !detailsOpen">{{ detailsOpen ? '收起补给统计 ▴' : '查看今日余量、限购成本与比价 ▾' }}</view>
+      <view v-show="detailsOpen">
       <view v-if="!loading && todaySupply.length" class="card supply-card">
         <view class="card-title">今日还可获取</view>
         <view class="supply-chips">
-          <text v-for="s in todaySupply" :key="s.key" class="supply-chip">{{ s.label }} ×{{ s.count }}</text>
+          <text v-for="s in todaySupply" :key="s.key" class="supply-chip">{{ s.label }} {{ s.unlimited ? '不限' : '×' + s.count }}</text>
         </view>
       </view>
 
@@ -84,22 +84,24 @@
         <view class="card-title">买空今日限购需</view>
         <view class="clear-cost-row">
           <text v-for="c in clearCost" :key="c.key" class="clear-cost-chip">
-            {{ c.label }} {{ c.cost }}<text v-if="c.gap > 0" class="cc-gap">（差 {{ c.gap }}）</text>
-            <text v-else class="cc-ok">（够）</text>
+            {{ c.label }} {{ c.cost }}<text v-if="walletKnown && c.gap > 0" class="cc-gap">（差 {{ c.gap }}）</text>
+            <text v-else-if="walletKnown" class="cc-ok">（够）</text>
+            <text v-else class="dim">（余额未知）</text>
           </text>
         </view>
       </view>
 
       <!-- G126 性价比对照 -->
       <view v-if="!loading && valueTable.length" class="card">
-        <view class="card-title">性价比对照<text class="dim">同货币内比较</text></view>
+        <view class="card-title">性价比对照<text class="dim">仅比较同币种、同产出</text></view>
         <view v-for="vg in valueTable" :key="vg.currency" class="value-group">
-          <text class="dim">{{ vg.currency }} · 每单位产出</text>
+          <text class="dim">{{ vg.currency }} · 每单位花费</text>
           <view v-for="(r, i) in vg.rows" :key="i" class="value-row">
             <text>{{ i + 1 }}. {{ r.name }}</text>
             <text class="mono">{{ r.per }}</text>
           </view>
         </view>
+      </view>
       </view>
 
       <view class="r3-data-grid">
@@ -140,17 +142,18 @@
             <text
               v-else
               class="link"
-              :class="{ 'is-disabled': soldOut(it) }"
+              :class="{ 'link-off': soldOut(it), 'link-cant-afford': walletKnown && !soldOut(it) && !canAfford(it) }"
               role="button"
               tabindex="0"
-              :aria-disabled="soldOut(it) ? 'true' : 'false'"
-              :aria-label="soldOut(it) ? `${it.name} 已售罄` : `购买 ${it.name}`"
+              :aria-disabled="soldOut(it) || (walletKnown && !canAfford(it)) ? 'true' : 'false'"
+              :aria-label="soldOut(it) ? `${it.name} 已售罄` : `购买 ${it.name}（${affordHint(it)}）`"
               @click="doBuy(it)"
               @keydown.enter="doBuy(it, $event)"
               @keydown.space.prevent="doBuy(it, $event)"
-            >{{ soldOut(it) ? '已售罄' : '购买' }}</text>
+            >{{ soldOut(it) ? '已售罄' : walletKnown && !canAfford(it) ? '余额不足' : '购买' }}</text>
           </view>
         </view>
+        <text v-if="soldOutGroup(g)" class="dim shop-sold-out">本组今日已买满，明天再来</text>
       </view>
       </view>
 
@@ -201,6 +204,7 @@ import { currencyName, payloadName } from '@/utils/labels'
 const store = useGameStore()
 const items = ref<ShopItem[]>([])
 const loading = ref(true)
+const detailsOpen = ref(false)
 /**
  * 请求错误原因；空串表示「确实加载成功了」。
  *
@@ -255,22 +259,23 @@ async function retryWallet(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 /** G126 性价比对照：同货币分组内按「每单位货币产出量」排序，不臆造跨货币汇率。 */
 const valueTable = computed(() => {
-  const groups: Record<string, Array<{ name: string; per: number; text: string }>> = {}
+  const groups = new Map<string, Array<{ name: string; per: number }>>()
   for (const it of items.value) {
+    if (soldOut(it)) continue
     const priceEntries = Object.entries(it.price).filter(([, v]) => v > 0)
     if (priceEntries.length !== 1) continue // 多货币混合商品不做折算，避免误导
     const [cur, amount] = priceEntries[0]!
-    const payloadTotal = Object.values(it.payload).reduce((s, v) => s + v, 0)
-    if (payloadTotal <= 0) continue
-    ;(groups[cur] ??= []).push({
-      name: it.name,
-      per: Math.round(payloadTotal / amount * 100) / 100,
-      text: priceText(it),
-    })
+    const gains = Object.entries(it.payload).filter(([, count]) => count > 0)
+    if (gains.length !== 1) continue
+    const [kind, count] = gains[0]!
+    const key = `${currencyName(cur)} → ${gainLabel(kind, it)}`
+    const rows = groups.get(key) ?? []
+    rows.push({ name: it.name, per: amount / count })
+    groups.set(key, rows)
   }
-  return Object.entries(groups).map(([cur, list]) => ({
-    currency: currencyName(cur),
-    rows: list.sort((a, b) => b.per - a.per).slice(0, 3),
+  return [...groups].filter(([, list]) => list.length > 1).map(([currency, list]) => ({
+    currency,
+    rows: list.sort((a, b) => a.per - b.per).map((row) => ({ ...row, per: Number(row.per.toPrecision(4)) })),
   }))
 })
 
@@ -281,6 +286,7 @@ const clearCost = computed(() => {
     const left = it.limit_per_day > 0 ? it.limit_per_day - it.bought_today : 0
     if (left <= 0) continue
     for (const [k, v] of Object.entries(it.price)) {
+      if (v <= 0) continue
       need[k] = (need[k] ?? 0) + v * left
     }
   }
@@ -293,14 +299,25 @@ const clearCost = computed(() => {
   }))
 })
 
+/** 钱包是否拉取成功；失败时余额条显示 0，不能据此判断「差多少 / 够不够」。 */
+const walletKnown = computed(() => !loading.value && !walletError.value)
+
+function gainLabel(kind: string, item: ShopItem) {
+  if (kind.startsWith('equipment_')) return item.name
+  return kind === 'gem_instance' ? '随机宝石' : payloadName(kind)
+}
+
 const todaySupply = computed(() => {
-  const m = new Map<string, { key: string; label: string; count: number }>()
+  const m = new Map<string, { key: string; label: string; count: number; unlimited: boolean }>()
   for (const it of items.value) {
-    const left = it.limit_per_day > 0 ? it.limit_per_day - it.bought_today : 1
-    if (left <= 0) continue
-    for (const k of Object.keys(it.payload)) {
-      const cur = m.get(k) ?? { key: k, label: payloadName(k), count: 0 }
-      cur.count += left
+    const unlimited = it.limit_per_day <= 0
+    const left = unlimited ? 1 : it.limit_per_day - it.bought_today
+    if (!unlimited && left <= 0) continue
+    for (const [k, count] of Object.entries(it.payload)) {
+      if (count <= 0) continue
+      const cur = m.get(k) ?? { key: k, label: gainLabel(k, it), count: 0, unlimited: false }
+      cur.count += left * count
+      cur.unlimited = cur.unlimited || unlimited
       m.set(k, cur)
     }
   }
@@ -329,7 +346,7 @@ const CATEGORY_ORDER = [
   { key: 'boost', label: '强化道具' },
   { key: 'starter', label: '新手礼包' },
   { key: 'equipment', label: '装备' },
-  { key: '', label: '其他' },
+  { key: 'other', label: '其他' },
 ] as const
 
 /** 服务端 ShopItemView.category 的已知取值；未知类目一律归到「其他」，不再静默丢弃。 */
@@ -338,7 +355,12 @@ const KNOWN_CATEGORY_KEYS = new Set<string>(CATEGORY_ORDER.map((c) => c.key))
 const groups = ref<{ key: string; label: string; items: ShopItem[] }[]>([])
 
 /** 第六批 R58：确认弹窗里预判余额是否足够，不必点了才报错。 */
+function canAfford(it: ShopItem): boolean {
+  return Object.entries(it.price).every(([k, v]) => v <= 0 || (wallet.value as unknown as Record<string, number>)[k] >= v)
+}
+
 function affordHint(it: ShopItem): string {
+  if (!walletKnown.value) return '余额未知，以实际支付结果为准'
   for (const [k, v] of Object.entries(it.price)) {
     if (v <= 0) continue
     const have = (wallet.value as unknown as Record<string, number>)[k] ?? 0
@@ -353,7 +375,8 @@ function priceText(it: ShopItem): string {
     .map(([k, v]) => `${v} ${currencyName(k)}`)
   const pay = parts.length ? parts.join(' + ') : '免费'
   const gain = Object.entries(it.payload)
-    .map(([k, v]) => (k === 'gem_instance' ? payloadName(k) : `${v} ${payloadName(k)}`))
+    .filter(([, count]) => count > 0)
+    .map(([k, v]) => (k === 'gem_instance' && v === 1 ? payloadName(k) : `${v} ${gainLabel(k, it)}`))
     .join(' + ')
   return gain ? `${pay} → ${gain}` : pay
 }
@@ -448,9 +471,10 @@ async function load() {
     label: c.label,
     items: items.value.filter((x) => {
       const key = x.category || ''
-      return (KNOWN_CATEGORY_KEYS.has(key) ? key : '') === c.key
+      return (KNOWN_CATEGORY_KEYS.has(key) ? key : 'other') === c.key
     }),
   })).filter((g) => g.items.length > 0)
+  if (!groups.value.some((group) => group.key === r3Group.value)) r3Group.value = ''
   loading.value = false
 }
 
@@ -568,19 +592,21 @@ onMounted(async () => {
 const r3Group = ref('')
 const r3Groups = computed(() => r3Group.value ? groups.value.filter((g) => g.key === r3Group.value) : groups.value)
 
-/** R3 AI 线索：直接取性价比表的第 1 名，结论与依据都来自现有 valueTable / wallet。 */
+function soldOutGroup(g: { items: ShopItem[] }): boolean {
+  return g.items.length > 0 && g.items.every((it) => soldOut(it))
+}
+
 const r3AiShop = computed(() => {
-  const vg = valueTable.value[0]
-  const top = vg?.rows?.[0]
-  if (!vg || !top) return null
-  const it = items.value.find((x) => x.name === top.name)
-  const pay = it ? priceText(it) : '价格见商品行'
+  const available = items.value.filter((item) => !soldOut(item) && Object.values(item.payload).some((count) => count > 0))
+  const free = available.find((item) => !Object.values(item.price).some((price) => price > 0))
+  const it = free ?? available.find((item) => walletKnown.value && Object.entries(item.price).every(([kind, price]) => price <= (wallet.value[kind as keyof typeof wallet.value] ?? 0)))
+  if (!it) return null
   return {
-    id: it?.id ?? 0,
-    name: top.name,
-    reason: vg.currency + ' 每单位 ' + top.per + '，排第 1',
-    conclusion: top.name + ' 的' + vg.currency + '每单位产出 ' + top.per + ' 排第 1：' + pay + '，是当前性价比首选',
-    basis: '同货币 ' + vg.rows.length + ' 件商品对照 + 当前余额（钻石 ' + (wallet.value.gem ?? 0) + ' / 金币 ' + (wallet.value.coin ?? 0) + '）',
+    id: it.id,
+    name: it.name,
+    reason: free ? '今日可免费领取' : '当前余额足够购买',
+    conclusion: `${it.name}：${priceText(it)}`,
+    basis: free ? '优先展示未领完的免费补给' : '按商品顺序展示首件未售罄且余额足够的商品',
   }
 })
 function r3FocusShopItem(id: number) {
@@ -593,6 +619,7 @@ function r3FocusShopItem(id: number) {
 </script>
 
 <style scoped>
+.shop-details { padding: 16rpx 0; text-align: center; }
 /* G126 性价比对照 */
 .value-group { margin: 12rpx 0; }
 .value-row { display: flex; flex-direction: row; justify-content: space-between; padding: 6rpx 0; font-size: 24rpx; }
@@ -683,6 +710,9 @@ function r3FocusShopItem(id: number) {
   font-size: var(--fs-md);
   font-weight: 600;
 }
+.link-cant-afford {
+  color: var(--bad);
+}
 .price-text {
   color: var(--warn);
   font-size: var(--fs-base);
@@ -718,4 +748,6 @@ function r3FocusShopItem(id: number) {
   flex-shrink: 0;
   margin-left: 16rpx;
 }
+
+.shop-sold-out { display: block; padding: 12rpx 0 4rpx; font-size: 22rpx; }
 </style>

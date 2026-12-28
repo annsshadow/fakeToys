@@ -502,11 +502,11 @@ var SeedEquipmentList = []SeedEquipment{
 	// 武器
 	{ID: 1, Code: "w_p1", Name: "制式炮管", Slot: "weapon", Tier: 1, Element: ElementKinetic, Descr: "军方量产的基础炮管。攻击力 +50‰。", BaseArmor: 0, BaseBonusPct: 50, UnlockLevel: 1},
 	{ID: 2, Code: "w_p2", Name: "高压膛线", Slot: "weapon", Tier: 2, Element: ElementFire, Descr: "膛线内刻高温纹路。攻击力 +120‰。", BaseArmor: 0, BaseBonusPct: 120, UnlockLevel: 15},
-	{ID: 3, Code: "w_p3", Name: "相位炮芯", Slot: "weapon", Tier: 3, Element: ElementLightning, Descr: "让弹丸短暂进入相位态。攻击力 +250‰。", BaseArmor: 0, BaseBonusPct: 250, UnlockLevel: 40},
+	{ID: 3, Code: "w_p3", Name: "相位炮芯", Slot: "weapon", Tier: 3, Element: ElementLightning, Descr: "雷纹精铸的重型炮芯。攻击力 +250‰。", BaseArmor: 0, BaseBonusPct: 250, UnlockLevel: 40},
 	// 头盔
 	{ID: 4, Code: "h_p1", Name: "防砸盔", Slot: "helmet", Tier: 1, Element: ElementKinetic, Descr: "提升防线护甲。护甲 +20‰，攻击力 +30‰。", BaseArmor: 20, BaseBonusPct: 30, UnlockLevel: 4},
 	{ID: 5, Code: "h_p2", Name: "滤毒面罩", Slot: "helmet", Tier: 2, Element: ElementCorrosion, Descr: "抵御腐蚀侵袭的风蚀面罩。护甲 +45‰，攻击力 +80‰。", BaseArmor: 45, BaseBonusPct: 80, UnlockLevel: 18},
-	{ID: 6, Code: "h_p3", Name: "观测灵镜", Slot: "helmet", Tier: 3, Element: ElementLightning, Descr: "看清敌人身上的元素层数。护甲 +60‰，攻击力 +140‰。", BaseArmor: 60, BaseBonusPct: 140, UnlockLevel: 44},
+	{ID: 6, Code: "h_p3", Name: "观测灵镜", Slot: "helmet", Tier: 3, Element: ElementLightning, Descr: "灵镜观测头盔。护甲 +60‰，攻击力 +140‰。", BaseArmor: 60, BaseBonusPct: 140, UnlockLevel: 44},
 	// 护甲
 	{ID: 7, Code: "a_p1", Name: "拼接胸甲", Slot: "armor", Tier: 1, Element: ElementKinetic, Descr: "用废旧钢板拼成，聊胜于无。护甲 +35‰，攻击力 +25‰。", BaseArmor: 35, BaseBonusPct: 25, UnlockLevel: 6},
 	{ID: 8, Code: "a_p2", Name: "液氮夹层", Slot: "armor", Tier: 2, Element: ElementIce, Descr: "夹层液氮的复合装甲。护甲 +70‰，攻击力 +70‰。", BaseArmor: 70, BaseBonusPct: 70, UnlockLevel: 22},
@@ -514,11 +514,11 @@ var SeedEquipmentList = []SeedEquipment{
 	// 手套
 	{ID: 10, Code: "g_p1", Name: "劳保手套", Slot: "gloves", Tier: 1, Element: ElementKinetic, Descr: "装填机构打磨过。护甲 +5‰，攻击力 +40‰。", BaseArmor: 5, BaseBonusPct: 40, UnlockLevel: 2},
 	{ID: 11, Code: "g_p2", Name: "磁力手套", Slot: "gloves", Tier: 2, Element: ElementLightning, Descr: "引导弹丸轨迹的稳定器。护甲 +10‰，攻击力 +100‰。", BaseArmor: 10, BaseBonusPct: 100, UnlockLevel: 14},
-	{ID: 12, Code: "g_p3", Name: "元素编织手套", Slot: "gloves", Tier: 3, Element: ElementCorrosion, Descr: "徒手强化元素层数的指套。护甲 +15‰，攻击力 +200‰。", BaseArmor: 15, BaseBonusPct: 200, UnlockLevel: 42},
+	{ID: 12, Code: "g_p3", Name: "元素编织手套", Slot: "gloves", Tier: 3, Element: ElementCorrosion, Descr: "腐蚀编织的防护指套。护甲 +15‰，攻击力 +200‰。", BaseArmor: 15, BaseBonusPct: 200, UnlockLevel: 42},
 	// 靴子
 	{ID: 13, Code: "b_p1", Name: "作战靴", Slot: "boots", Tier: 1, Element: ElementKinetic, Descr: "基础机动。护甲 +10‰，攻击力 +35‰。", BaseArmor: 10, BaseBonusPct: 35, UnlockLevel: 3},
 	{ID: 14, Code: "b_p2", Name: "减震靴", Slot: "boots", Tier: 2, Element: ElementKinetic, Descr: "鞋底的缓冲结构。护甲 +20‰，攻击力 +75‰。", BaseArmor: 20, BaseBonusPct: 75, UnlockLevel: 20},
-	{ID: 15, Code: "b_p3", Name: "相位靴", Slot: "boots", Tier: 3, Element: ElementIce, Descr: "相位护踝。护甲 +30‰，攻击力 +150‰。", BaseArmor: 30, BaseBonusPct: 150, UnlockLevel: 48},
+	{ID: 15, Code: "b_p3", Name: "相位靴", Slot: "boots", Tier: 3, Element: ElementIce, Descr: "冰晶护踝战靴。护甲 +30‰，攻击力 +150‰。", BaseArmor: 30, BaseBonusPct: 150, UnlockLevel: 48},
 	// 挂件
 	{ID: 16, Code: "c_p1", Name: "旧军牌", Slot: "charm", Tier: 1, Element: ElementFire, Descr: "略微放大元素反应。攻击力 +60‰。", BaseArmor: 0, BaseBonusPct: 60, UnlockLevel: 5},
 	{ID: 17, Code: "c_p2", Name: "元素棱镜", Slot: "charm", Tier: 2, Element: ElementLightning, Descr: "棱镜切分光路。攻击力 +110‰。", BaseArmor: 0, BaseBonusPct: 110, UnlockLevel: 26},
@@ -559,15 +559,15 @@ var SeedGems = []SeedGem{
 
 var SeedSkins = []SeedSkin{
 	{ID: 1, Code: "skin_ranger", Name: "游猎者", Rarity: "rare",
-		Passive: "kinetic_bonus", Descr: "动能系技能额外附带一次破甲击退。"},
+		Passive: "kinetic_bonus", Descr: "猎装轻甲，以动能为名的游猎涂装（外观设定，不参与战斗）。"},
 	{ID: 2, Code: "skin_pyro", Name: "炽炎使徒", Rarity: "epic",
-		Passive: "fire_burn", Descr: "焰系技能命中时，额外附加一层燃烧。"},
+		Passive: "fire_burn", Descr: "焰纹长袍，炽热如焰的外观涂装（外观设定，不参与战斗）。"},
 	{ID: 3, Code: "skin_cryo", Name: "霜行者", Rarity: "epic",
-		Passive: "ice_freeze", Descr: "冰系技能有 20% 概率直接冻结目标。"},
+		Passive: "ice_freeze", Descr: "霜纹斗篷，凛冬气息的外观涂装（外观设定，不参与战斗）。"},
 	{ID: 4, Code: "skin_volt", Name: "雷鸣者", Rarity: "epic",
-		Passive: "volt_chain", Descr: "电系技能弹射次数 +1。"},
+		Passive: "volt_chain", Descr: "雷纹披风，电光流转的外观涂装（外观设定，不参与战斗）。"},
 	{ID: 5, Code: "skin_blight", Name: "腐沼行者", Rarity: "legendary",
-		Passive: "blight_spread", Descr: "毒系技能命中时，向周围传播 1 层毒。"},
+		Passive: "blight_spread", Descr: "腐沼迷彩，毒沼气息的外观涂装（外观设定，不参与战斗）。"},
 	{ID: 6, Code: "skin_chalk", Name: "白垩女王", Rarity: "legendary",
-		Passive: "boss_breaker", Descr: "对 BOSS 的反应伤害提高 30%。"},
+		Passive: "boss_breaker", Descr: "白垩礼装，高阶领主的外观涂装（外观设定，不参与战斗）。"},
 }

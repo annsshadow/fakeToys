@@ -153,7 +153,7 @@ func impactSkillDamage(build map[string]any, cfg GameConfig) (float64, int) {
 	count := 0
 	for _, raw := range skills {
 		m, ok := raw.(map[string]any)
-		if !ok {
+		if !ok || impactInt(m, "slot") < 0 {
 			continue
 		}
 		def, ok := byID[int(impactInt(m, "id"))]
@@ -182,7 +182,7 @@ func impactElementsFromBuild(build map[string]any) []string {
 	skills, _ := build["skills"].(map[string]any)
 	set := map[string]bool{}
 	for _, raw := range skills {
-		if m, ok := raw.(map[string]any); ok {
+		if m, ok := raw.(map[string]any); ok && impactInt(m, "slot") >= 0 && m["kind"] != "passive" {
 			if e, ok := m["element"].(string); ok && e != "" {
 				set[e] = true
 			}
@@ -327,28 +327,22 @@ func (s *Service) RecommendationImpact(ctx context.Context, userID int64, kind s
 		}
 		skills, _ := candidateBuild["skills"].(map[string]any)
 		oldKey := strconv.Itoa(replacedID)
-		oldRaw, ok := skills[oldKey]
-		if !ok {
+		old, ok := skills[oldKey].(map[string]any)
+		if !ok || impactInt(old, "slot") < 0 || old["kind"] != "active" {
 			return resp, ImpactParamError{Msg: "replace 必须是当前已装备的技能 id"}
 		}
-		old, _ := oldRaw.(map[string]any)
 		replacedName, _ = old["name"].(string)
 		candidateName = def.Name
-		level := int(impactInt(old, "level"))
-		if level < 1 {
-			level = 1
+		candidateKey := strconv.Itoa(candidateID)
+		candidate, owned := skills[candidateKey].(map[string]any)
+		if !owned {
+			candidate = map[string]any{
+				"id": candidateID, "name": def.Name, "family": def.Family,
+				"element": string(def.Element), "kind": def.Kind, "level": 1, "slot": -1,
+			}
+			skills[candidateKey] = candidate
 		}
-		slot := int(impactInt(old, "slot"))
-		newSkills := impactCloneMap(skills)
-		delete(newSkills, oldKey)
-		newSkills[strconv.Itoa(candidateID)] = map[string]any{
-			"id": candidateID, "name": def.Name, "family": def.Family,
-			"element": string(def.Element), "kind": def.Kind,
-			"level": level, "slot": slot,
-		}
-		candidateBuild["skills"] = newSkills
-		candidateBuild["elements"] = impactElementsFromBuild(candidateBuild)
-		candidateBuild["skill_ids"] = candidateBuild["elements"]
+		old["slot"], candidate["slot"] = candidate["slot"], old["slot"]
 	} else {
 		byID := map[int]domain.SeedEquipment{}
 		for _, eq := range cfg.Equipment {

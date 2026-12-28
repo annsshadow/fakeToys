@@ -93,8 +93,8 @@ describe('mastery.vue 收益汇总 · 服务端 kind 中文名', () => {
 
     const text = wrapper.text()
     const labels = [
-      '元素上限 +10', '反应倍率 +20', '热量上限 +30', '技能伤害 +40',
-      '暴击率 +50', '额外插槽 +60', '机制改造 +70', '防线护甲 +80',
+      '元素上限 +10 层', '反应倍率 +20‰', '热量上限 +30%', '技能伤害 +40‰',
+      '暴击率 +50‰', '额外插槽 +1 个', '机制改造 +70‰', '防线护甲 +80‰',
     ]
     for (const label of labels) {
       expect(text, '收益汇总应显示中文属性名：' + label).toContain(label)

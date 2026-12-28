@@ -575,12 +575,20 @@ func (s *Server) me(c fiber.Ctx) error {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		build, rating, maxStage, errProf = s.Svc.LoadMeProfile(ctx, userID)
+		errProf = runRecovered("me.profile", func() error {
+			var err error
+			build, rating, maxStage, err = s.Svc.LoadMeProfile(ctx, userID)
+			return err
+		})
 	}()
 	go func() {
 		defer wg.Done()
 		// 2026-10-31（实质优化第 34 轮）：账号信息（注册时间/最后登录）。
-		account, errAcct = s.Svc.MyAccount(ctx, userID)
+		errAcct = runRecovered("me.account", func() error {
+			var err error
+			account, err = s.Svc.MyAccount(ctx, userID)
+			return err
+		})
 	}()
 	wg.Wait()
 	if errProf != nil {
@@ -673,11 +681,16 @@ func (s *Server) updateNickname(c fiber.Ctx) error {
 
 // getLoadout 返回当前出战槽位。
 func (s *Server) getLoadout(c fiber.Ctx) error {
-	ids, err := s.Svc.Loadout(c.RequestCtx(), userIDFrom(c))
+	uid := userIDFrom(c)
+	active, err := s.Svc.ActiveSlotsFor(c.RequestCtx(), uid)
 	if err != nil {
 		return err
 	}
-	return c.JSON(service.NormalizeNilSlices(fiber.Map{"skill_ids": ids}))
+	ids, err := s.Svc.Loadout(c.RequestCtx(), uid)
+	if err != nil {
+		return err
+	}
+	return c.JSON(service.NormalizeNilSlices(fiber.Map{"skill_ids": ids, "active_slots": active}))
 }
 
 // saveLoadout 保存出战技能配置。
@@ -686,11 +699,16 @@ func (s *Server) saveLoadout(c fiber.Ctx) error {
 	if err := c.Bind().Body(&in); err != nil {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadJSON, "请求体不是合法 JSON")
 	}
-	ids, err := s.Svc.SaveLoadout(c.RequestCtx(), userIDFrom(c), in)
+	uid := userIDFrom(c)
+	active, err := s.Svc.ActiveSlotsFor(c.RequestCtx(), uid)
 	if err != nil {
 		return err
 	}
-	return c.JSON(service.NormalizeNilSlices(fiber.Map{"skill_ids": ids}))
+	ids, err := s.Svc.SaveLoadout(c.RequestCtx(), uid, in)
+	if err != nil {
+		return err
+	}
+	return c.JSON(service.NormalizeNilSlices(fiber.Map{"skill_ids": ids, "active_slots": active}))
 }
 
 // myStars 返回玩家各关历史最好星级，形状 { "stars": { "<关卡ID>": 星数 } }。

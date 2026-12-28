@@ -109,7 +109,7 @@ describe('R10 技能推荐应用反馈', () => {
       s.config = cfg
       s.loadout = [1, 2, 3, 0]
     })
-    const load = vi.spyOn(store, 'loadLoadout').mockResolvedValue(undefined as never)
+    const load = vi.spyOn(store, 'loadLoadout').mockResolvedValue(true)
     const persist = vi.spyOn(store, 'persistLoadout').mockResolvedValue(true)
 
     await flushPromises()
@@ -117,6 +117,11 @@ describe('R10 技能推荐应用反馈', () => {
     await flushPromises()
     expect(wrapper.find('.r7-compare-mask').exists()).toBe(true)
 
+    load.mockResolvedValueOnce(false)
+    await wrapper.find('.r7-compare .r7-btn.primary').trigger('click')
+    await flushPromises()
+    expect(persist).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('未能确认当前出战槽位')
     await wrapper.find('.r7-compare .r7-btn.primary').trigger('click')
     await flushPromises()
 

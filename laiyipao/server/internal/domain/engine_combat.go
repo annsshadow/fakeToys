@@ -89,9 +89,8 @@ func ApplyReactionSplash(def *Defender, splash int64) ReactionSplashResult {
 // burn_cloud 持续火区的产品口径（2026-12-15，与 TS engine.ts 同名常量对齐）。
 // 每秒伤害 = 生成火区那次 reactionDamage × 500‰；每秒 1000ms，按 TickMs 均摊。
 const (
-	BurnCloudMS           = 4000
-	BurnCloudDpsPermille  = 500
-	burnCloudTickPermille = BurnCloudDpsPermille * TickMs / 1000 // 25
+	BurnCloudMS          = 4000
+	BurnCloudDpsPermille = 500
 )
 
 // BurnCloud 是一个固定位置的燃烧云（burn_cloud 反应的持续伤害实体）。
@@ -568,10 +567,7 @@ func (e *BattleEngine) hitEnemy(p *Projectile, en *Enemy, skipRadius bool) bool 
 	}
 	// 受击伤害放大（超导/急速冻结）
 	//
-	// ⚠️ 用 `resist - amplify/10` 而不是「重新按放大比例算」——
-	//   抗性是千分比，放大 10‰ 就是抗性减 100‰。
-	//   写成「抗性 × (1 - amplify/1000)」会得到一个小数，
-	//   而抗性在这个系统里是整数千分比。
+	// AmplifyPermille 为 300 时，各元素抗性减 30‰。
 	if en.AmplifyPermille > 0 {
 		for _, el := range AllElements() {
 			def.ResistPermille[el] -= en.AmplifyPermille / 10
@@ -877,11 +873,11 @@ func (e *BattleEngine) updateBurnClouds() {
 	}
 	survivors := make([]BurnCloud, 0, len(e.BurnClouds))
 	for _, cloud := range e.BurnClouds {
-		cloud.RemainingMs -= TickMs
 		if cloud.RemainingMs <= 0 {
 			continue
 		}
-		tickDamage := cloud.Dps * burnCloudTickPermille / 1000
+		cloud.RemainingMs -= TickMs
+		tickDamage := cloud.Dps * TickMs / 1000
 		if tickDamage > 0 {
 			rr := cloud.Radius
 			for _, en := range e.Enemies {
@@ -904,7 +900,9 @@ func (e *BattleEngine) updateBurnClouds() {
 				}
 			}
 		}
-		survivors = append(survivors, cloud)
+		if cloud.RemainingMs > 0 {
+			survivors = append(survivors, cloud)
+		}
 	}
 	e.BurnClouds = survivors
 }

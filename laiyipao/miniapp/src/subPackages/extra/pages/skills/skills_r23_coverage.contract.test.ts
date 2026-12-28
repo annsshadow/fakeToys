@@ -83,7 +83,7 @@ describe('R23 三端不回退基线（miniapp）', () => {
   })
   it('skills.vue 构筑台基线保留（诊断卡为增量）', () => {
   const s = readSrc('src/subPackages/extra/pages/skills/skills.vue')
-    for (const k of ['store.loadout.slice(0, 4)', 'allSkillDefs', 'ELEMENT_NAME', 'persistLoadout']) {
+    for (const k of ['store.loadout.slice(0, store.activeSlots)', 'allSkillDefs', 'ELEMENT_NAME', 'persistLoadout']) {
       expect(s, 'skills.vue 基线丢失 ' + k).toContain(k)
     }
   })

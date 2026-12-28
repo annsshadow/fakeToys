@@ -5,8 +5,8 @@
       <view v-if="skins.length" class="r3-kpi r4-kpi r4-enter">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ r4AiSkin ? r4AiSkin.element : '图鉴' }} 流派</text>
-          <text class="r3-kpi-label">按当前构筑元素推荐被动</text>
-          <text class="r3-kpi-sub">传说 {{ r4AiSkin ? r4AiSkin.rarityPct : 0 }}% · 共 {{ skins.length }} 款</text>
+          <text class="r3-kpi-label">当前徽章：{{ store.profileBadge?.name ?? '默认' }}</text>
+          <text class="r3-kpi-sub">传说 {{ rarityDonut.find((segment) => segment.key === 'legendary')?.pct ?? 0 }}% · 共 {{ skins.length }} 款</text>
         </view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ passiveElementMap.length }}</text><text class="r3-kpi-label">元素流派</text></view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ filteredSkins.length }}</text><text class="r3-kpi-label">当前筛选</text></view>
@@ -15,7 +15,7 @@
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
           <text class="r3-ai-title">AI 皮肤流派提示</text>
-          <text class="r3-ai-engine">规则引擎 · 基于被动映射</text>
+          <text class="r3-ai-engine">规则引擎 · 仅作外观分类，不参与战斗</text>
         </view>
         <text class="r3-ai-conclusion">{{ r4AiSkin.conclusion }}</text>
         <text class="r3-ai-basis">{{ r4AiSkin.basis }}</text>
@@ -30,7 +30,7 @@
       <view v-else-if="skins.length === 0" class="r3-empty r4-empty" aria-live="polite" role="status">
         <text class="r3-empty-slot">AI</text>
         <text class="r3-empty-title">皮肤表还没加载出来</text>
-        <text class="r3-empty-reason">被动映射来自服务端 /config；配置未到位时不会推荐流派。</text>
+        <text class="r3-empty-reason">流派映射来自服务端 /config；配置未到位时不会推荐徽章流派。</text>
         <view class="r3-empty-action" role="button" @click="loadPage()" tabindex="0" @keydown.enter="loadPage()">重新加载配置</view>
       </view>
 
@@ -40,19 +40,19 @@
         <!-- 搜索（2026-11-01 新一轮第 78 轮）：按名称/稀有度过滤 -->
         <input
           v-model="keyword"
-          v-aria-native="'搜索皮肤名称 / 稀有度'"
-          aria-label="搜索皮肤名称 / 稀有度"
+          v-aria-native="'搜索皮肤名称 / 稀有度 / 流派'"
+          aria-label="搜索皮肤名称 / 稀有度 / 流派"
           class="search-inp"
-          placeholder="搜索皮肤名称 / 稀有度"
+          placeholder="搜索皮肤名称 / 稀有度 / 流派"
           placeholder-class="ph"
         />
         <text class="muted" style="display: block; margin-bottom: 12rpx">
-          数值与说明直接来自服务端 /config。皮肤被动是<strong>机制型词条</strong>，
-          改变战斗方式而非只加数值。
+          喜欢哪一款？免费设为首页和个人页的头像徽章，仅在本机当前账号显示。被动与流派仅作图鉴分类，不参与战斗结算。
         </text>
+        <view class="link skin-stats-toggle" role="button" tabindex="0" :aria-expanded="showStats" @click="showStats = !showStats" @keydown.enter="showStats = !showStats" @keydown.space.prevent="showStats = !showStats">{{ showStats ? '收起图鉴统计 ▴' : '查看稀有度和机制统计 ▾' }}</view>
         <!-- 第六批 R49：稀有度构成一眼可见，搜索前就知道有哪些档次 -->
         <!-- G75 稀有度分布环图：四段弧按数量占比，构成一眼可见 -->
-        <view class="donut-wrap">
+        <view v-if="showStats" class="donut-wrap">
           <svg class="donut-svg" viewBox="0 0 100 100" aria-label="稀有度分布环图">
             <circle class="donut-bg" cx="50" cy="50" r="40" />
             <circle
@@ -90,34 +90,32 @@
         </view>
         <!-- 第六批 R50：与背包口径一致，明说当前版本无获得途径，避免误以为能抽到 -->
         <!-- G133 被动→元素流派映射 -->
-        <view v-if="passiveElementMap.length" class="pe-map">
-          <text class="dim" style="display: block; margin-bottom: 8rpx">被动对应元素流派</text>
+        <view v-if="showStats && passiveElementMap.length" class="pe-map">
+        <text class="dim" style="display: block; margin-bottom: 8rpx">被动对应元素流派（仅外观分类）</text>
           <text v-for="p in passiveElementMap" :key="p.el" class="pe-chip">{{ p.name }} · {{ p.count }} 款</text>
         </view>
         <!-- G121 稀有度×被动矩阵 -->
-        <view v-if="passiveKinds.length" class="rp-matrix">
-          <text class="dim" style="display: block; margin-bottom: 8rpx">稀有度 × 被动机制（款数）</text>
+        <view v-if="showStats && passiveKinds.length" class="rp-matrix">
+          <text class="dim" style="display: block; margin-bottom: 8rpx">稀有度 × 被动机制（款数，仅图鉴分类）</text>
+          <view class="rpm-row rpm-head">
+            <text class="dim rpm-label"></text>
+            <text v-for="p in passiveKinds" :key="'h' + p" class="dim rpm-cell">{{ passiveShortLabel(p) }}</text>
+          </view>
           <view v-for="r in rarityPassiveMatrix" :key="r.rarity" class="rpm-row">
             <text class="dim rpm-label">{{ r.label }}</text>
             <text v-for="(c, i) in r.cells" :key="i" class="rpm-cell" :class="{ on: c.n > 0 }">{{ c.n }}</text>
           </view>
         </view>
         <!-- G90 被动机制分类：有哪几类皮肤机制、各几款 -->
-        <view v-if="passiveGroups.length" class="passive-groups">
-          <text class="dim" style="display: block; margin-bottom: 8rpx">被动机制分类</text>
+        <view v-if="showStats && passiveGroups.length" class="passive-groups">
+          <text class="dim" style="display: block; margin-bottom: 8rpx">被动机制分类（不参与战斗）</text>
           <text v-for="g in passiveGroups" :key="g.key" class="passive-chip">{{ g.name }} ×{{ g.n }}</text>
         </view>
-        <text class="dim" style="display: block; margin-bottom: 8rpx">
-          当前版本皮肤暂无获得途径，图鉴用于了解被动机制。
-        </text>
-        <text class="result-count" aria-live="polite" role="status">显示 {{ filteredSkins.length }} / 共 {{ skins.length }} 条</text>
+        <text id="skin-results" class="result-count" aria-live="polite" role="status">显示 {{ filteredSkins.length }} / 共 {{ skins.length }} 条</text>
         <view class="r3-data-grid r4-grid">
         <view v-for="s in filteredSkins" :key="s.id" class="rxn skin list-row">
           <view class="rxn-head">
-            <!-- 皮肤图标座：稀有度决定底座配色（传说带金色描边） -->
-            <view class="icon-badge" :class="rarityBadgeClass(s.rarity)" style="width: 64rpx; height: 64rpx">
-              <DefIcon name="skin" :size="40" />
-            </view>
+            <SkinBadge :name="s.name" :passive="s.passive" />
             <text class="rxn-name">{{ s.name }}</text>
             <text class="rarity-chip" :class="'rarity-' + (s.rarity in RARITY_CLASS ? s.rarity : 'common')">
               {{ rarityLabel(s.rarity) }}
@@ -125,11 +123,11 @@
           </view>
           <text class="rxn-descr">{{ s.descr || '（服务端未提供说明）' }}</text>
           <view class="rxn-stats">
-            <text class="stat">被动：{{ passiveLabel(s.passive) }}</text>
+            <text class="stat">图鉴被动：{{ passiveLabel(s.passive) }}（外观设定，不生效）</text>
           </view>
+          <view class="btn badge-use" role="button" tabindex="0" :aria-pressed="store.profileBadge?.code === s.code" @click="store.toggleProfileBadge(s.code)" @keydown.enter="store.toggleProfileBadge(s.code)" @keydown.space.prevent="store.toggleProfileBadge(s.code)">{{ store.profileBadge?.code === s.code ? '当前徽章 · 恢复默认' : '设为头像徽章' }}</view>
         </view>
         </view>
-        <text v-if="!loadError && !skins.length" class="muted">皮肤表为空（配置未加载？）</text>
         <!-- R26 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && skins.length && filteredSkins.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的皮肤</text>
@@ -144,7 +142,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
-import DefIcon from '@/components/DefIcon.vue'
+import SkinBadge from '@/components/SkinBadge.vue'
+import { skinElement as PASSIVE_ELEMENT } from '@/utils/skinElement'
 import LoadErrorCard from '@/components/LoadErrorCard.vue'
 import { ELEMENT_NAME, type Element } from '@/game/elements'
 
@@ -196,32 +195,32 @@ const rarityDonut = computed(() => {
   })
 })
 
-/** 图鉴搜索（2026-11-01 新一轮第 78 轮）：名称/稀有度中文过滤。 */
+/** 图鉴搜索（2026-11-01 新一轮第 78 轮）：名称/稀有度/流派中文过滤。 */
 const keyword = ref('')
+
+const showStats = ref(false)
 
 const filteredSkins = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
   if (!kw) return skins.value
   return skins.value.filter((s) => {
-    return s.name.toLowerCase().includes(kw) || rarityLabel(s.rarity).toLowerCase().includes(kw)
+    const el = PASSIVE_ELEMENT[s.passive]
+    const elementName = el ? (ELEMENT_NAME[el as Element] ?? el) : ''
+    return (
+      s.name.toLowerCase().includes(kw) ||
+      rarityLabel(s.rarity).toLowerCase().includes(kw) ||
+      passiveLabel(s.passive).toLowerCase().includes(kw) ||
+      elementName.toLowerCase().includes(kw)
+    )
   })
 })
 
 function rarityLabel(r: string): string {
-  const map: Record<string, string> = { rare: '稀有', epic: '史诗', legendary: '传说' }
+  const map: Record<string, string> = { common: '普通', rare: '稀有', epic: '史诗', legendary: '传说' }
   return map[r] ?? r
 }
 
 /** 稀有度 → 图标底座配色；未知稀有度回退中性。 */
-function rarityBadgeClass(r: string): string {
-  const map: Record<string, string> = {
-    rare: 'badge-rare',
-    epic: 'badge-epic',
-    legendary: 'badge-legendary',
-  }
-  return map[r] ?? ''
-}
-
 /** 模板里 rarity-chip 类名的白名单校验（未知稀有度走 common 中性样式）。 */
 const RARITY_CLASS: Record<string, true> = { rare: true, epic: true, legendary: true, common: true }
 
@@ -229,15 +228,11 @@ const RARITY_CLASS: Record<string, true> = { rare: true, epic: true, legendary: 
 /* G90 被动机制分类统计（第七批）                                               */
 /* 按 passive 类型聚合皮肤数量，看「这游戏有哪几类皮肤机制」。数据来自 skins。     */
 /* -------------------------------------------------------------------------- */
-/** G133 被动→元素流派映射：把皮肤被动 key 对上五元素，理解该往哪方向配装。 */
+/** G133 被动→元素流派映射：纯图鉴分类，把皮肤被动 key 对上五元素，不影响战斗。 */
 const passiveElementMap = computed(() => {
-  const KEY_EL: Record<string, string> = {
-    fire_burn: 'fire', ice_freeze: 'ice', volt_chain: 'lightning',
-    blight_spread: 'corrosion', kinetic_bonus: 'kinetic', boss_breaker: 'kinetic',
-  }
   const m = new Map<string, string[]>()
   for (const s of skins.value) {
-    const el = KEY_EL[s.passive]
+    const el = PASSIVE_ELEMENT[s.passive]
     if (!el) continue
     const arr = m.get(el) ?? []
     arr.push(s.name)
@@ -248,26 +243,25 @@ const passiveElementMap = computed(() => {
   }))
 })
 
-/** R4：被动流派 × 当前出战元素 → 一句推荐；配置/构筑任一缺席就保持空态。 */
+/** R4：外观流派 × 当前出战元素 → 一句徽章推荐；配置/构筑任一缺席就保持空态。 */
 const r4AiSkin = computed(() => {
   const map = passiveElementMap.value
   if (!map.length) return null
   const equipped = store.equippedElements ?? []
-  const target = equipped.find((e) => map.some((m) => m.el === e)) ?? map[0]!.el
+  const target = equipped.find((e) => map.some((m) => m.el === e))
   const row = map.find((m) => m.el === target)
   if (!row) return null
   return {
     element: row.name,
-    rarityPct: rarityDonut.value.find((s) => s.key === 'legendary')?.pct ?? 0,
-    conclusion: `当前构筑偏${row.name}，建议关注${row.name}流派皮肤（${row.count} 款）`,
-    basis: '依据：被动→元素流派映射 / 当前出战元素 · 更新于本次进入',
+    conclusion: `出战技能含${row.name}元素，可试用同流派头像徽章（${row.count} 款；纯外观）`,
+    basis: '依据：图鉴外观流派映射 / 当前出战元素 · 不影响战斗结算',
     keyword: row.name,
   }
 })
 
 function r4FocusSkin() {
   keyword.value = r4AiSkin.value?.keyword ?? ''
-  uni.pageScrollTo({ selector: '.pe-map', duration: 200 })
+  uni.pageScrollTo({ selector: '#skin-results', duration: 200 })
 }
 
 /** G121 稀有度×被动机制矩阵：行=稀有度，列=被动类型，格内款数。 */
@@ -294,14 +288,19 @@ const passiveGroups = computed(() => {
 
 function passiveLabel(p: string): string {
   const map: Record<string, string> = {
-    kinetic_bonus: '动能加成（额外破甲击退）',
-    fire_burn: '燃烧（焰系命中附加一层燃烧）',
-    ice_freeze: '冻结（冰系 20% 概率冻结）',
-    volt_chain: '弹射 +1（电系）',
-    blight_spread: '传播（毒系命中向周围传播 1 层）',
-    boss_breaker: 'BOSS 特攻（反应伤害 +30%）',
+    kinetic_bonus: '动能加成（外观设定）',
+    fire_burn: '燃烧（外观设定）',
+    ice_freeze: '冻结（外观设定）',
+    volt_chain: '弹射 +1（外观设定）',
+    blight_spread: '传播（外观设定）',
+    boss_breaker: 'BOSS 特攻（外观设定）',
   }
   return map[p] ?? p
+}
+
+/** 矩阵列头用的短名：去掉「（外观设定）」后缀，避免一行列头被长文案挤爆。 */
+function passiveShortLabel(p: string): string {
+  return passiveLabel(p).replace('（外观设定）', '')
 }
 /* -------------------------------------------------------------------------- */
 /* R3 冷启动配置加载：深链接/刷新直入时自行拉 /config                             */
@@ -315,7 +314,10 @@ async function doLoadPage(): Promise<void> {
     // 此前本页没有任何加载调用，把「尚未加载」谎报成「皮肤表为空（配置未加载？）」。
     if (!store.loggedIn) {
       const ok = await store.login()
-      if (!ok) return
+      if (!ok) {
+        loadError.value = store.loginError || '登录失败，请重试'
+        return
+      }
     }
     try {
       await store.loadConfig()
@@ -325,7 +327,8 @@ async function doLoadPage(): Promise<void> {
       return
     }
   }
-  pageLoaded = true
+  if (store.loggedIn && store.userId) await store.loadLoadout()
+  pageLoaded = skins.value.length > 0
 }
 
 /** onLoad/onMounted/onShow 可能同时到达；统一走一条幂等加载路径。 */
@@ -341,6 +344,9 @@ onShow(() => { void loadPage() })
 </script>
 
 <style scoped>
+.badge-use { margin-top: 12rpx; min-height: 72rpx; }
+.badge-use[aria-pressed="true"] { color: var(--ok); border-color: var(--ok); }
+.skin-stats-toggle { padding: 12rpx 0; }
 /* G133 被动→元素映射 */
 .pe-map { margin: 8rpx 0; }
 .pe-chip { display: inline-block; background: var(--ice-soft); color: var(--ice); border-radius: 8rpx; padding: 4rpx 12rpx; font-size: 22rpx; margin: 0 8rpx 8rpx 0; }

@@ -14,15 +14,15 @@
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ items.length }}</text>
           <text class="r3-kpi-label">公告总数</text>
-          <text class="r3-kpi-sub">近 7 日新增 {{ r5AnnRecent7 }} 条 · 未读 0（列表无未读字段）</text>
+          <text class="r3-kpi-sub">近 7 日新增 {{ r5AnnRecent7 }} 条 · 按发布时间倒序</text>
         </view>
         <view class="r3-kpi-cell">
           <text class="r3-kpi-num">{{ groupedByMonth.length }}</text>
           <text class="r3-kpi-label">归档月份</text>
         </view>
         <view class="r3-kpi-cell">
-          <text class="r3-kpi-num">{{ r5AnnRecent7 }}</text>
-          <text class="r3-kpi-label">近 7 日新增</text>
+          <text class="r3-kpi-num">{{ r5AnnThisMonth }}</text>
+          <text class="r3-kpi-label">本月新增</text>
         </view>
       </view>
       <view v-if="r5AiAnn.visible" class="r3-ai r5-enter">
@@ -83,6 +83,7 @@
             role="button"
             tabindex="0"
             @keydown.enter="annFilter = f.key"
+            @keydown.space.prevent="annFilter = f.key"
             :aria-pressed="annFilter === f.key"
           >{{ f.label }}</view>
         </view>
@@ -98,7 +99,7 @@
         />
         <text v-if="annKeyword && filteredItems.length === 0" class="muted search-empty-text">
           没有匹配「{{ annKeyword }}」的公告
-          <text role="button" class="link" @click="annKeyword = ''" tabindex="0" @keydown.enter="annKeyword = ''">清除搜索</text>
+          <text role="button" class="link" @click="annKeyword = ''" tabindex="0" @keydown.enter="annKeyword = ''" @keydown.space.prevent="annKeyword = ''">清除搜索</text>
         </text>
         <text v-else-if="filteredItems.length === 0" class="muted">该时间段没有公告。</text>
         <!-- G131 按月份分组归档 -->
@@ -210,13 +211,16 @@ const r5AnnRecent7 = computed(() => {
     return t >= cutoff
   }).length
 })
+const r5AnnThisMonth = computed(() => {
+  const cur = monthKey(new Date().toISOString())
+  return items.value.filter((a) => monthKey(a.published_at) === cur).length
+})
 const r5AiAnn = computed(() => {
   const latest = items.value[0]
   if (!latest) return { visible: false, conclusion: '' }
   // 摘要固定按全部公告的「本月」口径，不随筛选/搜索变化，
   // 避免「本月更新 N 条」取筛选后分组、而「最新」取未过滤 items[0] 导致自相矛盾。
-  const currentMonth = monthKey(new Date().toISOString())
-  const monthCount = items.value.filter((a) => monthKey(a.published_at) === currentMonth).length
+  const monthCount = r5AnnThisMonth.value
   const title = latest.title.length > 18 ? latest.title.slice(0, 18) + '…' : latest.title
   return { visible: true, conclusion: `本月更新 ${monthCount} 条，最新：${title}` }
 })

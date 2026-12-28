@@ -130,7 +130,15 @@
       </view>
       <!-- 第六批 R39：拉取失败与「没成绩」此前都让整块消失，用户分不清。
            显式占位说明「排名暂不可用」，避免把故障误读成自己没上榜。 -->
-      <view v-else-if="!loading" class="card my-rank">
+      <view v-else-if="!loading && !loadError && myRankError" class="card my-rank" role="alert">
+        <view class="my-rank-row">
+          <text class="muted">我的排名</text>
+          <text class="my-rank-none">排名暂不可用</text>
+        </view>
+        <text class="dim">拉取失败：{{ myRankError }}，不代表你没有成绩。</text>
+        <text class="link" role="button" tabindex="0" @click="load()" @keydown.enter="load()" @keydown.space.prevent="load()">重试 →</text>
+      </view>
+      <view v-else-if="!loading && !loadError" class="card my-rank">
         <view class="my-rank-row">
           <text class="muted">我的排名</text>
           <text class="my-rank-none">排名暂不可用</text>
@@ -163,6 +171,8 @@ const loading = ref(false)
 const loadError = ref('')
 /** 我的排名。null 表示还没拿到（加载中或失败）—— 此时不渲染那一块，不显示假名次。 */
 const myRank = ref<MyRank | null>(null)
+/** 榜单可见但我的排名拉取失败原因；与「暂无成绩」区分开，并允许就地重试。 */
+const myRankError = ref('')
 // 第 136 轮：请求序号（模块级 let，非 ref —— 无需响应式）。
 let loadSeq = 0
 
@@ -220,7 +230,7 @@ const scoreBuckets = computed(() => {
     const idx = Math.min(4, Math.floor(s / bucketSize))
     buckets[idx]!.count++
   }
-  if (myScore >= 0) {
+  if (myScore >= 0 && myRank.value && myRank.value.rank > 0) {
     const idx = Math.min(4, Math.floor(myScore / bucketSize))
     buckets[idx]!.mine = true
   }
@@ -272,7 +282,7 @@ function formatScore(v: number): string {
 const r4AiRank = computed(() => {
   const mine = myRank.value
   const buckets = scoreBuckets.value
-  if (!mine || !buckets.length) return null
+  if (!mine || mine.rank <= 0 || !buckets.length) return null
   const band = buckets.find((b) => b.mine)
   const need = chaseGap.value?.toAbove
   return {
@@ -311,16 +321,21 @@ async function load() {
   const type = curType.value
   loading.value = true
   loadError.value = ''
+  myRankError.value = ''
   try {
     // 两个请求并发：榜单是公开的、我的排名需要鉴权，互不依赖。
     // ⚠️ 我的排名**失败不能连累榜单** —— 榜照样能看，只是少一条「我在哪」。
     const [res, mine] = await Promise.all([
       api.fetchLeaderboard(type),
-      api.fetchMyRank(type).catch(() => null),
+      api.fetchMyRank(type).then(
+        (v) => ({ rank: v, error: '' }),
+        (e: Error) => ({ rank: null, error: e?.message || '请稍后重试' }),
+      ),
     ])
     if (seq !== loadSeq) return // 已有更新的请求，丢弃本陈旧响应
     items.value = res.items ?? []
-    myRank.value = mine
+    myRank.value = mine.rank
+    myRankError.value = mine.error
   } catch (e) {
     if (seq !== loadSeq) return
     const msg = (e as Error).message || '榜单加载失败'
@@ -334,6 +349,7 @@ async function load() {
 }
 
 function switchTab(key: string) {
+  items.value = []
   curType.value = key
   // 先清掉旧榜的名次：否则切 tab 的一瞬间会显示**上一个榜**的名次，
   // 而那两个数字看起来都合理，玩家不会察觉是错的。

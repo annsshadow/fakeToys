@@ -15,9 +15,10 @@
           <view class="stage-hero-meter">
             <view class="stage-hero-meter-head">
               <text class="muted">章节推进</text>
-              <text class="mono">{{ chapterStars }}★ / {{ chapterTotal }}★</text>
+              <text v-if="starsReady" class="mono">{{ chapterStars }}★ / {{ chapterTotal }}★</text>
+              <text v-else class="dim">{{ starsLoadError ? '星数不可用' : '加载中…' }}</text>
             </view>
-            <view class="stage-hero-track">
+            <view v-if="starsReady" class="stage-hero-track">
               <view
                 class="stage-hero-meter-fill"
                 :style="{ width: chapterTotal ? (chapterStars / chapterTotal * 100) + '%' : '0%' }"
@@ -32,7 +33,7 @@
             </view>
           </view>
         </view>
-        <view class="stage-hero-cta" role="button" tabindex="0" @click="enter(activeLevelId)" @keydown.enter="enter(activeLevelId)">继续挑战 · 第 {{ activeLevelId }} 关 →</view>
+        <view class="stage-hero-cta" role="button" tabindex="0" @click="enter(activeLevelId)" @keydown.enter="enter(activeLevelId)" @keydown.space.prevent="enter(activeLevelId)">{{ activeLevelId > store.unlockedLevel ? '预览未解锁关卡' : '查看战前详情' }} · 第 {{ activeLevelId }} 关 →</view>
       </view>
 
       <!-- R5：作战推进眉题 + 当前存档指标 + 规则引擎推进建议 -->
@@ -41,7 +42,7 @@
         <text class="section-kicker-en">FRONT ANALYSIS · RULE ENGINE</text>
         <text class="r3-ai-badge">AI</text>
       </view>
-      <view v-if="!store.configLoading && chapterLevels.length" class="r3-kpi r5-enter">
+      <view v-if="!store.configLoading && chapterLevels.length && starsReady" class="r3-kpi r5-enter">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ chapterStars }}/{{ chapterTotal }}</text>
           <text class="r3-kpi-label">本章星级</text>
@@ -63,7 +64,7 @@
           <text class="r3-ai-engine">规则引擎</text>
         </view>
         <text class="r3-ai-conclusion">{{ r5AiStage.conclusion }}</text>
-        <text class="r3-ai-basis">依据：关卡曲线/地形/星数 · 当前存档 · 更新于本次进入 · 机制字段 is_boss / 敌种 id / 地形 id</text>
+        <text class="r3-ai-basis">依据：关卡曲线/地形/星数 · 当前存档 · 更新于本次进入 · 关卡首领/敌种/地形配置</text>
         <text class="r3-ai-cta" role="button" @click="r5GoLevel()" tabindex="0" @keydown.enter="r5GoLevel()">{{ r5AiStage.ctaText }}</text>
       </view>
 
@@ -124,7 +125,7 @@
         <!-- M1（t231）：失败不能再显示成 0/总（假数据）。 -->
         <text v-else-if="starsLoadError" class="dim" role="button" tabindex="0" @click="refreshStars" @keydown.enter="refreshStars">星数不可用 · 重试 →</text>
         <text v-else class="mono">{{ chapterStars }} / {{ chapterTotal }}</text>
-        <view v-if="!starsLoadError" class="chapter-star-track">
+        <view v-if="starsReady" class="chapter-star-track">
           <view
             class="chapter-star-fill"
             :style="{ width: chapterTotal ? (chapterStars / chapterTotal * 100) + '%' : '0%' }"
@@ -188,7 +189,7 @@
       </view>
 
       <!-- G115 本章体力预算 -->
-      <view v-if="energyBudget.count > 0" class="card energy-budget">
+      <view v-if="starsReady && energyBudget.count > 0" class="card energy-budget">
         <view class="card-title">清章体力预算<text class="dim">剩 {{ energyBudget.count }} 关未通关</text></view>
         <text class="dim">总消耗 {{ energyBudget.cost }} · 通关返还 {{ energyBudget.back }} · 净消耗 {{ energyBudget.net }}</text>
       </view>
@@ -199,13 +200,14 @@
         <view v-for="b in bossLevels" :key="b.id" class="bl-row">
           <text class="bl-name">第 {{ b.id }} 关 · {{ b.name }}</text>
           <text class="dim">难度 {{ b.difficulty }}‰</text>
-          <text v-if="b.stars > 0" class="bl-cleared">★{{ b.stars }}</text>
+          <text v-if="!starsReady" class="dim">—</text>
+          <text v-else-if="b.stars > 0" class="bl-cleared">★{{ b.stars }}</text>
           <text v-else class="dim">未通关</text>
         </view>
       </view>
 
       <!-- G63 全章节星级总览：整体进度 + 每章完成度，跨章节推进度一眼可见 -->
-      <view v-if="starsLoaded && chapterOverview.length" class="card overview-card r3-data-grid">
+      <view v-if="starsReady && chapterOverview.length" class="card overview-card r3-data-grid">
         <view class="card-title">
           <text>全局进度</text>
           <text class="mono">{{ allStars }} / {{ allStarCap }} ★</text>
@@ -287,6 +289,7 @@
           <text class="mono">{{ energyCostText }}</text>
         </view>
         <view class="info-row"><text class="muted">元素层数上限</text><text class="mono">{{ selected.element_cap }}</text></view>
+        <text v-if="store.wallet.tokens?.revive_token" class="dim">开战将自动使用 1 枚复活币，当前持有 {{ store.wallet.tokens.revive_token }} 枚。</text>
         <view v-if="selected.terrain && selected.terrain.length" class="info-row">
           <text class="muted">地形</text>
           <text>{{ selected.terrain.map((t) => terrainName(t.kind)).join('、') }}</text>
@@ -302,7 +305,21 @@
           <text class="terrain-note-descr">{{ terrainDescr(t.kind) }}</text>
         </view>
         <!-- 敌人组成预览（2026-10-31 新一轮第 29 轮） -->
-        <view v-if="detailWaves.length" class="wave-list">
+        <!-- 敌人预览拉取失败时如实说明并给重试：此前整块静默消失，
+             玩家只会看到「击杀金币预估」莫名不见，分不清「这关没有敌人」与「没拉到」。 -->
+        <view v-if="detailWavesError" class="card detail-load-error" role="alert" style="border-color: var(--bad)">
+          <text class="muted" style="color: var(--bad)">敌人组成加载失败：击杀金币预估暂不可用</text>
+          <view
+            class="btn detail-load-error-retry"
+            role="button"
+            tabindex="0"
+            aria-label="重试加载敌人组成"
+            @click="loadLevelDetail(selected)"
+            @keydown.enter="loadLevelDetail(selected)"
+            @keydown.space.prevent="loadLevelDetail(selected)"
+          >重试</view>
+        </view>
+        <view v-else-if="detailWaves.length" class="wave-list">
           <text class="muted" style="display: block; margin-bottom: 4rpx">敌人组成</text>
           <view v-for="(w, wi) in detailWaves" :key="wi" class="wave-row">
             <text class="muted">第 {{ wi + 1 }} 波</text>
@@ -356,6 +373,7 @@
       </view>
       <!-- t535 ④：toast 一闪而过，这里常驻一行「差多少」，并配可重复的 shake -->
       <text v-if="energyGateText" class="energy-gate-text" role="status" aria-live="polite">{{ energyGateText }}</text>
+      <view v-if="energyGateText && canEnter" class="btn" role="button" tabindex="0" @click="goSupply" @keydown.enter="goSupply" @keydown.space.prevent="goSupply">去商城补充体力 →</view>
 
       <!-- 连续失败时展示针对性诊断（L-1） -->
       <view v-if="diagnoseInfo" class="card" style="border-color: var(--warn)">
@@ -374,7 +392,7 @@
           <text>个人突破档案</text>
           <text class="tag tag-neutral">近 {{ coachWindowDays }} 天</text>
         </text>
-        <text class="muted r21-coach-window">{{ coachResp?.window_from }} ~ {{ coachResp?.window_to }}</text>
+        <text v-if="coachResp" class="muted r21-coach-window">{{ coachResp.window_from }} ~ {{ coachResp.window_to }}</text>
 
         <view v-if="coachRows.length" class="r21-coach-list">
           <view v-for="row in coachRows" :key="row.level_id" class="r21-coach-row" :data-r21-level="row.level_id">
@@ -391,15 +409,27 @@
             <text class="r21-coach-tip">{{ row.coach.title }}：{{ row.coach.detail }}</text>
           </view>
         </view>
-        <view v-else class="r21-coach-empty">近 30 天无关卡尝试记录</view>
+        <view v-else class="r21-coach-empty">{{ coachResp ? '近 30 天无关卡尝试记录' : '个人突破档案暂不可用' }}</view>
+        <!-- 教练拉取失败时补重试入口：此前只有「暂不可用」一句话，玩家无从恢复。 -->
+        <view v-if="coachLoadError" class="r21-coach-retry">
+          <view
+            class="btn"
+            role="button"
+            tabindex="0"
+            aria-label="重试加载个人突破档案"
+            @click="loadCoach()"
+            @keydown.enter="loadCoach()"
+            @keydown.space.prevent="loadCoach()"
+          >重新加载 →</view>
+        </view>
 
-        <view class="r21-ai-note" role="note">
+        <view v-if="coachRows.length" class="r21-ai-note" role="note">
           <text class="r21-ai-title">AI · 卡点教练</text>
           <text class="r21-ai-conclusion">{{ coachConclusion }}</text>
-          <text class="r21-ai-basis">依据：近 30 天 battle_records 的 level_id/result/wave_reached 聚合；连续失利沿用 StuckThreshold=2</text>
-          <text class="r21-coach-cta" role="button" tabindex="0" @click="goCoachLevel" @keydown.enter="goCoachLevel">去补强 →</text>
+          <text class="r21-ai-basis">依据：近 30 天的挑战次数、胜场与最高波次。连续失利 2 次会标记为卡点。</text>
+          <text class="r21-coach-cta" role="button" tabindex="0" @click="goCoachLevel" @keydown.enter="goCoachLevel" @keydown.space.prevent="goCoachLevel">查看该关详情 →</text>
         </view>
-        <text class="r21-honesty-note">本卡为辅助诊断，不参与结算、score、星级、loot；权威结果以 replay_hash 为准。</text>
+        <text class="r21-honesty-note">仅作辅助诊断，不参与结算，不会影响得分、星级或掉落。</text>
       </view>
     </view>
   </view>
@@ -437,12 +467,15 @@ const stars = ref<Record<number, number>>({})
 const starsLoaded = ref(false)
 /** M1（t231）：星级拉取失败要显示「不可用」，不能伪装成 0 星。 */
 const starsLoadError = ref(false)
+const starsReady = computed(() => starsLoaded.value && !starsLoadError.value)
 /** 开始战斗的导航在途锁：双击只进一个战斗页，避免叠加实例重复扣体力。 */
 const battleNavigating = ref(false)
 const diagnoseInfo = ref<any>(null)
 
 /** R21 个人卡点教练（近 30 天关卡聚合；辅助诊断，权威看 replay_hash）。 */
 const coachResp = ref<api.LevelCoachResp | null>(null)
+/** 教练接口拉取失败：与「真的没有尝试记录」区分，并给重试入口。 */
+const coachLoadError = ref(false)
 const coachWindowDays = computed(() => coachResp.value?.window_days ?? 30)
 const coachRows = computed<api.LevelCoachItem[]>(() => {
   const items = coachResp.value?.items
@@ -456,18 +489,16 @@ function r21Wave(v: unknown): string {
 const coachConclusion = computed(() => {
   const top = coachRows.value[0]
   if (!top) return '近30天暂无足够记录生成教练建议。'
-  return `近30天该关尝试 ${top.attempts} 次、胜 ${top.wins} 次、最好到第 ${top.best_wave} 波，建议先补强。`
+  return `近30天第 ${top.level_id} 关尝试 ${top.attempts} 次、胜 ${top.wins} 次、最好到第 ${top.best_wave} 波。`
 })
 function goCoachLevel() {
   const top = coachRows.value[0]
   if (!top) return
   // 只在本页内切到目标关卡，不新造路由；权威状态仍由服务端裁定
   const lv = store.levelMap.get(top.level_id)
-  if (lv) curChapter.value = lv.chapter
-  selectedId.value = top.level_id
-  void nextTick(() => {
-    uni.pageScrollTo({ selector: '#level-detail', duration: 250 })
-  })
+  if (!lv) return uni.showToast({ title: '该关卡暂不可用', icon: 'none' })
+  curChapter.value = lv.chapter
+  enter(lv.id)
 }
 
 const chapters = computed(() => store.config?.chapters ?? [])
@@ -607,7 +638,7 @@ const selected = computed<LevelSummary | null>(() => {
  * 点选后就是被点中的那关 ——「当前」徽章与呼吸描边都跟着它走。
  * 「最新」仍然由 store.unlockedLevel 单独表达，两者不再混淆。
  */
-const activeLevelId = computed(() => selected.value?.id ?? store.unlockedLevel)
+const activeLevelId = computed(() => selected.value?.id ?? chapterLevels.value[0]?.id ?? store.unlockedLevel)
 
 /** R5：按章内难度最大爬升点给出推进建议，输入全部来自当前存档。 */
 const r5AiStage = computed(() => {
@@ -636,6 +667,13 @@ const r5AiStage = computed(() => {
 })
 function r5GoLevel(): void {
   const r = r5AiStage.value
+  if (!chapterLevels.value.length) {
+    const latest = store.levelMap.get(store.unlockedLevel)
+    if (!latest) return void retryConfig()
+    curChapter.value = latest.chapter
+    enter(latest.id)
+    return
+  }
   if (!r.unlocked) {
     uni.navigateTo({ url: '/pages/equipment/equipment' })
     return
@@ -653,6 +691,8 @@ const canEnter = computed(() => !!selected.value && selected.value.id <= store.u
  * 试错。`/levels/:id` 本就返回完整波次，这里按需拉取并展示每波敌人。
  */
 const detailWaves = ref<Wave[]>([])
+/** 敌人组成拉取失败（与「这关没敌人」区分，并给重试）。 */
+const detailWavesError = ref(false)
 
 const enemyNameMap = computed(() => {
   const m = new Map<number, string>()
@@ -689,21 +729,31 @@ function enemyThreatTag(id: number): string {
 // 没有序号守卫时旧关的 waves 会覆盖新关预览（「击杀金币（约 N 只）」显示成上一关）。
 // 与 battles.vue 的 listReqSeq / signin.vue 的 loadSeq 同一策略。
 let detailReqSeq = 0
-watch(selected, async (lv) => {
+/**
+ * 当前关的敌人组成（`/levels/:id` 的完整波次）。
+ *
+ * 失败时置 `detailWavesError`：详情卡会显示「加载失败 + 重试」，
+ * 而不是静默消失 —— 玩家此前只看到「击杀金币预估」莫名不见，
+ * 分不清「这关没有敌人」与「没拉到数据」。
+ */
+async function loadLevelDetail(lv: LevelSummary | null): Promise<void> {
   const seq = ++detailReqSeq
-  if (!lv) {
-    detailWaves.value = []
-    return
-  }
+  detailWaves.value = []
+  detailWavesError.value = false
+  if (!lv) return
   try {
     const detail = await api.fetchLevel(lv.id)
     if (seq !== detailReqSeq) return
     detailWaves.value = detail.waves ?? []
   } catch {
-    // 敌人预览是辅助信息，拉取失败不阻塞选关
+    // 敌人预览是辅助信息，拉取失败不阻塞选关，但必须可解释、可重试。
     if (seq !== detailReqSeq) return
     detailWaves.value = []
+    detailWavesError.value = true
   }
+}
+watch(selected, (lv) => {
+  void loadLevelDetail(lv)
 }, { immediate: true })
 
 /**
@@ -798,7 +848,7 @@ function chapterAllCleared(id: number): boolean {
 }
 
 function starOf(id: number): number {
-  return stars.value[id] ?? 0
+  return starsReady.value ? stars.value[id] ?? 0 : 0
 }
 
 function terrainName(kind: string): string {
@@ -807,7 +857,7 @@ function terrainName(kind: string): string {
 
 function switchChapter(id: number) {
   curChapter.value = id
-  selectedId.value = 0
+  selectedId.value = chapterLevels.value.some((level) => level.id === store.unlockedLevel) ? 0 : chapterLevels.value[0]?.id ?? 0
   diagnoseInfo.value = null
 }
 
@@ -821,6 +871,10 @@ function enter(id: number) {
   })
 }
 
+function goSupply() {
+  uni.navigateTo({ url: '/subPackages/extra/pages/shop/shop', fail: () => uni.showToast({ title: '商城打开失败，请重试', icon: 'none' }) })
+}
+
 function startBattle() {
   // 导航在途锁（synchronous）：双击 / 连点只进一个战斗页。
   // navigateTo 是同步的，两个 battle.vue 实例会各自 onLoad→api.startBattle，
@@ -828,10 +882,11 @@ function startBattle() {
   if (battleNavigating.value) return
   // t535 ④：体力不足必须给出可见反馈，而不是静默。toast 一闪而过，
   // 所以再配按钮抖动（可重复）与按钮旁常驻的差额文案。
-  // 注意：这不改变既有契约 —— 可进入的关卡仍照常导航，真正的门禁在服务端。
   if (selected.value && store.wallet.energy < (selected.value.energy_cost ?? 0)) {
     uni.showToast({ title: '体力不足', icon: 'none' })
     triggerEnergyShake()
+    void store.refreshWallet()
+    return
   }
   if (!canEnter.value || !selected.value) {
     return
@@ -846,15 +901,19 @@ function startBattle() {
   // fail/complete 都是异步回调：同步双击的第二次 tap 发生在回调之前，
   // 仍被锁挡住 —— 「双击只导航一次」的成功路径语义不变。
   const resetNavLock = () => { battleNavigating.value = false }
+  const navFailed = () => {
+    resetNavLock()
+    uni.showToast({ title: '战斗页打开失败，请重试', icon: 'none' })
+  }
   try {
     uni.navigateTo({
       url: `/pages/battle/battle?level=${selected.value.id}`,
-      fail: resetNavLock,
+      fail: navFailed,
       complete: resetNavLock,
     })
   } catch {
     // navigateTo 同步抛错（参数异常 / mock 抛错）同样复位，避免锁残留。
-    resetNavLock()
+    navFailed()
   }
 }
 
@@ -865,15 +924,19 @@ function startBattle() {
  * 刚拿到的星星**不亮**（要退出重进才更新）。
  * 玩家看到的是「我明明通关了，但没给星」。
  */
+let starsSeq = 0
 async function refreshStars(): Promise<void> {
-  starsLoaded.value = true
+  const seq = ++starsSeq
   try {
     const r = await api.fetchMyStars()
-    stars.value = r.stars
+    if (seq !== starsSeq) return
+    stars.value = r.stars ?? {}
     starsLoadError.value = false
   } catch {
     // M1（t231）：失败信息要上屏（星数不可用 + 重试），不能静默显示 0 星。
-    starsLoadError.value = true
+    if (seq === starsSeq) starsLoadError.value = true
+  } finally {
+    if (seq === starsSeq) starsLoaded.value = true
   }
 }
 
@@ -887,19 +950,41 @@ async function retryConfig(): Promise<void> {
 }
 
 /** 诊断与个人教练：首屏 onLoad 与从战斗返回 onShow 共用，避免返回后读数陈旧。 */
+let diagnosisSeq = 0
 async function refreshDiagnosisAndCoach(): Promise<void> {
+  const seq = ++diagnosisSeq
+  const target = selected.value?.id ?? store.unlockedLevel
   try {
-    const d = await api.diagnose(selected.value?.id ?? store.unlockedLevel)
-    diagnoseInfo.value = d && d.stuck && d.stage !== 'unclear' ? d : null
+    const d = await api.diagnose(target)
+    if (seq !== diagnosisSeq) return
+    diagnoseInfo.value = target === (selected.value?.id ?? store.unlockedLevel) && d && d.stuck && d.stage !== 'unclear' ? d : null
   } catch {
+    if (seq !== diagnosisSeq) return
     /* 诊断不可用不阻塞选关；清掉上一次的卡关诊断，避免误导 */
     diagnoseInfo.value = null
   }
   try {
-    coachResp.value = await api.fetchMyLevelCoach(30)
+    const coach = await api.fetchMyLevelCoach(30)
+    if (seq === diagnosisSeq) coachResp.value = coach
+    coachLoadError.value = false
   } catch {
+    if (seq !== diagnosisSeq) return
     coachResp.value = null
+    coachLoadError.value = true
   }
+}
+
+/** 教练接口失败后的重试：只重拉教练，不动卡关诊断。 */
+function loadCoach(): void {
+  void (async () => {
+    try {
+      const coach = await api.fetchMyLevelCoach(30)
+      coachResp.value = coach
+      coachLoadError.value = false
+    } catch {
+      coachLoadError.value = true
+    }
+  })()
 }
 
 /** 从战斗页返回时刷新星级与诊断/教练。 */
@@ -921,11 +1006,9 @@ onShow(() => {
 onLoad(async (query) => {
   if (!store.loggedIn) await store.login()
   const lv = Number(query?.level ?? 0)
-  if (lv > 0) {
-    const target = store.levelMap.get(lv)
-    if (target) curChapter.value = target.chapter
-    selectedId.value = lv
-  }
+  const target = store.levelMap.get(lv > 0 ? lv : store.unlockedLevel)
+  if (target) curChapter.value = target.chapter
+  selectedId.value = lv > 0 ? lv : 0
   // 星级以服务端的 level_stars（历史 GREATEST）为准：
   // 不拉这份数据，stars.value 永远空，starOf() 恒为 0，
   // 「已通关」与星级行在选关页永远不亮。
@@ -1150,8 +1233,8 @@ onMounted(() => {
 /* R41 当前关播放键：呼吸提醒「这关可打」 */
 .play-glyph {
   position: absolute;
-  right: 12rpx;
-  top: 12rpx;
+  left: 10rpx;
+  bottom: 8rpx;
   font-size: 20rpx;
   color: var(--fire);
   animation: play-pulse 1.6s ease-in-out infinite;
@@ -1223,6 +1306,8 @@ onMounted(() => {
 }
 
 .level-badge.terrain {
+  left: 8rpx;
+  right: auto;
   color: var(--kinetic);
 }
 
@@ -1277,6 +1362,14 @@ onMounted(() => {
 /* 敌人组成预览（2026-10-31 新一轮第 29 轮） */
 .wave-list {
   margin-top: 8rpx;
+}
+/* 敌人预览拉取失败：与真空态区分，重试入口与其它按钮同宽。 */
+.detail-load-error {
+  margin-top: 8rpx;
+}
+.detail-load-error .btn {
+  margin-top: 8rpx;
+  font-size: 24rpx;
 }
 .wave-row {
   display: flex;
@@ -1508,6 +1601,8 @@ onMounted(() => {
 .r21-row-stats { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 6rpx; font-size: 24rpx; color: var(--text-2); }
 .r21-coach-tip { display: block; margin-top: 6rpx; color: var(--text-2); }
 .r21-coach-empty { margin-top: 12rpx; color: var(--text-2); }
+.r21-coach-retry { margin-top: 8rpx; }
+.r21-coach-retry .btn { font-size: 24rpx; }
 .r21-ai-note { margin-top: 14rpx; padding: 12rpx; background: rgba(88,166,255,.08); border-radius: var(--radius); }
 .r21-ai-title { display: block; font-weight: 600; color: var(--accent, var(--text-2)); }
 .r21-ai-conclusion { display: block; margin-top: 6rpx; }

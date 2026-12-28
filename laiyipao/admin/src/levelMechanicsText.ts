@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** R34：Wiki 关卡机制字段的确定性展示格式化，纯函数、无副作用。 */
 
-export const MECHANISM_EMPTY = '—'
+import { MECHANISM_EMPTY } from '@/enemyMechanicsText'
+
+export { MECHANISM_EMPTY }
 
 function positiveInt(v: unknown): number | null {
   return typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null

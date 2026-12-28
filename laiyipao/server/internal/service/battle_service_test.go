@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"testing"
 	"time"
 
@@ -535,8 +536,85 @@ func TestLoadoutOutOfRangeSlot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Loadout 失败：%v", err)
 	}
-	if len(slots) != MaxActiveSlots {
-		t.Errorf("返回长度应恒为 %d，实际 %d", MaxActiveSlots, len(slots))
+	active, err := ts.ActiveSlotsFor(ctx, uid)
+	if err != nil {
+		t.Fatalf("ActiveSlotsFor 失败：%v", err)
+	}
+	if len(slots) != active {
+		t.Errorf("返回长度应等于当前可用主动槽 %d，实际 %d", active, len(slots))
+	}
+}
+
+// TestExtraSlotMasteryUnlocksLoadoutSlot 专精额外插槽必须从专精页一路打通到
+// 出战保存、读取与战斗快照，未点亮时第 5 个主动槽必须被拒绝。
+func TestExtraSlotMasteryUnlocksLoadoutSlot(t *testing.T) {
+	ts := openTestService(t)
+	ctx := context.Background()
+	uid := ts.newUser(t, ctx)
+	ts.exec(t, `INSERT INTO user_skills (user_id, skill_id)
+	            SELECT $1, id FROM skills WHERE kind = 'active'
+	            ORDER BY id LIMIT 5
+	            ON CONFLICT (user_id, skill_id) DO NOTHING`, uid)
+	var activeSkillIDs []int
+	if err := ts.pool.QueryRow(ctx, `
+		SELECT array_agg(us.skill_id ORDER BY us.skill_id) FROM (
+			SELECT us.skill_id FROM user_skills us JOIN skills s ON s.id = us.skill_id
+			 WHERE us.user_id = $1 AND s.kind = 'active' ORDER BY us.skill_id LIMIT 5) us`, uid).Scan(&activeSkillIDs); err != nil {
+		t.Fatalf("取主动技能失败：%v", err)
+	}
+	if len(activeSkillIDs) < 5 {
+		t.Fatalf("种子主动技能不足 5 个：%v", activeSkillIDs)
+	}
+	five := []int{activeSkillIDs[0], activeSkillIDs[1], activeSkillIDs[2], activeSkillIDs[3], activeSkillIDs[4]}
+
+	active, err := ts.ActiveSlotsFor(ctx, uid)
+	if err != nil {
+		t.Fatalf("ActiveSlotsFor 失败：%v", err)
+	}
+	if active != int(domain.ActiveSlots) {
+		t.Fatalf("新号可用主动槽应为 %d，实际 %d", domain.ActiveSlots, active)
+	}
+	if _, err := ts.SaveLoadout(ctx, uid, SaveLoadoutInput{SkillIDs: five}); !errors.Is(err, ErrBadInput) {
+		t.Fatalf("未点额外插槽时保存 5 槽应拒绝，实际 %v", err)
+	}
+
+	var slotNode, fam string
+	if err := ts.pool.QueryRow(ctx,
+		`SELECT id, family FROM mastery_nodes WHERE kind = 'extra_slot' ORDER BY id LIMIT 1`).Scan(&slotNode, &fam); err != nil {
+		t.Skipf("无额外插槽节点：%v", err)
+	}
+	ts.exec(t, `UPDATE user_progress SET mastery_points = 50 WHERE user_id = $1`, uid)
+	ts.exec(t, `INSERT INTO user_mastery_nodes (user_id, node_id)
+	            SELECT $1, id FROM mastery_nodes
+	            WHERE family = $2 AND layer < 3 AND slot < 2
+	            ON CONFLICT DO NOTHING`, uid, fam)
+	ts.exec(t, `INSERT INTO user_mastery_nodes (user_id, node_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, uid, slotNode)
+
+	active, err = ts.ActiveSlotsFor(ctx, uid)
+	if err != nil {
+		t.Fatalf("点亮后 ActiveSlotsFor 失败：%v", err)
+	}
+	if active < 5 {
+		t.Fatalf("点亮额外插槽后可用主动槽应 ≥5，实际 %d", active)
+	}
+	saved, err := ts.SaveLoadout(ctx, uid, SaveLoadoutInput{SkillIDs: five})
+	if err != nil {
+		t.Fatalf("点亮后保存 5 槽失败：%v", err)
+	}
+	slots, err := ts.Loadout(ctx, uid)
+	if err != nil {
+		t.Fatalf("Loadout 失败：%v", err)
+	}
+	if len(slots) != active || !reflect.DeepEqual(slots[:5], saved) {
+		t.Fatalf("读回槽位与可用槽数不符：slots=%v active=%d saved=%v", slots, active, saved)
+	}
+	snapshot, err := ts.LoadBuildSnapshot(ctx, uid)
+	if err != nil {
+		t.Fatalf("LoadBuildSnapshot 失败：%v", err)
+	}
+	got, ok := snapshot["active_slots"].(int)
+	if !ok || got != active {
+		t.Errorf("战斗快照 active_slots = %v，应与出战槽位 %d 一致", snapshot["active_slots"], active)
 	}
 }
 

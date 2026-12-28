@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** R41：Wiki 章节元数据的确定性展示格式化，纯函数、无副作用。 */
-import { MECHANISM_EMPTY } from './levelMechanicsText'
+import { MECHANISM_EMPTY } from '@/enemyMechanicsText'
 
 export { MECHANISM_EMPTY }
 

@@ -48,6 +48,11 @@ export function r10GemGainCacheKey(userId: number, gemId: number): string {
   return 'lyp:r10:gem-gain:' + userId + ':' + gemId
 }
 
+/** 最近一次写收益缓存的宝石 id（同账号），用于宝石页展示「哪颗宝石」的最近收益。 */
+export function r10GemGainLastKey(userId: number): string {
+  return 'lyp:r10:gem-gain-last:' + userId
+}
+
 /** 佩戴/卸下写成功后由调用方采集：before = 写前快照，after = 写并 refreshProfile 后的 /me 快照。 */
 export async function captureGemGain(before: unknown): Promise<Record<string, unknown> | null> {
   try {

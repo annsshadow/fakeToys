@@ -108,9 +108,7 @@ onActivated(() => {
       <div class="page-heading">
         <div class="page-title">装备 · 宝石 · 皮肤</div>
       <p class="page-subtitle">
-        装备带元素标签。与技能<strong>同系</strong>给反应伤害大幅加成（<code>SynergySameFamilyPct=300</code>），
-        异系只给少量直接伤害（<code>SynergyOtherFamilyPct=100</code>）——
-        所以装备和技能必须成套配，单独堆装备收益很低。
+        已穿戴装备与出战技能<strong>同系</strong>时计入构筑契合评分，不额外增加伤害。战斗属性看装备的攻击与护甲。
       </p>
       </div>
     </div>
@@ -197,6 +195,7 @@ onActivated(() => {
 
       <!-- 皮肤 -->
       <el-tab-pane label="皮肤" name="skins">
+        <p class="page-subtitle">皮肤可用作本机头像徽章，被动词条仅供预览，不参与战斗。</p>
         <el-table :data="skins" size="small" stripe class="data-grid" style="font-variant-numeric: tabular-nums">
           <el-table-column prop="id" label="ID" width="55" />
           <el-table-column prop="name" label="名称" min-width="130" />

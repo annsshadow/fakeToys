@@ -1,6 +1,11 @@
 <template>
   <view class="page-root">
     <view class="pad safe-bottom">
+      <view v-if="!loading && !mainLoadError" class="bag-summary" role="button" tabindex="0" :aria-expanded="summaryOpen" @click="summaryOpen = !summaryOpen" @keydown.enter="summaryOpen = !summaryOpen" @keydown.space.prevent="summaryOpen = !summaryOpen">
+        <text>已上阵 {{ selected.filter(Boolean).length }}/{{ store.activeSlots }} · 已穿戴 {{ equippedContribution.count }} 件</text>
+        <text class="link">{{ summaryOpen ? '收起' : '构筑分析' }} {{ summaryOpen ? '▴' : '▾' }}</text>
+      </view>
+      <view v-show="summaryOpen && !mainLoadError">
       <!-- R12 跨系统成长优先级：与首页 aiInsight 同源口径，四页统一短板结论 -->
       <view v-if="r12Priority" class="r12-priority r12-priority-enter">
         <view class="r12-priority-head">
@@ -16,7 +21,7 @@
       <view v-if="!loading && r4AiBag" class="r3-kpi r4-kpi r4-enter polish-surface polish-lift polish-rise">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ r4AiBag.elementCount }} 种元素</text>
-          <text class="r3-kpi-label">出战槽 {{ r4AiBag.slotCount }}/4 · 构筑侦察</text>
+          <text class="r3-kpi-label">出战槽 {{ r4AiBag.slotCount }}/{{ store.activeSlots }} · 构筑侦察</text>
           <text class="r3-kpi-sub">技能表 {{ allSkills.length }} 项 · 当前存档</text>
         </view>
         <view class="r3-kpi-cell"><text class="r3-kpi-num">{{ gemsLoadError ? '—' : ownedGems.length }}</text><text class="r3-kpi-label">已拥有宝石</text></view>
@@ -32,6 +37,7 @@
         <text class="r3-ai-basis">{{ r4AiBag.basis }}</text>
         <view class="r3-ai-cta" @click="r4GoBag()" role="button" tabindex="0" @keydown.enter="r4GoBag()">去技能槽 →</view>
       </view>
+      </view>
       <!-- 加载中 / 空态（2026-10-21 P6-1）-->
       <view v-if="loading" class="card" role="status" aria-busy="true" aria-label="数据加载中">
         <text class="muted">加载中…</text>
@@ -43,7 +49,7 @@
         :message="mainLoadError"
         @retry="loadMainData"
       />
-      <view v-else-if="allSkills.length === 0" class="r3-empty r4-empty" aria-live="polite" role="status">
+      <view v-else-if="bagTab === 'skills' && allSkills.length === 0" class="r3-empty r4-empty" aria-live="polite" role="status">
         <text class="r3-empty-slot">AI</text>
         <text class="r3-empty-title">还没有可用技能</text>
         <text class="r3-empty-reason">技能表尚未下发，先去关卡页打一场，配置到位后再回来配装。</text>
@@ -56,25 +62,25 @@
         数据加载、测试断言（wrapper.text()）与交互触发都不受影响。
         「合成配方」卡与「熔炼」卡渲染同一份 recipes，前者删除（信息重复）。
       -->
-      <view v-if="!loading && allSkills.length" class="chip-row bag-tabs r3-filter r4-filter">
+      <view class="chip-row bag-tabs r3-filter r4-filter">
         <text
           v-for="t in bagTabDefs"
           :key="t.key"
           class="chip r3-chip tap"
           :class="{ hit: bagTab === t.key, active: bagTab === t.key }"
           role="button" tabindex="0" :aria-pressed="bagTab === t.key"
-          @click="bagTab = t.key" @keydown.enter="bagTab = t.key"
-        >{{ t.label }}<text class="tab-count">{{ tabCount(t.key) }}</text></text>
+          @click="bagTab = t.key" @keydown.enter="bagTab = t.key" @keydown.space.prevent="bagTab = t.key"
+        >{{ t.label }}<text class="tab-count">{{ loading || (t.key === 'gear' && equipError) || (t.key === 'gems' && gemsLoadError) ? '—' : tabCount(t.key) }}</text></text>
       </view>
       <!-- 技能槽配置 -->
       <view v-show="bagTab === 'skills'" class="card">
-        <text class="card-title">出战技能（最多 4 个主动槽）</text>
+        <text class="card-title">出战技能（{{ store.activeSlots }} 个主动槽）</text>
         <text class="muted" style="display: block; margin-bottom: 16rpx">
           技能携带的元素决定你能打出哪些反应链。凑齐 2 种以上元素才能触发大部分反应。
         </text>
         <view class="slots r3-data-grid r4-grid">
           <view
-            v-for="i in 4"
+            v-for="i in store.activeSlots"
             :key="i"
             class="slot"
             :class="{ empty: !selected[i - 1] }"
@@ -107,7 +113,8 @@
         <view class="heat-budget">
           <view class="hb-head">
             <text class="dim">出战热量 {{ heatBudget.used }} / {{ heatBudget.cap }}</text>
-            <text v-if="heatBudget.pct >= 100" class="hb-warn">会过热！</text>
+            <text v-if="heatBudget.pct >= 100" class="hb-warn">满轮会过热</text>
+            <text class="dim hb-cool">战斗每秒自然散热 10 点</text>
           </view>
           <view class="hb-track"><view class="hb-fill" :style="{ width: heatBudget.pct + '%' }" /></view>
         </view>
@@ -130,7 +137,7 @@
           两个材料技能熔炼成高阶技能，材料会被消耗。
           产物需要等级达标（由服务端判定，不足时会提示所需等级）。
         </text>
-        <view v-for="r in shownRecipes" :key="r.output" class="skill-row recipe-row">
+        <view v-for="r in shownRecipes" :key="r.output" :id="`recipe-${r.output}`" class="skill-row recipe-row" :class="{ spotlight: focusTarget === `recipe-${r.output}` }">
           <view class="flex-1">
             <view class="row" style="gap: 8rpx">
               <text class="skill-name">{{ skillNameOf(r.a) }}</text>
@@ -167,9 +174,8 @@
           <text class="dim">{{ filteredSkills.length }} / {{ allSkills.length }}</text>
         </view>
         <text class="muted" style="display: block; margin-bottom: 12rpx">
-          等级只提升**伤害**，不影响热量与冷却。
-          每级 +<text v-if="skillRules">{{ skillRules.coef_permille }}‰</text>伤害，满级
-          <text v-if="skillRules">{{ skillRules.max_level }}</text> 级。
+          等级只提升伤害，不影响热量与冷却。
+          <text v-if="skillRules">每级 +{{ skillRules.coef_permille }}‰ 伤害，满级 {{ skillRules.max_level }} 级。</text>
           基础技能按等级自动解锁；高阶技能靠熔炼（见上）。
           标「未解锁」的不能装备或升级。
         </text>
@@ -200,7 +206,8 @@
             :aria-pressed="skillOwnedOnly"
           >只看已拥有</text>
         </view>
-        <view v-for="s in filteredSkills" :key="s.id" class="skill-row">
+        <view v-if="!filteredSkills.length && allSkills.length" class="dim" role="status">没有符合筛选条件的技能。<text class="link" role="button" tabindex="0" @click="clearSkillFilters" @keydown.enter="clearSkillFilters" @keydown.space.prevent="clearSkillFilters">清除筛选</text></view>
+        <view v-for="s in filteredSkills" :key="s.id" :id="`skill-${s.id}`" class="skill-row" :class="{ spotlight: focusTarget === `skill-${s.id}` }">
           <view class="flex-1">
             <view class="row" style="gap: 12rpx">
               <view class="icon-badge" :class="'badge-' + s.element" style="width: 60rpx; height: 60rpx">
@@ -211,8 +218,9 @@
               <text v-if="levelOf(s.id) > 1" class="dim">Lv.{{ levelOf(s.id) }}</text>
             </view>
             <text class="muted skill-descr" style="margin-top: 6rpx">{{ s.descr }}</text>
-            <text class="dim" style="display: block; margin-top: 4rpx">
+            <text v-if="s.kind === 'active'" class="dim" style="display: block; margin-top: 4rpx">
               伤害 {{ damageAt(s) }}<template v-if="!isMaxLevel(s.id)"> → {{ nextDamageAt(s) }}</template> · 热量 {{ s.heat_cost }} · 冷却 {{ (s.cooldown_ms / 1000).toFixed(1) }}s
+              · {{ applyElementText(s.apply_element, s.apply_stacks) }}
               <text v-if="s.pierce"> · 穿透 {{ s.pierce }}</text>
               <text v-if="s.aoe_radius"> · 溅射 {{ s.aoe_radius }}</text>
             </text>
@@ -224,11 +232,12 @@
                    routes_e2e_test 有断言；UpgradeSkill 同理回「未拥有」）。
                    此前这里对全表技能一律渲染「装备」，玩家点未解锁的那些
                    只会看到一句「保存失败，出战配置未变更」—— 看起来像故障。 -->
-              <text v-if="!isOwned(s.id)" class="dim">未解锁</text>
+              <text v-if="!isOwned(s.id)" class="dim">未解锁 · {{ recipes.some(recipe => recipe.output === s.id) ? '熔炼获得' : `需 Lv.${s.unlock_level}` }}</text>
+              <text v-else-if="s.kind !== 'active'" class="dim">被动 · 暂不可装备<br />已计入机制深度</text>
               <template v-else>
                 <text v-if="isMaxLevel(s.id)" class="dim">已满级</text>
                 <text
-                  v-else-if="!canAfford(s.id)"
+                  v-if="!canAfford(s.id)"
                   class="dim"
                 >金币不足（{{ upgradeCost(s.id) }}）</text>
                 <text role="button" tabindex="0" @keydown.enter="doUpgrade(s.id)"
@@ -237,7 +246,7 @@
                   @click="doUpgrade(s.id)"
                 >升级 {{ upgradeCost(s.id) }} 金币</text>
                 <text v-if="isEquipped(s.id)" class="dim">已装备</text>
-                <text role="button" v-else class="link" @click="toggleEquip(s.id)" tabindex="0" @keydown.enter="toggleEquip(s.id)">装备</text>
+                <text role="button" v-else class="link" @click="toggleEquip(s.id)" tabindex="0" @keydown.enter="toggleEquip(s.id)" @keydown.space.prevent="toggleEquip(s.id)">装备</text>
               </template>
             </view>
           </view>
@@ -248,9 +257,8 @@
       <view v-show="bagTab === 'gear'" class="card">
         <text class="card-title">装备</text>
         <text class="muted" style="display: block; margin-bottom: 16rpx">
-          装备提供**护甲**（减漏怪造成的伤害）与**通用增益**。
-          它的元素标签**当前不参与任何结算** ——
-          按标签给加成这个机制没有实现，所以这里不再宣传它。
+          装备提供护甲（减漏怪造成的伤害）与通用增益。
+          元素标签不直接增加战斗伤害。换装前可对比同部位的护甲和攻击。
         </text>
 
         <!--
@@ -267,10 +275,11 @@
           <text class="card-title">换装建议</text>
           <view v-for="g in gearSuggestions" :key="g.slot" class="gear-suggest-row">
             <text class="dim">{{ g.slotLabel }}</text>
-            <text class="dim">{{ g.current!.name }} →</text>
+            <text class="dim">{{ g.current?.name ?? '空位' }} →</text>
             <text class="gear-better">{{ g.best.name }}</text>
-            <text v-if="g.gainArmor > 0" class="gear-gain">护甲 +{{ g.gainArmor }}‰</text>
-            <text v-if="g.gainBonus > 0" class="gear-gain">攻击 +{{ g.gainBonus }}‰</text>
+            <text v-if="g.gainArmor" :class="g.gainArmor > 0 ? 'gear-gain' : 'gear-loss'">护甲 {{ g.gainArmor > 0 ? '+' : '' }}{{ g.gainArmor }}‰</text>
+            <text v-if="g.gainBonus" :class="g.gainBonus > 0 ? 'gear-gain' : 'gear-loss'">攻击 {{ g.gainBonus > 0 ? '+' : '' }}{{ g.gainBonus }}‰</text>
+            <text class="link" role="button" tabindex="0" :aria-label="'换上' + g.best.name" @click="equip(g.best.id)" @keydown.enter="equip(g.best.id)" @keydown.space.prevent="equip(g.best.id)">换上</text>
           </view>
         </view>
 
@@ -279,10 +288,14 @@
           <text class="dim">当前穿戴 {{ equippedContribution.count }} 件 · 护甲 +{{ equippedContribution.armor }}‰ · 攻击 +{{ equippedContribution.bonus }}‰</text>
         </view>
 
-        <view v-if="myEquipments.length === 0" class="dim">
-          {{ equipError ? '装备读取失败（见下方提示）' : '正在读取装备…' }}
+        <view v-if="myEquipments.length === 0 && equipError" class="row" style="gap: 8rpx" role="alert">
+          <text class="dim" style="color: var(--bad)">{{ equipError }}</text>
+          <text role="button" class="link equip-load-error-retry" @click="retryEquipment" tabindex="0" @keydown.enter="retryEquipment">重试 →</text>
         </view>
-        <view v-for="e in myEquipments" :key="e.id" class="equip-row">
+        <view v-else-if="myEquipments.length === 0" class="dim">
+          正在读取装备…
+        </view>
+        <view v-for="e in myEquipments" :key="e.id" :id="`gear-${e.id}`" class="equip-row" :class="{ spotlight: focusTarget === `gear-${e.id}` }">
           <!-- 部位图标座：装备的类别锚点（武器/头盔/胸甲…，与装备图鉴一致） -->
           <view class="icon-badge" style="width: 60rpx; height: 60rpx">
             <DefIcon :name="'slot:' + e.slot" :size="36" />
@@ -332,7 +345,7 @@
             </view>
           </view>
         </view>
-        <text v-if="equipError" class="dim" style="display: block; margin-top: 12rpx; color: #ff7b72">
+        <text v-if="equipError && myEquipments.length > 0" class="dim" style="display: block; margin-top: 12rpx; color: #ff7b72">
           {{ equipError }}
         </text>
       </view>
@@ -340,7 +353,8 @@
       <!-- 宝石 -->
       <view v-show="bagTab === 'gems'" class="card">
         <text class="card-title">宝石</text>
-        <view class="gem-row">
+        <text class="link" role="button" tabindex="0" :aria-expanded="showGemGuide" @click="showGemGuide = !showGemGuide" @keydown.enter="showGemGuide = !showGemGuide" @keydown.space.prevent="showGemGuide = !showGemGuide">{{ showGemGuide ? '收起' : '查看' }}宝石种类与品质档位</text>
+        <view class="gem-row" v-show="showGemGuide">
           <view v-for="g in gems" :key="g.id" class="gem-chip">
             <view class="row" style="gap: 8rpx">
               <view class="gem-chip-icon" :class="gemAttrBadge(g.attr)">
@@ -356,7 +370,7 @@
              而服务端 content.go 的 GemQualities 用的是 gray/blue/... + 真实倍率。
              两份各自自洽 —— 运营改品质表时这段文案不会跟着变，
              而它恰恰是玩家判断「这颗宝石值不值」的唯一依据。 -->
-        <view v-if="gemQualities.length" style="margin-top: 16rpx">
+        <view v-if="gemQualities.length" v-show="showGemGuide" style="margin-top: 16rpx">
           <text class="dim" style="display: block; margin-bottom: 8rpx">品质档位</text>
           <view class="gem-row">
             <view v-for="q in gemQualities" :key="q.name" class="gem-chip">
@@ -366,15 +380,15 @@
           </view>
         </view>
         <text class="muted" style="display: block; margin-top: 12rpx">
-          宝石实例可以在商城买到（随机品质与词条），洗练消耗洗练券重掷词条、品质不变。
-          词条会计入你的攻击者派生属性。
+          佩戴后词条生效。每次洗练消耗 1 张洗练券，品质不变。剩余 {{ store.wallet.tokens?.gem_wash_token ?? 0 }} 张。
         </text>
 
         <!-- 我持有的宝石（第 150 轮）。此前这里只有一段「拿不到宝石」的说明 ——
              `user_gems` 只有服务端内部读取，玩家在界面上看不到自己有什么。 -->
-        <view style="margin-top: 16rpx">
+        <view class="owned-gems" style="margin-top: 16rpx">
           <text class="dim" style="display: block; margin-bottom: 8rpx">
             我的宝石（已佩戴 {{ equippedGemCount }}/6）
+            <text v-if="equippedGemCount >= 6" class="gem-slot-full-hint">已满，先卸下一颗再佩戴</text>
           </text>
           <!-- G100 已佩戴词条总加成：6 颗宝石一共加了多少 -->
           <view v-if="equippedAffixTotal.length" class="gem-affix-total">
@@ -405,7 +419,8 @@
                 <text class="dim">· {{ qualityName(g.quality) }}</text>
                 <text v-if="g.equipped_slot" class="link"> · 已佩戴</text>
               </text>
-              <text class="dim" style="display: block">{{ affixText(g.affixes) }}</text>
+              <text class="dim current-affixes" style="display: block">{{ affixText(g.affixes) }}</text>
+              <text v-if="lastWash?.id === g.id" class="dim" role="status">洗练前：{{ lastWash.before }}</text>
             </view>
             <view class="skill-act">
               <!-- 第六批 R35：洗练时用 washingId 显示行内反馈（此前只看 gemBusyId，
@@ -506,11 +521,12 @@
 
       <!-- 皮肤（第 150 轮） -->
       <view v-if="skins.length" v-show="bagTab === 'more'" class="card">
-        <text class="card-title">皮肤</text>
+        <view class="row" style="justify-content: space-between; align-items: baseline">
+          <text class="card-title">皮肤</text>
+          <text role="button" class="link" @click="goSkins" tabindex="0" @keydown.enter="goSkins">完整皮肤图鉴 →</text>
+        </view>
         <text class="muted" style="display: block; margin-bottom: 12rpx">
-          皮肤是**机制词条**而非数值加成。
-          ⚠️ 但当前版本还没有任何途径获得它们（无掉落 / 无兑换），
-          词条也**未接入战斗结算** —— 所以这里只作图鉴展示。
+          选择徽章后，首页和「我的」会显示新头像。仅在本机生效，不影响战斗。
         </text>
         <view v-for="s in skins" :key="s.id" class="equip-row">
           <!-- 皮肤图标座：稀有度配色（与皮肤图鉴一致） -->
@@ -518,8 +534,9 @@
             <DefIcon name="skin" :size="36" />
           </view>
           <view class="flex-1">
-            <text class="skill-name">{{ s.name }}</text>
+            <text class="skill-name">{{ s.name }}{{ store.profileBadge?.code === s.code ? ' · 当前徽章' : '' }}</text>
             <text class="dim" style="display: block">{{ s.descr }}</text>
+            <text class="link" role="button" tabindex="0" :aria-pressed="store.profileBadge?.code === s.code" @click="store.toggleProfileBadge(s.code)" @keydown.enter="store.toggleProfileBadge(s.code)" @keydown.space.prevent="store.toggleProfileBadge(s.code)">{{ store.profileBadge?.code === s.code ? '恢复默认头像' : '设为头像徽章' }}</text>
           </view>
           <text class="rarity-chip" :class="'rarity-' + (SKIN_RARITY[s.rarity] ? s.rarity : 'common')">
             {{ skinRarityLabel(s.rarity) }}
@@ -534,6 +551,15 @@
           <view class="flex-1">
             <text class="skill-name">{{ t.label }}</text>
             <text class="dim" style="display: block">{{ t.status }}</text>
+            <text
+              v-if="t.action"
+              role="button"
+              tabindex="0"
+              class="link token-use"
+              @click="t.count ? goTokenUse(t.action) : goShop()"
+              @keydown.enter="t.count ? goTokenUse(t.action) : goShop()"
+              @keydown.space.prevent="t.count ? goTokenUse(t.action) : goShop()"
+            >{{ t.count ? t.actionLabel : '去商城补充' }} →</text>
           </view>
           <text class="dim">×{{ t.count }}</text>
         </view>
@@ -544,16 +570,16 @@
 
 <script setup lang="ts">
 import { computeGrowthPriority, resolveR12Cta } from '@/pages/_shared/r12GrowthPriority'
-import { qualityName, affixName, gemAttrBadge, gemQualityBadge, slotName } from '@/utils/labels'
-import { ref, computed, onMounted } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { qualityName, affixName, gemAttrBadge, gemQualityBadge, slotName, applyElementText } from '@/utils/labels'
+import { ref, computed, nextTick, onMounted } from 'vue'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import { skillBaseDamageAtLevel } from '@/game/skill'
 import { HEAT_MAX } from '@/game/heatmap'
 import { ELEMENT_NAME, type Element } from '@/game/elements'
 import type { OwnedGem } from '@/api/client'
-import { captureGemGain, r10GemGainCacheKey } from '@/pages/_shared/r10GemGain'
+import { captureGemGain, r10GemGainCacheKey, r10GemGainLastKey } from '@/pages/_shared/r10GemGain'
 import type { SkillDef } from '@/game/types'
 import DefIcon from '@/components/DefIcon.vue'
 import LoadErrorCard from '@/components/LoadErrorCard.vue'
@@ -563,6 +589,7 @@ const loading = ref(false)
 /** M3（t231）：主加载失败要上屏并可重试，不能装成空态。 */
 const mainLoadError = ref('')
 const store = useGameStore()
+const summaryOpen = ref(false)
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板
 const selfRoute = '/pages/bag/bag'
 const r12Priority = computed(() => computeGrowthPriority(store.buildRating, store.config?.rating_weights))
@@ -571,7 +598,10 @@ function r12Go() {
   const p = r12Priority.value
   if (!p) return
   if (r12Cta.value.self) {
-    bagTab.value = p.label === '机制深度' ? 'more' : 'skills'
+    bagTab.value = 'skills'
+    summaryOpen.value = false
+    clearSkillFilters()
+    void nextTick(() => uni.pageScrollTo({ selector: '.bag-tabs', duration: 200 }))
     return
   }
   if (p.hint) uni.navigateTo({ url: p.hint })
@@ -583,6 +613,33 @@ function r12Go() {
  */
 type BagTab = 'skills' | 'gear' | 'gems' | 'more'
 const bagTab = ref<BagTab>('skills')
+const focusTarget = ref('')
+let pendingItem = 0
+onLoad((query) => {
+  const tab = query?.tab
+  if (tab === 'gems' || tab === 'gear' || tab === 'more' || tab === 'skills') bagTab.value = tab
+  const item = Number(tab === 'gear' ? query?.gear : query?.skill)
+  if (Number.isSafeInteger(item) && item > 0) pendingItem = item
+})
+
+async function focusBagItem() {
+  const id = pendingItem
+  if (!id || mainLoadError.value) return
+  pendingItem = 0
+  if (bagTab.value === 'gear' && myEquipments.value.some(item => item.id === id)) {
+    focusTarget.value = `gear-${id}`
+  } else if (bagTab.value === 'skills' && skillById.value.has(id)) {
+    clearSkillFilters()
+    const recipe = !isOwned(id) && recipes.value.some(item => item.output === id)
+    if (recipe) showAllRecipes.value = true
+    focusTarget.value = recipe ? `recipe-${id}` : `skill-${id}`
+  } else {
+    uni.showToast({ title: '未找到该条目，请刷新后重试', icon: 'none' })
+    return
+  }
+  await nextTick()
+  uni.pageScrollTo({ selector: `#${focusTarget.value}`, duration: 200 })
+}
 const bagTabDefs: Array<{ key: BagTab; label: string }> = [
   { key: 'skills', label: '技能' },
   { key: 'gear', label: '装备' },
@@ -595,7 +652,7 @@ function tabCount(key: BagTab): number {
   if (key === 'skills') return allSkills.value.filter((s) => isOwned(s.id)).length
   if (key === 'gear') return myEquipments.value.filter((e) => e.owned).length
   if (key === 'gems') return ownedGems.value.length
-  return skins.value.length
+  return tokenRows.value.reduce((sum, token) => sum + token.count, 0)
 }
 
 const selected = ref<number[]>([0, 0, 0, 0])
@@ -702,10 +759,10 @@ const gearSuggestions = computed<GearSuggestion[]>(() => {
     const best = [...arr].sort((a, b) =>
       (b.base_armor + b.base_bonus_pct) - (a.base_armor + a.base_bonus_pct))[0]!
     // 只有当最强那件不是当前已装备、且确实更强时才建议
-    if (current && best.id !== current.id) {
-      const gainArmor = best.base_armor - current.base_armor
-      const gainBonus = best.base_bonus_pct - current.base_bonus_pct
-      if (gainArmor > 0 || gainBonus > 0) {
+    if (best.id !== current?.id) {
+      const gainArmor = best.base_armor - (current?.base_armor ?? 0)
+      const gainBonus = best.base_bonus_pct - (current?.base_bonus_pct ?? 0)
+      if (gainArmor + gainBonus > 0) {
         out.push({ slot, slotLabel: slotName(slot), current, best, gainArmor, gainBonus })
       }
     }
@@ -725,10 +782,17 @@ async function loadEquipment() {
     const res = await api.fetchMyEquipment()
     if (seq !== equipmentSeq) return
     myEquipments.value = res.items ?? []
+    equipError.value = ''
   } catch (e) {
     if (seq !== equipmentSeq) return
     equipError.value = `装备读取失败：${(e as Error).message}`
   }
+}
+
+/** 装备读取失败后的显式重试（成功后清除错误）。 */
+function retryEquipment() {
+  equipError.value = ''
+  void loadEquipment()
 }
 
 /**
@@ -765,11 +829,18 @@ async function equip(id: number) {
 /** 卸下某件装备。 */
 async function unequip(id: number) {
   if (equipping.value || presetWriteBusy.value) return
+  const target = myEquipments.value.find((e) => e.id === id)
+  if (!target) return
   equipping.value = true
   presetWriteBusy.value = true
   equipError.value = ''
   try {
-    const next = myEquipments.value.filter((e) => e.equipped && e.id !== id).map((e) => e.id)
+    // 服务端同部位只允许 1 件：整组替换里必须只保留同部位的另一件已穿戴装备。
+    const keep = myEquipments.value.find((e) => e.equipped && e.slot === target.slot && e.id !== id)
+    const next = myEquipments.value
+      .filter((e) => e.equipped && e.id !== id)
+      .map((e) => e.id)
+    if (keep) next.push(keep.id)
     const res = await api.saveEquippedEquipment(next)
     myEquipments.value = res.items ?? myEquipments.value
     // 第 102 轮：卸下后同步 store 的战力/构筑与已装备 id（同 equip）。
@@ -813,6 +884,10 @@ const SKILL_FILTERS: Array<{ key: string; label: string }> = [
 ]
 const skillFilterEl = ref('')
 const skillOwnedOnly = ref(false)
+function clearSkillFilters() {
+  skillFilterEl.value = ''
+  skillOwnedOnly.value = false
+}
 
 /** 熔炼折叠：默认只显示当前可熔炼的配方，其余收进「查看全部」。 */
 const showAllRecipes = ref(false)
@@ -864,6 +939,8 @@ function affixText(affixes: { affix: string; value: number }[]): string {
 
 /** 我持有的宝石实例（第 150 轮新增读取面）。 */
 const ownedGems = ref<OwnedGem[]>([])
+const showGemGuide = ref(false)
+const lastWash = ref<{ id: number; before: string } | null>(null)
 /**
  * 宝石列表加载失败原因；空串 = 最近一次加载成功。
  *
@@ -928,13 +1005,18 @@ async function doWash(g: OwnedGem) {
   try {
     const ok = await confirmConsume(
       '确认洗练',
-      `洗练「${g.name}」？将消耗 1 张洗练券，词条会重新随机。`,
+      `洗练「${g.name}」？当前：${affixText(g.affixes)}。消耗 1 张洗练券，品质不变，原词条将被随机替换。`,
       '洗练',
     )
     if (!ok) return
     const r = await api.washGem(g.id)
     const i = ownedGems.value.findIndex((x) => x.id === g.id)
-    if (i >= 0 && r.gem) ownedGems.value.splice(i, 1, r.gem)
+    if (i >= 0 && r.gem) {
+      lastWash.value = { id: g.id, before: affixText(g.affixes) }
+      ownedGems.value.splice(i, 1, r.gem)
+    } else {
+      await loadGems()
+    }
     // 余额以服务端为准：本地那份在这笔扣减前是旧的。
     await store.refreshProfile()
     uni.showToast({ title: '洗练完成', icon: 'none' })
@@ -972,10 +1054,18 @@ const equippedAffixTotal = computed(() => {
  */
 async function doEquipGem(g: OwnedGem) {
   if (gemBusyId.value !== 0 || presetWriteBusy.value) return
+  if (equippedGemCount.value >= 6) {
+    // 服务端会拒绝第 7 颗；本地先给出可执行的下一步，而不是一句报错
+    uni.showToast({ title: '已佩戴 6 颗，先卸下一颗再佩戴', icon: 'none' })
+    uni.pageScrollTo({ selector: '.owned-gems', duration: 200 })
+    return
+  }
   gemBusyId.value = g.id
   presetWriteBusy.value = true
   try {
-    const beforeMe = await api.fetchMe()
+    // 佩戴前后属性差分只是本机可选的「收益上报」增强：拉不到 /me 不该阻塞佩戴本身。
+    let beforeMe: unknown = null
+    try { beforeMe = await api.fetchMe() } catch { beforeMe = null }
     const r = await api.equipGem(g.id)
     const i = ownedGems.value.findIndex((x) => x.id === g.id)
     if (i >= 0 && r.gem) ownedGems.value.splice(i, 1, r.gem)
@@ -984,7 +1074,10 @@ async function doEquipGem(g: OwnedGem) {
     // 差分结果按服务端 /me 的 user_id（store.userId）与宝石 id 建缓存键；不写真值到代码或日志。
     captureGemGain(beforeMe).then((data) => {
       if (!data) return
-      try { localStorage.setItem(r10GemGainCacheKey(store.userId, g.id), JSON.stringify(data)) } catch { /* 隐私模式下写入失败不影响佩戴 */ }
+      try {
+        localStorage.setItem(r10GemGainCacheKey(store.userId, g.id), JSON.stringify(data))
+        localStorage.setItem(r10GemGainLastKey(store.userId), String(g.id))
+      } catch { /* 隐私模式下写入失败不影响佩戴 */ }
     })
     uni.showToast({ title: '已佩戴，词条已生效', icon: 'none' })
   } catch (e) {
@@ -1001,14 +1094,19 @@ async function doUnequipGem(g: OwnedGem) {
   gemBusyId.value = g.id
   presetWriteBusy.value = true
   try {
-    const beforeMe = await api.fetchMe()
+    // 同佩戴：差分只是可选增强，拉取失败不阻塞卸下。
+    let beforeMe: unknown = null
+    try { beforeMe = await api.fetchMe() } catch { beforeMe = null }
     const r = await api.unequipGem(g.id)
     const i = ownedGems.value.findIndex((x) => x.id === g.id)
     if (i >= 0 && r.gem) ownedGems.value.splice(i, 1, r.gem)
     await store.refreshProfile()
     captureGemGain(beforeMe).then((data) => {
       if (!data) return
-      try { localStorage.setItem(r10GemGainCacheKey(store.userId, g.id), JSON.stringify(data)) } catch { /* 隐私模式下写入失败不影响卸下 */ }
+      try {
+        localStorage.setItem(r10GemGainCacheKey(store.userId, g.id), JSON.stringify(data))
+        localStorage.setItem(r10GemGainLastKey(store.userId), String(g.id))
+      } catch { /* 隐私模式下写入失败不影响卸下 */ }
     })
     uni.showToast({ title: '已卸下', icon: 'none' })
   } catch (e) {
@@ -1033,16 +1131,20 @@ async function doUnequipGem(g: OwnedGem) {
  */
 const tokenRows = computed(() => {
   const tokens = store.wallet.tokens ?? {}
-  const catalog: { kind: string; label: string; status: string }[] = [
+  const catalog: { kind: string; label: string; status: string; action?: 'mastery' | 'gems' | 'stage'; actionLabel?: string }[] = [
     {
       kind: 'mastery_reset',
       label: '专精重铸券',
-      status: '清空全部已点亮的专精节点，点数不变 → 专精页点「重铸」使用。',
+      status: '清空全部已点亮的专精节点，返还已用专精点。',
+      action: 'mastery',
+      actionLabel: '去专精页使用',
     },
     {
       kind: 'revive_token',
       label: '复活币',
       status: '开战时自动消耗 1 枚，本关当前血量 +30%（约多扛 3 次漏怪；扣币时机与体力一致）。',
+      action: 'stage',
+      actionLabel: '去关卡开战',
     },
     {
       kind: 'gem_wash_token',
@@ -1055,10 +1157,39 @@ const tokenRows = computed(() => {
       //   - 宝石本体 `shop_gem` 也在售
       // 一句与事实相反的文案比没有文案更糟：玩家看着「用不了」就不买了。
       status: '在「我的宝石」里选中一颗宝石，点「洗练」消耗 1 枚，重掷词条（品质不变）。',
+      action: 'gems',
+      actionLabel: '去洗练宝石',
     },
   ]
   return catalog.map((c) => ({ ...c, count: tokens[c.kind] ?? 0 }))
 })
+
+/** 道具行的直达入口：去对应页面使用，而不是只留一段说明文字。 */
+function goTokenUse(action: 'mastery' | 'gems' | 'stage') {
+  if (action === 'mastery') {
+    uni.navigateTo({
+      url: '/subPackages/extra/pages/mastery/mastery',
+      fail: () => uni.showToast({ title: '页面加载失败', icon: 'none' }),
+    })
+    return
+  }
+  if (action === 'gems') {
+    bagTab.value = 'gems'
+    uni.pageScrollTo({ selector: '.bag-tabs', duration: 200 })
+    return
+  }
+  uni.navigateTo({
+    url: '/pages/stage/stage',
+    fail: () => uni.showToast({ title: '页面加载失败', icon: 'none' }),
+  })
+}
+
+function goSkins() {
+  uni.navigateTo({
+    url: '/subPackages/extra/pages/skins/skins',
+    fail: () => uni.showToast({ title: '页面加载失败', icon: 'none' }),
+  })
+}
 
 // ── 技能升级 ────────────────────────────────────────────────
 //
@@ -1166,6 +1297,7 @@ async function doUpgrade(skillId: number): Promise<void> {
     uni.showToast({ title: '技能未解锁', icon: 'none' })
     return
   }
+  if (skillById.value.get(skillId)?.kind !== 'active') return
   upgrading.value = skillId
   presetWriteBusy.value = true
   try {
@@ -1265,6 +1397,7 @@ function isEquipped(id: number): boolean {
  * 成功才更新 UI；失败必须提示，不能让 UI 显示"已装备"但实际没生效。
  */
 async function toggleEquip(id: number) {
+  if (presetWriteBusy.value || loading.value || mainLoadError.value) return
   const s = allSkills.value.find((x) => x.id === id)
   if (!s) return
   if (!isOwned(id)) {
@@ -1283,14 +1416,34 @@ async function toggleEquip(id: number) {
   if (existing >= 0) {
     next[existing] = 0
   } else {
-    const empty = next.indexOf(0)
+    let empty = next.indexOf(0)
     if (empty < 0) {
-      uni.showToast({ title: '槽位已满，先移除一个', icon: 'none' })
-      return
+      presetWriteBusy.value = true
+      try {
+        empty = await new Promise<number>((resolve) => {
+          uni.showActionSheet({
+            title: `用「${s.name}」替换哪个技能？`,
+            itemList: next.map((skillId, index) => `${index + 1} · ${skillNameOf(skillId)}`),
+            success: (result) => resolve(result.tapIndex),
+            fail: () => resolve(-1),
+          })
+        })
+      } finally {
+        presetWriteBusy.value = false
+      }
+      if (empty < 0 || empty >= next.length) return
+      if (next.some((skillId, index) => skillId !== store.loadout[index])) {
+        uni.showToast({ title: '槽位已变化，请重新选择', icon: 'none' })
+        return
+      }
     }
     next[empty] = id
   }
-  if (presetWriteBusy.value) return
+  await saveSlots(next)
+}
+
+async function saveSlots(next: number[]) {
+  if (presetWriteBusy.value || loading.value || mainLoadError.value) return
   saving.value = true
   presetWriteBusy.value = true
   const ok = await store.persistLoadout(next)
@@ -1301,23 +1454,14 @@ async function toggleEquip(id: number) {
     return
   }
   selected.value = [...store.loadout]
+  await store.refreshProfile()
 }
 
 async function clearSlot(idx: number) {
   const next = [...selected.value]
   if (!next[idx]) return
   next[idx] = 0
-  if (presetWriteBusy.value) return
-  saving.value = true
-  presetWriteBusy.value = true
-  const ok = await store.persistLoadout(next)
-  saving.value = false
-  presetWriteBusy.value = false
-  if (!ok) {
-    uni.showToast({ title: '保存失败，出战配置未变更', icon: 'none' })
-    return
-  }
-  selected.value = [...store.loadout]
+  await saveSlots(next)
 }
 
 // ---- 阵型预设（第 49 轮） ----
@@ -1406,6 +1550,12 @@ async function doSavePreset() {
   presetSaving.value = true
   presetWriteBusy.value = true
   try {
+    // 服务端「保存当前构筑」读的是数据库权威槽位；页内 selected 可能是刚点完、
+    // 尚未落库的乐观值。先确保权威槽位与界面一致，避免保存出「上一套」预设。
+    if (selected.value.some((id, idx) => id !== (store.loadout[idx] ?? 0))) {
+      const ok = await store.persistLoadout(selected.value)
+      if (!ok) throw new Error('当前出战配置尚未保存成功，请先重试')
+    }
     await api.saveCurrentPreset(name)
     presetName.value = ''
     // R85 保存成功后在页内留痕（toast 会消失，玩家可能没看清）
@@ -1530,9 +1680,10 @@ async function doApplyPreset(p: api.PresetView) {
   }
 }
 
-/** R4：把 4 个出战槽翻译成一条规则结论，不新增接口、不写死元素搭配。 */
+/** R4：把当前主动槽翻译成一条规则结论，不新增接口、不写死元素搭配。 */
 const r4AiBag = computed(() => {
   if (!allSkills.value.length) return null
+  const maxSlots = store.activeSlots
   const used = selected.value.map((id, idx) => ({ id, idx })).filter((s) => s.id > 0)
   const elements = new Set(used.map((s) => skillOf(s.idx)?.element).filter(Boolean))
   const count = elements.size
@@ -1541,8 +1692,8 @@ const r4AiBag = computed(() => {
     elementCount: count,
     conclusion: count < 2
       ? `当前只带 ${count} 种元素，多数反应链需要 2 种以上`
-      : `当前 ${count} 种元素已覆盖多类反应链，优先补足 ${used.length}/4 个出战槽`,
-    basis: `依据：4 个出战槽 / 技能元素（图鉴 ${allSkills.value.length} 项）· 更新于本次进入`,
+      : used.length >= maxSlots ? `已带齐 ${maxSlots} 个技能，覆盖 ${count} 种元素。可直接选择新技能替换。` : `当前覆盖 ${count} 种元素，还可装备 ${maxSlots - used.length} 个技能`,
+    basis: `依据：${maxSlots} 个出战槽 / 技能元素（图鉴 ${allSkills.value.length} 项）· 更新于本次进入`,
   }
 })
 
@@ -1593,7 +1744,8 @@ async function loadMainData(): Promise<void> {
   }
   if (seq !== mainDataSeq) return
   selected.value = [...store.loadout]
-  while (selected.value.length < 4) selected.value.push(0)
+  while (selected.value.length < store.activeSlots) selected.value.push(0)
+  await focusBagItem()
 }
 
 /** t673：首屏由 onMounted 负责，onShow 只在返回复用时刷新（仿 shop/rank）。 */
@@ -1620,6 +1772,8 @@ onShow(() => {
 </script>
 
 <style scoped>
+.bag-summary { display: flex; justify-content: space-between; align-items: center; min-height: 80rpx; color: var(--text-2); font-size: 24rpx; }
+.spotlight { background: var(--fire-soft); box-shadow: inset 5rpx 0 var(--fire); padding-left: 16rpx; }
 /* G138 已装备贡献 */
 .equip-contrib { margin-bottom: 12rpx; padding: 8rpx 12rpx; background: var(--ok-soft, rgba(126,231,135,0.1)); border-radius: 8rpx; }
 
@@ -1698,6 +1852,7 @@ onShow(() => {
   padding: 14rpx 8rpx;
   background: var(--bg);
 }
+.gear-loss { color: var(--bad); }
 
 .preset-save-row {
   display: flex;
@@ -1869,5 +2024,19 @@ onShow(() => {
   align-items: center;
   gap: 10rpx;
   padding: 8rpx 0;
+}
+
+/* 宝石槽满的常驻提示：点佩戴前就知道要先卸下一颗 */
+.gem-slot-full-hint {
+  margin-left: 12rpx;
+  font-size: 20rpx;
+  color: var(--warn);
+}
+
+/* 道具行直达入口（去专精页/去洗练/去关卡） */
+.token-use {
+  display: inline-block;
+  margin-top: 6rpx;
+  font-size: 22rpx;
 }
 </style>

@@ -930,7 +930,17 @@ function retryDetail(it: BattleHistoryItem): void {
 /** 拉取单局详情（已缓存则直接返回）。 */
 async function loadDetail(it: BattleHistoryItem): Promise<void> {
   const seq = ++detailPanelSeq
-  if (details.value[it.id]) return
+  // 辅助面板（养成前后 / R14 建议）是单例 ref，不按战报 id 缓存：
+  // 之前展开过另一局时已被覆盖。命中详情缓存也必须按当前局重算，
+  // 否则 A 的详情下面会挂着 B 的对比与替换建议。
+  growthCompare.value = normalizeGrowthCompare([])
+  r14Advice.value = null
+  if (details.value[it.id]) {
+    const cached = details.value[it.id]!
+    void loadGrowthCompare(cached, seq)
+    void loadR14Advice(cached, seq)
+    return
+  }
   // t8：per-id 序号守卫 —— 只有最新一次请求能写详情/失败态/清加载标记。
   const reqSeq = (detailReqSeqs.get(it.id) ?? 0) + 1
   detailReqSeqs.set(it.id, reqSeq)
@@ -991,7 +1001,8 @@ const r4AiBattle = computed(() => {
 function r4GoBattle() {
   const first = items.value[0]
   if (first) {
-    toggleDetail(first)
+    // 已经展开时不再 toggle（否则点「看战报详情」反而把详情收起）
+    if (expandedId.value !== first.id) void toggleDetail(first)
     uni.pageScrollTo({ selector: '.battle-row', duration: 200 })
     return
   }

@@ -488,3 +488,81 @@ func TestTTLCacheFlushDetachesInflight(t *testing.T) {
 		t.Fatalf("收尾后应命中缓存的新值 2，实际 v=%d err=%v", v, err)
 	}
 }
+
+// TestTTLCacheClockRollbackTreatedAsExpired：时钟回拨后条目必须视为过期。
+//
+// 缺陷：`now.Sub(at) >= ttl` 在时钟回拨（now 早于 at）时是「很大的负数 >= ttl」，
+// 恒为假 —— 旧值会被误判成命中。回拨期间玩家看到的将是不复存在的旧数据。
+func TestTTLCacheClockRollbackTreatedAsExpired(t *testing.T) {
+	var c ttlCache[int]
+	now := time.Now()
+	c.put(1, now)
+
+	// 回拨 10 分钟：条目明明刚 put 的，却已「比当前时间还新」。
+	rolledBack := now.Add(-10 * time.Minute)
+	if _, ok := c.get(rolledBack, time.Minute); ok {
+		t.Fatal("时钟回拨后旧条目仍被判命中，应视为过期")
+	}
+
+	// 双检路径同理：loader 在途时回拨进来的请求不得复用旧值。
+	started := make(chan struct{})
+	v, err := c.getOrLoad(context.Background(), rolledBack, time.Minute,
+		func(context.Context) (int, error) {
+			close(started)
+			return 42, nil
+		})
+	if err != nil || v != 42 {
+		t.Fatalf("回拨后应重新加载，实际 v=%d err=%v", v, err)
+	}
+	_ = started
+
+	// 回到正常时钟：新 put 的值可以命中（同刻不算过期）。
+	after := now.Add(10 * time.Minute)
+	c.put(7, after)
+	if v, ok := c.get(after, time.Minute); !ok || v != 7 {
+		t.Fatalf("正常时钟下刚 put 的条目应命中，实际 ok=%v v=%d", ok, v)
+	}
+}
+
+// TestTTLCacheWaiterCancelledContextReturnsImmediately：
+// 等待者自己的 ctx 被取消时，必须拿到 ctx.Err() 而不是无限等 `<-call.done`。
+//
+// 缺陷：旧实现直接 `<-call.done` —— 加载者卡住（慢查询、池耗尽）时，
+// 一个已经断连的请求会白白占着 goroutine 等到加载完成。
+func TestTTLCacheWaiterCancelledContextReturnsImmediately(t *testing.T) {
+	var c ttlCache[int]
+	block := make(chan struct{})
+
+	// 触发第一轮加载，锁住 inflight；加载卡在 block 上。
+	go c.getOrLoad(context.Background(), time.Now(), time.Minute,
+		func(context.Context) (int, error) {
+			<-block
+			return 1, nil
+		})
+	time.Sleep(50 * time.Millisecond) // 给 loader 进入 inflight 的时间
+
+	// 等待者带着**已取消**的 ctx 进来：应当立刻拿到 context.Canceled，
+	// 而不是挂在 <-call.done 上等那个卡住的加载。
+	waitCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, werr := c.getOrLoad(waitCtx, time.Now(), time.Minute,
+			func(context.Context) (int, error) {
+				// 这里不会执行：等待路径在 inflight 非 nil 时不会走 loader
+				t.Error("等待者 ctx 已取消，不应再执行 loader")
+				return 0, nil
+			})
+		done <- werr
+	}()
+	select {
+	case err := <-done:
+		// 等待者 ctx 已取消：必须立刻返回（context.Canceled），不能卡死。
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("等待者 ctx 取消后应返回 context.Canceled，实际 %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("等待者的 ctx 已取消，getOrLoad 仍未返回（仍阻塞在 <-call.done）")
+	}
+	close(block)
+}

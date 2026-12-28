@@ -25,7 +25,7 @@
           <text class="r5-note-title">AI 复核提示</text>
           <text class="r5-note-text">{{ r5AiVerify.conclusion }}</text>
           <text class="r5-note-basis">依据：复现信息 · 本次验真 · 更新于本次进入</text>
-          <text class="r5-note-cta" role="button" @click="r5FocusReplay" tabindex="0" @keydown.enter="r5FocusReplay">去本地重放 →</text>
+          <text v-if="replayInfo" class="r5-note-cta" role="button" @click="r5FocusReplay" tabindex="0" @keydown.enter="r5FocusReplay">去本地重放 →</text>
           <text v-if="result" class="r5-note-cta" role="button" @click="r5GoBattles" tabindex="0" @keydown.enter="r5GoBattles">去战报对照 →</text>
         </view>
       </view>
@@ -176,7 +176,8 @@
       <text class="r17-row-line">服务端：{{ row.serverText }}</text>
     </view>
   </block>
-  <view v-else class="r17-diff-empty">该战报无逐次反应记录，暂无法对照（旧版本结算）</view>
+  <view v-else-if="outcome" class="r17-diff-empty">该战报无逐次反应记录，暂无法对照（旧版本结算）</view>
+  <view v-else class="r17-diff-empty">完成本地重放后，这里会逐条对照双方的反应序列。</view>
   <text class="r17-diff-basis">依据：本地重放 reaction_timeline.events 与服务端 reaction_timeline.events 逐条比对，辅助对照线索</text>
   <text class="r17-diff-note">辅助对照线索，非验真判据；权威裁定仍以 replay_hash 为准</text>
   <view class="btn r17-diff-cta" role="button" @click="r17GoAuthority" tabindex="0" @keydown.enter="r17GoAuthority">查看权威裁定 ↑</view>
@@ -191,11 +192,11 @@
           <text class="muted">服务端记录</text>
           <text class="mono hash">{{ pretty(result.expected_hash) }}</text>
         </view>
-        <text class="verdict" :class="result.matched ? 'ok' : 'bad'">
-          {{ result.matched ? '验真通过' : '验真失败 — 分数被判定为不可复现' }}
+        <text class="verdict" :class="result.matched && !falsifyDemo ? 'ok' : 'bad'">
+          {{ verdictText }}
         </text>
         <text class="muted" style="display: block; margin-top: 12rpx">
-          验真记录已落库，可在运营后台「战斗记录与验真」页查看一致率统计。
+          本次裁定已保存，可在下方「本次验真记录」回看。
         </text>
       </view>
 
@@ -277,6 +278,13 @@ onLoad((query) => {
 const replayInfo = ref<ReplayInfo | null>(null)
 const outcome = ref<ReplayOutcome | null>(null)
 const result = ref<any>(null)
+/** 当前裁定是否来自「演示证伪」（故意提交全零哈希），用于把红字解释成预期结果。 */
+const falsifyDemo = ref(false)
+const verdictText = computed(() => {
+  if (!result.value) return ''
+  if (result.value.matched) return falsifyDemo.value ? '异常 — 伪造哈希被判为一致，请反馈' : '验真通过'
+  return falsifyDemo.value ? '证伪成功 — 系统正确判为不一致（演示）' : '验真失败 — 分数被判定为不可复现'
+})
 
 /** G125 本次会话验真记录：保留每次验真的结论，可点击回填 battle_id。 */
 const verifyHistory = ref<Array<{ id: number; matched: boolean; at: string }>>([])
@@ -306,10 +314,14 @@ function r5GoBattles(): void {
 
 function refillBattleId(id: number) {
   battleId.value = String(id)
+  falsifyDemo.value = false
   // t498（附带低项）：回填的是另一局的 id，上一局的裁定/错误必须撤下，否则同屏显示两局结论。
   result.value = null
   outcome.value = null
   errMsg.value = ''
+  // 回填后直接取这一局的复现信息（与战报深链 onLoad 同一体验）：
+  // 只改输入框不清旧复现信息，下面的「本地重放」仍拿着上一局的数据。
+  void fetchReplay()
 }
 const errMsg = ref('')
 const replaying = ref(false)
@@ -475,6 +487,7 @@ async function fetchReplay() {
   submitSeq++
   if (fetching.value) return
   const seq = ++fetchSeq
+  falsifyDemo.value = false
   errMsg.value = ''
   replayInfo.value = null
   outcome.value = null
@@ -536,6 +549,7 @@ function doReplay() {
   // 原仅做按钮文案标记无 return 守卫，在途期再点会启动新 timer 并发第二次验真提交。
   // t498（t496-1）：与伪造哈希提交互锁（doFalsify 已反向互锁），避免两个入口并发提交。
   if (replaying.value || falsifying.value) return
+  falsifyDemo.value = false
   const ri = replayInfo.value
   if (!ri) {
     errMsg.value = '请先取复现信息'
@@ -578,6 +592,7 @@ async function doFalsify() {
     errMsg.value = '请先取复现信息'
     return
   }
+  falsifyDemo.value = true
   // 入口即撤下上一次裁定/错误；submit 内也按调用序清理，防止失败时旧卡与错误并存。
   outcome.value = null
   result.value = null

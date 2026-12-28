@@ -691,7 +691,10 @@ func (s *Service) offlineRewardFor(lastClaimAt time.Time, now time.Time) (coin i
 	if rate <= 0 {
 		return 0, elapsed
 	}
-	coin = int64(elapsed.Seconds() * float64(rate) / float64(time.Hour/time.Second))
+	// 整数运算：整秒数 × rate / 3600。
+	// 此前走 float64 —— 大数值在双精度下会丢低位精度，金币被悄悄算错；
+	// 整数除法的截断误差最多 1，可接受。
+	coin = int64(elapsed/time.Second) * int64(rate) / int64(time.Hour/time.Second)
 	return coin, elapsed
 }
 

@@ -15,6 +15,7 @@ import { mountPage } from '../../test/page'
 import { triggerUniHook } from '../../test/uni-app-stub'
 import { makeConfig, makeSkill } from '../../test/fixtures'
 import type { GameConfig } from '@/api/client'
+import { useGameStore } from '@/store/game'
 
 /**
  * 2026-10-21（P4-1）：背包页的装备区此前是**纯目录**（从 /config 读 18 件），
@@ -54,6 +55,9 @@ vi.mock('@/api/client', () => ({
   saveLastUsername: vi.fn(),
   fetchMyEquipment,
   saveEquippedEquipment,
+  fetchMastery: vi.fn(),
+  allocateMastery: vi.fn(),
+  resetMastery: vi.fn(),
 }))
 
 const mockApi = vi.mocked(api, true)
@@ -172,6 +176,7 @@ beforeEach(() => {
     power: 9,
   } as any)
   mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [1, 2] })
+  mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [], total_slots: 5 })
   // 宝石默认空：用例需要时各自覆盖。不设默认的话 loadGems 会靠 catch 兜住
   // undefined，那条路径能跑但是在测「拉到 undefined」，不是测「拉到空列表」。
   mockApi.fetchGems.mockResolvedValue({ gems: [] })
@@ -384,7 +389,8 @@ describe('bag.vue 背包页', () => {
       expect(mockApi.washGem).toHaveBeenCalledWith(7)
       // 词条被就地替换 —— 不是追加一行
       expect(wrapper.text()).toContain('暴击 +155')
-      expect(wrapper.text()).not.toContain('暴击 +100')
+      expect(wrapper.find('.current-affixes').text()).toBe('暴击 +155')
+      expect(wrapper.find('.owned-gem').text()).toContain('洗练前：暴击 +100')
       // 余额以服务端为准：扣券后必须重拉，否则下次进来还显示 1
       expect(mockApi.fetchWallet.mock.calls.length).toBeGreaterThanOrEqual(2)
       expect(um.mock.showToast).toHaveBeenCalledWith({ title: '洗练完成', icon: 'none' })
@@ -559,13 +565,13 @@ describe('bag.vue 背包页', () => {
     expect(wrapper.findAll('.slot')[2]!.text()).toContain('空槽')
   })
 
-  it('被动技能不占主动槽 → toast 且不发请求', async () => {
+  it('被动技能暂不可装备：行内如实标注，不给假「装备」按钮', async () => {
     const { wrapper } = mountPage(Bag)
     await flushPromises()
     const passiveRow = wrapper.findAll('.skill-row').find((r) => r.text().includes('被动光环'))!
-    await passiveRow.find('.link').trigger('click')
-    await flushPromises()
-    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '被动技能不占主动槽', icon: 'none' })
+    expect(passiveRow.text()).toContain('被动 · 暂不可装备')
+    // 被动技能不渲染可点的「装备」链接（金币不足时行内唯一的 link 就是装备）
+    expect(passiveRow.find('.link').exists()).toBe(false)
     expect(mockApi.saveLoadout).not.toHaveBeenCalled()
   })
 
@@ -589,6 +595,21 @@ describe('bag.vue 背包页', () => {
     // 升级因 coin=1 显示「金币不足」（非链接），链接是「装备」那个。
     const apRow = wrapper.findAll('.skill-row').find((r) => r.text().includes('穿甲弹'))!
     expect(apRow.find('.link').exists()).toBe(true)
+  })
+
+  it('专精额外插槽：背包按服务端 active_slots 渲染并保存第 5 个主动槽', async () => {
+    mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [1, 2, 3, 4], active_slots: 5 })
+    mockApi.fetchMastery.mockResolvedValue({ points: 3, nodes: [131], total_slots: 6 })
+    mockApi.saveLoadout.mockImplementation((ids: number[]) => Promise.resolve({ skill_ids: ids, active_slots: 5 } as any))
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    expect(wrapper.text()).toContain('出战技能（5 个主动槽）')
+    expect(wrapper.findAll('.slot')).toHaveLength(5)
+    const extraRow = wrapper.findAll('.skill-row').find((r) => r.text().includes('奇异弹'))!
+    await extraRow.findAll('.link').find((n) => n.text() === '装备')!.trigger('click')
+    await flushPromises()
+    expect(mockApi.saveLoadout).toHaveBeenCalledWith([1, 2, 3, 4, 5])
+    expect(wrapper.findAll('.slot')).toHaveLength(5)
   })
 
   it('未解锁的技能：直呼 toggleEquip / doUpgrade 也被本地拦下（不发请求）', async () => {
@@ -625,16 +646,40 @@ describe('bag.vue 背包页', () => {
     expect(slots[1]!.text()).toContain('空槽')
   })
 
-  it('槽位满（UI 触发版）→ toast 槽位已满且不保存', async () => {
+  it('宝石图鉴直达我的宝石，不必先切换背包页签', async () => {
+    const { wrapper } = mountPage(Bag)
+    triggerUniHook(wrapper.vm, 'onLoad', { tab: 'gems' })
+    await flushPromises()
+    expect(wrapper.find('.bag-tabs .active').text()).toContain('宝石')
+  })
+
+  it('图鉴定位在背包数据就绪后执行，不会擅自改变出战配置', async () => {
+    const { wrapper } = mountPage(Bag)
+    triggerUniHook(wrapper.vm, 'onLoad', { tab: 'skills', skill: '3' })
+    await flushPromises()
+    expect(wrapper.find('.spotlight').text()).toContain('穿甲弹')
+    expect(um.mock.pageScrollTo).toHaveBeenCalledWith(expect.objectContaining({ selector: '#skill-3' }))
+    expect(mockApi.saveLoadout).not.toHaveBeenCalled()
+    expect(wrapper.find('.bag-summary').attributes('aria-expanded')).toBe('false')
+    await wrapper.find('.bag-summary').trigger('click')
+    expect(wrapper.find('.bag-summary').attributes('aria-expanded')).toBe('true')
+  })
+
+  it('技能槽满时可取消，选定替换位只保存一次，不必先卸下', async () => {
     mockApi.fetchLoadout.mockResolvedValue({ skill_ids: [1, 2, 3, 101] })
     const { wrapper } = mountPage(Bag)
     await flushPromises()
     // 4 个槽全满：所有已装备技能只显示"已装备"，其余技能显示"装备"
     const steamRow = wrapper.findAll('.skill-row').find((r) => r.text().includes('奇异弹'))!
+    um.mock.showActionSheet.mockImplementationOnce((options) => options.fail())
     await steamRow.find('.link').trigger('click')
     await flushPromises()
-    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '槽位已满，先移除一个', icon: 'none' })
     expect(mockApi.saveLoadout).not.toHaveBeenCalled()
+    um.mock.showActionSheet.mockImplementationOnce((options) => options.success({ tapIndex: 1 }))
+    await steamRow.find('.link').trigger('click')
+    await flushPromises()
+    expect(mockApi.saveLoadout).toHaveBeenCalledTimes(1)
+    expect(mockApi.saveLoadout).toHaveBeenCalledWith([1, 5, 3, 101])
   })
 
   it('toggleEquip 直呼已装备技能 → 走移除分支（existing >= 0）', async () => {
@@ -800,6 +845,27 @@ describe('bag.vue 背包页', () => {
     expect(sent).not.toContain(1)
   })
 
+  it('卸下同部位已穿戴装备时保留备用件，不把整部位脱空', async () => {
+    const fixture = equipmentFixture()
+    fixture.items.push({
+      ...fixture.items[0]!,
+      id: 2,
+      code: 'w_p2',
+      name: '备用炮管',
+      equipped: true,
+      base_bonus_pct: 80,
+    })
+    mockApi.fetchMyEquipment.mockResolvedValue(fixture)
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+    const weaponRow = wrapper.findAll('.equip-row').find((r) => r.text().includes('制式炮管'))
+    await weaponRow!.findAll('.btn').find((b) => b.text() === '卸下')!.trigger('click')
+    await flushPromises()
+    const sent = mockApi.saveEquippedEquipment.mock.calls[0]![0] as number[]
+    expect(sent).not.toContain(1)
+    expect(sent).toContain(2)
+  })
+
 })
 
 
@@ -826,6 +892,25 @@ describe('bag.vue 阵型预设（第 49 轮）', () => {
 
     expect(mockApi.saveCurrentPreset).toHaveBeenCalledWith('我的套')
     expect(mockApi.fetchPresets).toHaveBeenCalledTimes(2) // 挂载 + 保存后刷新
+    expect(um.mock.showToast).toHaveBeenCalledWith({ title: '预设已保存', icon: 'none' })
+  })
+
+  it('页内槽位与服务端不一致时先落库再保存预设，预设快照不会停留在上一套', async () => {
+    mockApi.fetchPresets.mockResolvedValue({ presets: [] })
+    mockApi.saveCurrentPreset.mockResolvedValue({ preset: preset() })
+    const { wrapper } = mountPage(Bag)
+    await flushPromises()
+
+    // 模拟页内刚点了「装备」但 saveLoadout 尚未回填 store.loadout 的窗口
+    const store = useGameStore()
+    store.loadout = [9, 0, 0, 0]
+
+    await wrapper.find('.preset-input').setValue('新套')
+    await wrapper.find('.preset-save-row .link')!.trigger('click')
+    await flushPromises()
+
+    expect(mockApi.saveLoadout).toHaveBeenCalledWith([1, 2, 0, 0])
+    expect(mockApi.saveCurrentPreset).toHaveBeenCalledWith('新套')
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '预设已保存', icon: 'none' })
   })
 

@@ -22,7 +22,7 @@
           <text class="r3-kpi-label">可领任务</text>
         </view>
       </view>
-      <view v-if="r5AiSignin.visible && !loading" class="r3-ai r5-enter">
+      <view v-if="r5AiSignin.visible && !loading && !tasksError" class="r3-ai r5-enter">
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
           <text class="r3-ai-title">AI 领取提醒</text>
@@ -50,10 +50,7 @@
         :message="tasksError"
         @retry="load"
       />
-      <view v-else-if="tasks.length === 0" class="card">
-        <text class="muted">暂无任务</text>
-      </view>
-      <view class="card">
+      <view id="sign-card" class="card">
         <text class="card-title">每日签到</text>
         <text class="muted">{{ cycleHint }}</text>
         <!-- R40 连续进度条：已签天数一眼可见，不必数格子 -->
@@ -67,8 +64,8 @@
             class="day"
             :class="{
               claimed: d <= claimedCount,
-              today: d === claimedCount + 1,
-              future: d > claimedCount + 1,
+              today: canSign && d === claimedCount + 1,
+              future: d > claimedCount + (canSign ? 1 : 0),
               'claim-pop': justSigned && d === claimedCount,
             }"
           >
@@ -82,7 +79,8 @@
         </view>
         <view
           class="btn btn-primary"
-          :class="{ 'btn-disabled': canSign === false }"
+          :class="{ 'btn-disabled': !canSign || signingIn }"
+          :aria-disabled="!canSign || signingIn"
           style="margin-top: 20rpx"
           @click="doSignIn"
           role="button"
@@ -91,7 +89,7 @@
           @keydown.enter="doSignIn"
           @keydown.space.prevent="doSignIn"
         >
-          {{ canSign ? '领取今日奖励' : signedToday ? '✓ 今日已签到' : `✓ ${cycleCompleteText}` }}
+          {{ signingIn ? '签到中…' : canSign ? '领取今日奖励' : signedToday ? '✓ 今日已签到' : `✓ ${cycleCompleteText}` }}
         </view>
         <text
           v-if="lastResult"
@@ -236,7 +234,8 @@
           <view
             class="btn"
             style="width: 140rpx; height: 64rpx; font-size: 24rpx"
-            :class="{ 'btn-disabled': !(t.done && !t.claimed) }"
+            :class="{ 'btn-disabled': !t.done || t.claimed || claimingIds.has(t.id) }"
+            :aria-disabled="!t.done || t.claimed || claimingIds.has(t.id)"
             @click="claim(t.id)"
             role="button"
             tabindex="0"
@@ -244,15 +243,15 @@
             @keydown.enter="claim(t.id)"
             @keydown.space.prevent="claim(t.id)"
           >
-            {{ t.claimed ? '已领' : t.done ? '领取' : '未完成' }}
+            {{ claimingIds.has(t.id) ? '领取中…' : t.claimed ? '已领' : t.done ? '领取' : '未完成' }}
           </view>
         </view>
-        <view v-if="tasks.length === 0 && !tasksError" class="muted">暂无任务</view>
+        <view v-if="tasksError" class="muted">当前列表读取失败，可切换任务周期。</view>
         <view v-if="tasks.length === 0 && !loading && !tasksError" class="r3-empty" aria-live="polite" role="status">
           <view class="r3-empty-slot">AI</view>
-          <text class="r3-empty-title">今日任务已领完，明天再来</text>
+          <text class="r3-empty-title">当前周期暂无任务</text>
           <text class="r3-empty-reason">当前筛选周期内没有待办任务；离线收益仍可能待领取。</text>
-          <text class="r3-empty-action" role="button" @click="r5GoTask()" tabindex="0" @keydown.enter="r5GoTask()">去看首页建议 →</text>
+          <text class="r3-empty-action" role="button" @click="r5GoTask()" tabindex="0" @keydown.enter="r5GoTask()">{{ r5AiSignin.ctaText }}</text>
         </view>
       </view>
 
@@ -284,7 +283,7 @@
 <script setup lang="ts">
 import { currencyName } from '@/utils/labels'
 import LoadErrorCard from '@/components/LoadErrorCard.vue'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, reactive } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
@@ -485,6 +484,7 @@ let loadSeq = 0
 
 async function load() {
   const seq = ++loadSeq
+  tasks.value = []
   loading.value = true
   tasksError.value = ''
   try {
@@ -517,6 +517,7 @@ async function doSignIn() {
   signingIn.value = true
   try {
     const res = await api.signIn()
+    statusLoadSeq++
     if (res.already) {
       canSign.value = false
       signedToday.value = true
@@ -548,10 +549,11 @@ async function doSignIn() {
 
 /** R269 任务领取在途守卫：防止网络慢时双击同一任务发出两次请求，
  * 二次请求报「奖励已领取」覆盖首次成功提示（与 R268 兑换守卫同构）。 */
-const claimingIds = new Set<number>()
+const claimingIds = reactive(new Set<number>())
 
 async function claim(id: number) {
-  if (claimingIds.has(id)) return
+  const task = tasks.value.find((item) => item.id === id)
+  if (!task?.done || task.claimed || claimingIds.has(id)) return
   claimingIds.add(id)
   try {
     const res = await api.claimTask(id)
@@ -591,21 +593,22 @@ const r5AiSignin = computed(() => {
   let conclusion: string
   if (claimable.length) conclusion = `有 ${claimable.length} 项任务奖励可领，先领取再推进签到。`
   else if (coin > 0) conclusion = `本周期还差 ${left} 天满签；先领 ${coin} 金离线补偿。`
-  else if (left > 0) conclusion = `本周期还差 ${left} 天满签，先完成今日任务再领取。`
+  else if (canSign.value) conclusion = `本周期还差 ${left} 天满签，今天的奖励可以直接领取。`
+  else if (left > 0) conclusion = `今天已签到，本周期还差 ${left} 天满签。`
   else conclusion = '本周期已签满，暂无待领任务与离线补偿。'
   return {
     visible: true,
     conclusion,
-    ctaText: nextTask ? '去看任务 →' : '去首页看补强建议 →',
-    hasTask: !!nextTask,
+    ctaText: claimable.length ? '去领任务奖励 →' : coin > 0 ? '去领离线收益 →' : canSign.value ? '去签到 →' : nextTask ? '去看任务 →' : '去首页看补强建议 →',
+    selector: claimable.length ? '#r5-task-card' : coin > 0 ? '.offline-card' : canSign.value ? '#sign-card' : nextTask ? '#r5-task-card' : '',
   }
 })
 function r5GoTask(): void {
-  if (!r5AiSignin.value.hasTask) {
-    uni.navigateTo({ url: '/pages/index/index' })
+  if (!r5AiSignin.value.selector) {
+    uni.reLaunch({ url: '/pages/index/index' })
     return
   }
-  uni.pageScrollTo({ selector: '#r5-task-card', duration: 240 })
+  uni.pageScrollTo({ selector: r5AiSignin.value.selector, duration: 240 })
 }
 
 let initialLoadDone = false

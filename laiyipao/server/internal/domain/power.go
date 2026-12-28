@@ -67,6 +67,24 @@ var masteryLayerKinds = [3][4]string{
 
 var masteryLayerValues = [3]int{1, 2, 3}
 
+// masteryNodeValue 返回某层某类节点的配置值。
+//
+// 多数 kind 按「层数 × 10」计（10/20/30）：reaction_mult / skill_damage /
+// crit / armor / mechanic 直接是千分比；heat_cap 在 EvaluateMastery 里
+// 再 ×10 换算成千分比（即 +10%/+20%/+30%）。
+//
+// element_cap 是**绝对层数**，不能跟着 ×10：基础 3 层、上限 8 层
+// （MaxElementCap），10/20/30 会被封顶全部吃成同一个 +5 —— 第 2 层
+// 节点看起来比第 1 层大，实际收益为 0，玩家点完完全感觉不到变化。
+// 按层给 1/2/3 层后，单系两层都点满也只到 3+1+2=6 层，仍低于上限，
+// 每一层都是真实增量，界面显示的数字也与实际提升一致。
+func masteryNodeValue(kind string, layer int) int {
+	if kind == "element_cap" {
+		return masteryLayerValues[layer-1]
+	}
+	return masteryLayerValues[layer-1] * 10
+}
+
 var masteryKindNames = map[string]string{
 	"element_cap":   "元素上限",
 	"reaction_mult": "反应倍率",
@@ -94,7 +112,7 @@ func AllMasteryFamilies() []MasteryFamily {
 					Slot:      slot,
 					Name:      masteryKindNames[kind],
 					Kind:      kind,
-					Value:     masteryLayerValues[layer-1] * 10,
+					Value:     masteryNodeValue(kind, layer),
 					PrereqLay: layer - 1,
 				})
 			}

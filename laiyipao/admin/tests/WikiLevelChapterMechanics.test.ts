@@ -28,7 +28,8 @@ describe("R42 wiki level chapter contract", () => {
   it("MECHANISM_EMPTY 与 @/levelMechanicsText 同源同值", () => {
     expect(MECHANISM_EMPTY).toBe("—")
     expect(MECHANISM_EMPTY).toBe(LEVEL_MECHANISM_EMPTY)
-    expect(levelHelper).toContain("export const MECHANISM_EMPTY = '—'")
+    expect(levelHelper).toContain("import { MECHANISM_EMPTY } from '@/enemyMechanicsText'")
+    expect(levelHelper).toContain("export { MECHANISM_EMPTY }")
     expect(spec).toContain("MECHANISM_EMPTY 从 @/levelMechanicsText 同源复用")
     expect(spec).toContain("禁止在本模块重新声明")
   })

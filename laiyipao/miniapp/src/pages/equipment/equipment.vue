@@ -6,6 +6,13 @@
         <text class="section-kicker-en">EQUIPMENT FORGE</text>
       </view>
 
+      <view class="card">
+        <view class="card-title">已穿戴 {{ store.equippedEquipmentIds.length }} 件 · {{ ownedError ? '持有数量未知' : `拥有 ${ownedCount} 件` }}</view>
+        <text class="muted">已穿戴装备的护甲与加成直接生效（同部位仅穿 1 件）；同系装备提高构筑契合评分，不额外增加伤害。</text>
+        <view class="btn btn-primary" role="button" tabindex="0" @click="openGear()" @keydown.enter="openGear()" @keydown.space.prevent="openGear()">换装与属性对比 →</view>
+        <view class="btn" role="button" tabindex="0" :aria-expanded="showAnalysis" @click="showAnalysis = !showAnalysis" @keydown.enter="showAnalysis = !showAnalysis" @keydown.space.prevent="showAnalysis = !showAnalysis">{{ showAnalysis ? '收起分析' : '查看推荐、各部位属性与解锁分布' }}</view>
+      </view>
+      <view v-show="showAnalysis">
       <!-- R12 跨系统成长优先级：与首页 aiInsight 同源口径，四页统一短板结论 -->
       <view v-if="r12Priority" class="r12-priority r12-priority-enter">
         <view class="r12-priority-head">
@@ -19,22 +26,29 @@
       <view class="r3-kpi r3-enter">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ r3AiEquip ? r3AiEquip.name : '待配置' }}</text>
-          <text class="r3-kpi-label">AI 推荐 · 优先刷取部位</text>
+          <text class="r3-kpi-label">AI 推荐 · 优先补齐部位</text>
           <text class="r3-kpi-sub">{{ r3AiEquip ? r3AiEquip.reason : '装备表尚未到达' }}</text>
         </view>
         <view class="r3-kpi-cell">
-          <text class="r3-kpi-num">{{ ownedCount }}/{{ items.length }}</text>
+          <text class="r3-kpi-num">{{ ownedError ? '—' : ownedCount }}/{{ items.length }}</text>
           <text class="r3-kpi-label">已拥有 / 装备总数</text>
         </view>
         <view class="r3-kpi-cell">
-          <text class="r3-kpi-num">{{ bestPerSlot.length }}</text>
-          <text class="r3-kpi-label">部位天花板</text>
+          <text class="r3-kpi-num">{{ ownedError ? '—' : ownedBestCount }}/{{ bestPerSlot.length }}</text>
+          <text class="r3-kpi-label">已拥有部位天花板</text>
         </view>
       </view>
       <view class="r3-progress-row is-ai r3-enter">
         <text class="r3-progress-label">收集进度</text>
         <view class="r3-progress"><view class="r3-progress-fill" :style="{ width: r3EquipPct + '%' }" /></view>
-        <text class="r3-progress-num">已拥有 {{ ownedCount }}/{{ items.length }}</text>
+        <text class="r3-progress-num">{{ ownedError ? '持有数据加载失败' : '已拥有 ' + ownedCount + '/' + items.length }}</text>
+      </view>
+      </view>
+      <!-- 持有数据拉不到 ≠ 一件都没有：/me/equipment 失败时不能把「已拥有」标成全空 -->
+      <view v-if="ownedError && !loadError" class="card" role="alert" style="border-color: var(--bad)">
+        <text class="muted" style="color: var(--bad)">装备持有数据加载失败：{{ ownedError }}</text>
+        <text class="dim" style="display: block; margin-top: 8rpx">「已拥有」标记与收集进度暂时不可用，不代表你没有装备。</text>
+        <text class="r3-ai-cta" role="button" tabindex="0" @click="retryOwned" @keydown.enter="retryOwned" @keydown.space.prevent="retryOwned">重试 →</text>
       </view>
       <view class="r3-filter" aria-label="按部位筛选装备">
         <text class="r3-chip" :class="{ active: r3Slot === '' }" role="button" tabindex="0" :aria-pressed="r3Slot === ''" @click="r3Slot = ''" @keydown.enter="r3Slot = ''">全部 {{ items.length }}</text>
@@ -42,6 +56,7 @@
           {{ b.label }} {{ b.count }}
         </text>
       </view>
+      <view v-show="showAnalysis">
       <view v-if="r6Loading" class="r6-skeleton r6-enter" role="status" aria-busy="true" aria-label="数据加载中">
         <view class="skeleton-row"><view class="skeleton-bar" style="width: 40%" /></view>
         <view class="skeleton-row"><view class="skeleton-bar" style="width: 84%" /></view>
@@ -124,22 +139,20 @@
         </view>
         <text class="r3-ai-conclusion">{{ r3AiEquip.conclusion }}</text>
         <text class="r3-ai-basis">依据：{{ r3AiEquip.basis }}</text>
-        <text class="r3-ai-cta" role="button" @click="r3GoStage" tabindex="0" @keydown.enter="r3GoStage">去关卡看掉落 →</text>
+        <text class="r3-ai-cta" role="button" @click="r3GoShop" tabindex="0" @keydown.enter="r3GoShop">去商城买装备 →</text>
       </view>
       <view v-else-if="!loadError && !store.configLoading && items.length === 0" class="r3-empty" aria-live="polite" role="status">
         <view class="r3-empty-slot">AI</view>
         <text class="r3-empty-title">还没有装备表数据</text>
         <text class="r3-empty-reason">服务端配置尚未下发，无法比较各部位天花板。</text>
-        <text class="r3-empty-action" role="button" @click="r3GoStage()" tabindex="0" @keydown.enter="r3GoStage()">去关卡看掉落 →</text>
+        <text class="r3-empty-action" role="button" @click="r3GoShop()" tabindex="0" @keydown.enter="r3GoShop()">去商城看装备 →</text>
+      </view>
       </view>
       <!-- t470 / M6（t231）：/config 失败可见且可重试，不把失败伪装成「尚未下发」。 -->
       <LoadErrorCard v-if="loadError" title="装备配置加载失败：" :message="loadError" @retry="loadPage()" />
       <!-- 加载中 / 空态（与其它图鉴同款）-->
       <view v-else-if="store.configLoading" class="card">
         <text class="muted">加载中…</text>
-      </view>
-      <view v-else-if="items.length === 0" class="card">
-        <text class="muted">装备表还没加载出来</text>
       </view>
 
       <!-- 装备图鉴（服务端下发的权威表） -->
@@ -155,23 +168,23 @@
           placeholder-class="ph"
         />
         <text class="muted" style="display: block; margin-bottom: 12rpx">
-          数值直接来自服务端 /config，与游戏内实际生效的一致。
-          {{ ownedCount }} / {{ items.length }} 件已拥有。
+          {{ ownedError ? '持有进度暂不可用' : `${ownedCount} / ${items.length} 件已拥有` }}。
+          高级装备随等级自动解锁，商城也直接出售各部位基础款。
         </text>
         <!-- G81 同部位天花板：每部位最强装备，指引刷装方向 -->
-        <view v-if="bestPerSlot.length" class="best-slots">
+        <view v-if="bestPerSlot.length" v-show="showAnalysis" class="best-slots">
           <text class="card-title" style="font-size: 26rpx">各部位最强</text>
           <view v-for="b in bestPerSlot" :key="b.slot" class="bs-row">
             <text class="dim bs-label">{{ b.label }}</text>
             <text class="bs-name">{{ b.name }}</text>
             <text v-if="b.owned" class="chip hit">已拥有</text>
-            <text class="dim">护甲 {{ b.armor }} · 加成 {{ b.bonus }}‰</text>
+            <text class="dim">护甲 {{ b.armor }}‰ · 加成 {{ b.bonus }}‰</text>
           </view>
         </view>
 
         <!-- G108 部位×阶成长表 -->
-        <view v-if="tierMatrix.tiers.length" class="tier-matrix">
-          <text class="card-title" style="font-size: 26rpx">部位 × 阶（护甲）</text>
+        <view v-if="tierMatrix.tiers.length" v-show="showAnalysis" class="tier-matrix">
+          <text class="card-title" style="font-size: 26rpx">部位 × 阶（护甲‰）</text>
           <view class="tm-row">
             <view class="tm-head" />
             <view v-for="t in tierMatrix.tiers" :key="t" class="tm-head">T{{ t }}</view>
@@ -183,7 +196,7 @@
         </view>
 
         <!-- G120 解锁等级分布 -->
-        <view class="unlock-dist">
+        <view v-show="showAnalysis" class="unlock-dist">
           <text class="card-title" style="font-size: 26rpx">解锁等级分布</text>
           <view v-for="b in unlockDist" :key="b.lo" class="ud-row">
             <text class="dim ud-label">{{ b.label }}</text>
@@ -202,20 +215,20 @@
             </view>
             <text class="rxn-name">{{ e.name }}</text>
             <!-- 第六批 R47：★ 与 T 阶并列，玩家不必猜星星代表什么 -->
-            <text class="dim">{{ slotName(e.slot) }} · {{ tierLabel(e.tier) }}（T{{ e.tier }}）</text>
+            <text class="dim">{{ slotName(e.slot) }}（T{{ e.tier }}）</text>
             <text v-if="e.element" class="tag" :class="'tag-' + e.element">{{ elementName(e.element) }}</text>
             <text v-if="isOwned(e.id)" class="chip hit">已拥有</text>
           </view>
           <text class="rxn-descr">{{ e.descr || '（服务端未提供说明）' }}</text>
           <view class="rxn-stats">
-            <text v-if="e.base_armor > 0" class="stat">护甲 {{ e.base_armor }}</text>
+            <text v-if="e.base_armor > 0" class="stat">护甲 {{ e.base_armor }}‰</text>
             <text v-if="e.base_bonus_pct > 0" class="stat">加成 {{ e.base_bonus_pct }}‰</text>
             <!-- 第六批 R48：与技能图鉴口径统一，「需 Lv.N」 -->
             <text class="stat">需 Lv.{{ e.unlock_level }}</text>
           </view>
+          <view v-if="isOwned(e.id)" class="r3-ai-cta" role="button" tabindex="0" @click="openGear(e.id)" @keydown.enter="openGear(e.id)" @keydown.space.prevent="openGear(e.id)">{{ store.equippedEquipmentIds.includes(e.id) ? '已穿戴 · 管理' : '前往换装' }} →</view>
         </view>
         </view>
-        <text v-if="!loadError && !items.length" class="muted">装备表为空（配置未加载？）</text>
         <!-- R24 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && items.length && r3FilteredItems.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的装备</text>
@@ -244,7 +257,7 @@
         <text v-if="r7ApplyError" class="r7-error">{{ r7ApplyError }}</text>
         <text v-if="r7ApplyDone" class="apply-done" role="status" aria-live="polite">已替换为「{{ r7ApplyDone }}」，装备配置已更新。可点「完成」关闭。</text>
         <view class="r7-actions">
-          <text class="r7-btn" role="button" @click="closeR7Compare()" tabindex="0" @keydown.enter="closeR7Compare()">{{ r7ApplyDone ? '关闭' : '取消' }}</text>
+          <text class="r7-btn" role="button" @click="closeR7Compare()" tabindex="0" @keydown.enter="closeR7Compare()">取消</text>
           <text v-if="r7ApplyDone" class="r7-btn primary" role="button" @click="closeR7Compare()" tabindex="0" @keydown.enter="closeR7Compare()">完成</text>
           <text v-else class="r7-btn primary" :class="{ 'btn-disabled': r7Applying }" role="button" @click="r7ConfirmApply()" tabindex="0" @keydown.enter="r7ConfirmApply()">{{ r7Applying ? '写入中…' : '确认替换' }}</text>
         </view>
@@ -269,6 +282,13 @@ import { fetchLatestBattleCausal, normalizeBattleCausal, type BattleCausalView }
 const store = useGameStore()
 // R12 跨系统成长优先级：口径与首页 aiInsight 一致，四页指向同一短板
 const selfRoute = '/pages/equipment/equipment'
+const showAnalysis = ref(false)
+function openGear(id?: number) {
+  uni.navigateTo({
+    url: '/pages/bag/bag?tab=gear' + (id ? `&gear=${id}` : ''),
+    fail: () => uni.showToast({ title: '背包打开失败，请重试', icon: 'none' }),
+  })
+}
 const r12Priority = computed(() => computeGrowthPriority(store.buildRating, store.config?.rating_weights))
 const r12Cta = computed(() => resolveR12Cta(r12Priority.value, selfRoute))
 function r12Go() {
@@ -276,6 +296,7 @@ function r12Go() {
   if (!p) return
   if (r12Cta.value.self) {
     r3Slot.value = ''
+    uni.pageScrollTo({ selector: '.r3-filter', duration: 200 })
     return
   }
   if (p.hint) uni.navigateTo({ url: p.hint })
@@ -313,9 +334,14 @@ const loadError = ref('')
 /* -------------------------------------------------------------------------- */
 /** G120 解锁等级分布：按 Lv 区间分桶，叠加已拥有件数 —— 看再升 10 级能解锁几件。 */
 const unlockDist = computed(() => {
-  const buckets = [0, 10, 20, 30, 40, 50].map((lo) => ({
-    lo, label: `Lv${lo}`, total: 0, owned: 0,
-  }))
+  const buckets = [
+    { lo: 0, label: 'Lv1-9' },
+    { lo: 10, label: 'Lv10-19' },
+    { lo: 20, label: 'Lv20-29' },
+    { lo: 30, label: 'Lv30-39' },
+    { lo: 40, label: 'Lv40-49' },
+    { lo: 50, label: 'Lv50+' },
+  ].map((b) => ({ ...b, total: 0, owned: 0 }))
   for (const e of items.value) {
     const lv = e.unlock_level ?? 0
     const idx = Math.min(5, Math.max(0, Math.floor(lv / 10)))
@@ -358,11 +384,13 @@ const bestPerSlot = computed(() => {
       name: best.name,
       armor: best.base_armor,
       bonus: best.base_bonus_pct,
+      unlockLevel: best.unlock_level,
       owned: ownedIds.value.has(best.id),
       count: arr.length,
     }
   }).sort((a, b) => a.label.localeCompare(b.label))
 })
+const ownedBestCount = computed(() => bestPerSlot.value.filter((b) => b.owned).length)
 
 /** 图鉴搜索（2026-11-01 新一轮第 73 轮）：名称/部位中文/元素过滤。 */
 const keyword = ref('')
@@ -379,17 +407,43 @@ const filteredItems = computed(() => {
   })
 })
 
-/** 已拥有判据：服务端 build 快照的 equipment 数组（装备 id 列表）。 */
-const ownedIds = computed(() => new Set(store.build?.equipment ?? []))
+/**
+ * 已拥有判据：优先用 /me/equipment 返回的持有列表（含未装配的装备）。
+ *
+ * ⚠️ 旧实现读 `store.build.equipment` —— 那是**已装配**的装备 id，
+ * 未穿上的、以及深链接进入本页时尚未拉取 /me/equipment 的情况都会被误判成「未拥有」。
+ * build 快照只做兜底（例如持有接口失败时，至少不把正穿着的装备标成未拥有）。
+ */
+const ownedIds = computed(() => {
+  const list = (store.equipment ?? []) as Array<{ id: number; owned?: boolean }>
+  if (list.length) return new Set(list.filter((e) => e.owned !== false).map((e) => e.id))
+  return new Set<number>(store.build?.equipment ?? [])
+})
+
+/** 持有数据拉取失败原因；非空时「已拥有」不可信。 */
+const ownedError = ref('')
+
+/** 重新拉取 /me/equipment（带失败态，供硬错误重试）。 */
+async function refreshOwned(): Promise<void> {
+  if (!store.loggedIn) return
+  ownedError.value = ''
+  try {
+    await store.loadEquipment(true)
+  } catch (e) {
+    if (!store.equipment.length) {
+      ownedError.value = (e as Error)?.message || '网络异常，请稍后重试'
+    }
+  }
+}
+
+function retryOwned(): void {
+  void refreshOwned()
+}
 
 const ownedCount = computed(() => items.value.filter((e) => ownedIds.value.has(e.id)).length)
 
 function isOwned(id: number): boolean {
   return ownedIds.value.has(id)
-}
-
-function tierLabel(t: number): string {
-  return `${'★'.repeat(t)}`
 }
 
 function elementName(e: Element): string {
@@ -412,15 +466,20 @@ const r3AiEquip = computed(() => {
   const pick = list.find((b) => !b.owned) ?? list[0]
   return {
     name: pick.name,
-    reason: pick.label + '天花板 · 护甲 ' + pick.armor + (pick.owned ? ' · 已拥有' : ' · 未拥有'),
+    reason: pick.label + '天花板 · 护甲 ' + pick.armor + '‰' + (pick.owned ? ' · 已拥有' : ' · 未拥有'),
     conclusion: pick.owned
       ? '「' + pick.name + '」已是' + pick.label + '天花板：继续补其他部位'
-      : '「' + pick.name + '」是' + pick.label + '天花板（护甲 ' + pick.armor + '）且未拥有：优先刷它',
+      : '「' + pick.name + '」是' + pick.label + '天花板（护甲 ' + pick.armor + '‰）且未拥有：升到 Lv.' + pick.unlockLevel + ' 解锁，或缺的部件去商城看看',
     basis: '部位天花板 ' + list.length + ' 项 + 已拥有 ' + ownedCount.value + '/' + items.value.length + ' 件',
   }
 })
-function r3GoStage() {
-  uni.navigateTo({ url: '/pages/stage/stage' })
+function r3GoShop() {
+  uni.navigateTo({
+    url: '/subPackages/extra/pages/shop/shop',
+    fail: () => {
+      uni.showToast({ title: '页面加载失败，请检查网络后重试', icon: 'none' })
+    },
+  })
 }
 
 /* R6 §1E：先读真实数据推荐接口；接口缺席时回退并明确标注「本地规则引擎」。 */
@@ -497,8 +556,8 @@ async function loadR6Recommendation() {
       // R10 §1I.1：权威参数缺失是防作弊设计，不伪造 id/replace；直接展示服务端依据。
       const why = rec.basis.filter((x) => /没有|不足|尚|未|缺口|不符合|不满足|优先|需要|缺少/.test(x)).join('；') || rec.basis.join('；')
       r7Error.value = why
-        ? '服务端依据：' + why + '；本次没有可执行的候选/替换参数'
-        : '推荐接口未提供可执行的候选与替换参数'
+        ? '服务端依据：' + why + '；本次暂无可替换的候选'
+        : '当前没有可执行的替换方案（推荐数据暂未就绪）'
     }
   } else {
     r6Rec.value = localFallbackCard({
@@ -506,8 +565,8 @@ async function loadR6Recommendation() {
       headline: r3AiEquip.value ? r3AiEquip.value.conclusion : '本地规则引擎：装备表尚未到达，暂不写死推荐',
       basis: ['依据：装备护甲/属性搭配取自服务端配置；已拥有 ' + ownedCount.value + '/' + items.value.length + ' 件'],
       evidence: [{ metric: '装备收集', value: ownedCount.value + '/' + items.value.length, unit: '件', source: 'config/store', window: 'now' }],
-      ctaLabel: '去关卡看掉落',
-      ctaRoute: '/pages/stage/stage',
+      ctaLabel: '去商城看装备',
+      ctaRoute: '/subPackages/extra/pages/shop/shop',
     })
     r7Error.value = '本地规则引擎没有真实推荐，不调用收益预估，不展示虚构数值'
   }
@@ -517,10 +576,12 @@ async function loadR6Recommendation() {
 function r6Go() {
   const cta = r6Rec.value?.cta
   if (!cta || !cta.route) return
+  if (r7Impact.value) return r7OpenCompare()
+  if (cta.route === selfRoute) return openGear()
   const query = cta.params
     ? '?' + Object.entries(cta.params).map(([k, v]) => k + '=' + encodeURIComponent(String(v))).join('&')
     : ''
-  uni.navigateTo({ url: cta.route + query })
+  uni.navigateTo({ url: cta.route + query, fail: () => uni.showToast({ title: '页面打开失败，请重试', icon: 'none' }) })
 }
 
 void loadR6Recommendation()
@@ -581,12 +642,13 @@ async function r7ConfirmApply() {
     await store.loadEquipment()
     const candidate = store.equipment.find((e) => e.id === impact.candidateId)
     if (!candidate) {
-      r7ApplyError.value = '推荐装备尚未拥有，未写入任何配置。请重试'
+      r7ApplyError.value = '推荐装备尚未拥有，未写入任何配置；请先获取该装备再替换'
       return
     }
     const current = store.equipment.map((e) => ({ id: e.id, slot: e.slot, equipped: e.equipped }))
     await applyEquipmentImpact(current, impact.candidateId, impact.replacedId, candidate.slot)
-    await store.loadEquipment()
+    // 写后同步：装备列表（装配状态）+ 构筑评分/战力（穿脱会改变 attacker 与 rating）。
+    await Promise.all([store.loadEquipment(), store.refreshProfile()])
     r7ApplyError.value = ''
     r7ApplyDone.value = impact.candidateName
     // R10：成功提示只在这个遮罩里；若立即关闭，玩家看不到写入结果。等玩家点「完成」。
@@ -620,7 +682,10 @@ async function doLoadPage(): Promise<void> {
       return
     }
   }
+  await refreshOwned()
   pageLoaded = true
+  // setup 时的因果链拉取可能早于登录就绪（深链接/刷新直入）：登录与配置到位后重取一次。
+  void fetchLatestBattleCausal().then((v) => { r7Causal.value = v })
 }
 
 /** onLoad/onMounted/onShow 可能同时到达；统一走一条幂等加载路径。 */
@@ -632,7 +697,11 @@ function loadPage(): Promise<void> {
 
 onLoad(() => { void loadPage() })
 onMounted(() => { void loadPage() })
-onShow(() => { void loadPage() })
+onShow(() => {
+  // 从背包/战斗返回时持有与装配状态可能已变化，只刷新持有列表。
+  if (pageLoaded) void refreshOwned()
+  else void loadPage()
+})
 </script>
 
 <style scoped>

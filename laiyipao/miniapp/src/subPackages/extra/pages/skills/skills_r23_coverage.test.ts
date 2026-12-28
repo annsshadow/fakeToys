@@ -44,9 +44,9 @@ describe('skills.vue R23 构筑反应覆盖诊断', () => {
     const note = card.find('.r23-ai-note')
     expect(note.text()).toContain('AI')
     expect(note.text()).toContain('蒸汽爆发')
-    expect(note.text()).toContain('依据：构筑槽元素 × REACTION_PAIRS(源自引擎 lookupReaction)派生')
+    expect(note.text()).toContain('依据：出战技能实际施加的元素组合')
     expect(note.text()).toContain('去调整出战配置')
-    expect(note.text()).toContain('辅助诊断非伤害承诺，实际触发取决于释放顺序/命中/层数，权威以 replay_hash 为准')
+    expect(note.text()).toContain('实际触发取决于释放顺序、命中与元素层数。')
     wrapper.unmount()
   })
 

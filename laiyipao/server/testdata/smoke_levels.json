@@ -15947,7 +15947,7 @@
       "slot": "weapon",
       "tier": 3,
       "element": "lightning",
-      "descr": "让弹丸短暂进入相位态。攻击力 +250‰。",
+      "descr": "雷纹精铸的重型炮芯。攻击力 +250‰。",
       "base_armor": 0,
       "base_bonus_pct": 250,
       "unlock_level": 40
@@ -15983,7 +15983,7 @@
       "slot": "helmet",
       "tier": 3,
       "element": "lightning",
-      "descr": "看清敌人身上的元素层数。护甲 +60‰，攻击力 +140‰。",
+      "descr": "灵镜观测头盔。护甲 +60‰，攻击力 +140‰。",
       "base_armor": 60,
       "base_bonus_pct": 140,
       "unlock_level": 44
@@ -16055,7 +16055,7 @@
       "slot": "gloves",
       "tier": 3,
       "element": "corrosion",
-      "descr": "徒手强化元素层数的指套。护甲 +15‰，攻击力 +200‰。",
+      "descr": "腐蚀编织的防护指套。护甲 +15‰，攻击力 +200‰。",
       "base_armor": 15,
       "base_bonus_pct": 200,
       "unlock_level": 42
@@ -16091,7 +16091,7 @@
       "slot": "boots",
       "tier": 3,
       "element": "ice",
-      "descr": "相位护踝。护甲 +30‰，攻击力 +150‰。",
+      "descr": "冰晶护踝战靴。护甲 +30‰，攻击力 +150‰。",
       "base_armor": 30,
       "base_bonus_pct": 150,
       "unlock_level": 48

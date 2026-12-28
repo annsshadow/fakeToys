@@ -394,7 +394,9 @@ func seedShop(ctx context.Context, tx pgx.Tx, res *SeedResult) error {
 		{1, "shop_coin_small", "金币袋", "currency", map[string]int{"gem": 10}, map[string]int{"coin": 20000}, 3, false},
 		{2, "shop_coin_big", "金币箱", "currency", map[string]int{"gem": 50}, map[string]int{"coin": 120000}, 1, false},
 		{3, "shop_energy", "体力补给", "currency", map[string]int{"gem": 20}, map[string]int{"energy": 30}, 2, false},
-		{4, "shop_keys", "钥匙串", "currency", map[string]int{"gem": 30}, map[string]int{"keys": 3}, 1, false},
+		// 当前版本 keys 只发不收（三星/任务/邮件/兑换码发放，无消耗端点），
+		// 下架「钥匙串」避免玩家用钻石买一个用不上的货币；行保留以兼容历史购买记录。
+		{4, "shop_keys", "钥匙串", "currency", map[string]int{"gem": 30}, map[string]int{"keys": 3}, 0, true},
 		// 复活币：第 153 轮**第二次恢复上架** —— 这次是真的有效。
 		// 第 152 轮实测（100 关全跑，记录见 README 已知边界第 16 条）证明
 		// 「+X% 基础血量」**几乎不产生任何效果**：
@@ -409,13 +411,13 @@ func seedShop(ctx context.Context, tx pgx.Tx, res *SeedResult) error {
 		// 让玩家花 5,000 金币买一个没有效果的东西，比不卖更糟。
 		// 真修法要改「不随 baseHpMax 缩放」的那一项（护甲 / 漏怪豁免 / 绝对血量），
 		// 那是独立一轮的服务端↔客户端契约改动。
-		{5, "shop_retry", "重试符", "boost", map[string]int{"coin": 5000}, map[string]int{"revive_token": 1}, 5, false},
-		{6, "shop_mastery_reset", "专精点重置", "boost", map[string]int{"gem": 80}, map[string]int{"mastery_reset": 1}, 0, false},
+		{5, "shop_retry", "复活币", "boost", map[string]int{"coin": 5000}, map[string]int{"revive_token": 1}, 0, false},
+		{6, "shop_mastery_reset", "专精重铸券", "boost", map[string]int{"gem": 80}, map[string]int{"mastery_reset": 1}, 0, false},
 		{7, "shop_firstpay", "首充礼包", "starter", map[string]int{"coin": 0}, map[string]int{"gem": 300, "coin": 50000, "energy": 50}, 1, false},
 		// 洗练券：已接通 POST /me/gems/:id/wash，恢复上架。
 		// 定价提到 120,000 金币（原价 20,000）：原价比一个金币袋还便宜，
 		// 会让玩家「买一颗灰宝石反复洗」，宝石退化成洗练券的附赠品。
-		{8, "shop_gem_wash", "洗练石", "boost", map[string]int{"coin": domain.GemWashPrice}, map[string]int{"gem_wash_token": 1}, 3, false},
+		{8, "shop_gem_wash", "宝石洗练券", "boost", map[string]int{"coin": domain.GemWashPrice}, map[string]int{"gem_wash_token": 1}, 3, false},
 		// 第 150 轮：宝石本体。payload 用保留键 `gem_instance` ——
 		// 它要造的是一颗**带随机词条的实体**，不是某种货币。
 		{9, "shop_gem", "随机宝石", "gem", map[string]int{"gem": domain.GemShopPrice}, map[string]int{"gem_instance": 1}, 3, false},

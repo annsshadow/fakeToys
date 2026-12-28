@@ -76,7 +76,7 @@ func (s *Server) deleteMyDefense(c fiber.Ctx) error {
 
 func (s *Server) challengeDefense(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil {
+	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "defense id 非法")
 	}
 	var in service.ChallengeInput
@@ -493,7 +493,7 @@ func (s *Server) adminExportUserFlows(c fiber.Ctx) error {
 
 func (s *Server) adminBanUser(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil {
+	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
 	}
 	var body struct {
@@ -541,7 +541,7 @@ func (s *Server) adminBanUser(c fiber.Ctx) error {
 
 func (s *Server) adminUnbanUser(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil {
+	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
 	}
 	u, err := s.Svc.AdminSetUserStatus(c.RequestCtx(), id, false, "",
@@ -554,7 +554,7 @@ func (s *Server) adminUnbanUser(c fiber.Ctx) error {
 
 func (s *Server) adminGrantUser(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil {
+	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
 	}
 	rawBody := c.Body()
@@ -622,7 +622,7 @@ func sendIdempotent(c fiber.Ctx, body []byte, replayed bool) error {
 // 审计事件 `reset_password` 必须带上目标 id。
 func (s *Server) adminResetPlayerPassword(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil {
+	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "user id 非法")
 	}
 	var body struct {
@@ -874,7 +874,7 @@ func (s *Server) adminSetRecomputeMode(c fiber.Ctx) error {
 // `GET /api/v1/battle/:id/replay` 与运营的验真流程提供。
 func (s *Server) adminBattleDetail(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil {
+	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "battle id 非法")
 	}
 	// 运营侧**不加**归属过滤 —— 查任意玩家的战报本来就是它的职责
@@ -1069,7 +1069,7 @@ func (s *Server) adminSeasons(c fiber.Ctx) error {
 // 唯一部分索引拒绝，service 翻成 400（不静默停用另一个）。
 func (s *Server) adminUpdateSeason(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
-	if err != nil {
+	if err != nil || id < 1 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "season id 非法")
 	}
 	var patch struct {

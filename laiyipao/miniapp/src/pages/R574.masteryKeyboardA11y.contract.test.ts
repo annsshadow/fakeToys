@@ -68,12 +68,12 @@ describe('R574 mastery.vue 3 类伪按钮键盘可达（核心）', () => {
     expect((source.match(/@keydown.space.prevent="curFamily = f.family"/g) || []).length).toBe(1)
   })
   it('3 专精节点补键盘可达（t379 解除 r100 排除项，三态视觉不变）', () => {
-    const b = blockFrom('selectable: !selected.includes(n.id) && !isLocked(n),')
+    const b = blockFrom('selectable: !selected.includes(n.id) && !isLocked(n) && points > 0,')
     expect(b).toContain('@click="toggle(n)"')
     expect(b).toContain('selectable')
     expect(b).toContain('isLocked')
-    hasA11y(b, (s) => s.includes('selected.includes(n.id) ? \'已点亮\' : isLocked(n) ? \'未解锁\' : \'可选\''))
-    expect(b).toContain(':aria-disabled="selected.includes(n.id) || isLocked(n) || allocBusy || resetting')
+    hasA11y(b, (s) => s.includes("selected.includes(n.id) ? '已点亮' : isLocked(n) ? '未解锁' : points ? '可选' : '点数不足'"))
+    expect(b).toContain(':aria-disabled="selected.includes(n.id) || isLocked(n) || !points || allocBusy || resetting')
     expect(b).toContain('@keydown.enter="toggle(n)"')
     expect(b).toContain('@keydown.space.prevent="toggle(n)"')
   })
@@ -115,8 +115,9 @@ describe('R574 守卫（业务/数据/样式/对照零改）', () => {
     expect(source).toContain('@click="curFamily = f.family"')
     expect(source).toContain('@click="toggle(n)"')
   })
-  it('7 三处 @click 总数恒为 3 且无原生 button（真父/修复版均成立）', () => {
-    expect((source.match(/@click=/g) || []).length).toBe(5)
+  it('7 全系统计支持键盘切换，六个入口均无原生 button', () => {
+    expect(source).toContain('@keydown.space.prevent="showOverview = !showOverview"')
+    expect((source.match(/@click=/g) || []).length).toBe(6)
     expect(source).not.toMatch(/<button[\s>]/)
   })
 })

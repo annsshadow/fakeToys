@@ -10,7 +10,7 @@ import {
   TICK_MS,
   type BattleConfig,
 } from './engine'
-import { toFixed } from './terrain'
+import { Terrain, toFixed } from './terrain'
 import { defaultAttacker } from './damage'
 import type { EquippedSkill } from './heatmap'
 import type { Enemy, EnemyDef, GeneratedLevel, Projectile, SkillDef } from './types'
@@ -49,6 +49,7 @@ interface EngineInternals {
   projectiles: Projectile[]
   skills: EquippedSkill[]
   reactionsCount: number
+  triggerBurnCloud(enemy: Enemy, reactionDamage: bigint): void
   spawnEnemy(enemyId: number, uid: number): void
   updateProjectiles(): void
   updateBurnClouds(): void
@@ -188,13 +189,32 @@ describe('burn_cloud 持续火区（2026-12-15）', () => {
 
   it('火区伤害按 50%/秒均摊到每 tick（dps 口径）', () => {
     const eng = mkEngine()
-    const a = placeEnemy(eng, 100, 500, 1)
-    a.stacks.set('corrosion', 3n)
-    fireAt(eng, 0, 500)
-    fly(eng)
-    const dps = eng.burnClouds[0]!.dps
+    const target = placeEnemy(eng, 100, 500, 1)
+    target.armorPermille = 0n
+    const inner = eng as unknown as EngineInternals
+    inner.triggerBurnCloud(target, 10000n)
     expect(BURN_CLOUD_DPS_PERMILLE).toBe(500)
-    // dps 必须严格等于比例口径（不是 25% 溅射那种隐式 bonus）
-    expect(dps).toBe((dps * 1000n / BigInt(BURN_CLOUD_DPS_PERMILLE)) * BigInt(BURN_CLOUD_DPS_PERMILLE) / 1000n)
+    expect(eng.burnClouds[0]!.dps).toBe(5000n)
+    const initial = target.hp
+    inner.updateBurnClouds()
+    expect(initial - target.hp).toBe(250n)
+    for (let tick = 1; tick < BURN_CLOUD_MS / TICK_MS; tick++) inner.updateBurnClouds()
+    expect(initial - target.hp).toBe(20000n)
+  })
+
+  it('火区击杀与直接击杀一样触发蓄能塔，不会重复充能', () => {
+    const engine = mkEngine()
+    const inner = engine as unknown as EngineInternals
+    const target = placeEnemy(engine, 100, 500, 1)
+    const other = placeEnemy(engine, 600, 500, 2)
+    engine.terrains = [new Terrain({ kind: 'charge_tower', x: 20, y: 20, param: 1 })]
+    target.hp = 1n
+    target.stacks.set('ice', 2n)
+    inner.triggerBurnCloud(target, 10000n)
+    inner.updateBurnClouds()
+    inner.updateBurnClouds()
+    expect(target.dead).toBe(true)
+    expect(other.stacks.get('ice')).toBe(1n)
+    expect(engine.terrainUsed).toEqual(['charge_tower'])
   })
 })

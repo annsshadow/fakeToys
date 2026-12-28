@@ -78,7 +78,8 @@ describe('R564 守卫（业务/榜单/样式/对照零改）', () => {
   it('5 榜单展示与 API 零改', () => {
     expect(source).toContain("import * as api from '@/api/client'")
     expect(source).toContain('api.fetchLeaderboard(type)')
-    expect(source).toContain('api.fetchMyRank(type).catch(() => null)')
+    // 业务语义零改：fetchMyRank 失败不连累榜单；改为保留错误原因以便区分「失败」与「暂无成绩」并支持重试。
+    expect(source).toContain('api.fetchMyRank(type)')
     expect(source).toContain('class="rank-row list-row"')
     expect(source).toContain('class="card my-rank"')
     expect(source).toContain('const curDesc = computed(() => {')

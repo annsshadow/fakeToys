@@ -1,6 +1,13 @@
 <template>
-  <view class="page-root share-legacy-shim">
-    <text class="muted">正在打开分享…</text>
+  <view class="page-root">
+    <view class="pad safe-bottom">
+      <view class="card" role="status" aria-busy="true" aria-label="数据加载中">
+        <text class="muted">正在打开分享…</text>
+        <view class="skeleton-row">
+          <view class="skeleton-bar" style="width: 58%" />
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -26,5 +33,4 @@ onLoad((query?: Record<string, string>) => {
 </script>
 
 <style scoped>
-.share-legacy-shim { padding: 24rpx; }
 </style>

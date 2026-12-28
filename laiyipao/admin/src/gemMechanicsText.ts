@@ -8,8 +8,10 @@
  * 不碰 roll / 结算 / replay_hash。所有入参 unknown，非法一律归空态破折号。
  */
 
+import { MECHANISM_EMPTY } from '@/enemyMechanicsText'
+
 /** 统一空值：0 / 空 / 非数字 / 非有限 / 非法结构一律显示它。 */
-export const MECHANISM_EMPTY = '—'
+export { MECHANISM_EMPTY }
 
 /** 权威 attr → 中文名。未知但非空字符串原样返回，不伪造。 */
 const ATTR_LABEL: Record<string, string> = {

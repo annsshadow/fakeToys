@@ -19,9 +19,9 @@
       </view>
       <view class="r3-kpi r3-enter">
         <view class="r3-kpi-main">
-          <text class="r3-kpi-num">{{ ownedCount }}/{{ gems.length }}</text>
+          <text class="r3-kpi-num">{{ ownedError ? '—' : ownedTypeCount }}/{{ gems.length }}</text>
           <text class="r3-kpi-label">已拥有 / 图鉴种类</text>
-          <text class="r3-kpi-sub">数据来自服务端 /config 与 /me/gems</text>
+          <text class="r3-kpi-sub">{{ ownedError ? '持有数据加载失败，不代表你没有宝石' : '数据来自服务端 /config 与 /me/gems' }}</text>
         </view>
         <view class="r3-kpi-cell">
           <text class="r3-kpi-num">{{ affixCoverage.length }}</text>
@@ -35,7 +35,13 @@
       <view class="r3-progress-row is-ai r3-enter">
         <text class="r3-progress-label">收集进度</text>
         <view class="r3-progress"><view class="r3-progress-fill" :style="{ width: r3GemPct + '%' }" /></view>
-        <text class="r3-progress-num">已拥有 {{ ownedCount }}/{{ gems.length }}</text>
+        <text class="r3-progress-num">{{ ownedError ? '持有数据加载失败' : '已拥有 ' + ownedTypeCount + '/' + gems.length + ' 种' }}</text>
+      </view>
+      <!-- 拉不到 ≠ 没有：/me/gems 失败时不能把持有量显示成 0 并据此推荐缺口 -->
+      <view v-if="ownedError" class="card" role="alert" style="border-color: var(--bad)">
+        <text class="muted" style="color: var(--bad)">宝石持有数据加载失败：{{ ownedError }}</text>
+        <text class="dim" style="display: block; margin-top: 8rpx">已拥有数量与收集建议暂时不可用，不代表你没有宝石。</text>
+        <text class="r3-ai-cta gems-owned-retry" role="button" tabindex="0" @click="retryOwned" @keydown.enter="retryOwned" @keydown.space.prevent="retryOwned">重试 →</text>
       </view>
       <view class="r7-causal r7-causal-enter">
         <text class="r7-causal-title">AI 因果链 · 本局靠什么拿分 → 换上后预计提升</text>
@@ -46,7 +52,7 @@
         </view>
       </view>
       <view class="r10-gem-gain r10-enter">
-        <text class="r10-gem-title">AI · 宝石佩戴收益（服务端属性差分）</text>
+        <text class="r10-gem-title">{{ gemGainGemName ? 'AI · 宝石佩戴收益（' + gemGainGemName + '，服务端属性差分）' : 'AI · 宝石佩戴收益（服务端属性差分）' }}</text>
         <template v-if="gemGain.available">
           <text class="r10-gem-text">{{ gemGain.text }}</text>
           <view v-for="row in gemGain.rows" :key="row.key" class="r10-gem-row">
@@ -60,7 +66,7 @@
       </view>
       <!-- t470：/config 失败可见且可重试，不把失败伪装成空表 -->
       <LoadErrorCard v-if="loadError" title="宝石配置加载失败：" :message="loadError" @retry="loadPage()" />
-      <view v-else-if="r3AiGem && gems.length" class="r3-ai r3-enter">
+      <view v-else-if="r3AiGem && gems.length && !ownedError" class="r3-ai r3-enter">
         <view class="r3-ai-head">
           <text class="r3-ai-badge">AI</text>
           <text class="r3-ai-title">AI 建议（本地规则引擎） · 收集缺口</text>
@@ -103,9 +109,9 @@
           </view>
         </view>
 
-        <!-- G130 词条数值区间 -->
+        <!-- G130 已拥有宝石的词条数值区间（按实例统计，非配置上限） -->
         <view v-if="affixRange.length" class="affix-range">
-          <text class="dim" style="display: block; margin-bottom: 8rpx">词条数值（最低 / 均值 / 最高）</text>
+          <text class="dim" style="display: block; margin-bottom: 8rpx">我的宝石词条（最低 / 均值 / 最高）</text>
           <view v-for="a in affixRange" :key="a.key" class="ar-row">
             <text class="ar-name">{{ a.name }}</text>
             <text class="mono ar-val">{{ a.min }} / {{ a.avg }} / {{ a.max }}</text>
@@ -145,13 +151,13 @@
             <text class="dim mono">#{{ g.code }}</text>
             <text class="dim">{{ attrLabel(g.attr) }}</text>
             <text v-if="ownedCountOf(g.id) > 0" class="chip hit">已拥有 ×{{ ownedCountOf(g.id) }}</text>
+            <text v-if="equippedCountOf(g.id) > 0" class="chip on">已佩戴 ×{{ equippedCountOf(g.id) }}</text>
             <!-- 第六批 R43：已拥有实例的最佳品质（背包有品质，图鉴此前看不到） -->
             <text v-if="ownedCountOf(g.id) > 0" class="dim">最佳 {{ qualityName(bestQualityOf(g.id)) }}</text>
           </view>
           <text class="rxn-descr">{{ g.descr || '（服务端未提供说明）' }}</text>
         </view>
         </view>
-        <text v-if="!loadError && !gems.length" class="muted">宝石表为空（配置未加载？）</text>
         <!-- R27 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && gems.length && filteredGems.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的宝石</text>
@@ -168,7 +174,7 @@ import { computed, onMounted, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import { fetchGems, type OwnedGem } from '@/api/client'
-import { normalizeGemGain, r10GemGainCacheKey, type GemGainView } from '@/pages/_shared/r10GemGain'
+import { normalizeGemGain, r10GemGainCacheKey, r10GemGainLastKey, type GemGainView } from '@/pages/_shared/r10GemGain'
 import { gemAttrBadge, affixName, qualityName as labelQualityName } from '@/utils/labels'
 import DefIcon from '@/components/DefIcon.vue'
 import LoadErrorCard from '@/components/LoadErrorCard.vue'
@@ -192,18 +198,35 @@ function r12Go() {
 
 /** R10 §1I.3：图鉴只读背包真实写后缓存的服务端属性差分；无缓存不虚构收益。 */
 const gemGain = ref<GemGainView>(normalizeGemGain(null))
+/** 最近一次产生收益差分的宝石（名称），让玩家知道这张卡说的是哪颗宝石。 */
+const gemGainGemName = ref('')
 function loadGemGain() {
   let raw: string | null = null
   let parsed: unknown = null
+  let gemId = 0
   try {
     const prefix = r10GemGainCacheKey(store.userId, 0).replace(/:0$/, ':')
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)
-      if (k && k.startsWith(prefix)) { raw = localStorage.getItem(k); break }
+    // 优先取「最近一次佩戴/卸下」记下的宝石 id；老缓存没有该键时退回第一个可用键。
+    const lastId = Number(localStorage.getItem(r10GemGainLastKey(store.userId)) || 0)
+    if (lastId > 0) {
+      raw = localStorage.getItem(r10GemGainCacheKey(store.userId, lastId))
+      if (raw) gemId = lastId
+    }
+    if (!raw) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)
+        if (k && k.startsWith(prefix)) {
+          raw = localStorage.getItem(k)
+          const tail = Number(k.slice(prefix.length))
+          if (Number.isFinite(tail)) gemId = tail
+          break
+        }
+      }
     }
     parsed = raw ? JSON.parse(raw) : null
   } catch { parsed = null }
   gemGain.value = normalizeGemGain(parsed)
+  gemGainGemName.value = gemId > 0 ? (gems.value.find((g) => g.id === gemId)?.name ?? '') : ''
 }
 loadGemGain()
 onShow(() => { loadGemGain() })
@@ -247,8 +270,12 @@ const filteredGems = computed(() => {
 
 /** 已拥有的宝石实例列表（/me/gems）。 */
 const ownedGems = ref<OwnedGem[]>([])
+/** /me/gems 失败原因；非空时持有量与收集建议都不可信。 */
+const ownedError = ref('')
 
 const ownedCount = computed(() => ownedGems.value.length)
+/** 已拥有的宝石种类数（拥有 ≥1 颗的图鉴条目）：进度分子必须用种类数，不能用实例数。 */
+const ownedTypeCount = computed(() => gems.value.filter((g) => ownedCountOf(g.id) > 0).length)
 
 /** G130 词条数值区间：每种词条的 min/max/均值，判断洗到多少算好。 */
 const affixRange = computed(() => {
@@ -310,6 +337,11 @@ function ownedCountOf(gemId: number): number {
   return ownedGems.value.filter((g) => g.gem_id === gemId).length
 }
 
+/** 该种类宝石中已佩戴的颗数（`equipped_slot` 非空）。 */
+function equippedCountOf(gemId: number): number {
+  return ownedGems.value.filter((g) => g.gem_id === gemId && g.equipped_slot).length
+}
+
 /** 第六批 R43：已拥有实例里的最佳品质。 */
 const QUALITY_ORDER = ['gray', 'blue', 'purple', 'red', 'gold']
 function bestQualityOf(gemId: number): string {
@@ -336,12 +368,18 @@ function attrLabel(a: string): string {
 }
 
 async function refreshOwned(): Promise<void> {
+  ownedError.value = ''
   try {
     const res = await fetchGems()
     ownedGems.value = res.gems ?? []
-  } catch {
-    // 图鉴的拥有状态是辅助信息，请求出错不打扰主流程
+  } catch (e) {
+    // 拉不到 ≠ 没有：如实说明失败，不能把持有量当 0 去推荐缺口。
+    ownedError.value = (e as Error)?.message || '网络异常，请稍后重试'
   }
+}
+
+function retryOwned(): void {
+  void refreshOwned()
 }
 
 let pageLoaded = false
@@ -367,6 +405,8 @@ async function doLoadPage(): Promise<void> {
   if (!store.loggedIn) return
   await refreshOwned()
   pageLoaded = true
+  // setup 时的因果链拉取可能早于登录就绪（深链接/刷新直入）：登录与配置到位后重取一次。
+  void fetchLatestBattleCausal().then((v) => { r7Causal.value = v })
 }
 
 /** onLoad/onMounted/onShow 可能同时到达；统一走一条幂等加载路径。 */
@@ -390,16 +430,22 @@ void fetchLatestBattleCausal().then((v) => { r7Causal.value = v })
 
 const r3GemPct = computed(() => {
   const total = gems.value.length
-  return total ? Math.round(ownedCount.value / total * 100) : 0
+  return total ? Math.round(ownedTypeCount.value / total * 100) : 0
 })
 const r3AiGem = computed(() => {
   const list = gems.value
-  if (!list.length) return null
+  if (!list.length || ownedError.value) return null
   const missing = list.filter((g) => ownedCountOf(g.id) === 0)
-  const pick = missing[0] ?? list[0]
+  if (!missing.length) {
+    return {
+      conclusion: '已集齐全部 ' + list.length + ' 种宝石（共 ' + ownedCount.value + ' 颗），可去背包佩戴或洗练词条，洗练不改变品质',
+      basis: '图鉴 ' + list.length + ' 种 × 已拥有 ' + ownedTypeCount.value + ' 种（共 ' + ownedCount.value + ' 颗），缺口 0 种',
+    }
+  }
+  const pick = missing[0]!
   return {
-    conclusion: '「' + pick.name + '」还没拥有（' + attrLabel(pick.attr) + '）：当前 ' + ownedCount.value + '/' + list.length + '，优先补它',
-    basis: '图鉴 ' + list.length + ' 种 × 已拥有 ' + ownedCount.value + ' 颗，缺口 ' + missing.length + ' 种',
+    conclusion: '「' + pick.name + '」还没拥有（' + attrLabel(pick.attr) + '）：当前 ' + ownedTypeCount.value + '/' + list.length + ' 种，优先补它',
+    basis: '图鉴 ' + list.length + ' 种 × 已拥有 ' + ownedTypeCount.value + ' 种（共 ' + ownedCount.value + ' 颗），缺口 ' + missing.length + ' 种',
   }
 })
 function r3GoShop() {
@@ -410,11 +456,14 @@ function r3GoShop() {
 }
 function r3GoBag() {
   // 宝石图鉴只做收集线索；真正的镶嵌入口在背包宝石页签。
-  uni.navigateTo({ url: '/pages/bag/bag' })
+  uni.navigateTo({ url: '/pages/bag/bag?tab=gems', fail: () => uni.showToast({ title: '背包打开失败，请重试', icon: 'none' }) })
 }
 </script>
 
 <style scoped>
+/* 已佩戴标记：与「已拥有」区分开，一眼看出哪些词条正在生效 */
+.chip.on { background: var(--corrosion-soft); color: var(--ok); }
+
 /* R10 图鉴与镶嵌是两个入口，次按钮与主按钮并列但弱化 */
 .r3-ai-cta.secondary { margin-left: 16rpx; }
 

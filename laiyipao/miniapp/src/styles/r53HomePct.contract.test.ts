@@ -69,7 +69,7 @@ describe('R53 首页 dims.pct 取整（真实源码守卫）', () => {
   it('不变量：marginalGain 排序 / 雷达几何 / 进度条 / 空态 / 令牌均保留', () => {
     const src = readSrc(INDEX)
     const mg = src.slice(src.indexOf('const marginalGain = computed'), src.indexOf('const aiInsight = computed'))
-    expect(mg, 'marginalGain 仍应用 weightPct×gap').toContain('d.weightPct * gap')
+    expect(mg, '补分按真实权重而不是四舍五入的权重占比').toContain('d.weight * gap')
     expect(mg, 'marginalGain 排序不应依赖 pct').toContain('sort((a, b) => b.gain - a.gain)')
     expect(src, '进度条宽度仍消费 d.pct').toContain("width: d.pct + '%'")
     expect(src, '雷达几何仍消费 dims.pct').toContain('dims.value[i]?.pct ?? 0')

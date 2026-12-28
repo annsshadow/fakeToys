@@ -81,7 +81,7 @@ func TestRecommendationsAndImpactOnRealDatabase(t *testing.T) {
 	skills, _ := build["skills"].(map[string]any)
 	for key, raw := range skills {
 		m, _ := raw.(map[string]any)
-		if int(impactInt(m, "id")) > 0 {
+		if impactInt(m, "id") > 0 && impactInt(m, "slot") >= 0 && m["kind"] == "active" {
 			replacedID = int(impactInt(m, "id"))
 			_ = key
 			break

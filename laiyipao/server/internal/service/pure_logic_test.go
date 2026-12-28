@@ -74,6 +74,32 @@ func TestImpactSkillDamageAndEstimate(t *testing.T) {
 	}
 }
 
+func TestRatingAndImpactUseOnlyDeployedElements(t *testing.T) {
+	build := map[string]any{
+		"elements": []string{"fire", "ice", "kinetic"},
+		"skills": map[string]any{
+			"1": map[string]any{"id": 1, "element": "fire", "kind": "active", "slot": 0, "level": 1},
+			"2": map[string]any{"id": 2, "element": "kinetic", "kind": "active", "slot": -1, "level": 5},
+			"3": map[string]any{"id": 3, "element": "ice", "kind": "passive", "slot": -1},
+		},
+		"equipment": []int{1, 4, 99999},
+	}
+	before := computeRating(build, 0)
+	if before.ElementCoverage != 1 || before.EquipmentSynergy != 0 || before.MechanicDepth != 1 {
+		t.Fatalf("库存技能不能提供出战契合，已解锁被动应计入机制深度：%+v", before)
+	}
+	cfg := GameConfig{SkillRules: domain.DefaultSkillRules(), Skills: []domain.SeedSkill{
+		{ID: 1, Kind: "active", BaseDamage: 100}, {ID: 2, Kind: "active", BaseDamage: 900},
+	}}
+	if avg, count := impactSkillDamage(build, cfg); count != 1 || avg != 100 {
+		t.Fatalf("未上阵技能不应抬高每波预估：%v / %d", avg, count)
+	}
+	build["skills"].(map[string]any)["2"].(map[string]any)["slot"] = 1
+	if after := computeRating(build, 0); after.EquipmentSynergy != 2 || after.Total <= before.Total {
+		t.Fatalf("换上同系技能应按已穿戴部件计分：%+v", after)
+	}
+}
+
 func TestImpactElementsAndSynergy(t *testing.T) {
 	cfg := GameConfig{Equipment: []domain.SeedEquipment{
 		{ID: 1, Element: domain.ElementFire},

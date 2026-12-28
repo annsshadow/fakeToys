@@ -150,4 +150,18 @@ describe('verify.vue 并发互锁、battle_id 口径与旧卡清理（t498）', 
     expect(wrapper.find('#r17-authority-card').exists()).toBe(false)
     expect(wrapper.find('.verdict-box').exists()).toBe(false)
   })
+
+  it('点验真记录回填后自动拉取该局复现信息，不残留上一局数据', async () => {
+    const { wrapper } = mountPage(Verify)
+    await flushPromises()
+    await fetchInfo(wrapper)
+    await clickFalsify(wrapper)
+    await flushPromises()
+    expect(mockApi.getReplay).toHaveBeenCalledTimes(1)
+
+    await wrapper.find('.vh-row').trigger('click')
+    await flushPromises()
+    expect(mockApi.getReplay).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('复现信息')
+  })
 })

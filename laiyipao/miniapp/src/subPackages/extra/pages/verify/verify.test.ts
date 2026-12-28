@@ -281,6 +281,30 @@ describe('verify.vue 验真页', () => {
     expect(wrapper.text()).not.toContain('一致 — 分数可复现')
   })
 
+  it('演示证伪的裁定文案是预期结果，不冒充真实验真失败', async () => {
+    mockApi.verifyReplay.mockResolvedValueOnce({
+      matched: false,
+      actual_hash: '0000000000000000',
+      expected_hash: 'abcdef0123456789',
+    })
+    const { wrapper } = mountPage(Verify)
+    await flushPromises()
+    await fetchInfo(wrapper)
+    await wrapper.findAll('.btn').find((b: any) => b.text().includes('伪造哈希'))!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('证伪成功 — 系统正确判为不一致（演示）')
+    expect(wrapper.text()).not.toContain('验真失败 — 分数被判定为不可复现')
+
+    // 随后正常重放判为不一致时，必须恢复「验真失败」而不是沿用演示文案。
+    runReplayMock.mockReturnValue({ matched: false, computedHash: 'deadbeef', stats: { kills: 0, leaked: 1, waves: 1, durationMs: 1 } } as any)
+    mockApi.verifyReplay.mockResolvedValueOnce({ matched: false, actual_hash: 'deadbeef', expected_hash: 'abcdef0123456789' })
+    await wrapper.findAll('.btn').find((b: any) => b.text().includes('本地重放并提交'))!.trigger('click')
+    await vi.advanceTimersByTimeAsync(30)
+    await flushPromises()
+    expect(wrapper.text()).toContain('验真失败 — 分数被判定为不可复现')
+    expect(wrapper.text()).not.toContain('证伪成功')
+  })
+
   it('无复现信息时直呼 doReplay / doFalsify → 守卫提示（按钮此时不在 UI 上，走绑定调用）', async () => {
     const { wrapper } = mountPage(Verify)
     await flushPromises()

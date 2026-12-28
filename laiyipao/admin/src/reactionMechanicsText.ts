@@ -6,7 +6,9 @@
 // 统一返回 MECHANISM_EMPTY，绝不输出 "0" / "NaN" / "undefined" / 空串。
 // 诚实边界：这些只是既有机制参数的展示，不参与结算 / replay_hash / score。
 
-export const MECHANISM_EMPTY = "—"
+import { MECHANISM_EMPTY } from "@/enemyMechanicsText"
+
+export { MECHANISM_EMPTY }
 
 /** 正数（有限数）原样返回，其余（0/null/undefined/负数/NaN/∞）返回 null。 */
 function positive(v: number | null | undefined): number | null {

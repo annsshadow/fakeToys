@@ -44,6 +44,33 @@ afterEach(() => {
 })
 
 describe('皮肤图鉴冷启动加载（R3 遗留）', () => {
+  it('头像徽章按本机账号保存，写失败不覆盖旧选择，能恢复默认', async () => {
+    const config = makeConfig({ skins: [
+      { id: 1, code: 'ember', name: '火纹', rarity: 'epic', passive: 'fire_burn', descr: '火' },
+      { id: 2, code: 'frost', name: '冰纹', rarity: 'rare', passive: 'ice_freeze', descr: '冰' },
+    ] })
+    const { wrapper, store } = mountPage(Skins, (state) => {
+      state.loggedIn = true
+      state.config = config
+    })
+    store.userId = 1
+    await flushPromises()
+    const badges = wrapper.findAll('.badge-use')
+    await badges[0]!.trigger('click')
+    expect(store.profileBadge?.name).toBe('火纹')
+    expect(badges[0]!.attributes('aria-pressed')).toBe('true')
+    store.userId = 2
+    expect(store.profileBadge).toBeNull()
+    store.userId = 1
+    expect(store.profileBadge?.code).toBe('ember')
+    vi.mocked(uni.setStorageSync).mockImplementationOnce(() => { throw new Error('存储已满') })
+    await badges[1]!.trigger('click')
+    expect(store.profileBadge?.code).toBe('ember')
+    await badges[0]!.trigger('keydown.enter')
+    expect(store.profileBadge).toBeNull()
+    expect(uni.removeStorageSync).toHaveBeenCalled()
+  })
+
   it('直接打开 /subPackages/extra/pages/skins/skins 时页面自行拉 /config 并渲染皮肤表', async () => {
     const cfg = makeConfig({
       skins: [

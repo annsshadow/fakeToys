@@ -1062,9 +1062,9 @@ export function fetchMe() {
   }>('/me')
 }
 
-/** /me/loadout 的响应。skill_ids 按槽位排列，0 表示空槽 */
+/** /me/loadout 的响应。skill_ids 按槽位排列，0 表示空槽；active_slots 为当前可用主动槽数 */
 export function fetchLoadout() {
-  return request<{ skill_ids: number[] }>('/me/loadout')
+  return request<{ skill_ids: number[]; active_slots?: number }>('/me/loadout')
 }
 
 /**
@@ -1082,7 +1082,7 @@ export function fetchMyStars() {
  * 存在前端的话，验真方拿不到同一份槽位，I-6 从设计上就失效了。
  */
 export function saveLoadout(skillIds: number[]) {
-  return request<{ skill_ids: number[] }>('/me/loadout', {
+  return request<{ skill_ids: number[]; active_slots?: number }>('/me/loadout', {
     method: 'PUT',
     body: { skill_ids: skillIds },
   })

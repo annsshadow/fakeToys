@@ -62,7 +62,7 @@ describe('R12 跨系统成长优先级契约', () => {
     expect(top!.label).toBe('装备契合')
     expect(top!.value).toBe('0/18')
     expect(top!.hint).toBe('/pages/equipment/equipment')
-    expect(top!.gain).toBeGreaterThan(0)
+    expect(top!.gain).toBe(18)
     expect(compute(null, weights)).toBeNull()
     expect(compute({}, undefined)).toBeNull()
   })

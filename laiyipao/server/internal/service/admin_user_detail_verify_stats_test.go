@@ -18,11 +18,11 @@ func TestAdminUserDetailVerifyStatsFilled(t *testing.T) {
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"energy": 100})
 
-	tp, err := ts.StartBattle(ctx, uid, 1)
+	// 验真要求非空哈希（verify.go 新增空值拒绝），这里用真哈希的结算上报。
+	in, tp, err := ts.realHashSettle(t, ctx, uid, 1)
 	if err != nil {
-		t.Fatalf("开局失败：%v", err)
+		t.Fatalf("realHashSettle 失败：%v", err)
 	}
-	in := loseSettleInput()
 	if _, err := ts.SettleBattle(ctx, uid, tp.TokenID, in); err != nil {
 		t.Fatalf("结算失败：%v", err)
 	}

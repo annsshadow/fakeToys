@@ -55,11 +55,11 @@ func newOwnedBattle(t *testing.T, ts *testService, owner int64) int64 {
 	t.Helper()
 	ctx := context.Background()
 	ts.grant(t, ctx, owner, map[string]int64{"energy": 100})
-	tp, err := ts.StartBattle(ctx, owner, 1)
+	in, tp, err := ts.realHashSettle(t, ctx, owner, 1)
 	if err != nil {
 		t.Fatalf("起局失败：%v", err)
 	}
-	if _, err := ts.SettleBattle(ctx, owner, tp.TokenID, loseSettleInput()); err != nil {
+	if _, err := ts.SettleBattle(ctx, owner, tp.TokenID, in); err != nil {
 		t.Fatalf("结算失败：%v", err)
 	}
 	var id int64

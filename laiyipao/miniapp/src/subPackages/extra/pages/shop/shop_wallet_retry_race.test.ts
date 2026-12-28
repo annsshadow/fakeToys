@@ -105,7 +105,7 @@ describe('商城钱包重试与 load 竞态（t520）', () => {
     await pRetry
 
     expect(wrapper.find('.wallet-error').exists()).toBe(true)
-    expect(coinText(wrapper)).toBe('0')
+    expect(coinText(wrapper)).toBe('—')
     expect(store.wallet.coin).toBe(0)
   })
 

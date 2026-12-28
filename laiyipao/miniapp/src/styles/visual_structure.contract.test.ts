@@ -36,7 +36,7 @@ describe("t13 首屏三页结构性视觉升级", () => {
   });
 
   it("S2 结论与空态均来自现有 store 计算，数值不写死", () => {
-    expect(home).toContain("{{ aiInsight.weak.label }}仅 {{ aiInsight.weak.pct }}%（权重 {{ aiInsight.weak.weightPct }}%）：优先补它，收益 {{ aiInsight.gain }}");
+    expect(home).toContain("{{ aiInsight.weak.label }}完成 {{ aiInsight.weak.pct }}%（权重 {{ aiInsight.weak.weightPct }}%），补满最多再得 {{ aiInsight.gain }} 分");
     expect(home).toContain("依据：五维评分 / 补分边际收益 · 更新于本次进入");
     expect(home).toContain("去补强 →");
     expect(home).toContain("go(aiInsight.hint)");

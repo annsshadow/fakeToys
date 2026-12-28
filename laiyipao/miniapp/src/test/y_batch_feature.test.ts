@@ -40,7 +40,7 @@ describe('Y 批结构守卫', () => {
 
   it('R57 专精点来源说明', () => {
     const src = read('../subPackages/extra/pages/mastery/mastery.vue')
-    expect(src).toContain('初始 3 点，每提升 10 级 +1 点')
+    expect(src).toContain('初始 3 点，每累计 1000 战斗经验再得 1 点')
   })
 
   it('R58 重铸在途 spinner', () => {

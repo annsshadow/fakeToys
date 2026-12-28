@@ -66,7 +66,11 @@ describe('R566 stage.vue 3 处伪按钮键盘可达（核心）', () => {
     expect(b).toContain('@click="startBattle"')
     // t231 新增第 8 处：星数拉取失败的「星数不可用 · 重试 →」（role=button/tabindex/keydown 齐全）。
     // 此计数是「新增 @click 必须被审阅」的守卫，不是业务断言；改动需在台账里说明。
-    expect((source.match(/@click=/g) || []).length).toBe(8)
+    // 台账：9 → 11 为两处新增的加载失败重试按钮 —— ① 详情卡「敌人组成加载失败」的重试
+    // （loadLevelDetail，见 stage.vue detail-load-error）；② 个人突破档案拉取失败的「重新加载」
+    // （loadCoach，见 stage.vue r21-coach-retry）。两处均 role=button/tabindex/keydown.space 齐全。
+    expect(source).toContain('@keydown.space.prevent="goSupply"')
+    expect((source.match(/@click=/g) || []).length).toBe(11)
   })
 })
 
@@ -74,7 +78,7 @@ describe('R566 守卫（业务/数据/样式/对照零改）', () => {
   it('4 switchChapter / enter / startBattle 与 computed 业务零改', () => {
     expect(source).toContain('function switchChapter(id: number) {')
     expect(source).toContain('curChapter.value = id')
-    expect(source).toContain('selectedId.value = 0')
+    expect(source).toContain('level.id === store.unlockedLevel) ? 0 : chapterLevels.value[0]?.id ?? 0')
     expect(source).toContain('function enter(id: number) {')
     expect(source).toContain('void nextTick(')
     expect(source).toContain('function startBattle() {')

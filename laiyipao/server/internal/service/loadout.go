@@ -13,8 +13,9 @@ import (
 	"github.com/laiyipao/server/internal/domain"
 )
 
-// MaxActiveSlots 是主动技能槽数量（I-2：4 主动 + 1 被动）。
-const MaxActiveSlots = 4
+// MaxActiveSlots 是主动技能槽上限（4 基础 + 最多 8 个专精额外插槽）。
+// 实际可用槽位由玩家专精 extra_slot 节点动态决定，见 ActiveSlotsFor。
+const MaxActiveSlots = 12
 
 // skillRules 是技能升级规则的包级实例。
 //
@@ -31,9 +32,23 @@ var skillRules = domain.DefaultSkillRules()
 // MaxSkillLevel 是技能等级上限（转发 domain，供本包内使用）。
 const MaxSkillLevel = domain.MaxSkillLevel
 
+// ActiveSlotsFor 返回玩家的主动技能槽数量：基础 4 + 专精额外插槽。
+// 与 LoadBuildSnapshot 下发 active_slots 共用同一份计算，防止两处漂移。
+func (s *Service) ActiveSlotsFor(ctx context.Context, userID int64) (int, error) {
+	extra, err := s.ExtraSlots(ctx, userID)
+	if err != nil {
+		return 0, err
+	}
+	active := int(domain.ActiveSlots) + int(extra)
+	if active > MaxActiveSlots {
+		active = MaxActiveSlots
+	}
+	return active, nil
+}
+
 // SaveLoadoutInput 是保存出战技能配置。
 type SaveLoadoutInput struct {
-	// SkillIDs 按槽位顺序排列，索引即 slot（0..MaxActiveSlots-1）。
+	// SkillIDs 按槽位顺序排列，索引即 slot（0..玩家可用主动槽-1）。
 	// 允许稀疏（中间为 0 表示空槽），但不允许重复。
 	SkillIDs []int `json:"skill_ids"`
 }
@@ -52,6 +67,14 @@ func (s *Service) SaveLoadout(ctx context.Context, userID int64, in SaveLoadoutI
 	if len(in.SkillIDs) > MaxActiveSlots {
 		return nil, fmt.Errorf("%w: 最多 %d 个主动技能槽，收到 %d", ErrBadInput, MaxActiveSlots, len(in.SkillIDs))
 	}
+	activeSlots, err := s.ActiveSlotsFor(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if len(in.SkillIDs) > activeSlots {
+		return nil, fmt.Errorf("%w: 当前只有 %d 个主动技能槽（基础 %d + 专精额外 %d），收到 %d 个槽位",
+			ErrBadInput, activeSlots, domain.ActiveSlots, activeSlots-int(domain.ActiveSlots), len(in.SkillIDs))
+	}
 	seen := map[int]bool{}
 	for i, id := range in.SkillIDs {
 		if id == 0 {
@@ -64,7 +87,7 @@ func (s *Service) SaveLoadout(ctx context.Context, userID int64, in SaveLoadoutI
 		_ = i
 	}
 
-	err := s.DB.Tx(ctx, func(tx txType) error {
+	err = s.DB.Tx(ctx, func(tx txType) error {
 		// 整组替换必须先拿玩家行锁：否则两条并发保存的 DELETE 都只看见旧行，
 		// 后提交者的 DELETE 看不见先提交者新插入的槽位，两次提交会被合并成
 		// 一个谁都没要求过的构筑（见 lockUserForBuildWrite）。
@@ -261,8 +284,12 @@ func (s *Service) SkillLevels(ctx context.Context, userID int64) (map[int]int, e
 	return out, rows.Err()
 }
 
-// Loadout 返回当前出战槽位（按 slot 升序，空槽填 0）。
+// Loadout 返回当前出战槽位（按 slot 升序，空槽填 0，长度与玩家可用主动槽一致）。
 func (s *Service) Loadout(ctx context.Context, userID int64) ([]int, error) {
+	activeSlots, err := s.ActiveSlotsFor(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx,
 		`SELECT slot, skill_id FROM user_skill_slots WHERE user_id = $1 ORDER BY slot`, userID)
 	if err != nil {
@@ -270,13 +297,13 @@ func (s *Service) Loadout(ctx context.Context, userID int64) ([]int, error) {
 	}
 	defer rows.Close()
 
-	out := make([]int, MaxActiveSlots)
+	out := make([]int, activeSlots)
 	for rows.Next() {
 		var slot, id int
 		if err := rows.Scan(&slot, &id); err != nil {
 			return nil, err
 		}
-		if slot >= 0 && slot < MaxActiveSlots {
+		if slot >= 0 && slot < activeSlots {
 			out[slot] = id
 		}
 	}

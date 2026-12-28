@@ -8,7 +8,7 @@
  * 且关卡数据不常变。
  */
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 import * as api from '@/api/client'
 import type { MyEquipment } from '@/api/client'
@@ -77,6 +77,36 @@ export const useGameStore = defineStore('game', () => {
   // ---- 配置 ----
   const config = ref<GameConfig | null>(null)
   const configLoading = ref(false)
+  const badgeCode = ref('')
+  const badgeKey = computed(() => `lyp:profile-badge:${userId.value}`)
+  watch(userId, (owner) => {
+    try {
+      badgeCode.value = owner ? uni.getStorageSync(badgeKey.value) || '' : ''
+    } catch {
+      badgeCode.value = ''
+    }
+  }, { flush: 'sync' })
+  const profileBadge = computed(() => {
+    if (!badgeCode.value) return null
+    const skin = config.value?.skins?.find((item) => item.code === badgeCode.value)
+    return skin ? { code: badgeCode.value, name: String(skin.name), passive: String(skin.passive) } : null
+  })
+  function toggleProfileBadge(code: string): void {
+    if (!userId.value || !code || !config.value?.skins?.some((item) => item.code === code)) {
+      uni.showToast({ title: '请等待玩家档案加载后重试', icon: 'none' })
+      return
+    }
+    const next = badgeCode.value === code ? '' : code
+    try {
+      if (next) uni.setStorageSync(badgeKey.value, next)
+      else uni.removeStorageSync(badgeKey.value)
+    } catch {
+      uni.showToast({ title: '本机保存失败，头像未改变', icon: 'none' })
+      return
+    }
+    badgeCode.value = next
+    uni.showToast({ title: next ? '已设为本机头像徽章' : '已恢复默认头像', icon: 'none' })
+  }
 
   // ---- 服务端时钟基准（第 140 轮）----
   // /config 的 server_time 是服务端当时的挂钟（RFC3339）。客户端本地时钟可能
@@ -179,6 +209,8 @@ export const useGameStore = defineStore('game', () => {
 
   /** 出战槽位（按位置排列，0 表示空槽）。服务端是权威来源。 */
   const loadout = ref<number[]>([0, 0, 0, 0])
+  /** 当前可用主动槽位（基础 4 + 专精额外插槽），由服务端 /me/loadout 下发。 */
+  const activeSlots = ref(4)
 
   /** 已装备技能的元素（用于界面显示搭配覆盖） */
   /**
@@ -578,7 +610,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function setEquippedSkills(ids: number[]): void {
-    equippedSkillIds.value = ids.slice(0, 4)
+    equippedSkillIds.value = ids.slice(0, activeSlots.value)
   }
 
   /**
@@ -594,8 +626,10 @@ export const useGameStore = defineStore('game', () => {
       const res = await api.fetchLoadout()
       // 序号守卫：丢弃陈旧响应，避免并发刷新时旧槽位覆盖新槽位。
       if (seq !== loadoutReqSeq) return true
-      const ids = (res.skill_ids ?? []).slice(0, 4)
-      while (ids.length < 4) ids.push(0)
+      const total = Math.max(4, Math.min(12, Number(res.active_slots) || 4))
+      activeSlots.value = total
+      const ids = (res.skill_ids ?? []).slice(0, total)
+      while (ids.length < total) ids.push(0)
       loadout.value = ids
       equippedSkillIds.value = ids.filter((x) => x > 0)
       return true
@@ -607,8 +641,9 @@ export const useGameStore = defineStore('game', () => {
 
   /** 保存出战槽位到服务端。返回是否成功（失败时 UI 应提示） */
   async function persistLoadout(ids: number[]): Promise<boolean> {
-    const normalized = ids.slice(0, 4)
-    while (normalized.length < 4) normalized.push(0)
+    const total = activeSlots.value
+    const normalized = ids.slice(0, total)
+    while (normalized.length < total) normalized.push(0)
     try {
       const res = await api.saveLoadout(normalized)
       // R282：persist 是对服务端权威槽位的写。成功后必须递增加载序号，
@@ -617,7 +652,9 @@ export const useGameStore = defineStore('game', () => {
       // 与 loadLoadout 的 `seq !== loadoutReqSeq` 守卫同构；只在成功时
       // 递增（失败没有写权威态，在途 load 仍应照常落地）。
       loadoutReqSeq++
-      loadout.value = (res.skill_ids ?? normalized).slice(0, 4)
+      activeSlots.value = Math.max(4, Math.min(12, Number(res.active_slots) || total))
+      loadout.value = (res.skill_ids ?? normalized).slice(0, activeSlots.value)
+      while (loadout.value.length < activeSlots.value) loadout.value.push(0)
       equippedSkillIds.value = loadout.value.filter((x) => x > 0)
       return true
     } catch (e) {
@@ -645,6 +682,8 @@ export const useGameStore = defineStore('game', () => {
     needLogin,
     config,
     configLoading,
+    profileBadge,
+    toggleProfileBadge,
     wallet,
     maxStage,
     power,
@@ -652,6 +691,7 @@ export const useGameStore = defineStore('game', () => {
     build,
     equippedSkillIds,
     loadout,
+    activeSlots,
     equipment,
     masteryNodes,
     equippedEquipmentIds,

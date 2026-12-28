@@ -113,7 +113,7 @@ describe('R101 语义可访问性补全契约', () => {
     const bag = read('pages/bag/bag.vue')
     const battle = read('pages/battle/battle.vue')
     expect(mastery, 'mastery 选择态不补 aria-expanded').not.toContain('aria-expanded')
-    expect(bag, 'bag 全量配方导航不补 aria-expanded').not.toContain('aria-expanded')
+    expect(bag.match(/:aria-expanded="[^"]+"/g), '背包分析与宝石档位开关需分别表达展开态').toEqual([':aria-expanded="summaryOpen"', ':aria-expanded="showGemGuide"'])
     const legend = tagBefore(battle, 'class="legend-overlay"', '<view')
     expect(legend, 'battle 图例 dialog 开标签须能定位').not.toBeNull()
     expect(legend || '', 'battle 帮助图例 dialog 不补 aria-expanded').not.toContain('aria-expanded')

@@ -3,7 +3,7 @@
 /**
  * R12 跨系统成长优先级（纯函数）。
  * 口径完全复用首页 index.vue 的 dims + marginalGain：服务端 buildRating 五维值、
- * config.rating_weights 权重份额、gain = 权重份额 × 缺口、按 gain 降序取第一。
+ * config.rating_weights 权重、gain = 单位分值 × 缺口、按 gain 降序取第一。
  * 目的是让 skills/equipment/gems/bag 四页与首页 aiInsight 指向同一个短板，
  * 消除真浏览器实测发现的「四页各自为政、结论互相矛盾」。
  * 不 import store/game/api，不写任何配置，不编造数值。
@@ -42,7 +42,7 @@ const DIM_HINT: Record<string, { path: string; label: string }> = {
   反应链: { path: '/pages/reactions/reactions', label: '看反应搭配' },
   专精投入: { path: '/subPackages/extra/pages/mastery/mastery', label: '去点亮专精' },
   装备契合: { path: '/pages/equipment/equipment', label: '去配装备' },
-  机制深度: { path: '/pages/bag/bag', label: '去装机制卡' },
+  机制深度: { path: '/pages/bag/bag', label: '查看被动技能解锁条件' },
 }
 
 /**
@@ -67,7 +67,7 @@ export function computeGrowthPriority(rating: unknown, weights: unknown): Growth
       value: `${cur}/${d.cap}`,
       pct: Math.round(Math.min(100, (cur / d.cap) * 100)),
       weightPct,
-      gain: weightPct * gap,
+      gain: wOf(d.weightKey) * gap,
       hint: DIM_HINT[d.label]?.path as string | undefined,
       hintLabel: DIM_HINT[d.label]?.label as string | undefined,
     }
@@ -79,7 +79,7 @@ export function computeGrowthPriority(rating: unknown, weights: unknown): Growth
     ...top,
     hint: top.hint!,
     hintLabel: top.hintLabel!,
-    basis: '依据：服务端五维评分（build_rating）/ 权重份额 × 缺口 · 当前存档 · 更新于本次进入',
+    basis: '依据：五维评分 / 每点分值 × 缺口 · 当前存档 · 更新于本次进入',
   }
 }
 

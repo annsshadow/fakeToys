@@ -255,7 +255,7 @@ describe('index.vue 首页', () => {
     expect(guide.text()).toContain('新玩家先打第 1 关')
     expect(guide.text()).toContain('守住防线')
     await guide.trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/stage/stage?level=1' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/stage/stage?level=1' }))
   })
 
   it('点击主行动卡 → 跳转下一关（unlockedLevel = maxStage + 1）', async () => {
@@ -265,7 +265,9 @@ describe('index.vue 首页', () => {
     store.setMaxStage(5)
     await flushPromises()
     await wrapper.find('.action-card').trigger('click')
-    expect(um.mock.navigateTo).toHaveBeenCalledWith({ url: '/pages/stage/stage?level=6' })
+    expect(um.mock.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/stage/stage?level=6' }))
+    um.mock.navigateTo.mock.calls.at(-1)![0].fail()
+    expect(um.mock.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringContaining('重试') }))
   })
 
   it('onShow 且已登录 → 刷新玩家档案', async () => {

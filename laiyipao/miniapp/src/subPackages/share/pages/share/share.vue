@@ -1,17 +1,42 @@
 <template>
-  <view class="page-root share-landing">
-    <text class="muted">{{ tip }}</text>
-    <!-- t226 L5：可重试的失败（网络/服务端）给出重试入口，不让玩家退出重进 -->
-    <view
-      v-if="canRetry"
-      class="share-retry"
-      role="button"
-      tabindex="0"
-      aria-label="重新解析分享码"
-      @click="retryResolve"
-      @keydown.enter="retryResolve"
-      @keydown.space.prevent="retryResolve"
-    >重新解析 →</view>
+  <view class="page-root">
+    <view class="pad safe-bottom">
+      <view class="section-kicker r5-section r5-enter">
+        <text class="section-kicker-cn">分享落地</text>
+        <text class="section-kicker-en">SHARE LINK · CHALLENGE</text>
+      </view>
+      <view v-if="resolving" class="card" role="status" aria-busy="true" aria-label="数据加载中">
+        <text class="muted">加载中…</text>
+        <view v-for="n in 2" :key="n" class="skeleton-row">
+          <view class="skeleton-bar" style="width: 62%" />
+        </view>
+      </view>
+      <view v-else class="r3-empty" aria-live="polite" role="status">
+        <view class="r3-empty-slot">{{ failed ? '!' : '✓' }}</view>
+        <text class="r3-empty-title">{{ failed ? '分享暂时打不开' : '分享定位成功' }}</text>
+        <text class="r3-empty-reason">{{ tip }}</text>
+        <text
+          v-if="canRetry"
+          class="r3-empty-action share-retry"
+          role="button"
+          tabindex="0"
+          aria-label="重新解析分享码"
+          @click="retryResolve"
+          @keydown.enter="retryResolve"
+          @keydown.space.prevent="retryResolve"
+        >重新解析 →</text>
+        <text
+          v-else
+          class="r3-empty-action"
+          role="button"
+          tabindex="0"
+          aria-label="返回关卡"
+          @click="goStage"
+          @keydown.enter="goStage"
+          @keydown.space.prevent="goStage"
+        >返回关卡 →</text>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -34,6 +59,8 @@ import { parseShareLanding } from './shareLanding'
 
 const store = useGameStore()
 const tip = ref('分享解析中…')
+const resolving = ref(true)
+const failed = ref(false)
 // t226 L5：只有可恢复的失败（网络/服务端）才给重试；无效码/过期码是确定性失败。
 const canRetry = ref(false)
 // onLoad 在同一页面实例上可能重复触发（返回再进 / 重定向回退）：
@@ -46,9 +73,19 @@ function toast(title: string): void {
   uni.showToast({ title, icon: 'none' })
 }
 
+function finishResolve(): void {
+  resolving.value = false
+}
+
+function goStage(): void {
+  uni.redirectTo({ url: '/pages/stage/stage' })
+}
+
 /** 解析分享码：onLoad 首次进入与用户点「重新解析」共用同一条路径。 */
 async function resolveCode(code: string): Promise<void> {
   canRetry.value = false
+  failed.value = false
+  resolving.value = true
   tip.value = '分享解析中…'
 
   // POST /share/resolve 挂 requireUser：解析者身份必须来自令牌。
@@ -57,8 +94,10 @@ async function resolveCode(code: string): Promise<void> {
     const ok = await store.login()
     if (!ok) {
       tip.value = '请先登录后再打开分享'
+      failed.value = true
       toast(tip.value)
       canRetry.value = true
+      finishResolve()
       return
     }
   }
@@ -73,7 +112,9 @@ async function resolveCode(code: string): Promise<void> {
     const levelId = typeof raw === 'number' ? raw : NaN
     if (!Number.isInteger(levelId) || levelId <= 0) {
       tip.value = '分享码对应的关卡无效'
+      failed.value = true
       toast(tip.value)
+      finishResolve()
       return
     }
     tip.value = `已定位关卡：${card.title || levelId}`
@@ -93,7 +134,9 @@ async function resolveCode(code: string): Promise<void> {
       tip.value = '网络异常，请稍后重试'
       canRetry.value = true
     }
+    failed.value = true
     toast(tip.value)
+    finishResolve()
   }
 }
 
@@ -108,7 +151,9 @@ onLoad(async (query?: Record<string, string>) => {
   const parsed = parseShareLanding(query)
   if (!parsed.ok) {
     tip.value = parsed.message
+    failed.value = true
     toast(parsed.message)
+    finishResolve()
     return
   }
   pendingCode = parsed.code
@@ -117,11 +162,4 @@ onLoad(async (query?: Record<string, string>) => {
 </script>
 
 <style scoped>
-.share-landing { padding: 24rpx; }
-.share-retry {
-  display: inline-block;
-  margin-top: 16rpx;
-  color: var(--accent);
-  font-weight: 600;
-}
 </style>

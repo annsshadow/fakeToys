@@ -154,6 +154,65 @@ func TestMasteryKindsHaveDisplayNames(t *testing.T) {
 	}
 }
 
+// TestElementCapMasteryValuesAreRealLayers 守住 element_cap 的节点数值口径。
+//
+// 背景：AllMasteryFamilies 曾对所有 kind 统一按「层数 × 10」给值，于是
+// element_cap 节点是 10/20/30 层。基础 3 层、上限 8 层（MaxElementCap），
+// 任点一个节点都会撞顶，实际只 +5；第 2 层节点看起来更大，收益却是 0，
+// 而界面还诚实地显示「+20 层」，玩家点完完全感觉不到变化。
+//
+// 判据（行为）：同一系两个 element_cap 节点逐层递增，且整系点满后
+// 基础 + 专精加成仍在 MaxElementCap 以内 —— 否则就是「显示的数字被
+// 封顶吞掉」。
+func TestElementCapMasteryValuesAreRealLayers(t *testing.T) {
+	all := AllMasteryFamilies()
+	allNodes := make([]MasteryNode, 0, 96)
+	for _, f := range all {
+		allNodes = append(allNodes, f.Nodes...)
+	}
+
+	base := DefaultAttacker().ElementCap
+	headroom := MaxElementCap - base
+	if headroom <= 0 {
+		t.Fatalf("基础元素上限 %d 已达到上限 %d，element_cap 节点不可能有任何收益", base, MaxElementCap)
+	}
+
+	for _, f := range all {
+		var caps []MasteryNode
+		for _, n := range f.Nodes {
+			if n.Kind == "element_cap" {
+				caps = append(caps, n)
+			}
+		}
+		if len(caps) != 2 {
+			t.Fatalf("%s 系 element_cap 节点数 = %d，期望 2（第 1/2 层各 1 个）", f.Family, len(caps))
+		}
+		if caps[0].Layer != 1 || caps[1].Layer != 2 {
+			t.Fatalf("%s 系 element_cap 应位于第 1/2 层，实际第 %d/%d 层", f.Family, caps[0].Layer, caps[1].Layer)
+		}
+		if caps[0].Value <= 0 || caps[1].Value <= caps[0].Value {
+			t.Errorf("%s 系 element_cap 数值应逐层递增且为正，实际 %d → %d", f.Family, caps[0].Value, caps[1].Value)
+		}
+		if int64(caps[0].Value) >= headroom {
+			t.Errorf("%s 系第 1 层 element_cap +%d 已吃满 %d 层余量（基础 %d → 上限 %d），后续节点收益会被封顶吞掉",
+				f.Family, caps[0].Value, headroom, base, MaxElementCap)
+		}
+		if int64(caps[0].Value+caps[1].Value) > headroom {
+			t.Errorf("%s 系两层 element_cap 合计 +%d 超过 %d 层余量，显示数值与实际收益不符",
+				f.Family, caps[0].Value+caps[1].Value, headroom)
+		}
+
+		sel := map[int]bool{caps[0].ID: true, caps[1].ID: true}
+		eff, err := EvaluateMastery(allNodes, sel, 100)
+		if err != nil {
+			t.Fatalf("%s 系点亮两个 element_cap 节点失败：%v", f.Family, err)
+		}
+		if eff.ElementCapBonus != int64(caps[0].Value+caps[1].Value) {
+			t.Errorf("%s 系 ElementCapBonus = %d，期望 %d", f.Family, eff.ElementCapBonus, caps[0].Value+caps[1].Value)
+		}
+	}
+}
+
 func effectIsZero(e MasteryEffect) bool {
 	return e.ElementCapBonus == 0 &&
 		e.ReactionMultBonus == 0 &&

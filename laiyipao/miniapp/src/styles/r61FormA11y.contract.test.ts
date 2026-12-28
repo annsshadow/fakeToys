@@ -56,7 +56,7 @@ const INPUTS: [string, string, string][] = [
   ['pages/reactions/reactions.vue', 'keyword', '搜索反应名称'],
   ['subPackages/extra/pages/skills/skills.vue', 'keyword', '搜索技能名称 / 元素 / 主动被动'],
   ['subPackages/extra/pages/signin/signin.vue', 'code', '输入兑换码'],
-  ['subPackages/extra/pages/skins/skins.vue', 'keyword', '搜索皮肤名称 / 稀有度'],
+  ['subPackages/extra/pages/skins/skins.vue', 'keyword', '搜索皮肤名称 / 稀有度 / 流派'],
   ['subPackages/extra/pages/verify/verify.vue', 'battleId', 'battle_id'],
 ]
 

@@ -1909,15 +1909,7 @@ export class BattleEngine {
       this.score += Number(killScore(this.scoreRules, e.isBoss))
       this.emit({ type: 'kill', x: e.x, y: e.y, boss: e.isBoss })
       this.record(this.tick, 'kill', e.uid, e.isBoss ? 1 : 0)
-      // 蓄能塔充能：满则给全场敌人上该敌人身上的主元素
-      const dom = dominantOf(e) ?? 'fire'
-      for (const t of this.terrains) {
-        if (t.onKillCharging(dom, this.currentAttacker().elementCap, this.terrainCtx())) {
-          if (!this.terrainUsed.includes(t.kind)) this.terrainUsed.push(t.kind)
-          this.emit({ type: 'terrain', kind: t.kind, x: t.x, y: t.y })
-          this.record(this.tick, 'terrain', terrainIndex(t.kind), t.x, t.y)
-        }
-      }
+      this.chargeOnKill(e, this.currentAttacker().elementCap)
     }
     return true
   }
@@ -1988,14 +1980,7 @@ export class BattleEngine {
         this.score += Number(killScore(this.scoreRules, e.isBoss))
         this.emit({ type: 'kill', x: e.x, y: e.y, boss: e.isBoss })
         this.record(this.tick, 'kill', e.uid, e.isBoss ? 1 : 0)
-        const dom = dominantOf(e) ?? 'fire'
-        for (const t of this.terrains) {
-          if (t.onKillCharging(dom, att.elementCap, this.terrainCtx())) {
-            if (!this.terrainUsed.includes(t.kind)) this.terrainUsed.push(t.kind)
-            this.emit({ type: 'terrain', kind: t.kind, x: t.x, y: t.y })
-            this.record(this.tick, 'terrain', terrainIndex(t.kind), t.x, t.y)
-          }
-        }
+        this.chargeOnKill(e, att.elementCap)
       }
     }
   }
@@ -2052,20 +2037,27 @@ export class BattleEngine {
     })
   }
 
+  private chargeOnKill(enemy: Enemy, cap: bigint): void {
+    const dominant = dominantOf(enemy) ?? 'fire'
+    for (const terrain of this.terrains) {
+      if (!terrain.onKillCharging(dominant, cap, this.terrainCtx())) continue
+      if (!this.terrainUsed.includes(terrain.kind)) this.terrainUsed.push(terrain.kind)
+      this.emit({ type: 'terrain', kind: terrain.kind, x: terrain.x, y: terrain.y })
+      this.record(this.tick, 'terrain', terrainIndex(terrain.kind), terrain.x, terrain.y)
+    }
+  }
+
   /** 推进所有燃烧云；到时移除，击杀/计分口径同 reaction splash。 */
   private updateBurnClouds(): void {
     if (this.burnClouds.length === 0) return
-    // 500‰ × 50ms / 1000 = 25（每 tick 占 dps 的 1/40）；整数，BigInt 安全。
-    const tickBase = BigInt((BURN_CLOUD_DPS_PERMILLE * TICK_MS) / 1000)
+    const tickBase = BigInt(TICK_MS)
     const survivors: typeof this.burnClouds = []
     for (const cloud of this.burnClouds) {
-      cloud.remainingMs -= TICK_MS
       if (cloud.remainingMs <= 0) continue
+      cloud.remainingMs -= TICK_MS
+      if (cloud.remainingMs > 0) survivors.push(cloud)
       const tickDamage = (cloud.dps * tickBase) / PERMILLE
-      if (tickDamage <= 0n) {
-        survivors.push(cloud)
-        continue
-      }
+      if (tickDamage <= 0n) continue
       const rr2 = cloud.radius * cloud.radius
       for (const e of this.enemies) {
         if (e.dead || dist2(cloud.x, cloud.y, e.x, e.y) > rr2) continue
@@ -2086,9 +2078,9 @@ export class BattleEngine {
           this.score += Number(killScore(this.scoreRules, e.isBoss))
           this.emit({ type: 'kill', x: e.x, y: e.y, boss: e.isBoss })
           this.record(this.tick, 'kill', e.uid, e.isBoss ? 1 : 0)
+          this.chargeOnKill(e, this.currentAttacker().elementCap)
         }
       }
-      survivors.push(cloud)
     }
     this.burnClouds = survivors
   }

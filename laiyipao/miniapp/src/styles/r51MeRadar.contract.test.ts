@@ -56,7 +56,7 @@ describe('R51 me 页 AI 诊断口径统一 R12（真实源码守卫）', () => {
         expect(p!.label, c.name + ' 权威短板应为装备契合').toBe('装备契合')
         expect(p!.hint, c.name + ' 权威导航应指向装备页').toBe('/pages/equipment/equipment')
         expect(p!.gain, c.name + ' 增益必须为正').toBeGreaterThan(0)
-        expect(p!.basis).toContain('权重份额 × 缺口')
+        expect(p!.basis).toContain('每点分值 × 缺口')
       }
     }
     expect(compute(null, W_SERVER)).toBeNull()

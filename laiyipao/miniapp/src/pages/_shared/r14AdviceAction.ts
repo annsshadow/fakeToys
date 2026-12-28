@@ -133,6 +133,8 @@ export async function fetchAdviceAction(query: R14AdviceQuery): Promise<R14Advic
 
 export interface R14ApplyStore {
   loadout: number[]
+  /** 当前可用主动槽数；缺省 4（与引擎默认一致）。 */
+  activeSlots?: number
   equipment: Array<{ id: number; slot: string; equipped: boolean }>
   // 只 await 完成，不用返回值：store.loadLoadout 现在的签名是 Promise<boolean>（M3/H1 起），
   // 这里用 unknown 兼容两种实现，不把「是否成功」的语义偷偷丢给调用方。
@@ -150,8 +152,9 @@ export async function applyAdviceAction(action: R14AdviceAction, store: R14Apply
   try {
     if (action.kind === 'skill') {
       await store.loadLoadout()
-      const current = (store.loadout || []).slice(0, 4)
-      while (current.length < 4) current.push(0)
+      const total = Math.max(4, Math.min(12, Number(store.activeSlots) || 4))
+      const current = (store.loadout || []).slice(0, total)
+      while (current.length < total) current.push(0)
       const slot = current.indexOf(action.replacedId)
       if (slot < 0) return { ok: false, error: '当前出战槽位已变化，未写入任何配置。请重试', doneName: '' }
       if (current.includes(action.candidateId)) {

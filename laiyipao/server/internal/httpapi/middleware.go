@@ -408,6 +408,19 @@ func recoverPanic() fiber.Handler {
 	}
 }
 
+// runRecovered 在独立 goroutine 中执行 fn 并兜底 panic。
+// 不能依赖请求级 recoverPanic：goroutine 内的 panic 不会传回主 handler，
+// 不捕获会直接打挂整个进程。
+func runRecovered(where string, fn func() error) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("[panic] goroutine %s: %v\n%s", where, r, debug.Stack())
+			err = httperr.New(fiber.StatusInternalServerError, httperr.CodeInternalError, "服务内部错误")
+		}
+	}()
+	return fn()
+}
+
 // requireUser 校验 Bearer 令牌并把 user_id 写入 Locals。
 func requireUser(s *service.Service) fiber.Handler {
 	return func(c fiber.Ctx) error {

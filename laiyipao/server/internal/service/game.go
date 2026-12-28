@@ -116,7 +116,8 @@ func (s *Service) StartBattle(ctx context.Context, userID int64, levelID int) (B
 	// 种子取自服务端 PRNG，客户端不得自选 —— 否则客户端可以刷出想要的随机序列
 	seed := newBattleSeed()
 
-	expires := time.Now().Add(s.Cfg().BattleTokenTTL)
+	// 走 nowFunc：与任务/签到等「今天几号」路径共用同一个可注入时钟。
+	expires := nowFunc().Add(s.Cfg().BattleTokenTTL)
 	// ⚠️ R133（时间字段写后必读）：`expires_at` 必须从 INSERT 读回。
 	// 入参是 Go 的 time.Time（纳秒），PostgreSQL 的 timestamptz 只到微秒 ——
 	// 直接回显 `expires`，响应与库里/校验时用的值在亚微秒上不相等。
@@ -304,7 +305,8 @@ func (s *Service) SettleBattle(ctx context.Context, userID, tokenID int64, in do
 	// t308：同一个 now 贯穿整次结算。有效期判断（首次校验与核验后的钳制
 	// 重校验）必须用同一时刻：两次 time.Now() 之间若跨过 expires_at，
 	// 会出现「先通过、后拒绝」或「先拒绝、后通过」的不一致结论。
-	now := time.Now()
+	// 走 nowFunc（可注入时钟），与任务/签到等路径共用同一时刻来源。
+	now := nowFunc()
 	res, err := domain.ValidateSettle(tok, gl, in, limits, now)
 	if err != nil {
 		return SettleResp{}, fmt.Errorf("settle rejected: %w", err)
@@ -802,6 +804,13 @@ func clampSettleToVerifiedScore(
 	// 也会虚报 duration_ms 骗过首次 scoreCapFor。因此时长不一致就必须按真值重算，
 	// 不能只在 verified.Score < res.Score 时才钳制。
 	if verified.DurationMs > 0 {
+		// LAI-3-06：verified.DurationMs 是 int64，直接收窄为 int 在 32 位平台或极端值下
+		// 会溢出。与 ValidateSettle 同一可信上界（24h）先做边界检查——超过上界的值
+		// 本就会被拒，提前拒绝既避免收窄溢出，又给出明确错误。
+		if verified.DurationMs > domain.MaxPlausibleDurationMs {
+			return res, fmt.Errorf("%w：重算时长 %dms 超过可信上界 %dms（24 小时）",
+				domain.ErrInvalidField, verified.DurationMs, domain.MaxPlausibleDurationMs)
+		}
 		in.DurationMs = int(verified.DurationMs)
 	}
 	clamped, err := domain.ValidateSettle(tok, gl, in, limits, now)
@@ -844,7 +853,7 @@ func (s *Service) applyProgress(ctx context.Context, tx pgx.Tx, userID int64, le
 		       level_exp = level_exp + 50 + $4,
 		       total_battles = total_battles + 1,
 		       total_kills = total_kills + $4,
-		       mastery_points = 3 + FLOOR((level_exp + 50 + $4) / 1000)::int,
+		       mastery_points = LEAST(3 + FLOOR((level_exp + 50 + $4) / 1000), 2147483647)::int,
 		       updated_at = now()
 		 WHERE user_id = $1
 		 RETURNING max_stage, level_exp, mastery_points`,
@@ -877,6 +886,9 @@ func (s *Service) applyProgress(ctx context.Context, tx pgx.Tx, userID int64, le
 	// 回填语义仍是「任意一场跨级结算补齐」（注释 3 从「任意一场」收紧，
 	// 与实际可观察行为一致 —— 未跨级的结算本来也解不出新东西）。
 	oldExp := newExp - (50 + kills)
+	if oldExp < 0 {
+		oldExp = 0
+	}
 	if newExp/domain.PlayerLevelDivisor > oldExp/domain.PlayerLevelDivisor {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO user_skills (user_id, skill_id)
@@ -990,6 +1002,10 @@ func buildSnapshotFromParts(parts buildParts) (map[string]any, error) {
 	if err := slotBudgetCheck(parts.occupied, extra); err != nil {
 		return nil, err
 	}
+	activeSlots := int(domain.ActiveSlots + extra)
+	if activeSlots > MaxActiveSlots {
+		activeSlots = MaxActiveSlots
+	}
 	return map[string]any{
 		"snapshot_keys_version": 2,
 		"skills":                slots,
@@ -998,7 +1014,7 @@ func buildSnapshotFromParts(parts buildParts) (map[string]any, error) {
 		"equipment":             equip,
 		"mastery_nodes":         masteryNodes,
 		"attacker":              toView(att),
-		"active_slots":          int(domain.BaseSkillSlots + extra),
+		"active_slots":          activeSlots,
 	}, nil
 }
 
@@ -1085,8 +1101,23 @@ func (s *Service) loadMasteryNodes(ctx context.Context, userID int64) ([]int, er
 // 纯函数带 ctx 会让人以为它查库，而它其实什么都不读。
 func computeRating(build map[string]any, masteryPoints int) domain.BuildRating {
 	in := domain.RatingInput{}
-	for _, elem := range buildElements(build) {
+	elements := buildElements(build)
+	if skills, ok := build["skills"].(map[string]any); ok {
+		elements = impactElementsFromBuild(build)
+		for _, raw := range skills {
+			if skill, ok := raw.(map[string]any); ok && skill["kind"] == "passive" {
+				in.PassiveCount++
+			}
+		}
+	}
+	for _, elem := range elements {
 		in.SkillElements = append(in.SkillElements, domain.Element(elem))
+	}
+	equipped, _ := build["equipment"].([]int)
+	for _, id := range equipped {
+		if item, ok := domain.EquipmentByID(int64(id)); ok {
+			in.EquipmentElements = append(in.EquipmentElements, item.Element)
+		}
 	}
 	if nodes, ok := build["mastery_nodes"].([]int); ok {
 		in.MasteryPicked = len(nodes)

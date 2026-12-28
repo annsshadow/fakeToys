@@ -182,6 +182,10 @@ func (s *Service) compareAndRecord(ctx context.Context, v verifier, battleID int
 			ErrBadInput, len(actualHash), maxVerifyHashLen)
 	}
 
+	if actualHash == "" {
+		return VerifyResult{}, fmt.Errorf("%w: replay_hash 不能为空", ErrBadInput)
+	}
+
 	// 归属过滤：玩家侧限定 `br.user_id = 验真人`。
 	//
 	// ⚠️ 用 `AND br.user_id = $2` 而不是「先查再比」——

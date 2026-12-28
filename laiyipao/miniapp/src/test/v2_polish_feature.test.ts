@@ -94,7 +94,7 @@ describe('第六批重新全面优化结构守卫', () => {
   it('R96 用户点名缺陷修复标记齐全（洗练反馈/空态引导/钥匙/取信息/排名/记录空态）', () => {
     expect(read('../pages/bag/bag.vue')).toContain('washingId === g.id')
     expect(read('../pages/battles/battles.vue')).toContain('function goStage()')
-    expect(read('../subPackages/extra/pages/shop/shop.vue')).toContain('wallet.keys ?? 0')
+    expect(read('../subPackages/extra/pages/shop/shop.vue')).toContain("walletKnown ? wallet.keys : '—'")
     expect(read('../subPackages/extra/pages/verify/verify.vue')).toContain('fetching.value = true')
     expect(read('../subPackages/extra/pages/rank/rank.vue')).toContain('排名暂不可用')
     expect(read('../pages/me/me.vue')).toContain('noRecordsYet')

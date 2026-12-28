@@ -132,14 +132,14 @@ describe('signin.vue 签到页', () => {
     expect(days[0]!.text()).toContain('1000 金') // 本地 day1 = coin 1000
   })
 
-  it('第 141 轮：初始态以服务端签到状态为准：已签 3 天且今日已签 → 第 4 天标 today、按钮禁用且文案「今日已签到」', async () => {
+  it('已签 3 天且今日已签 → 不再提示第 4 天可领', async () => {
     mockApi.fetchSignInStatus.mockResolvedValue({ claimed_count: 3, signed_today: true, can_sign: false })
     const { wrapper } = mountPage(Signin)
     await flushPromises()
     expect(mockApi.fetchSignInStatus).toHaveBeenCalledTimes(1)
     const days = wrapper.findAll('.day')
     expect(days[2]!.classes()).toContain('claimed') // 第 3 天已签
-    expect(days[3]!.classes()).toContain('today') // 今天是第 4 天
+    expect(days[3]!.classes()).toContain('future')
     expect(days[3]!.classes()).not.toContain('claimed')
     expect(days[4]!.classes()).not.toContain('today')
     const btn = wrapper.find('.btn-primary')
@@ -182,6 +182,8 @@ describe('signin.vue 签到页', () => {
     expect(wrapper.text()).toContain('任务加载失败')
     expect(wrapper.text()).toContain('重试')
     expect(wrapper.text()).not.toContain('今日任务已领完')
+    expect(wrapper.find('#r5-task-card .task').exists()).toBe(false)
+    expect(wrapper.find('#r5-task-card').text()).toContain('每周')
 
     mockApi.fetchTasks.mockResolvedValue({ items: [] })
     await wrapper.find('.load-error-retry').trigger('click')
@@ -218,13 +220,16 @@ describe('signin.vue 签到页', () => {
     expect(mockApi.signIn).toHaveBeenCalledTimes(calls)
   })
 
-  it('签到接口失败 → canSign 置 false 并把错误展示出来', async () => {
+  it('签到接口失败 → 保持可重试（按钮不伪装「已完成」）并把错误展示出来', async () => {
     mockApi.signIn.mockRejectedValue(new Error('服务端错误'))
     const { wrapper } = mountPage(Signin)
     await flushPromises()
     await wrapper.find('.btn-primary').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('服务端错误')
+    // P2-8：失败不得把按钮禁成「今日已签到/已完成」的假话 —— 保持可点重试。
+    expect(wrapper.find('.btn-primary').classes()).not.toContain('btn-disabled')
+    expect(wrapper.text()).not.toContain('今日已签到')
   })
 
   it('领取任务成功 → toast 奖励并重新拉取任务、刷新钱包', async () => {
@@ -238,6 +243,13 @@ describe('signin.vue 签到页', () => {
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '已领取 金币 500', icon: 'none' })
     expect(mockApi.fetchTasks).toHaveBeenCalledTimes(fetchCalls + 1)
     expect(store.wallet.coin).toBe(1)
+  })
+
+  it('未完成和已领取的任务不能通过键盘再次领奖', async () => {
+    const { wrapper } = mountPage(Signin)
+    await flushPromises()
+    for (const button of wrapper.findAll('.task .btn').slice(1)) await button.trigger('keydown.enter')
+    expect(mockApi.claimTask).not.toHaveBeenCalled()
   })
 
   it('领取任务失败 → toast 错误信息', async () => {

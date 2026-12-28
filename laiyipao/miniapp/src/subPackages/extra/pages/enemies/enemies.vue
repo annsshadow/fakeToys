@@ -111,7 +111,7 @@
           <view class="rxn-stats">
             <text class="stat">血量 {{ en.hp }}</text>
             <text class="stat">速度 {{ (en.speed / 1000).toFixed(1) }}</text>
-            <text v-if="en.armor > 0" class="stat">护甲 {{ en.armor }}</text>
+            <text v-if="en.armor > 0" class="stat">护甲 {{ en.armor }}‰</text>
             <text v-if="en.shield_hp > 0" class="stat">护盾 {{ en.shield_hp }}</text>
             <text class="stat">攻击 {{ en.attack }}</text>
             <text v-if="en.attack_interval > 0" class="stat">
@@ -159,7 +159,6 @@
           </view>
         </view>
         </view>
-        <text v-if="!loadError && !enemies.length" class="muted">敌人表为空（配置未加载？）</text>
         <!-- R23 搜索无结果：明确区分「表是空的」与「关键词没匹配上」 -->
         <view v-if="keyword && enemies.length && filteredEnemies.length === 0" class="search-empty">
           <text class="muted search-empty-text">没有匹配「{{ keyword }}」的敌人</text>

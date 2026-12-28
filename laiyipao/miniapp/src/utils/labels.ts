@@ -17,7 +17,12 @@
  * （宝石品质 `gray` / `blue`、词条 `attack` / `crit`），
  * 玩家看到的是 `gray` 而不是「灰」。未知值一律回落成
  * 「原始 key」—— 那比中文差，但**至少不撒谎**（它确实不认识）。
+ *
+ * 技能「命中施加什么元素、叠几层」这类文案同样只在这里定义一份，
+ * 技能图鉴与背包技能库共用，避免两个页面说成两种口径。
  */
+
+import { ELEMENT_NAME, ELEMENT_ORDER, type Element } from '@/game/elements'
 
 /** 货币 / 道具的中文名。 */
 const CURRENCY_NAME: Record<string, string> = {
@@ -252,4 +257,19 @@ export function gemQualityBadge(q: string): string {
     gold: 'badge-legendary',
   }
   return map[q] ?? ''
+}
+
+/**
+ * 技能命中时施加的元素与层数文案（单一来源）。
+ *
+ * 技能表里 `apply_element` 是**引擎真正施加**的元素，可能与技能自身元素不同
+ * （如「腐蚀电弧」是电系技能，但命中施加的是毒）；`apply_stacks` 为层数。
+ * 空元素或未知元素一律写「不施加元素」，不硬套技能自身元素。
+ */
+export function applyElementText(applyElement: string, stacks: number | string | null | undefined): string {
+  const el = applyElement as Element
+  if (!el || !(ELEMENT_ORDER as readonly string[]).includes(el)) return '不施加元素'
+  const n = Number(stacks) || 0
+  if (n <= 0) return `施加${ELEMENT_NAME[el]}`
+  return `施加${ELEMENT_NAME[el]} ×${n} 层`
 }

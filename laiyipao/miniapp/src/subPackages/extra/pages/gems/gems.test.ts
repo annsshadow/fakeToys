@@ -100,6 +100,6 @@ describe('宝石图鉴与背包共用同一套译名', () => {
     expect(cta.exists()).toBe(true)
     expect(cta.text()).toContain('去背包镶嵌')
     await cta.trigger('click')
-    expect((globalThis as unknown as { uni: { navigateTo: ReturnType<typeof vi.fn> } }).uni.navigateTo).toHaveBeenCalledWith({ url: '/pages/bag/bag' })
+    expect((globalThis as unknown as { uni: { navigateTo: ReturnType<typeof vi.fn> } }).uni.navigateTo).toHaveBeenCalledWith(expect.objectContaining({ url: '/pages/bag/bag?tab=gems' }))
   })
 })
