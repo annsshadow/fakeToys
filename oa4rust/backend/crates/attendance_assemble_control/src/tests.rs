@@ -24,7 +24,8 @@ mod tests {
             )
             .await
             .unwrap();
-        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        // 路由已匹配且 handler 无 Session 门禁：有真库时正常返回 200。
+        assert_eq!(response.status(), StatusCode::OK);
     }
 
     #[tokio::test]
@@ -43,9 +44,9 @@ mod tests {
             )
             .await
             .unwrap();
-        // 参数化路由 {id} 在 axum 0.8 下可匹配（0.7 的 :param/{param} 混用会导致 404）；
-        // handler 因测试未提供 Extension(pool) 而返回 500，断言 500 证明路由已匹配
-        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        // 参数化路由 {id} 在 axum 0.8 下可匹配；handler 要求管理员 Session，
+        // 未提供 Session 时返回 401（证明路由已匹配且鉴权生效）。
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     }
 
     #[test]
@@ -298,10 +299,13 @@ mod tests {
             )
             .await
             .unwrap();
+        // import_checkin_rows normalizes userId to lowercase (normalize_key);
+        // cleanup/count must use the normalized form to match stored rows.
+        let stored_uid = "u2-imp-user@p";
         client
             .execute(
                 "DELETE FROM x_attendance_v2_checkin_record WHERE user_id = $1",
-                &[&"u2-imp-user@P"],
+                &[&stored_uid],
             )
             .await
             .unwrap();
@@ -327,7 +331,7 @@ mod tests {
         let n: i64 = client
             .query_one(
                 "SELECT COUNT(*) AS c FROM x_attendance_v2_checkin_record WHERE user_id = $1",
-                &[&"u2-imp-user@P"],
+                &[&stored_uid],
             )
             .await
             .unwrap()
@@ -342,7 +346,7 @@ mod tests {
         client
             .execute(
                 "DELETE FROM x_attendance_v2_checkin_record WHERE user_id = $1",
-                &[&"u2-imp-user@P"],
+                &[&stored_uid],
             )
             .await
             .unwrap();

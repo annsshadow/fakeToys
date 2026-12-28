@@ -631,7 +631,7 @@ pub fn start_background(pool: deadpool_postgres::Pool) -> tokio::task::JoinHandl
                 }
             }
         }
-        mark_outbox_worker_done(&done);
+        mark_outbox_worker_done(done);
     });
     // 返回句柄保持原有签名兼容；优雅退出通过 outbox_worker_done_tx 信号观察。
     handle
@@ -2880,7 +2880,9 @@ mod t86_drain_tests {
         }
         impl OutboxSender for ControlledSender {
             async fn send(&self, _url: &str, payload: &Value) -> Result<(), String> {
-                let _ = self.started.send(payload["event_key"].as_str().unwrap().to_owned());
+                let _ = self
+                    .started
+                    .send(payload["event_key"].as_str().unwrap().to_owned());
                 self.gate.notified().await;
                 Ok(())
             }
