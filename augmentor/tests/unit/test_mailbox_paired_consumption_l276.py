@@ -59,6 +59,7 @@ class _FakeBackend(ModelBackend):
 def _pipeline(tmp_path, variants=1, threads=2):
     config = load_config(str(AI_DIR / "config.yaml"))
     config.versioning.storage_dir = str(tmp_path / "versions")
+    config.vector.storage_dir = str(tmp_path / "vectors")
     config.augmentation.num_threads = threads
     p = AugmentorPipeline(config)
     p.version_manager = VersionManager(storage_dir=str(tmp_path / "versions"))

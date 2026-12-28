@@ -1134,7 +1134,8 @@ export default function DataManagement() {
           >
             口径
           </span>{' '}
-          去重阈值 <code>dedup_threshold</code>、顺序保留与最大条数四档全可调；回执分别报去重删除与截断条数。
+          去重阈值 <code>dedup_threshold</code>
+          、顺序保留与最大条数四档全可调；回执分别报去重删除与截断条数。
         </div>
         {mergeResult && (
           <div aria-label="合并回执" style={{ marginTop: 8 }}>
