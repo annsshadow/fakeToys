@@ -263,7 +263,7 @@ describe('翻译回执面', () => {
     expect(failed).toContain('已收窄')
   })
 
-  it('服务端 400 的判决原话照抄，回执区不出现（multilingual.enabled 出厂 false 那一档）', async () => {
+  it('服务端 400 的判决原话照抄到失败回执，成功回执不出现（multilingual.enabled 出厂 false 那一档）', async () => {
     // 这句 detail 逐字抄自 `api/routes/language.py` 的翻译端点（L236 复核）：页面不翻译、
     // 不改写，用户看见的就是服务端那串字
     spies.translateDataset.mockRejectedValue({
@@ -278,7 +278,8 @@ describe('翻译回执面', () => {
     ack()
     click()
 
-    await screen.findByText(/翻译路径未启用/, undefined, { timeout: 15000 })
+    await waitFor(() => expect(labeled('翻译失败回执')).not.toBeNull(), { timeout: 15000 })
+    expect(labeled('翻译失败回执')?.textContent).toContain('翻译路径未启用')
     expect(labeled('翻译回执')).toBeNull()
   })
 })

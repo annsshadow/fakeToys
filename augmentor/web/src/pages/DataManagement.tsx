@@ -600,6 +600,7 @@ export default function DataManagement() {
   const [trKeep, setTrKeep] = useState(true)
   const [trAck, setTrAck] = useState(false)
   const [trResult, setTrResult] = useState<TranslateResponse | null>(null)
+  const [trError, setTrError] = useState<string | null>(null)
   // 多语言是否启用：GET /api/config 的 multilingual 节（L327 起整节只读回显）。
   // `null` = 还没读到 / 读失败 ⇒ **不拦**（让后端去判），只有明确读到 false 才禁用。
   const [multilingualEnabled, setMultilingualEnabled] = useState<boolean | null>(null)
@@ -737,6 +738,7 @@ export default function DataManagement() {
     busyRef.current.add('translate')
     syncBusy()
     try {
+      setTrError(null)
       setTrResult(
         await translateDataset(selectedFile, {
           outputFile: trOut,
@@ -748,7 +750,9 @@ export default function DataManagement() {
       loadFiles()
     } catch (err) {
       setTrResult(null)
-      message.error(apiErrorDetail(err, '翻译失败'))
+      const detail = apiErrorDetail(err, '翻译失败')
+      setTrError(detail)
+      message.error(detail)
     } finally {
       busyRef.current.delete('translate')
       syncBusy()
@@ -825,8 +829,18 @@ export default function DataManagement() {
         emptyText="还没有数据集：上传第一份数据后即可在这里选择"
         style={{ marginBottom: 12 }}
       />
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
-        <Space>
+      {/* 顶部操作条在 1264 视口下不能撑出横向滚动：外层与两组按钮都允许换行，
+          导出按钮宁可落到第二行完整可见，也不被右侧裁切。 */}
+      <div
+        style={{
+          marginBottom: 16,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <Space wrap>
           <select
             aria-label="选择数据文件"
             value={selectedFile}
@@ -858,7 +872,7 @@ export default function DataManagement() {
             style={{ width: 300 }}
           />
         </Space>
-        <Space>
+        <Space wrap>
           <select
             value={uploadFormat}
             onChange={(e) => setUploadFormat(e.target.value)}
@@ -1516,6 +1530,11 @@ export default function DataManagement() {
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
           落盘文件名留空即不落盘；越界回 403。翻译字段必填；未翻成条目回退原文，errors 仅前 20 条。
         </div>
+        {trError && (
+          <div aria-label="翻译失败回执" style={{ marginTop: 8, color: '#cf1322' }}>
+            {trError}
+          </div>
+        )}
         {trResult && (
           <div aria-label="翻译回执" style={{ marginTop: 8 }}>
             共 {trResult.total} 条、分 {trResult.batches} 批（批宽 {trResult.batch_size}）、
