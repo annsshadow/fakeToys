@@ -727,7 +727,7 @@ export default function DataManagement() {
       return
     }
     if (!trTextKey.trim()) {
-      message.warning('翻译字段不能为空：后端会回 400 并且一次模型都不调（A322）')
+      message.warning('翻译字段不能为空：后端会回 400 且不调用模型')
       return
     }
     if (!trAck) {
@@ -814,8 +814,7 @@ export default function DataManagement() {
   return (
     <div>
       <div style={{ marginBottom: 12, fontSize: 12, opacity: 0.75 }}>
-        批量翻译、向量库与系统状态见{' '}
-        <a href="/system">系统状态页</a>（向量库启用与真实索引条数在那里核对）。
+        批量翻译与向量库启用见 <a href="/system">系统状态页</a>。
       </div>
       {/* t235：文件列表三态 —— 失败不再冒充「没有数据」，空列表给出上传指引 */}
       <FileOptionsStatus
@@ -1060,8 +1059,7 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          源格式那张表比目标格式多一个 <code>xls</code>：读边认它，写边刻意不认（老 BIFF
-          容器写出来是假的）。
+          <code>xls</code> 仅可作为源格式读取，不能作为目标格式写出。
         </div>
         {convertResult && (
           <div aria-label="转换回执" style={{ marginTop: 8 }}>
@@ -1115,8 +1113,7 @@ export default function DataManagement() {
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          四档全可调：宽松 / 保守两档的 dedup_threshold、preserve_order、max_items 自 L334
-          起接进端点；回执把去重删除与 max_items 截断**分开报**（A290 已修）。
+          去重阈值、顺序保留与最大条数均可调；回执分别报去重删除与截断条数。
         </div>
         {mergeResult && (
           <div aria-label="合并回执" style={{ marginTop: 8 }}>
@@ -1202,10 +1199,7 @@ export default function DataManagement() {
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          两条支路的判据不同：比例之和的容差默认支是 0.01、分层支是
-          1e-6，负数只有分层支会拦（A289）。
-          分层字段给一个不存在的名字**不报错**——它把全部条目塌成一个分组，分段数看起来与用默认键时一样。L337/A289
-          起两支 shuffle 口径一致：seed 决定谁进哪段。
+          比例之和须在 0–1 内；分层字段不存在时全部条目会并入同一组。
         </div>
         {splitResult && (
           <Table
@@ -1305,17 +1299,10 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          条数与比例同给时**条数赢**（实测 3 与 0.9 同给 ⇒ 出 3 条）；条数超过总条数会被夹到总条数；
-          条数 0、或比例小到取整归零，都**不报错**——交付一份内容为 <code>[]</code> 的空文件。 seed
-          留空则同一份输入两次采样结果不同（实测三次跑出三份）。
+          条数与比例同给时以条数为准；seed 留空则每次采样结果不同。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          比例越界**一律 400**，三种方法一种结局：判决是那句「ratio 必须是 0.0 到 1.0 之间的比例」，
-          且 400 之前不落任何产物。改前这里是三种方法三种后果（random 支回 400 且是 CPython 的英文
-          原话、systematic 支用负数切片交**前 10 条**、分层支交 0 条），那一格的账就是 **A292**，
-          范围维在 L277 收口。 分层那一档：字段名不存在**不报错**（全部塌成一个分组）；L336/A296
-          起分组键取**全值**， 不再按前 10 个字符折叠 —— 前缀相同的两条仍是两层，回执带
-          stratify_group_count 报真组数（A296）。
+          比例越界一律 400、不落盘；分层字段不存在时不报错，全部并成一组。
         </div>
         {sampleResult && (
           <div aria-label="采样回执" style={{ marginTop: 8 }}>
@@ -1400,16 +1387,10 @@ export default function DataManagement() {
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          来源名由**页面**起（初始取文件名去掉扩展名，可改）：契约只收「名字 →
-          文件」的映射，不替你取名。 判重恒认 <code>instruction</code>、一致性恒认{' '}
-          <code>output</code> 是默认值：L334/A293 起 key_fields / value_fields / random_state
-          三档都可调，指定 random_state 后 weighted 可复现、不指定时仍**不可复现**； 冲突明细截断到
-          20 条并带 conflict_count / conflicts_truncated（A293 已修）。
+          来源名默认取文件名（可改）；指定 random_state 后 weighted 可复现；冲突明细最多显示 20 条。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          目标条数只对 weighted 生效，配其余三支**完全空转**（实测填 1 配 union 仍交全量，A294）；
-          留空时按 SDK 默认 100 走，够不着就交全量。consistent 连**同一个源内部**的不一致也算冲突，
-          冲突的那些条目整份不落盘、只在下面这份回执里留痕（A297）。
+          目标条数仅对 weighted 生效；consistent 连同一来源内的冲突也算，冲突条目不落盘。
         </div>
         {aggResult && (
           <div aria-label="聚合回执" style={{ marginTop: 8 }}>
@@ -1474,15 +1455,7 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          留空即交回服务端（那一格读 config.rag.default_format，实测
-          llamaindex），回执报的是**生效**的那一档；
-          送空串与省略实测等价，所以服务层把空串丢成不发这一格。切块的两个旋钮 chunk_size /
-          chunk_overlap **只从服务端配置读**，请求里多送会被静默忽略（实测产物逐字相同）。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          三档的记录数都等于输入条数（短文本不触发切块），但落盘的键集各不相同：langchain 2 键、
-          llamaindex 6 键、custom 5 键。路由里还站着第四份默认字面量 langchain，与 config 和 SDK
-          那两份 llamaindex 都不一致，只在 config 被设成空串时才轮得到它（A295）。
+          格式留空用服务端默认；切块参数只从服务端配置读取。
         </div>
         {ragResult && (
           <div aria-label="RAG 回执" style={{ marginTop: 8 }}>
@@ -1541,13 +1514,7 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          落盘口留空即不落盘（A283）；给了落盘回执报的是已 resolve 的绝对路径。越界落点回 403 且模型调用 **0** 次；
-          目标语言留空读默认 en；multilingual.enabled 出厂 false ⇒ 400「翻译路径未启用」（A322）。
-          翻译字段空/空白/不存在 ⇒ 400，detail 带首条实际字段，且一次模型都不调、一个字节都不落盘；
-          改前回 200：failed=0、模型 0 次，产物凭空多出字段、_original 与 language 目标语言戳——
-          **别把「200 且 failed=0」读成翻成了**。失败回执 failed / failed_indices / errors /
-          errors_truncated 与 items 一起读：未翻成条目回退原文，errors 只有前 20 条样本
-          （errors_truncated 说明收窄，计数与下标不受影响）。
+          落盘文件名留空即不落盘；越界回 403。翻译字段必填；未翻成条目回退原文，errors 仅前 20 条。
         </div>
         {trResult && (
           <div aria-label="翻译回执" style={{ marginTop: 8 }}>
@@ -1567,13 +1534,12 @@ export default function DataManagement() {
             {trResult.failed > 0 && (
               <div aria-label="翻译失败回执" style={{ marginTop: 4, color: '#cf1322' }}>
                 {trResult.failed} 条没翻成（下标 {trResult.failed_indices.slice(0, 10).join('、')}
-                {trResult.failed_indices.length > 10 ? ' …' : ''}）——这些条目在产物里是**原文**，
-                形状与成功时相同；错误样本 {trResult.errors.length} 条
-                {trResult.errors_truncated ? '（已收窄，计数与下标不受影响）' : ''}
+                {trResult.failed_indices.length > 10 ? ' …' : ''}）——产物里回退原文；错误样本{' '}
+                {trResult.errors.length} 条{trResult.errors_truncated ? '（已收窄）' : ''}
               </div>
             )}
             {trResult.skipped > 0 && (
-              <div aria-label="翻译跳过回执" style={{ marginTop: 4, color: '#8c8c8c' }}>
+              <div style={{ marginTop: 4, color: '#8c8c8c' }}>
                 {trResult.skipped} 条未调用模型（源文本为空/已是目标语言），实际经模型翻译{' '}
                 {trResult.total - trResult.failed - trResult.skipped} 条
               </div>

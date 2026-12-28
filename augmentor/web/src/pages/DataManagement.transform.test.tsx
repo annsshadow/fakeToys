@@ -376,18 +376,13 @@ describe('分割卡的渲染面', () => {
     expect(labeled('分割回执')).toBeNull()
   })
 
-  /**
-   * 两条诚实口径是页面**替用户把坑说出口**：它们各自都是实测过的静默形状，
-   * 少了这两句，用户会把「塌成一个分组」读成「分层生效了」。
-   */
-  it('卡上写着分层字段的静默形状与两条支路的判据差', () => {
+  it('分割卡保留比例范围与分层字段缺失时的并组口径，不再铺陈具体数值', () => {
     render(<DataManagement />)
 
     const page = document.body.textContent || ''
-    expect(page).toContain('塌成一个分组')
-    expect(page).toContain('不报错')
-    expect(page).toContain('0.01')
-    expect(page).toContain('负数只有分层支会拦')
+    expect(page).toContain('比例之和须在 0–1 内')
+    expect(page).toContain('分层字段不存在时')
+    expect(page).toContain('全部条目会并入同一组')
   })
 })
 
