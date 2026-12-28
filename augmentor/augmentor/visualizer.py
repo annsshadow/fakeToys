@@ -51,7 +51,7 @@ class DataVisualizer:
                 self._wordcloud = WordCloud
                 logger.info("加载 wordcloud 成功")
             except ImportError:
-                logger.warning("wordcloud 未安装，跳过词云生成")
+                logger.warning("wordcloud 未安装，无法生成词云图")
     
     def _load_matplotlib(self):
         """延迟加载 matplotlib"""
@@ -63,7 +63,7 @@ class DataVisualizer:
                 self._matplotlib = plt
                 logger.info("加载 matplotlib 成功")
             except ImportError:
-                logger.warning("matplotlib 未安装，跳过图表生成")
+                logger.warning("matplotlib 未安装，无法生成图表")
     
     def _output_path(self, output_file: str) -> Path:
         """出图路径，并按需建目录
@@ -91,6 +91,74 @@ class DataVisualizer:
         require_within_dir("输出文件名", output_file, self.output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         return self.output_dir / output_file
+
+    def _require_wordcloud(self):
+        """加载 wordcloud；缺失时显式抛错，不再静默返回空串"""
+        self._load_wordcloud()
+        if self._wordcloud is None:
+            from .exceptions import VisualizationError
+
+            raise VisualizationError(
+                "缺少可视化依赖 wordcloud，无法生成词云图；"
+                "请安装 requirements.txt 中的可视化依赖"
+            )
+
+    def _require_matplotlib(self, chart_name: str):
+        """加载 matplotlib；缺失时显式抛错，不再静默返回空串"""
+        self._load_matplotlib()
+        if self._matplotlib is None:
+            from .exceptions import VisualizationError
+
+            raise VisualizationError(
+                f"缺少可视化依赖 matplotlib，无法生成{chart_name}；"
+                "请安装 requirements.txt 中的可视化依赖"
+            )
+
+    def _missing_dependencies(self, wanted, has_scores: bool) -> List[str]:
+        """按出图清单列出缺失的可选依赖（去重、保持稳定顺序）
+
+        Args:
+            wanted: 出图类型集合；None 表示向后兼容档（旧四类，不含时间线）
+            has_scores: 是否提供了质量评分（无评分时 quality_distribution 本就不出图）
+
+        Returns:
+            缺失依赖名列表；空列表表示依赖齐全
+        """
+        missing: List[str] = []
+        if wanted is None or "wordcloud" in wanted:
+            self._load_wordcloud()
+            if self._wordcloud is None:
+                missing.append("wordcloud")
+        needs_matplotlib = (
+            wanted is None
+            or bool(wanted & {"length_distribution", "topic_cluster", "timeline"})
+            or ("quality_distribution" in wanted and has_scores)
+        )
+        if needs_matplotlib:
+            self._load_matplotlib()
+            if self._matplotlib is None:
+                missing.append("matplotlib")
+        if wanted is None or "topic_cluster" in wanted:
+            try:
+                import sklearn  # noqa: F401
+            except ImportError:
+                missing.append("scikit-learn")
+        return missing
+
+    def _require_dependencies(self, wanted, has_scores: bool) -> None:
+        """依赖不全时在写任何图之前显式失败
+
+        Raises:
+            VisualizationError: 缺少所请求图表需要的可选依赖
+        """
+        missing = self._missing_dependencies(wanted, has_scores)
+        if missing:
+            from .exceptions import VisualizationError
+
+            raise VisualizationError(
+                "缺少可视化依赖：" + "、".join(missing)
+                + "；无法生成所请求的图表，请安装 requirements.txt 中的可视化依赖"
+            )
     
     def generate_wordcloud(self,
                           items: List[Dict],
@@ -106,11 +174,7 @@ class DataVisualizer:
         Returns:
             输出文件路径
         """
-        self._load_wordcloud()
-        
-        if self._wordcloud is None:
-            logger.warning("wordcloud 不可用，跳过词云生成")
-            return ""
+        self._require_wordcloud()
         
         # 合并所有文本
         text = " ".join([item.get(text_key, "") for item in items])
@@ -145,11 +209,7 @@ class DataVisualizer:
         Returns:
             输出文件路径
         """
-        self._load_matplotlib()
-        
-        if self._matplotlib is None:
-            logger.warning("matplotlib 不可用，跳过图表生成")
-            return ""
+        self._require_matplotlib("长度分布图")
         
         # 计算长度
         lengths = [len(item.get(text_key, "")) for item in items]
@@ -183,46 +243,45 @@ class DataVisualizer:
         Returns:
             输出文件路径
         """
-        self._load_matplotlib()
-        
-        if self._matplotlib is None:
-            logger.warning("matplotlib 不可用，跳过图表生成")
-            return ""
-        
+        self._require_matplotlib("话题聚类图")
+
         try:
             from sklearn.feature_extraction.text import TfidfVectorizer
             from sklearn.manifold import TSNE
             import numpy as np
-            
-            # 提取文本
-            texts = [item.get(text_key, "") for item in items]
-            
-            # TF-IDF 向量化
-            vectorizer = TfidfVectorizer(max_features=1000)
-            X = vectorizer.fit_transform(texts)
-            
-            # t-SNE 降维
-            tsne = TSNE(n_components=2, random_state=42, perplexity=min(30, len(texts) - 1))
-            X_tsne = tsne.fit_transform(X.toarray())
-            
-            # 绘制散点图
-            fig, ax = self._matplotlib.subplots()
-            ax.scatter(X_tsne[:, 0], X_tsne[:, 1], c='blue', alpha=0.6, s=10)
-            ax.set_title('话题聚类图 (t-SNE)')
-            ax.set_xlabel('t-SNE 维度 1')
-            ax.set_ylabel('t-SNE 维度 2')
-            
-            # 保存图片
-            output_path = self._output_path(output_file)
-            self._matplotlib.savefig(str(output_path), dpi=150, bbox_inches='tight')
-            self._matplotlib.close(fig)
-            
-            logger.info(f"生成话题聚类图: {output_path}")
-            return str(output_path)
-            
-        except ImportError:
-            logger.warning("sklearn 不可用，跳过话题聚类图生成")
-            return ""
+        except ImportError as exc:
+            from .exceptions import VisualizationError
+
+            raise VisualizationError(
+                "缺少可视化依赖 scikit-learn，无法生成话题聚类图；"
+                "请安装 requirements.txt 中的可视化依赖"
+            ) from exc
+
+        # 提取文本
+        texts = [item.get(text_key, "") for item in items]
+
+        # TF-IDF 向量化
+        vectorizer = TfidfVectorizer(max_features=1000)
+        X = vectorizer.fit_transform(texts)
+
+        # t-SNE 降维
+        tsne = TSNE(n_components=2, random_state=42, perplexity=min(30, len(texts) - 1))
+        X_tsne = tsne.fit_transform(X.toarray())
+
+        # 绘制散点图
+        fig, ax = self._matplotlib.subplots()
+        ax.scatter(X_tsne[:, 0], X_tsne[:, 1], c='blue', alpha=0.6, s=10)
+        ax.set_title('话题聚类图 (t-SNE)')
+        ax.set_xlabel('t-SNE 维度 1')
+        ax.set_ylabel('t-SNE 维度 2')
+
+        # 保存图片
+        output_path = self._output_path(output_file)
+        self._matplotlib.savefig(str(output_path), dpi=150, bbox_inches='tight')
+        self._matplotlib.close(fig)
+
+        logger.info(f"生成话题聚类图: {output_path}")
+        return str(output_path)
     
     def generate_quality_distribution(self,
                                      scores: List[float],
@@ -236,11 +295,7 @@ class DataVisualizer:
         Returns:
             输出文件路径
         """
-        self._load_matplotlib()
-        
-        if self._matplotlib is None:
-            logger.warning("matplotlib 不可用，跳过图表生成")
-            return ""
+        self._require_matplotlib("质量评分分布图")
         
         # 创建直方图
         fig, ax = self._matplotlib.subplots()
@@ -271,11 +326,7 @@ class DataVisualizer:
         Returns:
             输出文件路径
         """
-        self._load_matplotlib()
-        
-        if self._matplotlib is None:
-            logger.warning("matplotlib 不可用，跳过图表生成")
-            return ""
+        self._require_matplotlib("时间线图")
         
         if not progress_data:
             return ""
@@ -311,9 +362,11 @@ class DataVisualizer:
             types: 出图清单；None 是向后兼容档（沿用旧四类，不生成时间线）
         
         Returns:
-            图表文件路径字典；缺依赖或空数据的类型不进字典
+            图表文件路径字典；缺依赖时在写盘前抛 `VisualizationError`，
+            空数据的类型不进字典
         """
         wanted = set(types) if types is not None else None  # None ⇒ 旧行为，产品调用点一律显式传清单
+        self._require_dependencies(wanted, bool(scores))
         results = {}
         if wanted is None or "wordcloud" in wanted:
             wordcloud_path = self.generate_wordcloud(items, text_key)

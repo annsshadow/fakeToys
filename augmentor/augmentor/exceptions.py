@@ -205,3 +205,13 @@ class DatasetAlreadyRegistered(Exception):
             "数据集已登记：名称 %s 对应的 id %s 已存在；本次登记未写入，"
             "原有 created_at 与描述/标签保持不变。" % (name, dataset_id)
         )
+
+
+class VisualizationError(AugmentorError, RuntimeError):
+    """可视化能力不可用（缺少 wordcloud / matplotlib / scikit-learn 等可选依赖）
+
+    此前缺依赖时 `DataVisualizer` 静默返回空串/空字典，CLI 退出码 0、API 回 200
+    空 charts，调用方无法区分「没有图」与「没装依赖」。现在在写任何文件之前显式
+    抛本异常：CLI 以非 0 退出并打印缺失依赖，API 映射为 503 并给出可行动文案。
+    """
+    pass
