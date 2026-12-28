@@ -427,7 +427,7 @@ pub async fn list_check_in_records(
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
         total,
-        0,
+        size,
     )))
 }
 
@@ -472,7 +472,7 @@ pub async fn list_schedule_rules(
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
         total,
-        0,
+        size,
     )))
 }
 
@@ -542,7 +542,7 @@ pub async fn list_appeal_records(
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
         total,
-        0,
+        size,
     )))
 }
 
