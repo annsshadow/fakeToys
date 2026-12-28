@@ -44,20 +44,21 @@
         <ListLoadError v-else-if="items.length === 0 && loadError" mode="empty" :message="loadError" @retry="reload" />
         <div v-else-if="items.length === 0" class="empty-state"><div class="empty-icon">📜</div><p>暂无日志</p></div>
         <div v-else-if="filtered.length === 0" class="empty-state" data-testid="log-empty-filtered"><div class="empty-icon">🔍</div><p>当前筛选条件下没有日志</p><p class="empty-hint">已加载 {{ items.length }} 条日志，均不满足当前筛选。</p><button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="clearFilters">清空筛选</button></div>
-        <table v-else class="data-table">
-          <thead><tr><th>时间</th><th>应用</th><th>操作</th><th>级别</th><th>成员</th><th>IP</th><th>详情（未收录原文按原样展示）</th></tr></thead>
-          <tbody>
-            <tr v-for="item in paged" :key="item.id">
-              <td class="mono">{{ item.create_time ? formatBusinessDateTime(item.create_time) : '—' }}</td>
-              <td class="mono">{{ columnLabel(item.app_id, '未采集应用', '未关联应用') }}</td>
-              <td>{{ logOperationTypeText(item.operation_type) }}</td>
-              <td class="mono">{{ item.operation_level||'—' }}</td>
-              <td class="mono">{{ item.person_id||'—' }}</td>
-              <td class="mono">{{ columnLabel(item.ip_address, '未采集客户端 IP', 'IP 为空') }}</td>
-              <td class="val-cell" :class="{ 'val-unmapped': item.operation_detail && !isLogOperationMapped(item.operation_detail) }">{{ logOperationText(item.operation_detail) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          v-else
+          :columns="columns"
+          :rows="tableRows"
+          :row-key="(row) => String(row.id ?? '')"
+          :table-attrs="{ class: 'data-table' }"
+        >
+          <template #cell-create_time="{ row: item }"><span class="mono">{{ item.create_time ? formatBusinessDateTime(item.create_time) : '—' }}</span></template>
+          <template #cell-app_id="{ row: item }"><span class="mono">{{ columnLabel(item.app_id, '未采集应用', '未关联应用') }}</span></template>
+          <template #cell-operation_type="{ row: item }">{{ logOperationTypeText(item.operation_type) }}</template>
+          <template #cell-operation_level="{ row: item }"><span class="mono">{{ item.operation_level||'—' }}</span></template>
+          <template #cell-person_id="{ row: item }"><span class="mono">{{ item.person_id||'—' }}</span></template>
+          <template #cell-ip_address="{ row: item }"><span class="mono">{{ columnLabel(item.ip_address, '未采集客户端 IP', 'IP 为空') }}</span></template>
+          <template #cell-operation_detail="{ row: item }"><span class="val-cell" :class="{ 'val-unmapped': item.operation_detail && !isLogOperationMapped(item.operation_detail) }">{{ logOperationText(item.operation_detail) }}</span></template>
+        </DataTable>
         <p v-if="!loading && items.length > 0" class="log-note">应用与 IP 列按服务端写入情况区分：字段缺失标注「未采集应用 / 未采集客户端 IP」，空串标注「未关联应用 / IP 为空」；未收录的操作原文按原样展示。导出的是当前筛选结果（跨页全部），不是当前页。</p>
         <nav v-if="!loading && items.length > 0" class="log-pagination" aria-label="日志分页">
           <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="page <= 1" @click="prevPage">上一页</button>
@@ -75,9 +76,11 @@
   </div>
 </template>
 <script setup lang="ts">
-import { api } from '@oa4rust/sdk'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
+import { DataTable } from '@oa4rust/ui'
+import type { TableColumn } from '@oa4rust/ui'
+import { logService } from '../../../../packages/apis/src/domainFacades'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { useListError } from './listQuery'
@@ -108,7 +111,6 @@ function columnLabel(value: unknown, absent: string, empty: string): string {
   return text === '' ? empty : text
 }
 
-const listEp = '/log/list'
 const qk = ['LogViewer', 'list']
 
 const search = ref('')
@@ -126,7 +128,7 @@ const { data, isError, error } = useQuery({
   queryFn: async () => {
     loading.value = true
     try {
-      const r = (await api.get(listEp)) as unknown as { data?: unknown }
+      const r = (await logService.list()) as unknown as { data?: unknown }
       const list = (r?.data as { data?: unknown } | null | undefined)?.data ?? r?.data ?? []
       return Array.isArray(list) ? (list as Item[]) : []
     } finally {
@@ -189,6 +191,16 @@ const paged = computed(() => {
   const start = (page.value - 1) * pageSize.value
   return filtered.value.slice(start, start + pageSize.value)
 })
+const columns: TableColumn[] = [
+  { key: 'create_time', label: '时间' },
+  { key: 'app_id', label: '应用' },
+  { key: 'operation_type', label: '操作' },
+  { key: 'operation_level', label: '级别' },
+  { key: 'person_id', label: '成员' },
+  { key: 'ip_address', label: 'IP' },
+  { key: 'operation_detail', label: '详情（未收录原文按原样展示）' },
+]
+const tableRows = computed<Record<string, unknown>[]>(() => paged.value as unknown as Record<string, unknown>[])
 const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
 watch(filtered, () => { page.value = 1 })
 function clearFilters(): void { search.value = ''; dateFrom.value = ''; dateTo.value = ''; levelFilter.value = ''; page.value = 1 }
@@ -237,11 +249,7 @@ function exportCsv(): void {
 .toolbar .search-input,.toolbar .date-input,.toolbar .level-select{padding:0 var(--space-3)}
 .search-input{flex:1;padding:8px 12px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);color:var(--ink);outline:none}
 .search-input:focus-visible,.date-input:focus-visible,.level-select:focus-visible{border-color:var(--brand);outline:2px solid var(--brand);outline-offset:1px}
-.data-table{width:100%;min-width:640px;border-collapse:collapse}
-.data-table th,.data-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--hairline)}
-.data-table th{color:var(--ink-muted);font-weight:600;font-size:12px;text-transform:uppercase}
-.data-table tr:hover{background:var(--bg-hover)}
-.val-cell{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.val-cell{display:inline-block;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .val-unmapped{color:var(--ink-muted);font-size:12px}
 .log-note{margin-top:8px;font-size:12px;color:var(--ink-muted)}
 .mono{font-family:'Fira Code',monospace;font-size:12px;color:var(--ink-secondary)}

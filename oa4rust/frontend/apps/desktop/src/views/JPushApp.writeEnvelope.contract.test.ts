@@ -22,7 +22,24 @@ vi.mock('@oa4rust/sdk', () => {
     H.calls.push({ verb, path, body })
     return Promise.resolve(H.writeResp)
   }
+  class ApiError extends Error {
+    status: number
+    payload: unknown
+    constructor(message: string, status = 0, payload?: unknown) {
+      super(message)
+      this.name = 'ApiError'
+      this.status = status
+      this.payload = payload
+    }
+  }
+  const extractErrorMessage = (payload: unknown): string => {
+    if (!payload || typeof payload !== 'object') return ''
+    const value = payload as { message?: unknown; prompt?: unknown }
+    return typeof value.message === 'string' ? value.message : typeof value.prompt === 'string' ? value.prompt : ''
+  }
   return {
+    ApiError,
+    extractErrorMessage,
     api: {
       get: (path: string) => {
         H.calls.push({ verb: 'get', path })
@@ -136,23 +153,27 @@ function stubs(resp: any, confirm = true) {
   const errors: string[] = []
   const infos: string[] = []
   const writes: string[] = []
-  const api = {
-    post: async (u: string, _b?: any) => {
-      writes.push(`POST ${u}`)
+  const record = (entry: string) => {
+    return async (...args: any[]) => {
+      writes.push(args.length ? `${entry} ${args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')}` : entry)
       return resp
-    },
-    put: async (u: string, _b?: any) => {
-      writes.push(`PUT ${u}`)
-      return resp
-    },
-    get: async (u: string) => {
-      writes.push(`GET ${u}`)
-      return resp
-    },
-    delete: async (u: string) => {
-      writes.push(`DELETE ${u}`)
-      return resp
-    },
+    }
+  }
+  const jpushService = {
+    createPush: record('POST /jpush/create'),
+    savePush: record('POST /jpush/save/'),
+    deletePush: record('POST /jpush/delete/'),
+    bindDevice: record('POST /jpush_assemble_control/device/bind'),
+    unbindAllPersonDevices: record('POST /jpush_assemble_control/device/admin/unbind/all/person'),
+    unbindDevice: record('DELETE /jpush_assemble_control/device/unbind/'),
+    registerCoreDevice: record('POST /jpush/core/entity/device/create'),
+    deleteCoreDevice: record('DELETE /jpush/core/entity/device/'),
+    sendMessage: record('POST /jpush_assemble_control/message/send'),
+    sendTestMessage: record('POST /jpush_assemble_control/message/test/send'),
+    unbindNew: record('GET /jpush_assemble_control/device/unbind/new/'),
+    getPushTypeConfig: record('GET /jpush_assemble_control/device/config/push/type'),
+    sendWxTemplateTest: record('POST /mpweixin/menu/test/send/to/'),
+    bindControlDevice: record('POST /jpush/assemble/control/device/bind'),
   }
   const toast = {
     success: (m: string) => {
@@ -167,42 +188,42 @@ function stubs(resp: any, confirm = true) {
   }
   const confirmMsg = async (_m: string) => confirm
   const prompt = (_m: string, _d?: string) => 'R395-X'
-  return { success, errors, infos, writes, api, toast, confirmMsg, prompt }
+  return { success, errors, infos, writes, jpushService, toast, confirmMsg, prompt }
 }
 
 async function runWrite(op: string, resp: any, confirm = true) {
   const s = stubs(resp, confirm)
   const fn = new AsyncFn(
     'op',
-    'api',
+    'jpushService',
     'toast',
     'confirmMsg',
     'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushWrite(')),
   )
-  await fn(op, s.api, s.toast, s.confirmMsg, s.prompt, helper())
+  await fn(op, s.jpushService, s.toast, s.confirmMsg, s.prompt, helper())
   return s
 }
 
 async function runUnbind(resp: any) {
   const s = stubs(resp)
   const fn = new AsyncFn(
-    'api',
+    'jpushService',
     'toast',
     'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushUnbindNew(')),
   )
-  await fn(s.api, s.toast, s.prompt, helper())
+  await fn(s.jpushService, s.toast, s.prompt, helper())
   return s
 }
 
 async function runWx(resp: any) {
   const s = stubs(resp)
   const wxForm = { value: { person: 'p', templateId: 't', content: 'c' } }
-  const fn = new AsyncFn('api', 'toast', 'wxForm', 'jpushWriteSucceeded', stripTs(bodyOf('async function sendWxTest(')))
-  await fn(s.api, s.toast, wxForm, helper())
+  const fn = new AsyncFn('jpushService', 'toast', 'wxForm', 'jpushWriteSucceeded', stripTs(bodyOf('async function sendWxTest(')))
+  await fn(s.jpushService, s.toast, wxForm, helper())
   return s
 }
 
@@ -210,13 +231,13 @@ async function runCtrl(resp: any) {
   const s = stubs(resp)
   const fn = new AsyncFn(
     '_op',
-    'api',
+    'jpushService',
     'toast',
     'jpushPrompt',
     'jpushWriteSucceeded',
     stripTs(bodyOf('async function jpushCtrlWrite(')),
   )
-  await fn('ctrlBind', s.api, s.toast, s.prompt, helper())
+  await fn('ctrlBind', s.jpushService, s.toast, s.prompt, helper())
   return s
 }
 
@@ -226,7 +247,7 @@ async function runDel(resp: any, confirm = true) {
   const d = { id: 1, alias: 'dev1' }
   const fn = new AsyncFn(
     'd',
-    'api',
+    'jpushService',
     'toast',
     'confirmMsg',
     'devices',
@@ -234,7 +255,7 @@ async function runDel(resp: any, confirm = true) {
     'deviceLabel',
     stripTs(bodyOf('async function delDevice(')),
   )
-  await fn(d, s.api, s.toast, s.confirmMsg, devices, helper(), (x: any) => String(x?.token ?? x?.id ?? ''))
+  await fn(d, s.jpushService, s.toast, s.confirmMsg, devices, helper(), (x: any) => String(x?.token ?? x?.id ?? ''))
   return { ...s, devices }
 }
 

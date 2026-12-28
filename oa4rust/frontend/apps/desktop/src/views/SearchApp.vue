@@ -96,9 +96,9 @@
   </div>
 </template>
 <script setup lang="ts">
-import { api } from '@oa4rust/sdk'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { searchService } from '../../../../packages/apis/src/domainFacades'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
@@ -124,7 +124,7 @@ async function doSearch() {
     await searchRun.run(
       async (signal) => {
         // 后端 queryview/search 仅注册 POST，读取键为 key（兼容 query）。
-        const r: any = await api.post('/queryview/search', { key: query.value }, { signal })
+        const r: any = await searchService.queryView(query.value, { signal })
         // R315 D1：后端返回 { data: { designList, viewList } } 分组信封，旧实现把整个对象当数组，模板 .length 为 undefined 导致有数据不渲染。
         const envelope = r?.data ?? {}
         const designList: any[] = Array.isArray(envelope.designList) ? envelope.designList : []

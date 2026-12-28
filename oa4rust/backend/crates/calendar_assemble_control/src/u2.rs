@@ -21,6 +21,9 @@ use shared::{error::AppError, response::ActionResult};
 
 type ApiResult = Result<Json<ActionResult<Value>>, AppError>;
 
+/// 事件列表单次请求允许的最大页长（与 `CALENDAR_EVENT_PAGE_MAX` 同口径）。
+const EVENT_FILTER_DEFAULT_SIZE: i64 = shared::calendar_access::CALENDAR_EVENT_PAGE_MAX;
+
 /// 安全审计（round4-b70）：setting_create 真写收"会话存在档"门禁。
 /// 无会话（Option<Extension<Session>> = None）→ 401，门置于首个 DB 访问
 /// （`pool.get()`）之前，杜绝匿名写 `cal_setting`。
@@ -717,12 +720,20 @@ pub async fn event_delete_all(
 }
 
 /// PUT /calendar_assemble_control/event/list/filter —— 事件过滤列表
+///
+/// 请求体支持 `page`（从 1 起，缺省 1）与 `size`（1..=100，缺省 100，
+/// 对齐 `CALENDAR_EVENT_PAGE_MAX`）；越界由 `page_window` 返回 400，不静默截断。
+/// 返回 `legacy_success(rows, count, size)`：`count` 是与行查询同谓词的独立
+/// `COUNT(*)` 授权后总数，`size` 是生效页长。
 #[allow(non_snake_case)]
 pub async fn event_list_filter(
     pool: Extension<Pool>,
     session: Extension<shared::session::Session>,
     Json(body): Json<Value>,
 ) -> ApiResult {
+    let page = body_i64_field(&body, "page")?.unwrap_or(1);
+    let size = body_i64_field(&body, "size")?.unwrap_or(EVENT_FILTER_DEFAULT_SIZE);
+    let (size, offset) = shared::response::page_window(page, size)?;
     let client = shared::db::acquire(&pool).await?;
     let calendar_id: Option<String> = body
         .get("calendarId")
@@ -741,33 +752,65 @@ pub async fn event_list_filter(
     } else {
         " AND (c.is_public = true OR e.createor = $3 OR c.createor = $3)"
     };
-    let sql = format!(
-        "SELECT e.id, e.calendar_id, e.title, e.content, e.location, e.start_time, e.end_time, \
-         e.all_day, e.visibility, e.status, e.createor \
-         FROM cal_event e LEFT JOIN cal_calendar c ON c.id = e.calendar_id \
+    let base_sql = format!(
+        "FROM cal_event e LEFT JOIN cal_calendar c ON c.id = e.calendar_id \
          WHERE e.status = 'OPEN' \
            AND ($1::text IS NULL OR e.calendar_id = $1) \
-           AND ($2::text IS NULL OR e.title ILIKE '%' || $2 || '%'){scope} \
-         ORDER BY e.start_time ASC LIMIT 200"
+           AND ($2::text IS NULL OR e.title ILIKE '%' || $2 || '%'){scope}"
     );
-    let rows = if is_manager {
-        client.query(&sql, &[&calendar_id, &title]).await
-    } else {
-        client
-            .query(&sql, &[&calendar_id, &title, &session.person_unique])
-            .await
-    }
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let count_sql = format!("SELECT COUNT(*) AS c {base_sql}");
+    let data_sql = format!(
+        "SELECT e.id, e.calendar_id, e.title, e.content, e.location, e.start_time, e.end_time, \
+         e.all_day, e.visibility, e.status, e.createor \
+         {base_sql} \
+         ORDER BY e.start_time ASC, e.id ASC LIMIT $4::bigint OFFSET $5::bigint"
+    );
+    let count_params: Vec<&(dyn deadpool_postgres::tokio_postgres::types::ToSql + Sync)> =
+        if is_manager {
+            vec![&calendar_id, &title]
+        } else {
+            vec![&calendar_id, &title, &session.person_unique]
+        };
+    let total: i64 = client
+        .query_one(&count_sql, &count_params)
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get("c");
+    let mut data_params = count_params;
+    data_params.push(&size);
+    data_params.push(&offset);
+    let rows = client
+        .query(&data_sql, &data_params)
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let items: Vec<Value> = rows.iter().map(event_row_to_value).collect();
-    let total_items = items.len();
     Ok(Json(ActionResult::legacy_success(
         Value::Array(items),
-        total_items as i64,
-        0,
+        total,
+        size,
     )))
 }
 
-/// PUT /calendar_assemble_control/event/list/filter/sample —— 事件过滤样例（限量）
+/// 请求体整数字段（page/size）：缺少或 null 返回 None；非整数/非法语法 400。
+fn body_i64_field(body: &Value, field: &str) -> Result<Option<i64>, AppError> {
+    match body.get(field) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Number(n)) => n.as_i64().map(Some).ok_or_else(|| {
+            AppError::BadRequest(format!("{field} must be an integer between 1 and i64::MAX"))
+        }),
+        Some(Value::String(s)) => s.parse::<i64>().map(Some).map_err(|_| {
+            AppError::BadRequest(format!("{field} must be an integer between 1 and i64::MAX"))
+        }),
+        Some(_) => Err(AppError::BadRequest(format!(
+            "{field} must be an integer"
+        ))),
+    }
+}
+
+/// PUT /calendar_assemble_control/event/list/filter/sample —— 事件过滤样例（固定 LIMIT 10）
+///
+/// 语义明确为样例：不接受分页参数，返回最多 10 条；`count` 为样例条数而非授权后总数。
+/// 全量分页请用 `/event/list/filter`。
 #[allow(non_snake_case)]
 pub async fn event_list_filter_sample(
     pool: Extension<Pool>,
@@ -820,6 +863,8 @@ pub async fn event_list_filter_sample(
 }
 
 /// POST /calendar_assemble_control/event/list/filter/sample/manager —— 管理视角的事件样例
+///
+/// 语义明确为样例：仅管理员可用，固定 LIMIT 10；`count` 为样例条数。
 #[allow(non_snake_case)]
 pub async fn event_list_filter_sample_manager(
     pool: Extension<Pool>,

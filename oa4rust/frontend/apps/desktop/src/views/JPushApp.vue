@@ -116,13 +116,13 @@
 </template>
 
 <script setup lang="ts">
-import { api } from '@oa4rust/sdk'
 import { AsyncState, EmptyState, FormDialog, NoticeBar, PageHeader } from '@oa4rust/ui'
 import type { FormField } from '@oa4rust/ui'
 import { computed, ref } from 'vue'
 import { confirmMsg, toast } from '../utils/toast'
 import ListLoadError from './ListLoadError.vue'
 import { describeListError } from './listQuery'
+import { jpushService } from '../../../../packages/apis/src/domainFacades'
 
 type Tab = 'device' | 'template'
 const tab = ref<Tab>('device')
@@ -155,7 +155,7 @@ async function loadDevices() {
   loadingD.value = true
   deviceError.value = ''
   try {
-    const r = await api.get('/jpush/device/list')
+    const r = await jpushService.listDevices()
     devices.value = r.data ?? []
   } catch (e) {
     // 失败保留旧设备并显式报错，不能和「真的没有设备」混成同一种空态。
@@ -177,7 +177,7 @@ async function loadTemplates() {
   loadingT.value = true
   templateError.value = ''
   try {
-    const r = await api.get('/jpush/template/list')
+    const r = await jpushService.listTemplates()
     templates.value = r.data ?? []
   } catch (e) {
     // 失败保留旧模板并显式报错，不能和「真的没有模板」混成同一种空态。
@@ -198,26 +198,26 @@ async function loadJpushEntities() {
   const dt = '0'
   const pt = '0'
   const [dGet, tGet, coreDevGet, coreTplGet, devList, jpushList, jpushGet] = await Promise.all([
-    s(api.get(`/jpush/device/${encodeURIComponent(did)}`)),
-    s(api.get(`/jpush/template/${encodeURIComponent(tid)}`)),
-    s(api.get(`/jpush/core/entity/device/${encodeURIComponent(did)}`)),
-    s(api.get(`/jpush/core/entity/template/${encodeURIComponent(tid)}`)),
+    s(jpushService.getDevice(did)),
+    s(jpushService.getTemplate(tid)),
+    s(jpushService.getCoreDevice(did)),
+    s(jpushService.getCoreTemplate(tid)),
     // rev276：jpush 设备清单 device/list(x_jpush_device 全量)·推送清单 list/jpushs(x_jpush deleted_at)·推送详情 get/jpush/{id}(x_jpush id)；均只读
-    s(api.get(`/jpush/device/list`)),
-    s(api.get(`/jpush_assemble_control/list/jpushs`)),
-    s(api.get(`/jpush_assemble_control/get/jpush/${encodeURIComponent(did)}`)),
+    s(jpushService.listDevices()),
+    s(jpushService.listPushEntities()),
+    s(jpushService.getPushEntity(did)),
     // rev296：jpush/get/{id} 别名路由(x_jpush id) 补齐
-    s(api.get(`/jpush/get/${encodeURIComponent(did)}`)),
+    s(jpushService.getPushAlias(did)),
     // rev300：jpush/list(x_jpush 全量别名) 补齐
-    s(api.get(`/jpush/list`)),
+    s(jpushService.listPushAlias()),
     // rev308：core/entity 设备清单/模板清单(SeaORM 全量列表，区别于 {id} 详情) 补齐
-    s(api.get(`/jpush/core/entity/device/list`)),
-    s(api.get(`/jpush/core/entity/template/list`)),
+    s(jpushService.listCoreDevices()),
+    s(jpushService.listCoreTemplates()),
     // rev313：jpush 控制配置/应用清单/设备检查(纯 SELECT，已排除 message/test/send 发送动作)
-    s(api.get(`/jpush/assemble/control/config`)),
-    s(api.get(`/jpush_assemble_control/get/control/config`)),
-    s(api.get(`/jpush_assemble_control/list/control/apps`)),
-    s(api.get(`/jpush_assemble_control/device/check/${dn}/${dt}/${pt}`)),
+    s(jpushService.getAssembleConfig()),
+    s(jpushService.getControlConfig()),
+    s(jpushService.listControlApps()),
+    s(jpushService.checkDevice(dn, dt, pt)),
   ])
   const hit = (r: any) => ((r as any)?.data?.id ? '命中' : '未命中')
   const n = (r: any) => (Array.isArray((r as any)?.data) ? (r as any).data.length : 0)
@@ -294,27 +294,25 @@ async function jpushWrite(op: string) {
     if (op === 'jpushCreate') {
       const title = jpushPrompt('推送标题:', '') || ''
       const content = jpushPrompt('推送内容:', '') || ''
-      lastResp = await api.post('/jpush/create', { title, content })
+      lastResp = await jpushService.createPush(title, content)
     } else if (op === 'jpushSave') {
       const id = jpushPrompt('推送 ID:', '') || ''
-      lastResp = await api.post(`/jpush/save/${encodeURIComponent(id)}`, { title: '更新推送' })
+      lastResp = await jpushService.savePush(id, { title: '更新推送' })
     } else if (op === 'jpushDelete') {
       const id = jpushPrompt('要删除的推送 ID:', '') || ''
       if (!(await confirmMsg('确定删除该推送？'))) return
-      lastResp = await api.post(`/jpush/delete/${encodeURIComponent(id)}`, {})
+      lastResp = await jpushService.deletePush(id)
     } else if (op === 'deviceBind') {
       const name = jpushPrompt('绑定设备名:', '') || ''
-      lastResp = await api.post('/jpush_assemble_control/device/bind', { deviceName: name })
+      lastResp = await jpushService.bindDevice(name)
     } else if (op === 'deviceUnbindAll') {
       if (!(await confirmMsg('确定解绑该人全部设备？'))) return
-      lastResp = await api.post('/jpush_assemble_control/device/admin/unbind/all/person', {})
+      lastResp = await jpushService.unbindAllPersonDevices()
     } else if (op === 'deviceUnbind') {
       const dn = jpushPrompt('设备名:', '') || ''
       const dt = jpushPrompt('设备类型:', '') || ''
       if (!(await confirmMsg('确定解绑该设备？'))) return
-      lastResp = await api.delete(
-        `/jpush_assemble_control/device/unbind/${encodeURIComponent(dn)}/${encodeURIComponent(dt)}`,
-      )
+      lastResp = await jpushService.unbindDevice(dn, dt)
     } else if (op === 'deviceRegister') {
       const userId = jpushPrompt('归属用户 unique:', '') || ''
       const platform = jpushPrompt('平台(h5/mp-weixin/app):', 'h5') || 'h5'
@@ -323,15 +321,15 @@ async function jpushWrite(op: string) {
         toast.info('用户与 Token 必填')
         return
       }
-      lastResp = await api.post('/jpush/core/entity/device/create', { userId, platform, token })
+      lastResp = await jpushService.registerCoreDevice({ userId, platform, token })
     } else if (op === 'messageSend') {
-      lastResp = await api.post('/jpush_assemble_control/message/send', {})
+      lastResp = await jpushService.sendMessage()
     } else if (op === 'messageTest') {
-      lastResp = await api.post('/jpush_assemble_control/message/test/send', {})
+      lastResp = await jpushService.sendTestMessage()
     } else {
       const id = jpushPrompt('要删除的实体设备 ID:', '') || ''
       if (!(await confirmMsg('确定删除该实体设备？'))) return
-      lastResp = await api.delete(`/jpush/core/entity/device/${encodeURIComponent(id)}`)
+      lastResp = await jpushService.deleteCoreDevice(id)
     }
     if (!jpushWriteSucceeded(lastResp)) {
       toast.error(lastResp?.message || '操作未生效，请刷新后重试')
@@ -348,7 +346,7 @@ async function jpushUnbindNew() {
   const dt = encodeURIComponent(jpushPrompt('设备类型:', '') || '')
   const pt = encodeURIComponent(jpushPrompt('推送类型:', '') || '')
   try {
-    const r = await api.get(`/jpush_assemble_control/device/unbind/new/${dn}/${dt}/${pt}`)
+    const r = await jpushService.unbindNew(dn, dt, pt)
     if (!jpushWriteSucceeded(r)) {
       toast.error((r as any)?.message || '操作未生效，请刷新后重试')
       return
@@ -365,7 +363,7 @@ async function jpushUnbindNew() {
 const pushConfig = ref<{ pushType: string; count: number } | null>(null)
 async function loadPushConfig() {
   try {
-    const r = await api.get('/jpush_assemble_control/device/config/push/type')
+    const r = await jpushService.getPushTypeConfig()
     const d = (r.data ?? {}) as any
     pushConfig.value = { pushType: String(d.pushType ?? ''), count: Number(d.count ?? 0) }
     toast.info(`推送类型 ${pushConfig.value.pushType || '未设置'} · 关联推送 ${pushConfig.value.count}`)
@@ -381,7 +379,7 @@ async function sendWxTest() {
     return
   }
   try {
-    const r = await api.post(`/mpweixin/menu/test/send/to/${encodeURIComponent(person)}`, {
+    const r = await jpushService.sendWxTemplateTest(person, {
       template_id: wxForm.value.templateId.trim(),
       content: wxForm.value.content,
     })
@@ -406,7 +404,7 @@ async function jpushCtrlWrite(_op: string) {
     if (!deviceName) return
     const deviceType = jpushPrompt('设备类型(android/ios):', 'android') || 'android'
     const pushType = jpushPrompt('推送类型:', 'jpush') || 'jpush'
-    const r = await api.post('/jpush/assemble/control/device/bind', { deviceName, deviceType, pushType })
+    const r = await jpushService.bindControlDevice({ deviceName, deviceType, pushType })
     if (!jpushWriteSucceeded(r)) {
       toast.error((r as any)?.message || '操作未生效，请刷新后重试')
       return
@@ -420,7 +418,7 @@ async function jpushCtrlWrite(_op: string) {
 async function delDevice(d: any) {
   if (!(await confirmMsg(`确定删除设备「${deviceLabel(d)}」？`))) return
   try {
-    const r = await api.delete(`/jpush/core/entity/device/${encodeURIComponent(String(d.id ?? ''))}`)
+    const r = await jpushService.deleteCoreDevice(String(d.id ?? ''))
     if (!jpushWriteSucceeded(r)) {
       toast.error((r as any)?.message || '操作未生效，请刷新后重试')
       return

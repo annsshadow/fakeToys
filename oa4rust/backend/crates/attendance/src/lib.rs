@@ -4,7 +4,7 @@
 use crate::dto::data_list_row::DataListRow;
 use axum::{
     Json, Router,
-    extract::{Extension, Path},
+    extract::{Extension, Path, Query},
 };
 use deadpool_postgres::Pool;
 use serde::Serialize;
@@ -77,6 +77,64 @@ async fn is_attendance_admin(pool: &Pool, person_unique: &str) -> Result<bool, A
 
 fn require_session(session: Option<Extension<Session>>) -> Result<Session, AppError> {
     session.map(|Extension(s)| s).ok_or(AppError::Unauthorized)
+}
+
+fn parse_page(query: &std::collections::HashMap<String, String>) -> (i64, i64, i64) {
+    let page = query
+        .get("page")
+        .and_then(|value| value.trim().parse::<i64>().ok())
+        .unwrap_or(1)
+        .max(1);
+    let size = query
+        .get("size")
+        .and_then(|value| value.trim().parse::<i64>().ok())
+        .unwrap_or(20)
+        .clamp(1, 200);
+    let offset = page.saturating_sub(1).saturating_mul(size);
+    (page, size, offset)
+}
+
+#[cfg(test)]
+mod pagination_tests {
+    use super::parse_page;
+    use std::collections::HashMap;
+
+    #[test]
+    fn defaults_and_clamping() {
+        let empty = HashMap::new();
+        assert_eq!(parse_page(&empty), (1, 20, 0));
+
+        let invalid = HashMap::from([
+            ("page".to_string(), "0".to_string()),
+            ("size".to_string(), "-5".to_string()),
+        ]);
+        assert_eq!(parse_page(&invalid), (1, 1, 0));
+
+        let non_numeric = HashMap::from([
+            ("page".to_string(), "abc".to_string()),
+            ("size".to_string(), "".to_string()),
+        ]);
+        assert_eq!(parse_page(&non_numeric), (1, 20, 0));
+
+        let oversized = HashMap::from([
+            ("page".to_string(), "99999999999999999999".to_string()),
+            ("size".to_string(), "999".to_string()),
+        ]);
+        let (page, size, offset) = parse_page(&oversized);
+        assert_eq!(page, 1, "超出 i64 的 page 收敛到 1");
+        assert_eq!(size, 200);
+        assert_eq!(offset, page.saturating_sub(1).saturating_mul(size));
+    }
+
+    #[test]
+    fn page_two_offset_is_exclusive_of_page_one() {
+        let query = HashMap::from([
+            ("page".to_string(), "2".to_string()),
+            ("size".to_string(), "20".to_string()),
+        ]);
+        let (page, size, offset) = parse_page(&query);
+        assert_eq!((page, size, offset), (2, 20, 20));
+    }
 }
 
 #[allow(non_snake_case)]
@@ -325,13 +383,22 @@ pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
 #[allow(non_snake_case)]
 pub async fn list_check_in_records(
     pool: Extension<Pool>,
+    Query(query): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    let (_page, size, offset) = parse_page(&query);
+
+    let total: i64 = client
+        .query_one("SELECT COUNT(*) AS n FROM x_attendance_record", &[])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get("n");
 
     let rows = client
         .query(
-            "SELECT id, user_id, check_in_time, check_out_time, status FROM x_attendance_record ORDER BY check_in_time DESC LIMIT 20",
-            &[],
+            "SELECT id, user_id, check_in_time, check_out_time, status FROM x_attendance_record \
+             ORDER BY check_in_time DESC, id DESC LIMIT $1 OFFSET $2",
+            &[&size, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -357,10 +424,9 @@ pub async fn list_check_in_records(
         })
         .collect();
 
-    let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -368,13 +434,22 @@ pub async fn list_check_in_records(
 #[allow(non_snake_case)]
 pub async fn list_schedule_rules(
     pool: Extension<Pool>,
+    Query(query): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    let (_page, size, offset) = parse_page(&query);
+
+    let total: i64 = client
+        .query_one("SELECT COUNT(*) AS n FROM x_attendance_rule", &[])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get("n");
 
     let rows = client
         .query(
-            "SELECT id, name, start_time, end_time FROM x_attendance_rule ORDER BY name LIMIT 20",
-            &[],
+            "SELECT id, name, start_time, end_time FROM x_attendance_rule \
+             ORDER BY name, id LIMIT $1 OFFSET $2",
+            &[&size, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -394,10 +469,9 @@ pub async fn list_schedule_rules(
         })
         .collect();
 
-    let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }
@@ -405,15 +479,25 @@ pub async fn list_schedule_rules(
 #[allow(non_snake_case)]
 pub async fn list_appeal_records(
     pool: Extension<Pool>,
+    Query(query): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
+    let (_page, size, offset) = parse_page(&query);
 
-    // 全量倾倒加护栏：与同族 list_check_in_records/list_schedule_rules 的 LIMIT 20 对齐，
-    // 申诉量大时应走分页版 v2/appeal/list/{page}/size/{size}。
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) AS n FROM x_attendance_appeal_info",
+            &[],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get("n");
+
     let rows = client
         .query(
-            "SELECT id, person_id, COALESCE(NULLIF(audit_status,''), appeal_status) AS appeal_status, creator, create_time FROM x_attendance_appeal_info ORDER BY create_time DESC LIMIT 20",
-            &[],
+            "SELECT id, person_id, COALESCE(NULLIF(audit_status,''), appeal_status) AS appeal_status, creator, create_time \
+             FROM x_attendance_appeal_info ORDER BY create_time DESC LIMIT $1 OFFSET $2",
+            &[&size, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -455,10 +539,9 @@ pub async fn list_appeal_records(
         })
         .collect();
 
-    let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }

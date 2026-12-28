@@ -70,7 +70,6 @@ function markConversationReadRequest(conversationId: string) {
 }
 
 export const workbenchService = {
-  countStarted: () => guardEnvelope(api.get(`${SURFACE}/work/count/currentperson`)),
   // t124：收件箱未读由后端按会话人统计；consume 形参仅为兼容旧调用保留（R27 锁签名），传值时忽略。
   // t392：t384 误删了这个仍在使用的包装（WorkbenchToday.vue / MessageCenterView.vue 真调用），
   // 后端 /message/assemble/communicate/message/inbox/unread/count 是活端点，此处按原文恢复。
@@ -90,16 +89,22 @@ export const workbenchService = {
   // 语义是该行的 conversationId。
   markMessageRead: (id: string) => markConversationReadRequest(id),
   markConversationRead: (conversationId: string) => markConversationReadRequest(conversationId),
+  // 站内通知（x_message_instant）：审批自动化/ connector 的真实投递目标。
+  listNotice: (page = 1, size = 20) =>
+    guardEnvelope(api.get(`/message/assemble/communicate/instant/notice/paging/${page}/size/${size}`)),
+  noticeUnreadCount: () => guardEnvelope(api.get('/message/assemble/communicate/instant/notice/unread/count')),
+  readNotice: (id?: string) =>
+    guardEnvelope(api.post('/message/assemble/communicate/instant/notice/read', id ? { id } : {})),
 }
 
 export const approvalTaskService = {
-  listTodo: () => guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/1/size/20`)),
+  listTodo: (page = 1, size = 20) => guardEnvelope(api.get(`${SURFACE}/task/list/my/paging/${page}/size/${size}`)),
   // R16/R46 P2-02：已办历史查询，page/size 作路径参数命中 fixture L2997/L3086 已注册 GET。
   // R46：后端共享映射已返回 18 个真实列；门面仍只包裹原端点，不改接口形状。
   listDone: (page = 0, size = 20) =>
     guardEnvelope(api.get(`${SURFACE}/taskcompleted/list/my/paging/${page}/size/${size}`)),
   // 我发起的 work 列表在后端契约为 POST（与 task/taskcompleted 的 GET 不同）。
-  listStarted: () => guardEnvelope(api.get(`${SURFACE}/work/list/my/paging/1/size/20`)),
+  listStarted: (page = 1, size = 20) => guardEnvelope(api.get(`${SURFACE}/work/list/my/paging/${page}/size/${size}`)),
   // R5 P2-02：详情视图同族方法，全部包裹既有后端注册路由，不改接口形状。
   getTaskDetail: (taskId: string) =>
     guardEnvelope(api.get(`/processplatform/service/processing/task/${encodeURIComponent(taskId)}`)),
@@ -297,7 +302,15 @@ export const contentCenterService = {
   // R15b 修复 R15-F1：内容审核改为 document 维度闭环。列表 POST /document/list/document
   // 返回 x_cms_data_document 的 id；审核 PUT /document/publish/{id} 或 /cancel 直接改同一
   // document 的 status=published/draft。两处均命中 backend-route-methods.fixture L838/L842/L843。
-  listForReview: () => guardEnvelope(api.post(`/document/filter/list/${1}/size/${50}/manager`, {})),
+  // t1148：审核列表支持服务端分页与 type/keyword 过滤；无参调用保持默认 1/50 与空 body。
+  listForReview: (query: { page?: number; size?: number; keyword?: string; type?: string } = {}) => {
+    const page = query.page != null && Number.isFinite(query.page) && query.page > 0 ? Math.floor(query.page) : 1
+    const size = query.size != null && Number.isFinite(query.size) && query.size > 0 ? Math.floor(query.size) : 50
+    const body: Record<string, unknown> = {}
+    if (query.keyword) body.keyword = query.keyword
+    if (query.type) body.type = query.type
+    return guardEnvelope(api.post(`/document/filter/list/${page}/size/${size}/manager`, body))
+  },
   // 审核意见落库：有 opinion 时走后端既有 /review 端点（body { opinion } 写 x_cms_review_audit），
   // 无 opinion 时保留旧路径向后兼容；动词、其余路径与响应形状不变。
   review: (documentId: string, action: 'approve' | 'reject', opinion?: string) =>
@@ -350,13 +363,15 @@ export const contentCenterService = {
 //  · POST /processplatform/service/processing/work（L2563）创建工作，body { process, title }。
 //  · PUT /processplatform/service/processing/data/work/{id}（L2455）回填表单数据。
 export const processStartService = {
-  startableProcesses: (category = 'all') =>
+  startableProcesses: () => guardEnvelope(api.get('/processplatform/service/processing/startable')),
+  designerProcesses: (category = 'all') =>
     guardEnvelope(api.get(`/processplatform/assemble/designer/list/${encodeURIComponent(category)}`)),
+  approvers: (name: string) => guardEnvelope(api.get('/processplatform/service/processing/approvers', { params: { name } })),
   getProcessDefinition: (processId: string) =>
     guardEnvelope(api.get(`/processplatform/assemble/designer/get/${encodeURIComponent(processId)}`)),
   getFormDefinition: (formFlag: string) => guardEnvelope(api.get(`/form/${encodeURIComponent(formFlag)}`)),
-  startWork: (processId: string, title: string) =>
-    guardEnvelope(api.post('/processplatform/service/processing/work', { process: processId, title })),
+  startWork: (processId: string, title: string, request: { approver: string; formData: Record<string, unknown>; idempotencyKey: string }) =>
+    guardEnvelope(api.post('/processplatform/service/processing/work', { process: processId, title, ...request })),
   saveWorkData: (workId: string, data: Record<string, unknown>) =>
     guardEnvelope(api.put(`/processplatform/service/processing/data/work/${encodeURIComponent(workId)}`, data)),
 }
@@ -402,6 +417,164 @@ export const collectService = {
   remove: (id: string) => guardEnvelope(api.delete(`/program/collect/delete/${encodeURIComponent(id)}`)),
 }
 
+// 回收站真源（file_assemble_control/src/routes.rs:249-253）：
+// 列表 GET /recycle/list，恢复 POST /recycle/resume/{id}，永久删除 DELETE /recycle/{id}/delete，
+// 清空 DELETE /recycle/empty。统一经 guardEnvelope 拦截 HTTP200 + type:error 假成功。
+export const recycleService = {
+  list: () => guardEnvelope(api.get('/recycle/list')),
+  resume: (id: string) => guardEnvelope(api.post(`/recycle/resume/${encodeURIComponent(id)}`, null)),
+  permanentDelete: (id: string) => guardEnvelope(api.delete(`/recycle/${encodeURIComponent(id)}/delete`)),
+  empty: () => guardEnvelope(api.delete('/recycle/empty')),
+}
+
+// 日历域门面：日历与事件统一走 legacy Pool 轨（/calendar/calendar/*、/calendar/event/*），
+// 月度网格与日程管理消费同一事实源；统一经 guardEnvelope 拦截 type=error 假成功。
+export const calendarService = {
+  listMyCalendars: () => guardEnvelope(api.get('/calendar/calendar/list/my')),
+  listPublicCalendars: () => guardEnvelope(api.get('/calendar/calendar/list/public')),
+  getCalendar: (id: string) => guardEnvelope(api.get(`/calendar/calendar/${encodeURIComponent(id)}`)),
+  createCalendar: (body: { name: string; type?: string; color?: string }) =>
+    guardEnvelope(api.post('/calendar/calendar/create', body)),
+  updateCalendar: (id: string, name: string) =>
+    guardEnvelope(api.post('/calendar/calendar/update', { id, name })),
+  removeCalendar: (id: string) => guardEnvelope(api.post('/calendar/calendar/remove', { id })),
+  listEvents: (calendarId: string) =>
+    guardEnvelope(api.get(`/calendar/event/list/${encodeURIComponent(calendarId)}`)),
+  createEvent: (body: Record<string, unknown>) => guardEnvelope(api.post('/calendar/event/create', body)),
+  updateEvent: (id: string, status: string) => guardEnvelope(api.post('/calendar/event/update', { id, status })),
+  removeEvent: (id: string) => guardEnvelope(api.post('/calendar/event/remove', { id })),
+  getFollow: (id: string) =>
+    guardEnvelope(api.get(`/calendar_assemble_control/calendar/follow/${encodeURIComponent(id)}`)),
+  getManagerStatus: (id: string) =>
+    guardEnvelope(api.get(`/calendar_assemble_control/calendar/ismanager/calendar/${encodeURIComponent(id)}`)),
+  listManagers: (id: string) =>
+    guardEnvelope(api.get(`/calendar_assemble_control/calendar/manager/list/with/person/${encodeURIComponent(id)}`)),
+  listMessages: () => guardEnvelope(api.get('/calendar_assemble_control/message/list')),
+  createMessage: (body: { calendarId: string; title: string; body: string }) =>
+    guardEnvelope(api.post('/calendar_assemble_control/message', body)),
+}
+
+// 公告域门面（x_ai_ann）：桌面公告管理与 H5 首页公告区同表同读端。
+export const announcementService = {
+  list: () => guardEnvelope(api.get('/ai/assemble/control/ann/list')),
+  create: (body: { title: string; content: string }) =>
+    guardEnvelope(api.post('/ai/assemble/control/ann/create', body)),
+  update: (body: { id: string; title: string; content: string }) =>
+    guardEnvelope(api.post('/ai/assemble/control/ann/update', body)),
+  remove: (id: string) =>
+    guardEnvelope(api.post(`/ai/assemble/control/ann/delete/${encodeURIComponent(id)}`)),
+}
+
+// 系统配置与个人设置门面：统一拦截 type=error 信封，避免 HTTP200 + error 被当成功。
+export const settingsService = {
+  getSystemConfig: () => guardEnvelope(api.get('/config/system')),
+  saveSystemConfig: (configs: Array<{ name: string; value: string; category: string }>) =>
+    guardEnvelope(api.post('/config', { configs })),
+}
+
+export const personalService = {
+  listSignatures: () => guardEnvelope(api.get('/person/signature/list')),
+  saveSignature: (body: { signature: string; mimeType: string }) =>
+    guardEnvelope(api.post('/person/signature/save', body)),
+  getInfo: () => guardEnvelope(api.get('/personal/info')),
+  updateInfo: (patch: Record<string, string>) => guardEnvelope(api.put('/personal/update', patch)),
+  changePassword: (data: { oldPassword: string; newPassword: string }) =>
+    guardEnvelope(api.put('/person/password', data)),
+  listEmpowers: (scope: 'currentperson' | 'to') =>
+    guardEnvelope(api.get(scope === 'currentperson' ? '/person/empower/list/currentperson' : '/person/empower/list/to')),
+  toggleEmpower: (id: string, on: boolean) =>
+    guardEnvelope(api.get(`/person/empower/${encodeURIComponent(id)}/${on ? 'enable' : 'disable'}`)),
+}
+
+// 考勤主链路门面：明细/请假/申诉的真实读写端点统一经 guardEnvelope，
+// 避免 HTTP 200 + type:error 被当成功数据渲染，也避免各视图散落裸 api.*。
+export const attendanceService = {
+  listDetails: (month: string, page: number, size = 20) =>
+    guardEnvelope(api.get(`/attendance/assemble/control/attendancedetail/filter/list?month=${encodeURIComponent(month)}&page=${page}&size=${size}`)),
+  listLeaves: (page: number, size: number, body: Record<string, unknown> = {}) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/v2/leave/list/${page}/size/${size}`, body)),
+  listAppeals: (page = 1, size = 20) =>
+    guardEnvelope(api.get(`/attendance/appeal/list?page=${page}&size=${size}`)),
+  auditAppeal: (id: string, auditStatus: string) =>
+    guardEnvelope(api.post('/attendance/appeal/audit', { id, auditStatus })),
+  auditAppealV2: (id: string, auditStatus: string) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceappealInfo/audit', { id, auditStatus })),
+  checkAppeal: (id: string) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendanceappealInfo/check', { id, checked: true })),
+  updateAppealStatus: (id: string, status: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(id)}`, { status })),
+  archiveAppeal: (id: string) =>
+    guardEnvelope(api.post(`/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(id)}`, {})),
+  toggleAttendanceType: (code: string, enabled: boolean) =>
+    guardEnvelope(api.post('/attendance/assemble/control/attendancesetting/enable/type', { code, enabled })),
+  exportStatistics: (body: { startDate: string; endDate: string; person: string }) =>
+    guardEnvelope(api.post('/attendance/assemble/control/v2/detail/statistic/export/filter', body)),
+}
+
+// JPush 运维门面：设备/模板/推送实体读写均经 guardEnvelope 拦截 HTTP 200 + type:error 假成功，
+// 所有端点与请求体形状与 JPushApp.vue 原有裸 api.* 调用逐条保持一致。
+export const jpushService = {
+  listDevices: () => guardEnvelope(api.get('/jpush/device/list')),
+  listTemplates: () => guardEnvelope(api.get('/jpush/template/list')),
+  getDevice: (id: string) => guardEnvelope(api.get(`/jpush/device/${encodeURIComponent(id)}`)),
+  getTemplate: (id: string) => guardEnvelope(api.get(`/jpush/template/${encodeURIComponent(id)}`)),
+  getCoreDevice: (id: string) => guardEnvelope(api.get(`/jpush/core/entity/device/${encodeURIComponent(id)}`)),
+  getCoreTemplate: (id: string) => guardEnvelope(api.get(`/jpush/core/entity/template/${encodeURIComponent(id)}`)),
+  listCoreDevices: () => guardEnvelope(api.get('/jpush/core/entity/device/list')),
+  listCoreTemplates: () => guardEnvelope(api.get('/jpush/core/entity/template/list')),
+  listPushEntities: () => guardEnvelope(api.get('/jpush_assemble_control/list/jpushs')),
+  getPushEntity: (id: string) => guardEnvelope(api.get(`/jpush_assemble_control/get/jpush/${encodeURIComponent(id)}`)),
+  getPushAlias: (id: string) => guardEnvelope(api.get(`/jpush/get/${encodeURIComponent(id)}`)),
+  listPushAlias: () => guardEnvelope(api.get('/jpush/list')),
+  getAssembleConfig: () => guardEnvelope(api.get('/jpush/assemble/control/config')),
+  getControlConfig: () => guardEnvelope(api.get('/jpush_assemble_control/get/control/config')),
+  listControlApps: () => guardEnvelope(api.get('/jpush_assemble_control/list/control/apps')),
+  checkDevice: (deviceName: string, deviceType: string, pushType: string) =>
+    guardEnvelope(api.get(`/jpush_assemble_control/device/check/${deviceName}/${deviceType}/${pushType}`)),
+  getPushTypeConfig: () => guardEnvelope(api.get('/jpush_assemble_control/device/config/push/type')),
+  unbindNew: (deviceName: string, deviceType: string, pushType: string) =>
+    guardEnvelope(api.get(`/jpush_assemble_control/device/unbind/new/${deviceName}/${deviceType}/${pushType}`)),
+  createPush: (title: string, content: string) => guardEnvelope(api.post('/jpush/create', { title, content })),
+  savePush: (id: string, body: { title: string }) =>
+    guardEnvelope(api.post(`/jpush/save/${encodeURIComponent(id)}`, body)),
+  deletePush: (id: string) => guardEnvelope(api.post(`/jpush/delete/${encodeURIComponent(id)}`, {})),
+  bindDevice: (deviceName: string) =>
+    guardEnvelope(api.post('/jpush_assemble_control/device/bind', { deviceName })),
+  unbindAllPersonDevices: () =>
+    guardEnvelope(api.post('/jpush_assemble_control/device/admin/unbind/all/person', {})),
+  unbindDevice: (deviceName: string, deviceType: string) =>
+    guardEnvelope(
+      api.delete(
+        `/jpush_assemble_control/device/unbind/${encodeURIComponent(deviceName)}/${encodeURIComponent(deviceType)}`,
+      ),
+    ),
+  registerCoreDevice: (body: { userId: string; platform: string; token: string }) =>
+    guardEnvelope(api.post('/jpush/core/entity/device/create', body)),
+  deleteCoreDevice: (id: string) =>
+    guardEnvelope(api.delete(`/jpush/core/entity/device/${encodeURIComponent(id)}`)),
+  sendMessage: () => guardEnvelope(api.post('/jpush_assemble_control/message/send', {})),
+  sendTestMessage: () => guardEnvelope(api.post('/jpush_assemble_control/message/test/send', {})),
+  sendWxTemplateTest: (person: string, body: { template_id: string; content: string }) =>
+    guardEnvelope(api.post(`/mpweixin/menu/test/send/to/${encodeURIComponent(person)}`, body)),
+  bindControlDevice: (body: { deviceName: string; deviceType: string; pushType: string }) =>
+    guardEnvelope(api.post('/jpush/assemble/control/device/bind', body)),
+}
+
+// 日志审计与全局搜索门面：统一经 guardEnvelope 拦截 type=error，保留原双信封解包形状与取消信号。
+export const logService = {
+  list: () => guardEnvelope(api.get('/log/list')),
+}
+
+export const searchService = {
+  queryView: (key: string, options?: { signal?: AbortSignal }) =>
+    guardEnvelope(api.post('/queryview/search', { key }, options)),
+}
+
+// SDK 下载 URL 解析的门面读取口（只暴露路径解析，不暴露裸 api 客户端）。
+export const downloadFacade = {
+  resolveUrl: (path: string) => api.resolveDownloadUrl(path),
+}
+
 // 只追加新键，既有 apis.auth/process/message 等键恒等不变。
 Object.assign(apis, {
   workbench: workbenchService,
@@ -413,6 +586,16 @@ Object.assign(apis, {
   fileAdmin: fileAdminService,
   collect: collectService,
   draft: draftService,
+  recycle: recycleService,
+  calendar: calendarService,
+  announcement: announcementService,
+  settings: settingsService,
+  personal: personalService,
+  attendance: attendanceService,
+  jpush: jpushService,
+  log: logService,
+  search: searchService,
+  download: downloadFacade,
 })
 
 // ── t1000：审批自动化规则的类型（后端 approval_automation.rs 的响应形状）──
