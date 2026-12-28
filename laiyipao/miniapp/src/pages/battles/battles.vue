@@ -158,7 +158,7 @@
           <view v-if="r20Ai" class="r20-ai-note">
             <text class="r20-ai-title">AI · 战斗效率诊断</text>
             <text class="r20-ai-conclusion">{{ r20Ai.conclusion }}</text>
-            <text class="r20-ai-basis">依据：近 30 天 battle_records 聚合 · 辅助诊断非权威，权威请看 replay_hash</text>
+            <text class="r20-ai-basis">依据：近 30 天 battle_records 聚合 · 辅助诊断非权威结算依据，权威请看 replay_hash</text>
             <text class="r20-ai-cta" data-r20-cta role="button" @click="goStage()" tabindex="0" @keydown.enter="goStage()">去战斗→</text>
           </view>
         </template>

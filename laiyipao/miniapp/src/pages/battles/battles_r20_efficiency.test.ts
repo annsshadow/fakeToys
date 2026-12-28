@@ -150,7 +150,7 @@ describe('R20 battles.vue 服务端全量效率趋势卡', () => {
     expect(ai.text()).toContain('AI')
     expect(ai.text()).toContain('65.0%')
     expect(ai.text()).toContain('近 30 天 battle_records 聚合')
-    expect(ai.text()).toContain('辅助诊断非权威，权威请看 replay_hash')
+    expect(ai.text()).toContain('辅助诊断非权威结算依据，权威请看 replay_hash')
     const cta = ai.find('[data-r20-cta]')
     expect(cta.text()).toBe('去战斗→')
     await cta.trigger('click')
