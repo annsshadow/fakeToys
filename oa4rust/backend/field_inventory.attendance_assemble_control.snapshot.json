@@ -846,12 +846,13 @@
         "status"
       ],
       "select_columns": [
+        "c",
         "date",
         "id",
         "person_id",
         "status"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "x_attendance_detail"
       ],
@@ -862,7 +863,9 @@
         "status"
       ],
       "unbacked_keys": [],
-      "unused_columns": []
+      "unused_columns": [
+        "c"
+      ]
     },
     "attendancedetail_mobile_id": {
       "route_handler": true,
@@ -4750,11 +4753,11 @@
     "routes_registered": 189,
     "routes_resolved": 170,
     "routes_unresolved": 19,
-    "selects": 148,
+    "selects": 149,
     "serialized_keys": 133,
     "unbacked_keys": 187,
     "unparsed": 66,
-    "unused_columns": 109
+    "unused_columns": 110
   },
   "tool": "scripts/field_inventory_snapshot.py",
   "unparsed": [
