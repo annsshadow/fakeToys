@@ -352,10 +352,7 @@ load()
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">数据看板</div>
-      <p class="page-subtitle">
-        重点关注两件事：<strong>反应使用分布</strong>（验证 I-1 元素机制是否真的被使用，而不是玩家全在堆数值）
-        与<strong>验真一致率</strong>（I-6 可复现分数的完整性）
-      </p>
+      <p class="page-subtitle">关注反应分布与验真一致率，定位机制使用与数据异常。</p>
       </div>
     </div>
 

@@ -220,10 +220,7 @@ const asRow = (r: unknown) => r as AdminSkillView
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">技能与合成配方</div>
-      <p class="page-subtitle">
-        <strong>热量效率</strong>是 I-2 的平衡核心：玩家总热量预算只有 100 点。
-        效率（每点热量换到的 DPS）过低的技能会让玩家在"想用"与"用得起"之间反复挫败。
-      </p>
+      <p class="page-subtitle">查看技能热量效率与配方，定位性价比异常。</p>
       </div>
     </div>
 

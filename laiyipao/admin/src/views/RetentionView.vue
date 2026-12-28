@@ -89,10 +89,7 @@ onActivated(() => {
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">留存 cohort</div>
-        <p class="page-subtitle">
-          按首访日（Asia/Shanghai 业务日）分组的 D1/D7 留存。分母是该 cohort 的用户数；
-          未就绪表示首访日 + n 还没到，不是 0 留存。
-        </p>
+        <p class="page-subtitle">按首访日（Asia/Shanghai）查看 D1/D7 留存；未就绪不等于 0 留存。</p>
       </div>
     </div>
 

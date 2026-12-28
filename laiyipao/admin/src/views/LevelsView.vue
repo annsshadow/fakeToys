@@ -575,15 +575,7 @@ const asRow = (r: unknown) => r as AdminLevelView
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">关卡配置</div>
-      <p class="page-subtitle">
-        100 关由种子化生成器产出，<strong>难度必须全局单调</strong>（1000‰ → 4200‰）。
-        若出现断崖，说明生成器的章节边界算错了 —— 这会让玩家在某一关突然卡死。
-      </p>
-      <p class="page-subtitle">
-        <strong>本页编辑写入 `levels` 表，保存后即生效。</strong>
-        玩家侧关卡详情与 /config 摘要都来自该表，写入后服务端缓存立即失效；
-        回执里 `applied_to_players` 为 true。波次由生成器派生、后台只读。
-      </p>
+      <p class="page-subtitle">编辑写入 levels 表后即时生效；重点检查难度单调与断崖。</p>
       </div>
     </div>
 

@@ -937,9 +937,7 @@ defineExpose({ parseReward, rewardErrorText })
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">公告与兑换码</div>
-      <p class="page-subtitle">
-        兑换码是<strong>客服与内测</strong>的主要补偿通道。所有后台改动都会记入审计日志。
-      </p>
+      <p class="page-subtitle">管理公告与兑换码；后台改动写入审计日志。</p>
       </div>
     </div>
 

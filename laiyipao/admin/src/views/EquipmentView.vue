@@ -107,9 +107,7 @@ onActivated(() => {
     <div class="page-header">
       <div class="page-heading">
         <div class="page-title">装备 · 宝石 · 皮肤</div>
-      <p class="page-subtitle">
-        已穿戴装备与出战技能<strong>同系</strong>时计入构筑契合评分，不额外增加伤害。战斗属性看装备的攻击与护甲。
-      </p>
+      <p class="page-subtitle">查看装备/宝石/皮肤目录与覆盖；同系构筑计入契合评分。</p>
       </div>
     </div>
 
@@ -195,7 +193,7 @@ onActivated(() => {
 
       <!-- 皮肤 -->
       <el-tab-pane label="皮肤" name="skins">
-        <p class="page-subtitle">皮肤可用作本机头像徽章，被动词条仅供预览，不参与战斗。</p>
+        <p class="page-subtitle">皮肤用于头像徽章展示；被动词条仅预览，不参与战斗。</p>
         <el-table :data="skins" size="small" stripe class="data-grid" style="font-variant-numeric: tabular-nums">
           <el-table-column prop="id" label="ID" width="55" />
           <el-table-column prop="name" label="名称" min-width="130" />

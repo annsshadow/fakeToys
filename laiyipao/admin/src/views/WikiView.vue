@@ -829,10 +829,7 @@ onUnmounted(() => {
       <span class="section-kicker-en">PLAYER GUIDE</span>
     </div>
     <div class="page-title">玩家玩法文档站</div>
-    <p class="page-subtitle">
-      本页数据直接来自线上 <code>/api/v1/config</code>，与游戏内实际数值同源 ——
-      改配置即改文档，不存在「文档说的和游戏里不一样」。
-    </p>
+    <p class="page-subtitle">数据直出 <code>/api/v1/config</code>，与游戏内数值同源。</p>
 
     <!-- 搜索：跨全部章节，命中后直接跳到对应那一行并高亮 -->
     <div class="wiki-search">
