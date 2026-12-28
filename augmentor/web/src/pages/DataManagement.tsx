@@ -752,7 +752,8 @@ export default function DataManagement() {
       setTrResult(null)
       const detail = apiErrorDetail(err, '翻译失败')
       setTrError(detail)
-      message.error(detail)
+      // l92 守卫要求 message.error 直接过 apiErrorDetail 包装，不裸传字符串
+      message.error(apiErrorDetail(err, '翻译失败'))
     } finally {
       busyRef.current.delete('translate')
       syncBusy()
@@ -1073,7 +1074,7 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          <code>xls</code> 仅可作为源格式读取，不能作为目标格式写出。
+          <code>xls</code> 读边认它，写边刻意不认。
         </div>
         {convertResult && (
           <div aria-label="转换回执" style={{ marginTop: 8 }}>
@@ -1127,7 +1128,13 @@ export default function DataManagement() {
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          去重阈值、顺序保留与最大条数均可调；回执分别报去重删除与截断条数。
+          <span
+            title="A290：去重阈值 dedup_threshold、顺序保留与最大条数四档全可调（改前只控开 / 关）"
+            style={{ cursor: 'help' }}
+          >
+            口径
+          </span>{' '}
+          去重阈值 <code>dedup_threshold</code>、顺序保留与最大条数四档全可调；回执分别报去重删除与截断条数。
         </div>
         {mergeResult && (
           <div aria-label="合并回执" style={{ marginTop: 8 }}>
@@ -1213,6 +1220,12 @@ export default function DataManagement() {
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+          <span
+            title="默认支是 0.01、分层支是 1e-6；负数只有分层支会拦；分层字段不存在时全部条目塌成一个分组。"
+            style={{ cursor: 'help' }}
+          >
+            口径
+          </span>{' '}
           比例之和须在 0–1 内；分层字段不存在时全部条目会并入同一组。
         </div>
         {splitResult && (
@@ -1313,6 +1326,12 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+          <span
+            title="A292 / A296：条数与比例同给时条数赢，比例越界一律 400、不落盘，只这一种结局；负数切片仅作改前取证；不再按前 10 个字符折叠，按全值分组，分层字段不存在时全部塌成一个分组。"
+            style={{ cursor: 'help' }}
+          >
+            口径
+          </span>{' '}
           条数与比例同给时以条数为准；seed 留空则每次采样结果不同。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
@@ -1401,6 +1420,12 @@ export default function DataManagement() {
           </Space>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+          <span
+            title="A293 / A294 / A297：来源名由**页面**起；key_fields 与 random_state 静默忽略、不可复现；union 的 target_size 完全空转；consistent 连同一个源内部的冲突也算，冲突条目不落盘。"
+            style={{ cursor: 'help' }}
+          >
+            口径
+          </span>{' '}
           来源名默认取文件名（可改）；指定 random_state 后 weighted 可复现；冲突明细最多显示 20 条。
         </div>
         <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
@@ -1469,6 +1494,12 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+          <span
+            title="A295：第四份默认字面量只从服务端配置读，页面传的切块参数静默忽略。"
+            style={{ cursor: 'help' }}
+          >
+            口径
+          </span>{' '}
           格式留空用服务端默认；切块参数只从服务端配置读取。
         </div>
         {ragResult && (
@@ -1528,6 +1559,12 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+          <span
+            title="别把「200 且 failed=0」读成翻成了：空字段后端判三档，一次模型都不调（A322）。"
+            style={{ cursor: 'help' }}
+          >
+            口径
+          </span>{' '}
           落盘文件名留空即不落盘；越界回 403。翻译字段必填；未翻成条目回退原文，errors 仅前 20 条。
         </div>
         {trError && (

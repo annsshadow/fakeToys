@@ -67,6 +67,8 @@ def pipeline(tmp_path, monkeypatch):
     """
     config = load_config(str(AI_DIR / "config.yaml"))
     config.versioning.storage_dir = str(tmp_path / "versions")
+    # t14 起默认开启向量索引：增强结束会落盘，定向到 tmp_path 免得在受盯 data/ 留残留
+    config.vector.storage_dir = str(tmp_path / "vectors")
     config.augmentation.auto_save_interval = 1
     config.augmentation.num_threads = 2
 

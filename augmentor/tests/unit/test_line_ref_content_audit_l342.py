@@ -68,7 +68,8 @@ CONTENT_ROSTER = frozenset({
     # **t375 逐格重钉**（quality.py 插 judge 维度致被引行漂移，文档不在 in-scope 故只动名册）：
     # :175-179 原 'Args:' → 今 ''（空行）；另 :347-359 现落 'original: 原始种子问题' 一格。
     ('OPTIMIZATION_LOOP.md', 'augmentor/quality.py:257-261', 'with self._cache_lock:'),
-    ('OPTIMIZATION_LOOP.md', 'augmentor/retry.py:233', '"第 %d 次调用失败（%s），%.2fs 后重试",'),
+    # t13 在 retry.py 增分类注释使原日志字符串落到 :234，被引行现为 logger.warning(
+    ('OPTIMIZATION_LOOP.md', 'augmentor/retry.py:233', 'logger.warning('),
     ('OPTIMIZATION_LOOP.md', 'augmentor/schema.py:78', 'return str(value)'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/search_enhanced.py:129-140', '字段名不是字符串，或过滤值的形状与该算子的要求不符'),
     ('OPTIMIZATION_LOOP.md', 'augmentor/search_enhanced.py:160-166', 'if operator not in FILTER_OPERATORS:'),

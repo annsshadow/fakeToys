@@ -263,8 +263,10 @@ def test_scanned_corpus_scale():
     # `tests/unit/test_repo_secrets_guard.py` ⇒ 测试面 +2；产品面仍 137，两轮只加测试）。
     # **t637 推理档位透传**：本轮前现量 521 → 工作树现量 **528**（含本轮新增的
     # `tests/unit/test_reasoning_effort_l637.py` 及并行同伴新增的六支守卫；产品面仍 137）。
-    assert (n_products, n_tests) == (137, 528), \
-            f"语料规模现量 (137, 528)，实得 {(n_products, n_tests)}（t637 按现量重钉）"
+    # **t13 真模型截断链**：528 → **529**（新增
+    # `tests/integration/test_translate_magpie_truncation_t13.py`；产品面仍 137）。
+    assert (n_products, n_tests) == (137, 529), \
+            f"语料规模现量 (137, 529)，实得 {(n_products, n_tests)}（t13 按现量重钉）"
 
 
 def test_every_all_symbol_has_a_consumer():

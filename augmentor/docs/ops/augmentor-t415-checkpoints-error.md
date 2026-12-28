@@ -17,7 +17,7 @@
   ——首载失败时卡片显示「暂无断点」，与「后端确实没有断点」不可区分，且只有 toast。
 - 同页/同仓既有口径：`augmentor/web/src/components/ResultError.tsx` 的统一错误面
   （t241/t369/t413/t414 同款）+ `System.tsx` 里 `ResultError` 的既有用法。
-- `apiErrorDetail`（`augmentor/web/src/services/api.ts:267`）只从
+- `apiErrorDetail`（`augmentor/web/src/services/api.ts:269`）只从
   `response.data.detail` 取业务信息，取不到时回退 fallback。
 
 ## 3. 验证

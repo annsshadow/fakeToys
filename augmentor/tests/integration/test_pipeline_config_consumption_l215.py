@@ -89,6 +89,8 @@ def make_pipeline(tmp_path, tag, variants=3, **overrides):
     config = load_config(str(AI_DIR / "config.yaml"))
     storage_dir = str(tmp_path / f"versions_{tag}")
     config.versioning.storage_dir = storage_dir
+    # t14 起默认开启向量索引：增强结束会落盘，定向到 tmp_path 免得在受盯 data/ 留残留
+    config.vector.storage_dir = str(tmp_path / f"vectors_{tag}")
     config.augmentation.num_threads = 2
 
     instance = AugmentorPipeline(config)
