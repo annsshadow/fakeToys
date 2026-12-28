@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 import type { Element } from '@/game/elements'
 
 export const skinElement: Partial<Record<string, Element>> = {

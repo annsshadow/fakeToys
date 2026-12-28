@@ -1,3 +1,6 @@
+// Copyright (C) 2026 annsshadow
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // @vitest-environment jsdom
 import { createApp, h, nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'

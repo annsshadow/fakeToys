@@ -332,7 +332,6 @@ processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/revi
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/review/v2/list/create/next/{id}/{count}	review_v2_list_create_id_next_count	R7
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/review/v2/list/create/prev/{id}/{count}	review_v2_list_create_id_prev_count	R7
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/review/v2/list/create/paging/{page}/{size}/{size}	review_v2_list_create_paging_page_size_size_p3	R7
-processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/sign/save/task/{taskId}	sign_save_task_taskId	R7
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/task/opinion/manage/{id}	task_id_opinion_manage	R7
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/task/press/manage/{id}	task_id_press_manage	R7
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/task/processing/{id}	task_id_processing	R7
@@ -404,7 +403,6 @@ processplatform_assemble_surface	DELETE	/api/processplatform/assemble/surface/ap
 processplatform_assemble_surface	DELETE	/api/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/data	applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_data	R7
 processplatform_assemble_surface	DELETE	/api/processplatform/assemble/surface/applicationdict/{applicationDictFlag}/application/{applicationFlag}/{path0}/{path1}/{path2}/{path3}/{path4}/{path5}/{path6}/{path7}/data	applicationdict_applicationDictFlag_application_applicationFlag_path0_path1_path2_path3_path4_path5_path6_path7_data	R7
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/correlation/job/{job}	correlation_job_job	R7
-processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/correlation/update/job/{job}	correlation_update_job_job	R7
 processplatform_assemble_surface	POST	/api/processplatform/assemble/surface/data/job/{job}/array/data	data_job_job_array_data	R7
 processplatform_assemble_surface	PUT	/api/processplatform/assemble/surface/data/job/{job}	data_job_job	R7
 processplatform_assemble_surface	PUT	/api/processplatform/assemble/surface/data/job/{job}/{path0}	data_job_job_path0	R7
