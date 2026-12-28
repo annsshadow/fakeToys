@@ -375,7 +375,7 @@ runner 的 skip/异常收敛/锁守卫（`runner-branches.test.ts` 用 PLAYWRIGH
   3. 跑全量 `-coverprofile`，产出**按包**的基线表，入库到 `docs/laiyipao/audits/`；
   4. `scratchdb` 的孤儿库清理（`Sweep`）在本地跑一次，确认不会因历史残留导致 CREATE 失败。
 - **退出判据**：`go test ./... -cover` 全绿（无 FAIL、无 SKIP），且 `service` / `httpapi` / `store` 三包基线数字入档。
-- 已知风险：`TestRunSeedsScratchDB` 等 6 个用例在无 PG 时是 FAIL 而非 SKIP —— 这是**正确行为**（AGENTS.md 第 11 条），不要改成 Skip 来「变绿」。
+- 已知风险：`TestRunSeedsScratchDB` 等 6 个用例在无 PG 时是 FAIL 而非 SKIP —— 这是**正确行为**（AGENTS.md 第 7 条），不要改成 Skip 来「变绿」。
 - **2026-10-27 实测：本机无法满足前置，B1 挂起。** 三条路都被堵：
   1. Docker Desktop 引擎未运行，`Start-Process Docker Desktop.exe` 拉起失败——它依赖 `wsl.exe`，而 `wsl.exe` 在沙箱的**程序黑名单**里（不可绕过）；
   2. `com.docker.service` 可以启动，但引擎仍起不来（同一 WSL 依赖）；

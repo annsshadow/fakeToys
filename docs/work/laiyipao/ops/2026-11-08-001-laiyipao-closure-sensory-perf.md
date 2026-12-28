@@ -34,7 +34,7 @@
 | PostgreSQL | **本机不可用** —— Docker 未运行；`initdb` 被安全策略拦截；`postgresql-x64-15` 服务数据目录缺失，启动失败 |
 | 因此 | **DB 依赖用例在本机全部 `t.Skip`**。这是本轮最大的验证缺口，见 §5「验证状态」的显式记账 |
 
-> ⚠️ 按 AGENTS.md #11：**「Skip 掉一半用例」与「全绿」必须区分**。
+> ⚠️ 按 AGENTS.md #7：**「Skip 掉一半用例」与「全绿」必须区分**。
 > 本轮所有 DB 类新用例都会在有 PG 的环境里才真正执行，本机只验证到
 > 「编译通过 / 类型正确 / 无 DB 的纯逻辑用例绿」。
 
@@ -354,10 +354,10 @@ const PREFIX = BASE === './' || BASE === '' ? '/' : BASE
 
 ## 4. 执行纪律
 
-1. 每条**先写守卫测试**，再改实现（AGENTS.md #8）。
+1. 每条**先写守卫测试**，再改实现（AGENTS.md #6）。
 2. 每批结束跑：`gofmt -l .`（无输出）、`go vet ./...`、`go build ./...`、
    `go test ./... -count=1`、`pnpm type-check` + `pnpm test`（两端）、`pnpm size:check`。
-3. 任何一条跳过/无法验证，**显式记进 §5**，不算完成（AGENTS.md #11）。
+3. 任何一条跳过/无法验证，**显式记进 §5**，不算完成（AGENTS.md #7）。
 4. 新增路由必须同步客户端调用方，否则 `TestEveryRouteHasClientCaller` 红。
 5. 新增 `cmd` 必须在 `docs/laiyipao/system/` 有对应说明，否则运维不知道它存在。
 
@@ -373,7 +373,7 @@ const PREFIX = BASE === './' || BASE === '' ? '/' : BASE
 | 后果 | `internal/service`、`internal/httpapi`、`internal/store`、`internal/seeder`、`cmd/seed`、`cmd/migrate` **6 个包的 DB 用例失败或跳过** |
 | 失败原因归类 | 逐条核对过：**全部**是 `建一次性库失败：dial tcp 127.0.0.1:5432: connectex: No connection could be made`，**没有一条**是逻辑失败 |
 
-> 这不是"测试全绿"。按 AGENTS.md #11 记账：**8 个包绿、6 个包因无 PG 红**，
+> 这不是"测试全绿"。按 AGENTS.md #7 记账：**8 个包绿、6 个包因无 PG 红**，
 > 其中 C1 / S3 / F1 / F2 / F3 的 SQL 与集成判据**未经运行时验证**。
 > 它们已写好，会在有 PG 的环境（CI / 本地 docker）第一次执行。
 

@@ -38,7 +38,7 @@ CI 注释 `:77-78` 已意识到"11 个包并行打同一个 PG 会到 340s+"，�
 任务要求"优先 a 若改动可控；否则 b"。判 **a 不可控**：
 1. 直连共享库的 5+ 包（尤其 `cmd/api`、`httpapi` 三个 e2e、`service` 并发）依赖**已 migrate+seed 的一致库**。改成每包独立库需每包自行建库+全量迁移+播种（100 关/敌人/技能/签到等），工程量大。
 2. `cmd/api` 的 `run()` 进程级测试通过 `DATABASE_URL` 起真实 server、占端口、引导管理员；改独立库要重构 `requireTestDSN` 与 `writeConfigFile` 的 DSN 注入链。
-3. 风险：某包独立库没 seed 到位 → e2e 全 Skip → "测试全绿但没跑"（AGENTS.md 第 11 条假绿）——正是 scratchdb.go 开头反复警告的失效形态。
+3. 风险：某包独立库没 seed 到位 → e2e 全 Skip → "测试全绿但没跑"（AGENTS.md 第 7 条假绿）——正是 scratchdb.go 开头反复警告的失效形态。
 
 `-p 1` 是**根治**：`go test` 默认包间并行是 deadlock 的唯一触发条件（note 053 已证"隔离运行均通过"），`-p 1` 让包串行，多个包不再同时写共享库。改动 3 处命令 + 1 条守卫测试，最小且可控。
 

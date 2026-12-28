@@ -42,14 +42,14 @@
 | miniapp | `pnpm test` | **75 文件 / 1075 通过 / 2 跳过**（`i6.e2e.test.ts` 需要在跑的服务端，故意跳过） |
 
 > ⚠️ 「2 跳过」是**故意**的（需 `LYP_E2E=1` + 运行中的服务端），不是缺依赖。
-> 但按 AGENTS.md #11，跳过项必须**显式记账**，不能算进「全绿」。
+> 但按 AGENTS.md #7，跳过项必须**显式记账**，不能算进「全绿」。
 
 > **行号快照说明**：本文各条目「症状」列中的 `文件:行号` 均为 2026-10-21 审计时点的快照；修复落地后行号已变，回查证据时以当时代码为准。个别文件此后被迁移（如 `domain/seed.go` 已拆至 `server/internal/seeder/seed.go`，第 413 行「洗练券恢复上架」内容不变），引用路径以现状为准。
 
 **本地环境**（本轮自建，不入库）：`docker run -d --name lyp-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 5432:5432 postgres:17`，
 `DATABASE_URL=postgres://postgres@127.0.0.1:5432/laiyipao?sslmode=disable` → `cmd/migrate` → `cmd/seed`。
 
-**收尾判据**：每一阶段结束时，三端测试与基线**持平或更好**，且 `git diff --cached` 无真值（AGENTS.md #12）。
+**收尾判据**：每一阶段结束时，三端测试与基线**持平或更好**，且 `git diff --cached` 无真值（AGENTS.md #8）。
 
 ---
 
@@ -76,9 +76,9 @@
 | **P6** | 体验与卫生 | 12 | P1~P5 |
 
 **阶段内的执行纪律**
-1. 每条改动**先写守卫测试**，再改实现（AGENTS.md #8：测试要能因业务逻辑变化而失败）。
+1. 每条改动**先写守卫测试**，再改实现（AGENTS.md #6：测试要能因业务逻辑变化而失败）。
 2. 每阶段结束跑一次三端全量 + `gofmt -l`（判据：**无输出**）+ `go vet`。
-3. 任何一条跳过/无法验证，**显式记进本文件的销账表**，不算「完成」（AGENTS.md #11）。
+3. 任何一条跳过/无法验证，**显式记进本文件的销账表**，不算「完成」（AGENTS.md #7）。
 
 ---
 
@@ -258,7 +258,7 @@ grep -rn "Record<string, unknown>" admin/src    # 0 处**业务使用**
 |---|---|
 | 每个条目 | 该条目对应的守卫测试（**必须能因业务逻辑变化而失败**） |
 | 每个阶段末 | `go build ./... && go vet ./... && gofmt -l .`（**`gofmt -l` 必须无输出**）<br>`go test ./... -count=1`（需 PG）<br>admin `pnpm type-check && pnpm test && pnpm build && pnpm size:check`<br>miniapp `pnpm type-check && pnpm test && pnpm build:h5 && pnpm build:mp-weixin` |
-| 收尾 | `git status --porcelain` + `git diff --cached` 逐个新文件确认无真值（AGENTS.md #12）<br>`laiyipao/scripts/e2e.ps1` 端到端验收 |
+| 收尾 | `git status --porcelain` + `git diff --cached` 逐个新文件确认无真值（AGENTS.md #8）<br>`laiyipao/scripts/e2e.ps1` 端到端验收 |
 
 > ⚠️ `gofmt` 的判据是 **`gofmt -l` 无输出**，不是「跑过 `gofmt -w`」。
 > （KNOWN_LIMITS 记了「`gofmt -C` 是无效 flag + `| Out-Null` 吞掉 stderr」的误判，本轮不再犯。）
@@ -386,7 +386,7 @@ grep -rn "Record<string, unknown>" admin/src    # 0 处**业务使用**
 | miniapp | `pnpm build:mp-weixin` + `pnpm size:check` | 主包 254 KB / 预算 1536 KB ✅ |
 
 > 2 条跳过是 `i6.e2e.test.ts`（需 `LYP_E2E=1` + 运行中的服务端）——
-> **故意**的，不是缺依赖。按 AGENTS.md #11 显式记账，不计入「全绿」。
+> **故意**的，不是缺依赖。按 AGENTS.md #7 显式记账，不计入「全绿」。
 >
 > **文件数口径**：上表「76 文件」为 passed 文件数；磁盘上共 77 个 `*.test.ts`，
 > 另 1 个是被跳过的 `i6.e2e.test.ts`。
@@ -533,4 +533,4 @@ grep -rn "Record<string, unknown>" admin/src    # 0 处**业务使用**
 | miniapp | `pnpm size:check` | 主包 254 KB（预算 1536 KB） ✅ |
 
 > 跳过的 2 条仍是 `i6.e2e.test.ts`（需 `LYP_E2E=1` + 运行中的服务端）——
-> **故意**的，按 AGENTS.md #11 显式记账，不计入「全绿」。
+> **故意**的，按 AGENTS.md #7 显式记账，不计入「全绿」。

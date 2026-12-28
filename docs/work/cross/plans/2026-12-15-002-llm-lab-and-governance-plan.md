@@ -9,7 +9,7 @@
 > **证据日期**：2026-12-14 采集（离线读文件 + 本机实测）；行号以采集时工作区为准。
 >
 > **硬约束**：中文写作；不改业务代码；不 `git commit` / `push` / 切分支；每个数字带
-> `文件:行号` 或可复跑的实测命令；遵守 `AGENTS.md:18-41` 的 Secrets 规则（不写真实
+> `文件:行号` 或可复跑的实测命令；遵守 `AGENTS.md`「Secrets & Environment Data」的规则（不写真实
 > 域名 / IP / 私钥路径 / 个人环境信息）。
 
 ---
@@ -174,7 +174,7 @@ CHANGELOG / CODEOWNERS / issue 模板留在 C27 后续，不在本次范围。
    - **必须给出漏洞报告渠道**。优先用 GitHub 私有漏洞报告（Security Advisories 的
      private reporting）机制——这是机制描述，不是真值；若需邮箱占位，写
      `<SECURITY_CONTACT>` 占位符，由部署方填真实值。
-   - 遵守 `AGENTS.md:18-41`：绝不写真实域名 / IP / 私钥路径 / 个人邮箱；只写"值从哪读"。
+   - 遵守 `AGENTS.md`「Secrets & Environment Data」：绝不写真实域名 / IP / 私钥路径 / 个人邮箱；只写"值从哪读"。
    - 可链接既有安全约定（如 `oa4rust/backend/docs/security/rustsec-audit.md` 存在已确认），
      不复制其内容。
 3. **`.github/pull_request_template.md`（新建）**
@@ -189,7 +189,7 @@ CHANGELOG / CODEOWNERS / issue 模板留在 C27 后续，不在本次范围。
 Test-Path CONTRIBUTING.md, SECURITY.md, .github/pull_request_template.md   # 均应 True
 git ls-files | Select-String 'CONTRIBUTING.md|SECURITY.md|pull_request_template.md'  # 均应出现
 
-# Secrets 自检（AGENTS.md:33）：逐个新文件确认无真值
+# Secrets 自检（`AGENTS.md`「Secrets & Environment Data」pre-commit self-check）：逐个新文件确认无真值
 git diff --cached   # 人工核对：无域名 / IP / 私钥路径 / token / 个人邮箱
 grep -rniE 'https?://[0-9]{1,3}(\.[0-9]{1,3}){3}|BEGIN (RSA|OPENSSH|EC) PRIVATE KEY' `
   CONTRIBUTING.md SECURITY.md .github/pull_request_template.md   # 应无命中
