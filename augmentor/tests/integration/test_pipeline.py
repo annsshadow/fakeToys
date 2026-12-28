@@ -79,7 +79,6 @@ def pipeline(tmp_path, monkeypatch):
 
     backend = FakeModelBackend()
     instance.model_backend = backend
-    instance.context_augmentor.model_backend = backend
     # L341/A273：管道已不构造扩展器，这一臂的后端注入随之撤除
     return instance
 
@@ -103,6 +102,18 @@ def seed_file(tmp_path, sample_items):
 
 class TestAugmentSeed:
     """单条增强"""
+
+    def test_context_bounds_both_prompt_and_output(self, pipeline):
+        seed = {"instruction": "续租呢？", "output": "可办理", "history": [["旧问题", "旧回答"], ["租房", "可以"]]}
+        pipeline.config.context.num_turns = 1
+        prompt = pipeline._variants_prompt(seed)
+        assert "旧问题" not in prompt and "租房" in prompt
+        assert pipeline.augment_seed(seed, False)[0]["history"] == seed["history"][-1:]
+        seed["history"] = [{"role": role, "content": role} for role in ["user", "assistant"] * 2]
+        assert pipeline._seed_context(seed)["history"] == seed["history"][-2:]
+        pipeline.config.context.enabled = False
+        assert "history" not in pipeline._variants_prompt(seed)
+        assert "history" not in pipeline.augment_seed(seed, False)[0]
 
     def test_generates_variants(self, pipeline):
         """增强应产出配置数量的变体，并保留原回答"""
@@ -344,25 +355,50 @@ class TestExportAndAnalyze:
 class TestVisualizeDataset:
     """可视化测试"""
 
-    def test_visualize_returns_dict(self, pipeline, seed_file, tmp_path):
-        """可视化应返回路径字典"""
+    def test_visualize_returns_dict(self, pipeline, seed_file, tmp_path, monkeypatch):
+        """可视化应返回路径字典，并把配置里的出图清单传下去"""
+        recorder = _RecordingVisualizer()
+        monkeypatch.setattr(pipeline, "visualizer", recorder)
         output_dir = tmp_path / "viz"
         result = pipeline.visualize_dataset(seed_file, str(output_dir))
         assert isinstance(result, dict)
+        assert result == {"wordcloud": str(output_dir / "wordcloud.png")}
+        assert recorder.calls[0]["types"] == pipeline.config.visualization.types
+        assert len(recorder.calls[0]["items"]) == 5
 
-    def test_visualize_creates_output_dir(self, pipeline, seed_file, tmp_path):
-        """可视化应创建输出目录"""
+    def test_visualize_creates_output_dir(self, pipeline, seed_file, tmp_path, monkeypatch):
+        """可视化落点目录按调用参数交给可视化器（首次写图时才建目录）"""
+        recorder = _RecordingVisualizer()
+        monkeypatch.setattr(pipeline, "visualizer", recorder)
         output_dir = tmp_path / "viz_new"
-        output_dir.mkdir()
         pipeline.visualize_dataset(seed_file, str(output_dir))
-        assert output_dir.exists()
+        assert recorder.calls[0]["output_dir"] == output_dir
 
-    def test_visualize_with_empty_dataset(self, pipeline, tmp_path):
+    def test_visualize_with_empty_dataset(self, pipeline, tmp_path, monkeypatch):
         """空数据集可视化不应报错"""
+        recorder = _RecordingVisualizer()
+        monkeypatch.setattr(pipeline, "visualizer", recorder)
         empty_file = tmp_path / "empty.json"
         empty_file.write_text("[]", encoding="utf-8")
         result = pipeline.visualize_dataset(str(empty_file), str(tmp_path / "viz"))
         assert isinstance(result, dict)
+        assert recorder.calls[0]["items"] == []
+
+
+class _RecordingVisualizer:
+    """记录 visualize_dataset 传下来的目录/条目/出图清单（不依赖可选绘图库）"""
+
+    def __init__(self):
+        self.output_dir = Path(".")
+        self.calls = []
+
+    def generate_all_visualizations(self, items, **kwargs):
+        self.calls.append({
+            "items": list(items),
+            "types": kwargs.get("types"),
+            "output_dir": self.output_dir,
+        })
+        return {"wordcloud": str(self.output_dir / "wordcloud.png")}
 
 
 class TestModelBackendNone:
@@ -456,7 +492,7 @@ class TestPipelineInitFailure:
         monkeypatch.setattr("augmentor.pipeline.create_model_backend", fail_create)
         instance = AugmentorPipeline(config)
         assert instance.model_backend is None
-        assert instance.context_augmentor is None
+        assert not hasattr(instance, "context_augmentor")
         assert not hasattr(instance, "expander")  # L341/A273：公开属性面已缩
 
 
@@ -978,3 +1014,91 @@ class TestParallelSerialDivergencePin:
         assert scorer.score_existing_args, "并行路应调过 score()"
         assert all(a is None for a in scorer.score_existing_args), \
             "并行路调 score() 时未传 existing_generated——分歧的根"
+
+
+class TestProgressQualityScore:
+    """质量检查启用时，断点进度应写入真实平均质量分，而不是恒为 0。"""
+
+    def test_parallel_progress_records_average_quality_score(
+        self, pipeline, seed_file, tmp_path, monkeypatch
+    ):
+        """并行路径逐条打分后，进度均值应等于各候选总分的平均。"""
+        from augmentor.quality import QualityScore
+
+        totals = {"变体问题 0": 0.9, "变体问题 1": 0.3, "变体问题 2": 0.6}
+        threshold = pipeline.quality_scorer.threshold
+
+        def fake_score(original, generated, output, existing_generated=None,
+                       include_semantic=True):
+            total = totals[generated]
+            return QualityScore(0.0, 0.0, 0.0, total, total >= threshold)
+
+        monkeypatch.setattr(pipeline.quality_scorer, "score", fake_score)
+        output = tmp_path / "parallel_quality.json"
+        report = pipeline.augment_dataset(
+            seed_file, str(output),
+            use_checkpoint=True, use_quality_check=True,
+            use_dedup=False, use_parallel=True
+        )
+
+        assert report["output_count"] == 10
+        assert report["progress"]["avg_quality_score"] == pytest.approx(0.6)
+
+    def test_serial_progress_records_average_quality_score(
+        self, pipeline, seed_file, tmp_path, monkeypatch
+    ):
+        """串行路径批量打分后，进度均值应等于各候选总分的平均。"""
+        from augmentor.quality import QualityScore
+
+        threshold = pipeline.quality_scorer.threshold
+
+        def fake_batch_score(items, existing_generated=None,
+                             include_semantic=True):
+            totals = [0.9, 0.3, 0.6][:len(items)]
+            return [
+                QualityScore(0.0, 0.0, 0.0, total, total >= threshold)
+                for total in totals
+            ]
+
+        monkeypatch.setattr(
+            pipeline.quality_scorer, "batch_score", fake_batch_score
+        )
+        output = tmp_path / "serial_quality.json"
+        report = pipeline.augment_dataset(
+            seed_file, str(output),
+            use_checkpoint=True, use_quality_check=True,
+            use_dedup=False, use_parallel=False
+        )
+
+        assert report["output_count"] == 10
+        assert report["progress"]["avg_quality_score"] == pytest.approx(0.6)
+
+    def test_async_progress_records_average_quality_score(
+        self, pipeline, seed_file, tmp_path, monkeypatch
+    ):
+        """异步路径同样应把候选平均质量分写入断点进度。"""
+        import asyncio
+
+        from augmentor.quality import QualityScore
+
+        threshold = pipeline.quality_scorer.threshold
+
+        def fake_score(original, generated, output, existing_generated=None,
+                       include_semantic=True):
+            total = 0.75
+            return QualityScore(0.0, 0.0, 0.0, total, total >= threshold)
+
+        monkeypatch.setattr(pipeline.quality_scorer, "score", fake_score)
+        output = tmp_path / "async_quality.json"
+        report = asyncio.run(pipeline.augment_async(
+            seed_file, str(output),
+            use_checkpoint=True, use_quality_check=True,
+            use_dedup=False, max_workers=2
+        ))
+
+        task_id = pipeline.build_task_id(seed_file)
+        progress = pipeline.checkpoint_manager.get_progress(
+            pipeline.checkpoint_manager.load_checkpoint(task_id)
+        )
+        assert report["output_count"] == 15
+        assert progress["avg_quality_score"] == pytest.approx(0.75)

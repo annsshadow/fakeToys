@@ -12,10 +12,7 @@
 * 判定实时读 ``stage_gates(get_pipeline().config)``，所以 ``POST /api/config``
   热更新之后立刻生效（装配时挂在管道上的 ``stage_gates`` 快照只供排障回显）。
 
-空集合的五节不是遗漏：L341 缩掉 ``expander`` / ``tracker`` 属性、
-``active_learning`` / ``frameworks`` 产品侧零实例化、``context`` 只有管道内的
-构造点而没有独立端点 —— 它们今天**没有产品消费者可关**，凭空造端点会违反
-「不写推测性代码」。解除条件：将来真接出消费者时补进映射表，同批重钉守卫。
+context 在增强管道内部限制历史轮数，不应禁用整个增强端点。
 """
 
 import json
@@ -50,9 +47,8 @@ STAGE_ENDPOINTS = {
 _OWNER = {key: section for section, keys in STAGE_ENDPOINTS.items() for key in keys}
 assert len(_OWNER) == sum(len(keys) for keys in STAGE_ENDPOINTS.values()), "端点被多只闸重复登记"
 
-#: 无产品消费者的节，供回显与守卫核对；补映射时这一格会按现量变小。
 NO_CONSUMER_SECTIONS = frozenset(
-    section for section, keys in STAGE_ENDPOINTS.items() if not keys
+    section for section, keys in STAGE_ENDPOINTS.items() if not keys and section != "context"
 )
 
 _DISABLED_TEMPLATE = "能力未启用：{section}.enabled 为 false"

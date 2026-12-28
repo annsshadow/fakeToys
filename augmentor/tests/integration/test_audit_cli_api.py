@@ -112,6 +112,36 @@ class TestAuditCLI:
         assert code == 1
         assert "错误" in err
 
+    def test_gate_exits_1_on_duplicate_only(self, audit_context, tmp_path):
+        _, _, tmp = audit_context
+        dup = tmp / "dup.json"
+        dup.write_text(json.dumps([
+            {"instruction": "如何申请？", "input": "", "output": "A"},
+            {"instruction": "如何申请？", "input": "", "output": "B"},
+        ], ensure_ascii=False), encoding="utf-8")
+        out, err, code = run_cli(
+            ["cli", "audit", "--input", str(dup), "--gate"]
+        )
+        assert code == 1, err
+        report = json.loads(out[: out.rindex("}") + 1])
+        assert report["ready"] is False
+        assert report["duplicate_count"] >= 1
+
+    def test_gate_exits_1_on_high_empty_rate(self, audit_context, tmp_path):
+        _, _, tmp = audit_context
+        sparse = tmp / "sparse.json"
+        sparse.write_text(json.dumps([
+            {"instruction": "问题一", "input": "", "output": ""},
+            {"instruction": "问题二", "input": "", "output": ""},
+        ], ensure_ascii=False), encoding="utf-8")
+        out, err, code = run_cli(
+            ["cli", "audit", "--input", str(sparse), "--gate"]
+        )
+        assert code == 1, err
+        report = json.loads(out[: out.rindex("}") + 1])
+        assert report["ready"] is False
+        assert report["empty_field_rate"] > 0.5
+
 
 class TestAuditAPI:
     def _client(self):

@@ -1006,6 +1006,13 @@ def api_env(tmp_path, monkeypatch):
         checkpoint_dir=str(tmp_path / "checkpoints")
     )
     pipeline.augment_dataset = lambda *args, **kwargs: {}
+    # 可视化可选依赖（wordcloud / matplotlib / sklearn）不是契约测试的前置条件：
+    # 这里在边界处替身出图，契约仍逐键校验 `charts` 响应形状。
+    pipeline.visualizer.generate_all_visualizations = (
+        lambda items, **kwargs: {
+            "wordcloud": str(tmp_path / "visualizations" / "wordcloud.png")
+        }
+    )
     monkeypatch.setattr(deps, "_pipeline", pipeline)
 
     monkeypatch.chdir(tmp_path)
