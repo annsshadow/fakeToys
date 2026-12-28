@@ -6,6 +6,110 @@
       :class="{ 'hud-details-open': hudDetailsOpen }"
       :style="{ paddingTop: statusBarPad }"
     >
+      <view class="hud-row hud-row-controls">
+        <!-- 音效开关（2026-10-23）：放在战斗 HUD 而不是设置页 —— 玩家想静音
+             的时刻几乎总是"正在打"，让他退出战斗去找设置等于把开关藏起来。 -->
+        <view
+          class="mute-chip"
+          role="button"
+          tabindex="0"
+          :aria-label="muted ? '取消静音' : '静音'"
+          @click="toggleMute"
+          @keydown.enter="toggleMute"
+          @keydown.space.prevent="toggleMute"
+        >
+          <Icon :name="muted ? 'volume-off' : 'volume-on'" :size="30" />
+        </view>
+        <!--
+          战场图例（2026-11-17）：画布底部的热量条与技能槽此前只有颜色块，
+          没有任何语义说明（用户反馈「红蓝黄块看不出是干嘛的」）。
+          图例遮罩逐项解释 HUD 元素、热量档位、技能槽读法与全部反应链。
+          打开图例会暂停战斗，关闭后自动继续（R3 实测发现阅读期间怪还在走）；暂停不污染回放哈希。
+        -->
+        <!-- 第六批 R70：首次进战斗给图例按钮一个呼吸提示，读过一次后记住，不再打扰 -->
+        <view
+          ref="helpChipRef"
+          class="help-chip"
+          :class="{ on: helpVisible, 'help-first': !helpSeen }"
+          aria-label="战场图例"
+          role="button"
+          tabindex="0"
+          @click="openHelp"
+          @keydown.enter="openHelp"
+        >
+          <text>?</text>
+        </view>
+        <!--
+          倍速档位（2026-10-22）。
+          加它是因为「等一波打完」是测试时最耗时间的一件事：1× 跑完一局
+          要几分钟，改一行数值就得重跑一次。
+          倍速只压缩等待，不改模拟 —— 理由见 render/canvas.ts 的
+          `BATTLE_SPEED_STEPS`（动 TICK_MS 会毁掉 I-6 的可重放性）。
+        -->
+        <view v-if="!settled" class="speed-row">
+          <view
+            v-for="s in SPEED_STEPS"
+            :key="s"
+            class="speed-chip"
+            :class="{ on: speed === s }"
+            role="button"
+            tabindex="0"
+            :aria-label="`倍速 ${s} 倍`"
+            :aria-pressed="String(speed === s)"
+            @click="setSpeed(s)"
+            @keydown.enter="setSpeed(s)"
+            @keydown.space.prevent="setSpeed(s)"
+          >{{ s }}×</view>
+        </view>
+        <view class="hud-spacer" />
+        <!-- 2026-10-21（P6-4）：拿不到 canvas 时明确告诉玩家（此前静默降级）。
+             t6 P1-3：给出原因与「重试渲染」入口，战斗逻辑继续，不重启战斗。 -->
+        <view v-if="renderMode === 'fallback'" class="mode-note">
+          <text>画布暂不可用，战斗逻辑继续</text>
+          <text
+            v-if="engine && !settled"
+            class="mode-retry"
+            role="button"
+            tabindex="0"
+            :aria-disabled="String(retryingRender)"
+            @click="retryRender()"
+            @keydown.enter="retryRender()"
+            @keydown.space.prevent="retryRender()"
+          >{{ retryingRender ? '重试中…' : '重试渲染' }}</text>
+        </view>
+        <!--
+          2026-10-21（P4-5）：放弃入口。
+          此前体力在开战时就扣了，而页面**没有**任何放弃路径 ——
+          中途退出等于「什么都没发生，但资源没了」。
+        -->
+        <view
+          v-if="!settled || (settleResult && settleResult.error)"
+          class="abandon-btn"
+          role="button"
+          tabindex="0"
+          :aria-disabled="String(abandoning)"
+          @click="abandon"
+          @keydown.enter="abandon($event)"
+          @keydown.space.prevent="abandon($event)"
+        >
+          <Icon name="flag" :size="26" />
+          <text>{{ abandoning ? '处理中…' : '放弃' }}</text>
+        </view>
+        <!-- 暂停（2026-10-23）：切后台会自动暂停，回来由玩家自己点继续。 -->
+        <view
+          v-if="!settled && !paused"
+          ref="pauseBtnRef"
+          class="pause-btn"
+          role="button"
+          tabindex="0"
+          aria-label="暂停"
+          @click="doPause()"
+          @keydown.enter="doPause()"
+          @keydown.space.prevent="doPause()"
+        >
+          <Icon name="pause" :size="26" />
+        </view>
+      </view>
       <view class="hud-row">
         <view class="hp-box">
           <view class="hp-line">
@@ -126,110 +230,6 @@
           <text class="r24-ai-basis">依据：敌人 stacks 元素层 × REACTION_PAIRS(源自引擎 lookupReaction) 派生；只读快照不进 replay_hash</text>
           <text class="r24-ai-cta">去释放对应元素技能 →</text>
           <text class="r24-ai-honesty">辅助预判非伤害承诺，实际触发取决于释放顺序/命中/层数，权威以 replay_hash 为准</text>
-        </view>
-      </view>
-      <view class="hud-row hud-row-controls">
-        <!-- 音效开关（2026-10-23）：放在战斗 HUD 而不是设置页 —— 玩家想静音
-             的时刻几乎总是"正在打"，让他退出战斗去找设置等于把开关藏起来。 -->
-        <view
-          class="mute-chip"
-          role="button"
-          tabindex="0"
-          :aria-label="muted ? '取消静音' : '静音'"
-          @click="toggleMute"
-          @keydown.enter="toggleMute"
-          @keydown.space.prevent="toggleMute"
-        >
-          <Icon :name="muted ? 'volume-off' : 'volume-on'" :size="30" />
-        </view>
-        <!--
-          战场图例（2026-11-17）：画布底部的热量条与技能槽此前只有颜色块，
-          没有任何语义说明（用户反馈「红蓝黄块看不出是干嘛的」）。
-          图例遮罩逐项解释 HUD 元素、热量档位、技能槽读法与全部反应链。
-          打开图例会暂停战斗，关闭后自动继续（R3 实测发现阅读期间怪还在走）；暂停不污染回放哈希。
-        -->
-        <!-- 第六批 R70：首次进战斗给图例按钮一个呼吸提示，读过一次后记住，不再打扰 -->
-        <view
-          ref="helpChipRef"
-          class="help-chip"
-          :class="{ on: helpVisible, 'help-first': !helpSeen }"
-          aria-label="战场图例"
-          role="button"
-          tabindex="0"
-          @click="openHelp"
-          @keydown.enter="openHelp"
-        >
-          <text>?</text>
-        </view>
-        <!--
-          倍速档位（2026-10-22）。
-          加它是因为「等一波打完」是测试时最耗时间的一件事：1× 跑完一局
-          要几分钟，改一行数值就得重跑一次。
-          倍速只压缩等待，不改模拟 —— 理由见 render/canvas.ts 的
-          `BATTLE_SPEED_STEPS`（动 TICK_MS 会毁掉 I-6 的可重放性）。
-        -->
-        <view v-if="!settled" class="speed-row">
-          <view
-            v-for="s in SPEED_STEPS"
-            :key="s"
-            class="speed-chip"
-            :class="{ on: speed === s }"
-            role="button"
-            tabindex="0"
-            :aria-label="`倍速 ${s} 倍`"
-            :aria-pressed="String(speed === s)"
-            @click="setSpeed(s)"
-            @keydown.enter="setSpeed(s)"
-            @keydown.space.prevent="setSpeed(s)"
-          >{{ s }}×</view>
-        </view>
-        <view class="hud-spacer" />
-        <!-- 2026-10-21（P6-4）：拿不到 canvas 时明确告诉玩家（此前静默降级）。
-             t6 P1-3：给出原因与「重试渲染」入口，战斗逻辑继续，不重启战斗。 -->
-        <view v-if="renderMode === 'fallback'" class="mode-note">
-          <text>画布暂不可用，战斗逻辑继续</text>
-          <text
-            v-if="engine && !settled"
-            class="mode-retry"
-            role="button"
-            tabindex="0"
-            :aria-disabled="String(retryingRender)"
-            @click="retryRender()"
-            @keydown.enter="retryRender()"
-            @keydown.space.prevent="retryRender()"
-          >{{ retryingRender ? '重试中…' : '重试渲染' }}</text>
-        </view>
-        <!--
-          2026-10-21（P4-5）：放弃入口。
-          此前体力在开战时就扣了，而页面**没有**任何放弃路径 ——
-          中途退出等于「什么都没发生，但资源没了」。
-        -->
-        <view
-          v-if="!settled || (settleResult && settleResult.error)"
-          class="abandon-btn"
-          role="button"
-          tabindex="0"
-          :aria-disabled="String(abandoning)"
-          @click="abandon"
-          @keydown.enter="abandon($event)"
-          @keydown.space.prevent="abandon($event)"
-        >
-          <Icon name="flag" :size="26" />
-          <text>{{ abandoning ? '处理中…' : '放弃' }}</text>
-        </view>
-        <!-- 暂停（2026-10-23）：切后台会自动暂停，回来由玩家自己点继续。 -->
-        <view
-          v-if="!settled && !paused"
-          ref="pauseBtnRef"
-          class="pause-btn"
-          role="button"
-          tabindex="0"
-          aria-label="暂停"
-          @click="doPause()"
-          @keydown.enter="doPause()"
-          @keydown.space.prevent="doPause()"
-        >
-          <Icon name="pause" :size="26" />
         </view>
       </view>
 
@@ -3287,18 +3287,12 @@ onShareAppMessage(() =>
   pointer-events: auto;
 }
 
-/* 顶部信息条内部滚动时，主读数与控制行始终可见（R1：进度/暂停不能被详情挤出视口）。
-   两行都留在文档流里，只做 sticky，不覆盖画布。 */
-.overlay-top > .hud-row:first-child {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: var(--bg);
-}
+/* t18：倍速/暂停等控制行位于战斗场最上面，内部滚动时 sticky 顶部常驻；
+   主读数与说明栏（r27/r24/反应流/图例）按其下方自然顺序排布，不覆盖画布。 */
 .overlay-top > .hud-row-controls {
   position: sticky;
-  bottom: 0;
-  z-index: 3;
+  top: 0;
+  z-index: 4;
   background: var(--bg);
 }
 
@@ -3493,10 +3487,7 @@ onShareAppMessage(() =>
     padding: 4px 8px;
     gap: 3px;
   }
-  /* 控制按钮排在主读数之后、可滚动详情之前，矮视口首屏即可暂停/切倍速 */
-  .overlay-top > .hud-row:first-child { order: 1; }
-  .overlay-top > .hud-row-controls { order: 2; }
-  .overlay-top > * { order: 3; }
+  /* t18：控制行已在 DOM 中置顶并 sticky top:0，矮视口同样首屏可见，无需 order 重排 */
   .hud-row { gap: 3px 5px; }
   .hp-box { min-width: 0; padding: 3px 8px; }
   .hp-line { gap: 6px; }

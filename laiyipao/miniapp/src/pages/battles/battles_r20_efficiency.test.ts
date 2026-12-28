@@ -100,7 +100,7 @@ describe('R20 battles.vue 服务端全量效率趋势卡', () => {
     expect(bars.map((b) => b.attributes('data-r20-bucket'))).toEqual(['2026-11-23', '2026-11-24'])
     expect(card.text()).toContain('2026-10-25')
     expect(card.text()).toContain('2026-11-24')
-    expect(card.text()).toContain('辅助诊断非权威结算依据，权威请看 replay_hash')
+    expect(card.text()).toContain('近 30 天 battle_records 聚合')
   })
 
   it('空态：battles=0 逐字显示无记录，不画趋势条不造 AI 结论', async () => {
@@ -149,8 +149,8 @@ describe('R20 battles.vue 服务端全量效率趋势卡', () => {
     expect(ai.exists()).toBe(true)
     expect(ai.text()).toContain('AI')
     expect(ai.text()).toContain('65.0%')
-    expect(ai.text()).toContain('数据来自全量battle_records近30天')
-    expect(ai.text()).toContain('近 30 天 battle_records 的 shots/hits/heat_max 聚合')
+    expect(ai.text()).toContain('近 30 天 battle_records 聚合')
+    expect(ai.text()).toContain('辅助诊断非权威，权威请看 replay_hash')
     const cta = ai.find('[data-r20-cta]')
     expect(cta.text()).toBe('去战斗→')
     await cta.trigger('click')
