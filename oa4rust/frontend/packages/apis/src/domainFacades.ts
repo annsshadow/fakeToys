@@ -511,6 +511,65 @@ export const attendanceService = {
     guardEnvelope(api.post('/attendance/assemble/control/v2/detail/statistic/export/filter', body)),
 }
 
+// JPush 运维门面：设备/模板/推送实体读写均经 guardEnvelope 拦截 HTTP 200 + type:error 假成功，
+// 所有端点与请求体形状与 JPushApp.vue 原有裸 api.* 调用逐条保持一致。
+export const jpushService = {
+  listDevices: () => guardEnvelope(api.get('/jpush/device/list')),
+  listTemplates: () => guardEnvelope(api.get('/jpush/template/list')),
+  getDevice: (id: string) => guardEnvelope(api.get(`/jpush/device/${encodeURIComponent(id)}`)),
+  getTemplate: (id: string) => guardEnvelope(api.get(`/jpush/template/${encodeURIComponent(id)}`)),
+  getCoreDevice: (id: string) => guardEnvelope(api.get(`/jpush/core/entity/device/${encodeURIComponent(id)}`)),
+  getCoreTemplate: (id: string) => guardEnvelope(api.get(`/jpush/core/entity/template/${encodeURIComponent(id)}`)),
+  listCoreDevices: () => guardEnvelope(api.get('/jpush/core/entity/device/list')),
+  listCoreTemplates: () => guardEnvelope(api.get('/jpush/core/entity/template/list')),
+  listPushEntities: () => guardEnvelope(api.get('/jpush_assemble_control/list/jpushs')),
+  getPushEntity: (id: string) => guardEnvelope(api.get(`/jpush_assemble_control/get/jpush/${encodeURIComponent(id)}`)),
+  getPushAlias: (id: string) => guardEnvelope(api.get(`/jpush/get/${encodeURIComponent(id)}`)),
+  listPushAlias: () => guardEnvelope(api.get('/jpush/list')),
+  getAssembleConfig: () => guardEnvelope(api.get('/jpush/assemble/control/config')),
+  getControlConfig: () => guardEnvelope(api.get('/jpush_assemble_control/get/control/config')),
+  listControlApps: () => guardEnvelope(api.get('/jpush_assemble_control/list/control/apps')),
+  checkDevice: (deviceName: string, deviceType: string, pushType: string) =>
+    guardEnvelope(api.get(`/jpush_assemble_control/device/check/${deviceName}/${deviceType}/${pushType}`)),
+  getPushTypeConfig: () => guardEnvelope(api.get('/jpush_assemble_control/device/config/push/type')),
+  unbindNew: (deviceName: string, deviceType: string, pushType: string) =>
+    guardEnvelope(api.get(`/jpush_assemble_control/device/unbind/new/${deviceName}/${deviceType}/${pushType}`)),
+  createPush: (title: string, content: string) => guardEnvelope(api.post('/jpush/create', { title, content })),
+  savePush: (id: string, body: { title: string }) =>
+    guardEnvelope(api.post(`/jpush/save/${encodeURIComponent(id)}`, body)),
+  deletePush: (id: string) => guardEnvelope(api.post(`/jpush/delete/${encodeURIComponent(id)}`, {})),
+  bindDevice: (deviceName: string) =>
+    guardEnvelope(api.post('/jpush_assemble_control/device/bind', { deviceName })),
+  unbindAllPersonDevices: () =>
+    guardEnvelope(api.post('/jpush_assemble_control/device/admin/unbind/all/person', {})),
+  unbindDevice: (deviceName: string, deviceType: string) =>
+    guardEnvelope(
+      api.delete(
+        `/jpush_assemble_control/device/unbind/${encodeURIComponent(deviceName)}/${encodeURIComponent(deviceType)}`,
+      ),
+    ),
+  registerCoreDevice: (body: { userId: string; platform: string; token: string }) =>
+    guardEnvelope(api.post('/jpush/core/entity/device/create', body)),
+  deleteCoreDevice: (id: string) =>
+    guardEnvelope(api.delete(`/jpush/core/entity/device/${encodeURIComponent(id)}`)),
+  sendMessage: () => guardEnvelope(api.post('/jpush_assemble_control/message/send', {})),
+  sendTestMessage: () => guardEnvelope(api.post('/jpush_assemble_control/message/test/send', {})),
+  sendWxTemplateTest: (person: string, body: { template_id: string; content: string }) =>
+    guardEnvelope(api.post(`/mpweixin/menu/test/send/to/${encodeURIComponent(person)}`, body)),
+  bindControlDevice: (body: { deviceName: string; deviceType: string; pushType: string }) =>
+    guardEnvelope(api.post('/jpush/assemble/control/device/bind', body)),
+}
+
+// 日志审计与全局搜索门面：统一经 guardEnvelope 拦截 type=error，保留原双信封解包形状与取消信号。
+export const logService = {
+  list: () => guardEnvelope(api.get('/log/list')),
+}
+
+export const searchService = {
+  queryView: (key: string, options?: { signal?: AbortSignal }) =>
+    guardEnvelope(api.post('/queryview/search', { key }, options)),
+}
+
 // SDK 下载 URL 解析的门面读取口（只暴露路径解析，不暴露裸 api 客户端）。
 export const downloadFacade = {
   resolveUrl: (path: string) => api.resolveDownloadUrl(path),
@@ -533,6 +592,9 @@ Object.assign(apis, {
   settings: settingsService,
   personal: personalService,
   attendance: attendanceService,
+  jpush: jpushService,
+  log: logService,
+  search: searchService,
   download: downloadFacade,
 })
 

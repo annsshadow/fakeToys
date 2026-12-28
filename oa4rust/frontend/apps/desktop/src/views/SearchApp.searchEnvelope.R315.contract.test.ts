@@ -32,7 +32,9 @@ describe('SearchApp 搜索接线契约（R315 D1）', () => {
   const body = doSearchBody(src)
 
   it('真调用：搜索端点与 Runner 仍在 doSearch 内', () => {
-    expect(body).toMatch(/api\.post\(\s*'\/queryview\/search'/)
+    expect(body).toMatch(/searchService\.queryView\(/)
+    expect(readFileSync(fileURLToPath(new URL('../../../../packages/apis/src/domainFacades.ts', import.meta.url)), 'utf8'))
+      .toMatch(/queryView:\s*\(key: string, options\?: \{ signal\?: AbortSignal \}\)\s*=>\s*guardEnvelope\(api\.post\('\/queryview\/search'/)
     expect(body).toMatch(/searchRun\.run\(/)
   })
 })

@@ -110,8 +110,11 @@ async function mountViewer() {
 
 describe('R55 日志审计页双信封解包修复 + jsdom 活断言', () => {
   it('1 三点实证：门面直连 → 唯一注册 → 全列序列化，双信封有据', () => {
-    expect(src(), '门面直连端点，无 domainFacades 中间层').toContain("api.get(listEp)")
-    expect(src(), '端点字面量').toContain("const listEp = '/log/list'")
+    expect(src(), '经 logService 门面读取，无裸 api.*').toContain('await logService.list()')
+    expect(
+      readFileSync(resolve(import.meta.dirname, '../../../../packages/apis/src/domainFacades.ts'), 'utf8'),
+      '门面端点字面量',
+    ).toContain("list: () => guardEnvelope(api.get('/log/list'))")
     expect(API_TS, 'sdk get 返回 ApiResponse').toContain('get<T>(path: string, options?: ApiRequestOptions): Promise<ApiResponse<T>>')
     expect(ROUTES_RS, '唯一注册').toContain('.route("/log/list", get(log_list))')
     // t272（C4 管理面授权）给这个只读端点加了会话 + 管理员门，签名从单行

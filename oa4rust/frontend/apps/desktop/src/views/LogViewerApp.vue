@@ -76,11 +76,11 @@
   </div>
 </template>
 <script setup lang="ts">
-import { api } from '@oa4rust/sdk'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { DataTable } from '@oa4rust/ui'
 import type { TableColumn } from '@oa4rust/ui'
+import { logService } from '../../../../packages/apis/src/domainFacades'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
 import { useListError } from './listQuery'
@@ -111,7 +111,6 @@ function columnLabel(value: unknown, absent: string, empty: string): string {
   return text === '' ? empty : text
 }
 
-const listEp = '/log/list'
 const qk = ['LogViewer', 'list']
 
 const search = ref('')
@@ -129,7 +128,7 @@ const { data, isError, error } = useQuery({
   queryFn: async () => {
     loading.value = true
     try {
-      const r = (await api.get(listEp)) as unknown as { data?: unknown }
+      const r = (await logService.list()) as unknown as { data?: unknown }
       const list = (r?.data as { data?: unknown } | null | undefined)?.data ?? r?.data ?? []
       return Array.isArray(list) ? (list as Item[]) : []
     } finally {

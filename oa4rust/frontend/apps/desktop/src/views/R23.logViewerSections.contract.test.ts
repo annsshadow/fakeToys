@@ -73,8 +73,8 @@ describe('R23 日志查看器语义分区 IA（页面标题与刷新 → 日志�
   it('script 关键逻辑与 style B5 令牌段逐字保留', () => {
     const s = src()
     for (const anchor of [
-      "import { api } from '@oa4rust/sdk'",
-      "const listEp = '/log/list'",
+      "import { logService } from '../../../../packages/apis/src/domainFacades'",
+      'await logService.list()',
       "const search = ref('')",
       'const { loadError, reload } = useListError({',
       'const filtered = computed(() =>',
