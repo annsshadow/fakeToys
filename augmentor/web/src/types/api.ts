@@ -888,6 +888,8 @@ export interface TranslateResponse {
   output_file: string | null
   failed: number
   failed_indices: number[]
+  skipped: number
+  skipped_indices: number[]
   errors: TranslateErrorSample[]
   errors_truncated: boolean
   token_usage: TokenUsage
