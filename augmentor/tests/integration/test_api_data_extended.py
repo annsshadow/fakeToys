@@ -184,10 +184,29 @@ class TestAnalyzeVisualize:
         assert response.status_code == 200
         assert "coverage_analysis" in response.json()
 
-    def test_visualize_returns_charts(self, client, sample_file):
+    def test_visualize_returns_charts(self, client, sample_file, pipeline, tmp_path):
+        pipeline.visualizer.generate_all_visualizations = (
+            lambda items, **kwargs: {
+                "wordcloud": str(tmp_path / "visualizations" / "wordcloud.png")
+            }
+        )
         response = client.post(f"/api/visualize/{sample_file}")
         assert response.status_code == 200
-        assert "charts" in response.json()
+        charts = response.json()["charts"]
+        assert "wordcloud" in charts
+
+    def test_visualize_returns_503_when_dependencies_missing(
+        self, client, sample_file, pipeline
+    ):
+        from augmentor.exceptions import VisualizationError
+
+        def _missing(items, **kwargs):
+            raise VisualizationError("缺少可视化依赖：matplotlib")
+
+        pipeline.visualizer.generate_all_visualizations = _missing
+        response = client.post(f"/api/visualize/{sample_file}")
+        assert response.status_code == 503
+        assert "matplotlib" in response.json()["detail"]
 
 
 class TestDemoData:

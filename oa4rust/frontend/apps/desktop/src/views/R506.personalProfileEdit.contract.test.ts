@@ -35,6 +35,17 @@ vi.mock('@oa4rust/sdk', () => ({
     post: () => Promise.resolve({ type: 'success', data: {} }),
     upload: () => Promise.resolve({ type: 'success', data: {} }),
   },
+  ApiError: class ApiError extends Error {
+    status = 0
+    payload?: unknown
+    constructor(message: string, status = 0, payload?: unknown) {
+      super(message)
+      this.status = status
+      this.payload = payload
+    }
+  },
+  extractErrorMessage: (payload: any) =>
+    payload?.type === 'error' ? String(payload?.message ?? payload?.prompt ?? '') : '',
   useSession: () => ({
     state: { user: { name: 'admin', unique: 'admin', mobile: '', email: '' } },
     init: (force?: boolean) => {

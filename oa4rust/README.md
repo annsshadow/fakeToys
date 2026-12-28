@@ -4,7 +4,7 @@ OA4Rust 三端 monorepo 根：服务端、桌面 Web 端、移动端共用一个
 
 ```
 oa4rust/
-├── backend/     # 🦀 Rust 后端（axum workspace，96 crates，含 migrations/deploy）
+├── backend/     # 🦀 Rust 后端（axum workspace，75 crates，含 migrations/deploy）
 ├── frontend/    # 🖥️ 桌面 Web 端（Vue3 + Vite）与共享包（packages/{apis,sdk,ui,locales}）
 ├── mobile/      # 📱 移动端（uni-app：H5 / 微信小程序 / 原生 App）
 ├── package.json / pnpm-workspace.yaml   # 前端 workspace 根（frontend + mobile 同一 workspace）

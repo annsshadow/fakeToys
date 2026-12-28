@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from augmentor.exceptions import VisualizationError
 from augmentor.visualizer import DataVisualizer
 
 
@@ -100,37 +101,84 @@ def fake_wordcloud(monkeypatch):
     return wordcloud_module
 
 
+@pytest.fixture
+def fake_sklearn(monkeypatch):
+    """注入最小假 sklearn（TfidfVectorizer / TSNE），不依赖真实安装"""
+    sklearn_module = types.ModuleType("sklearn")
+    feature_extraction = types.ModuleType("sklearn.feature_extraction")
+    text_module = types.ModuleType("sklearn.feature_extraction.text")
+    text_module.TfidfVectorizer = type("TfidfVectorizer", (), {
+        "__init__": lambda self, **kw: None,
+        "fit_transform": lambda self, X: type("FakeMatrix", (), {
+            "toarray": lambda self: np.array([[1.0, 0.0], [0.0, 1.0]])
+        })()
+    })
+    manifold = types.ModuleType("sklearn.manifold")
+    manifold.TSNE = type("TSNE", (), {
+        "__init__": lambda self, **kw: None,
+        "fit_transform": lambda self, X: np.array([[0.0, 0.0], [1.0, 1.0]])
+    })
+    monkeypatch.setitem(sys.modules, "sklearn", sklearn_module)
+    monkeypatch.setitem(sys.modules, "sklearn.feature_extraction", feature_extraction)
+    monkeypatch.setitem(sys.modules, "sklearn.feature_extraction.text", text_module)
+    monkeypatch.setitem(sys.modules, "sklearn.manifold", manifold)
+    return sklearn_module
+
+
 class TestFallbackWithoutDependencies:
-    def test_wordcloud_returns_empty_when_missing(self, tmp_path):
-        if not _module_missing("wordcloud"):
-            pytest.skip("wordcloud 已安装，无法测试缺失降级路径")
-        visualizer = DataVisualizer(output_dir=str(tmp_path))
-        assert visualizer.generate_wordcloud([{"instruction": "你好"}]) == ""
+    """缺依赖时必须显式失败，而不是静默回空串/空字典"""
 
-    def test_length_distribution_returns_empty_when_missing(self, tmp_path):
-        if not _module_missing("matplotlib"):
-            pytest.skip("matplotlib 已安装，无法测试缺失降级路径")
+    def test_wordcloud_raises_when_missing(self, tmp_path, monkeypatch):
         visualizer = DataVisualizer(output_dir=str(tmp_path))
-        assert visualizer.generate_length_distribution([{"instruction": "你好"}]) == ""
+        monkeypatch.setattr(visualizer, "_load_wordcloud", lambda: None)
+        with pytest.raises(VisualizationError, match="wordcloud"):
+            visualizer.generate_wordcloud([{"instruction": "你好"}])
 
-    def test_quality_distribution_returns_empty_when_missing(self, tmp_path):
-        if not _module_missing("matplotlib"):
-            pytest.skip("matplotlib 已安装，无法测试缺失降级路径")
+    def test_length_distribution_raises_when_missing(self, tmp_path, monkeypatch):
         visualizer = DataVisualizer(output_dir=str(tmp_path))
-        assert visualizer.generate_quality_distribution([0.5, 0.8]) == ""
+        monkeypatch.setattr(visualizer, "_load_matplotlib", lambda: None)
+        with pytest.raises(VisualizationError, match="matplotlib"):
+            visualizer.generate_length_distribution([{"instruction": "你好"}])
 
-    def test_timeline_returns_empty_when_missing(self, tmp_path):
-        if not _module_missing("matplotlib"):
-            pytest.skip("matplotlib 已安装，无法测试缺失降级路径")
+    def test_quality_distribution_raises_when_missing(self, tmp_path, monkeypatch):
         visualizer = DataVisualizer(output_dir=str(tmp_path))
-        assert visualizer.generate_timeline([{"timestamp": "t1", "count": 1}]) == ""
+        monkeypatch.setattr(visualizer, "_load_matplotlib", lambda: None)
+        with pytest.raises(VisualizationError, match="matplotlib"):
+            visualizer.generate_quality_distribution([0.5, 0.8])
 
-    def test_generate_all_visualizations_returns_empty_mapping(self, tmp_path):
-        if not (_module_missing("matplotlib") and _module_missing("wordcloud")):
-            pytest.skip("可视化依赖已安装，无法测试缺失降级路径")
+    def test_timeline_raises_when_missing(self, tmp_path, monkeypatch):
         visualizer = DataVisualizer(output_dir=str(tmp_path))
-        result = visualizer.generate_all_visualizations([{"instruction": "你好"}], scores=[0.5])
-        assert result == {}
+        monkeypatch.setattr(visualizer, "_load_matplotlib", lambda: None)
+        with pytest.raises(VisualizationError, match="matplotlib"):
+            visualizer.generate_timeline([{"timestamp": "t1", "count": 1}])
+
+    def test_generate_all_raises_before_writing_when_deps_missing(self, tmp_path, monkeypatch):
+        visualizer = DataVisualizer(output_dir=str(tmp_path))
+        monkeypatch.setattr(visualizer, "_load_wordcloud", lambda: None)
+        monkeypatch.setattr(visualizer, "_load_matplotlib", lambda: None)
+        monkeypatch.setitem(sys.modules, "sklearn", None)
+        with pytest.raises(VisualizationError) as excinfo:
+            visualizer.generate_all_visualizations([{"instruction": "你好"}], scores=[0.5])
+        message = str(excinfo.value)
+        assert "wordcloud" in message
+        assert "matplotlib" in message
+        assert "scikit-learn" in message
+        assert list(tmp_path.iterdir()) == [], "缺依赖时必须在写任何图之前失败"
+
+    def test_partial_dependency_gap_is_still_explicit(
+        self, tmp_path, monkeypatch, fake_matplotlib
+    ):
+        """matplotlib 在、wordcloud 缺：仍显式失败，且只点名缺的那一只"""
+        visualizer = DataVisualizer(output_dir=str(tmp_path))
+        monkeypatch.setattr(visualizer, "_load_wordcloud", lambda: None)
+        with pytest.raises(VisualizationError) as excinfo:
+            visualizer.generate_all_visualizations(
+                [{"instruction": "你好"}],
+                types=["wordcloud", "length_distribution"],
+            )
+        assert "wordcloud" in str(excinfo.value)
+        assert "matplotlib" not in str(excinfo.value)
+        assert list(tmp_path.iterdir()) == []
 
     def test_output_dir_is_created(self, tmp_path):
         target = tmp_path / "nested" / "viz"
@@ -203,14 +251,14 @@ class TestChartsWithFakeMatplotlib:
         assert "plot" in call_names
         assert "set_xticklabels" in call_names
 
-    def test_topic_cluster_returns_empty_without_sklearn(self, tmp_path, fake_matplotlib):
-        if not _module_missing("sklearn"):
-            pytest.skip("sklearn 已安装，该分支会走真实聚类")
+    def test_topic_cluster_raises_without_sklearn(self, tmp_path, fake_matplotlib, monkeypatch):
+        monkeypatch.setitem(sys.modules, "sklearn", None)
         visualizer = DataVisualizer(output_dir=str(tmp_path))
-        assert visualizer.generate_topic_cluster([{"instruction": "你好"}]) == ""
+        with pytest.raises(VisualizationError, match="scikit-learn"):
+            visualizer.generate_topic_cluster([{"instruction": "你好"}])
 
     def test_generate_all_visualizations_collects_existing_files(
-        self, tmp_path, fake_matplotlib, fake_wordcloud
+        self, tmp_path, fake_matplotlib, fake_wordcloud, fake_sklearn
     ):
         visualizer = DataVisualizer(output_dir=str(tmp_path))
         result = visualizer.generate_all_visualizations(
@@ -218,13 +266,17 @@ class TestChartsWithFakeMatplotlib:
             scores=[0.6, 0.9],
         )
 
-        # sklearn 缺失导致话题聚类跳过，其余三项应全部产出
-        assert set(result) == {"wordcloud", "length_distribution", "quality_distribution"}
+        assert set(result) == {
+            "wordcloud",
+            "length_distribution",
+            "topic_cluster",
+            "quality_distribution",
+        }
         for path in result.values():
             assert Path(path).exists()
 
     def test_generate_all_visualizations_without_scores(
-        self, tmp_path, fake_matplotlib, fake_wordcloud
+        self, tmp_path, fake_matplotlib, fake_wordcloud, fake_sklearn
     ):
         visualizer = DataVisualizer(output_dir=str(tmp_path))
         result = visualizer.generate_all_visualizations([{"instruction": "租金"}])

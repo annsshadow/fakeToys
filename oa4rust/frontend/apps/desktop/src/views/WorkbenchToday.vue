@@ -44,6 +44,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { describeListError } from './listQuery'
 import { formatBusinessDateTime } from '../utils/date'
+import { unwrapPage } from '../utils/pageEnvelope'
 
 type RoleKey = '员工' | '主管' | '管理员' | 'IT'
 const session = useSession()
@@ -56,26 +57,24 @@ function detectRole(roles: string[]): RoleKey {
   return '员工'
 }
 const roleLabel = computed<RoleKey>(() => detectRole(session.state.user?.roles ?? []))
+/** 只放有真实数据源的卡片；schedule/teamTodo/attendance/systemHealth 无 query，恒为「—」，已移除。 */
 const ROLE_CARDS: Record<RoleKey, string[]> = {
-  '员工': ['todo', 'unread', 'started', 'notice', 'schedule'],
-  '主管': ['todo', 'unread', 'notice', 'schedule', 'teamTodo', 'attendance'],
+  '员工': ['todo', 'unread', 'started', 'notice'],
+  '主管': ['todo', 'unread', 'notice'],
   '管理员': ['todo', 'unread', 'notice', 'pendingContent'],
-  'IT': ['todo', 'unread', 'notice', 'systemHealth'],
+  'IT': ['todo', 'unread', 'notice'],
 }
 const roleCards = computed<string[]>(() => ROLE_CARDS[roleLabel.value])
 // R613：后端 task/list/my/paging 的 legacy_success 信封里已带真实总数 COUNT(*)，
 // 之前 queryFn 只回数组，导致「待我处理」卡把当前页行数（≤20）当总数显示。
-// 这里同时返回 rows 与 total：total 按 count → data.total → 根 total → 根 count 四层回退
-// （真机后端是单信封 { data: [数组], count }，count 与 data 平级，必须兜住 r.count），
+// 统一交由 unwrapPage 拆解（count → data.total → 根 total → 根 count，
+// 真机单信封 { data: [数组], count } 的根级 count 由同一处兜住），
 // 取不到数字时置 null（卡片保留占位符「—」），绝不把 rows.length 冒充成总数。
 const todos = useQuery({
   queryKey: ['r4', 'workbench', 'todos'],
   queryFn: async () => {
-    const r: any = await workbenchService.listMyTodos(1, 20)
-    const raw = r?.data?.data ?? r?.data ?? []
-    const rows = Array.isArray(raw) ? raw : []
-    const total = r?.data?.count ?? r?.data?.total ?? r?.total ?? r?.count
-    return { rows, total: typeof total === 'number' && Number.isFinite(total) ? total : null }
+    const response = await workbenchService.listMyTodos(1, 20)
+    return unwrapPage(response)
   },
 })
 /** 待办卡每页条数：与 listMyTodos(1, 20) 的 20 一致。 */
@@ -90,14 +89,21 @@ function todoCardValue(state?: { rows: unknown[]; total: number | null }): numbe
   if (state.total !== null) return state.total
   return state.rows.length >= TODO_PAGE_SIZE ? `${TODO_PAGE_SIZE}+` : null
 }
-const unread = useQuery({ queryKey: ['r4', 'workbench', 'unread'], queryFn: async () => { const r: any = await workbenchService.unreadCount(); return typeof r?.data?.count === 'number' ? r.data.count : null }, staleTime: 15_000 })
+const unread = useQuery({
+  queryKey: ['r4', 'workbench', 'unread'],
+  queryFn: async () => {
+    const r: any = await workbenchService.noticeUnreadCount()
+    return typeof r?.data?.count === 'number' ? r.data.count : null
+  },
+  staleTime: 15_000,
+})
 // t402：`workbenchService.countStarted()` 打的是 /work/count/currentperson，而后端
 // /work/count/{credential} 把 credential 当 xcreatorPerson 直接进 SQL（work.rs:32-46），
 // 于是恒为 0（除非真有人叫 currentperson）。改用同一权威数据源：我发起的 work 分页端点
 // 的 legacy 信封 count（approvalTaskService.listStarted 已包该端点）。
-const started = useQuery({ queryKey: ['r4', 'workbench', 'started'], queryFn: async () => { const r: any = await approvalTaskService.listStarted(); const total = r?.data?.count ?? r?.count ?? r?.data?.total; return typeof total === 'number' && Number.isFinite(total) ? total : null } })
-const notices = useQuery({ queryKey: ['r4', 'workbench', 'notices'], queryFn: async () => { const r: any = await workbenchService.listRecentMessages(5); const l = r?.data?.data ?? r?.data ?? []; return Array.isArray(l) ? l : [] } })
-const pendingContent = useQuery({ queryKey: ['r4', 'workbench', 'pendingContent'], queryFn: async () => { const r: any = await contentCenterService.listForReview(); const l = r?.data?.data ?? r?.data ?? []; if (!Array.isArray(l)) return 0; return l.filter((row: any) => { const s = String(row?.status ?? ''); return s === 'draft' || s === '' }).length } })
+const started = useQuery({ queryKey: ['r4', 'workbench', 'started'], queryFn: async () => { const response = await approvalTaskService.listStarted(); return unwrapPage(response).total } })
+const notices = useQuery({ queryKey: ['r4', 'workbench', 'notices'], queryFn: async () => unwrapPage(await workbenchService.listNotice(1, 5)).rows })
+const pendingContent = useQuery({ queryKey: ['r4', 'workbench', 'pendingContent'], queryFn: async () => { const response = await contentCenterService.listForReview(); return unwrapPage(response).rows.filter((row: any) => { const s = String(row?.status ?? ''); return s === 'draft' || s === '' }).length } })
 const loadError = computed(() => { const f = [todos, unread, started, notices, pendingContent].find((q) => q.isError.value); return f ? describeListError('今日概览数据加载失败', f.error.value) : '' })
 const qc = useQueryClient()
 function reload(): void { void qc.invalidateQueries({ queryKey: ['r4', 'workbench'] }) }

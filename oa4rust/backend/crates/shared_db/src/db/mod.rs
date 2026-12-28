@@ -201,6 +201,31 @@ fn with_statement_timeout(url: &str, ms: u128) -> String {
     parsed.to_string()
 }
 
+/// 给连接 URL 追加 sqlx 的 `options[timezone]=UTC`；sqlx 会把它翻译成 PG
+/// 启动参数 `-c timezone=UTC`。无时区 `TIMESTAMP` 列 + 882 处 `NOW()` 依赖
+/// 会话时区为 UTC（t999 审计），把部署前提钉进连接本身而非数据库默认值。
+/// URL 解析失败时原样返回，由后续连接流程统一报错。
+fn with_session_timezone(url: &str) -> String {
+    let Ok(mut parsed) = url::Url::parse(url) else {
+        return url.to_string();
+    };
+    parsed
+        .query_pairs_mut()
+        .append_pair("options[timezone]", "UTC");
+    parsed.to_string()
+}
+
+/// PG 启动参数（libpq `options` 同义）：固定会话时区 UTC，并可选带
+/// statement_timeout。tokio-postgres 的 `Config::options` 是覆盖而非追加，
+/// 所以两者必须拼进同一个字符串。
+fn pg_startup_options(statement_timeout: Option<Duration>) -> String {
+    let mut opts = vec!["-c timezone=UTC".to_string()];
+    if let Some(timeout) = statement_timeout {
+        opts.push(format!("-c statement_timeout={}", timeout.as_millis()));
+    }
+    opts.join(" ")
+}
+
 /// rustls TLS connector（webpki 系统根证书集合）。仅 `DB_TLS` 开启时构造。
 ///
 /// 显式指定 ring provider（不依赖进程级默认 provider 的解析），
@@ -284,11 +309,9 @@ pub async fn create_pool_with_url(database_url: String) -> Result<Pool, DbError>
         .password(password)
         .dbname(dbname);
 
-    // R26：单条 SQL 的服务端上界。走 startup options（libpq 同义），
-    // 每个新建连接都会带上；`0` 表示不限制（与 resolve_seconds 口径一致）。
-    if let Some(timeout) = pool_cfg.statement_timeout {
-        cfg.options(format!("-c statement_timeout={}", timeout.as_millis()));
-    }
+    // 会话时区固定 UTC（t999），并带上 R26 的 statement_timeout 服务端上界；
+    // 走 startup options（libpq 同义），每个新建连接都会带上。
+    cfg.options(pg_startup_options(pool_cfg.statement_timeout));
 
     let mgr = if pool_cfg.tls {
         Manager::new(cfg, rustls_connector())
@@ -437,6 +460,8 @@ pub async fn create_sea_orm_pool_with_url(
     if let Some(timeout) = pool_cfg.statement_timeout {
         database_url = with_statement_timeout(&database_url, timeout.as_millis());
     }
+    // 与 deadpool 池同源：会话时区固定 UTC（t999）。
+    database_url = with_session_timezone(&database_url);
 
     let mut options = ConnectOptions::new(database_url);
     options
@@ -624,6 +649,30 @@ mod pool_config_tests {
         );
         // 解析不了的 URL 原样返回（后续连接阶段统一报错）。
         assert_eq!(with_statement_timeout("not a url", 100), "not a url");
+    }
+
+    #[test]
+    fn session_timezone_forced_utc_in_both_pool_paths() {
+        // sqlx URL 路径：`options[timezone]=UTC` → 启动参数 `-c timezone=UTC`。
+        assert_eq!(
+            with_session_timezone("postgres://h:5432/db"),
+            "postgres://h:5432/db?options%5Btimezone%5D=UTC"
+        );
+        assert_eq!(
+            with_session_timezone("postgres://h:5432/db?sslmode=require"),
+            "postgres://h:5432/db?sslmode=require&options%5Btimezone%5D=UTC"
+        );
+        assert_eq!(with_session_timezone("not a url"), "not a url");
+        // 与 statement_timeout 同时存在时互不覆盖。
+        let both = with_session_timezone(&with_statement_timeout("postgres://h:5432/db", 1_000));
+        assert!(both.contains("options%5Bstatement_timeout%5D=1000"), "{both}");
+        assert!(both.contains("options%5Btimezone%5D=UTC"), "{both}");
+        // deadpool 路径：单条 options 字符串同时带时区与 statement_timeout。
+        assert_eq!(pg_startup_options(None), "-c timezone=UTC");
+        assert_eq!(
+            pg_startup_options(Some(Duration::from_millis(2_500))),
+            "-c timezone=UTC -c statement_timeout=2500"
+        );
     }
 }
 

@@ -44,6 +44,7 @@ vi.mock('@oa4rust/sdk', () => ({
     put: () => Promise.resolve({ type: 'success', data: {} }),
     delete: () => Promise.resolve({ type: 'success', data: {} }),
     upload: () => Promise.resolve({ type: 'success', data: {} }),
+    resolveDownloadUrl: (path: string) => '/oa4rust-api' + path,
   },
   ApiError: class ApiError extends Error {
     constructor(message: string, public status = 0, public payload?: unknown) {

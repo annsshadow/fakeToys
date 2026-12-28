@@ -27,7 +27,7 @@ const shellSrc = readFileSync(path.join(frontendRoot, 'packages/ui/src/component
 /** 门面 collectService 块里的「方法 路径」清单（路径保留 ${...} 原文）。 */
 function collectEndpoints(src: string): string[] {
   const start = src.indexOf('export const collectService')
-  const end = src.indexOf('Object.assign(apis', start)
+  const end = src.indexOf('export const recycleService', start)
   if (start < 0 || end < 0) return []
   const out: string[] = []
   for (const line of src.slice(start, end).split('\n')) {

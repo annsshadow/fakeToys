@@ -111,7 +111,7 @@ describe('R29 PC 抄送我的待阅视图：三分区 + 诚实降级 + 门面真
     expect(has()).toBe(true)
     // t688：返回审批 href=/approval/todo 与 router-link 结构，已由 R29.approvalCc.behavior.test.ts 的 it6 挂载断言覆盖并删除。
     expect(DONE_VIEW, 'ApprovalDoneView 历史视图被改').toContain('data-testid="approval-done-view"')
-    expect(DONE_VIEW, 'R16c 诚实说明被改').toContain('数据源暂不提供办理结果')
+    expect(DONE_VIEW, 'R16c 诚实说明被改').toContain('办理结果按服务端返回展示')
     expect(MAIN_TS, '审批待办路由被破坏').toMatch(/path: '\/approval\/todo',\s*name: 'ApprovalTodo'/)
     expect(FACADE_SRC, '门面导出被破坏').toContain('export const approvalTaskService')
   })

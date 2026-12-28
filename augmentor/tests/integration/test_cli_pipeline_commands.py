@@ -127,18 +127,26 @@ class TestPipelineCommands:
         assert "question_type_distribution" in coverage
         assert "length_distribution" in coverage
 
-    def test_visualize_dataset(self, pipeline_sandbox):
-        """visualize 在无图形依赖时需降级输出（不崩溃）"""
+    def test_visualize_dataset(self, pipeline_sandbox, monkeypatch):
+        """visualize 缺依赖时必须非 0 退出并点名缺失依赖，不静默回空字典"""
         data, cfg, tmp = pipeline_sandbox
         out_dir = tmp / "viz"
+        from augmentor.visualizer import DataVisualizer
+
+        monkeypatch.setattr(
+            DataVisualizer,
+            "_missing_dependencies",
+            lambda self, wanted, has_scores: ["matplotlib"],
+        )
         out, err, code = run_cli(
             [
                 "cli", "--config", str(cfg), "visualize",
                 "--input", str(data), "--output-dir", str(out_dir),
             ]
         )
-        assert code is None, err
-        json.loads(out)  # 输出必须是可解析 JSON
+        assert code == 1
+        assert "matplotlib" in err
+        assert out.strip() == ""
 
 
 class TestErrorPaths:

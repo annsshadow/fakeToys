@@ -74,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { api } from '@oa4rust/sdk'
+import { settingsService } from '../../../../packages/apis/src/domainFacades'
 import { computed, onMounted, ref } from 'vue'
 import { toast } from '../utils/toast'
 
@@ -115,7 +115,7 @@ const toggles = ref([
 // 装载时按本页表单类型（数字/布尔）还原。
 async function loadCfg() {
   try {
-    const r: any = await api.get('/config/system')
+    const r: any = await settingsService.getSystemConfig()
     const items: Array<{ name: string; value?: string }> = r?.data ?? []
     const map = Object.fromEntries(items.map((it) => [it.name, it.value ?? '']))
     const store = cfg.value as Record<string, unknown>
@@ -146,7 +146,7 @@ async function persistConfigs() {
   if (saving.value) return
   saving.value = true
   try {
-    await api.post('/config', { configs: buildConfigs() })
+    await settingsService.saveSystemConfig(buildConfigs())
     toast.success('系统参数已保存')
   } catch (e: any) {
     toast.error(`系统参数保存失败: ${e?.message ?? '未知错误'}`)

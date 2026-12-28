@@ -6,6 +6,7 @@
  * 桌面有 130+ 处动效，若只在个别视图写 prefers-reduced-motion，其余视图仍会
  * 对前庭敏感用户造成不适；守卫必须在全局主题层统一生效，且要收敛动画时长、
  * 迭代次数、过渡时长、平滑滚动四项（保留 transitionend 而非直接 none）。
+ * 同时兜底键盘焦点可见（WCAG 2.4.7），覆盖各视图 scoped 样式里的 outline:none。
  * 本测试钉死这条设计标准，防止后续改动把守卫或关键声明删掉而无人察觉。
  */
 import { readFileSync } from 'node:fs'
@@ -14,9 +15,18 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const frontendRoot = path.resolve(here, '../../../..')
-const themeCss = readFileSync(path.join(frontendRoot, 'packages/ui/src/theme/dark.css'), 'utf8')
+const desktopRoot = path.resolve(here, '..')
+const frontendRoot = path.resolve(desktopRoot, '../../..')
+const themeCss = readFileSync(path.join(desktopRoot, 'styles/o2-design.css'), 'utf8')
+const mainTs = readFileSync(path.join(desktopRoot, 'main.ts'), 'utf8')
 const uiIndex = readFileSync(path.join(frontendRoot, 'packages/ui/src/index.ts'), 'utf8')
+
+describe('桌面端单一令牌源', () => {
+  it('o2-design.css 经 desktop main.ts 引入，@oa4rust/ui 不再导入旧 theme 双轨', () => {
+    expect(mainTs).toMatch(/import\s+['"]\.\/styles\/o2-design\.css['"]/)
+    expect(uiIndex).not.toMatch(/import\s+['"]\.\/theme\//)
+  })
+})
 
 describe('全局主题的减少动态效果标准（WCAG 2.3.3）', () => {
   it('全局主题文件包含 prefers-reduced-motion 守卫', () => {
@@ -33,9 +43,6 @@ describe('全局主题的减少动态效果标准（WCAG 2.3.3）', () => {
     expect(block).toMatch(/scroll-behavior:\s*auto\s*!important/)
   })
 
-  it('全局主题经 ui 包入口引入，守卫对整个桌面生效', () => {
-    expect(uiIndex).toMatch(/import\s+['"]\.\/theme\/dark\.css['"]/)
-  })
 })
 
 describe('全局主题的键盘焦点可见标准（WCAG 2.4.7）', () => {

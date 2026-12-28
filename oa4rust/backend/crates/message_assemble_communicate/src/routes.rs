@@ -19,7 +19,8 @@ use crate::{
     instant_list_currentperson_noim_count_count_desc,
     instant_list_currentperson_not_consumed_count_count_asc,
     instant_list_currentperson_not_consumed_count_count_desc, instant_list_id_next_count,
-    instant_list_id_prev_count, mark_read, mass_create, mass_enable_type, mass_enable_type_get,
+    instant_list_id_prev_count, instant_notice_paging_page_size_size, instant_notice_read,
+    instant_notice_unread_count, mark_read, mass_create, mass_enable_type, mass_enable_type_get,
     mass_id, mass_id_mockdeletetoget, mass_list_id_next_count, mass_list_id_prev_count,
     message_custom_create, message_inbox_mark_read, message_inbox_paging_page_size_size,
     message_inbox_unread_count, message_list_paging_page_size_size, receive_list, send_message,
@@ -61,6 +62,10 @@ pub fn router(pool: Pool) -> Router {
         .route("/message/assemble/communicate/instant/list/currentperson/not/consumed/count/{count}/desc", get(instant_list_currentperson_not_consumed_count_count_desc))
         .route("/message/assemble/communicate/instant/list/{id}/next/{count}", get(instant_list_id_next_count))
         .route("/message/assemble/communicate/instant/list/{id}/prev/{count}", get(instant_list_id_prev_count))
+        // 站内通知（x_message_instant）：当前人列表、未读数、已读
+        .route("/message/assemble/communicate/instant/notice/paging/{page}/size/{size}", get(instant_notice_paging_page_size_size))
+        .route("/message/assemble/communicate/instant/notice/unread/count", get(instant_notice_unread_count))
+        .route("/message/assemble/communicate/instant/notice/read", post(instant_notice_read))
         // mass（POST /mass、DELETE /mass/{id}、GET enable/type、GET mockdeletetoget 均为契约动词）
         .route("/message/assemble/communicate/mass", post(mass_create))
         .route("/message/assemble/communicate/mass/enable/type", post(mass_enable_type))

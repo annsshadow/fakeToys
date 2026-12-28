@@ -104,7 +104,7 @@ describe('t14 审核写库：确认后真发 PUT /document/publish/{id}/review +
     expect(puts.length).toBe(1)
     expect(puts[0].path).toBe('/document/publish/doc-42/cancel/review')
     expect(puts[0].body).toEqual({ opinion: '退回：事实待核' })
-    expect(host.textContent).toContain('已撤销发布该文档')
+    expect(host.textContent).toContain('已退回该文档（撤销发布并恢复草稿）')
     app.unmount(); host.remove()
   })
 

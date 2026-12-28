@@ -151,6 +151,6 @@ describe('R311 PC 建日历入口（挂载行为）', () => {
 
   it('（保留）日程写端点字面量仍在：行为化需驱动日程表单，与本族无关', () => {
     const src = readFileSync(resolve(import.meta.dirname, 'CalendarApp.vue'), 'utf8')
-    expect(src, '事件创建读路径丢失').toContain('/calendar/event/create')
+    expect(src, '日程写操作必须经 calendarService 门面').toContain('calendarService.createEvent(')
   })
 })

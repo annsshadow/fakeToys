@@ -134,7 +134,7 @@ describe('R80 内容审核待审列表端点错配修复：真调用 + 真渲染
     expect(reg).toContain(normSrc('/document/filter/list/{page}/size/{size}/manager'))
     expect(methods).toContain("'/document/filter/list/{}/size/{}/manager': ['POST']")
     const view = readFileSync(VIEW, 'utf8')
-    expect(view, 'View 消费点零改仍走门面').toContain(normSrc('contentCenterService.listForReview()'))
+    expect(view, 'View 消费点必须走门面').toContain(normSrc('contentCenterService.listForReview('))
     expect(view, 'View 不得直连端点字面').not.toMatch(/api\.(post|get)\(/)
   })
 

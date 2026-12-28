@@ -37,17 +37,37 @@ class TestQualityCrossEncoder:
         fake_st = ModuleType("sentence_transformers")
 
         class _FakeCE2:
-            def __init__(self, name=None):
+            def __init__(self, name=None, **kwargs):
                 self.name = name
+                self.kwargs = kwargs
 
         fake_st.CrossEncoder = _FakeCE2
-        fake_st.SentenceTransformer = lambda name=None: "fake-model"
+        fake_st.SentenceTransformer = lambda name=None, **kwargs: "fake-model"
         monkeypatch.setitem(__import__("sys").modules, "sentence_transformers", fake_st)
 
         scorer = QualityScorer()
         scorer._load_models()
         assert scorer._cross_encoder != "fallback"
         assert scorer._cross_encoder.name is not None
+        assert scorer._cross_encoder.kwargs["local_files_only"] is True
+
+    def test_load_models_falls_back_when_cross_encoder_load_raises(self, monkeypatch):
+        """离线/无缓存时 CrossEncoder 加载抛 OSError 也落 fallback，不让评分接口 500"""
+        fake_st = ModuleType("sentence_transformers")
+
+        class _BoomCE:
+            def __init__(self, *args, **kwargs):
+                raise OSError("offline")
+
+        fake_st.CrossEncoder = _BoomCE
+        fake_st.SentenceTransformer = lambda name=None, **kwargs: "fake-model"
+        monkeypatch.setitem(__import__("sys").modules, "sentence_transformers", fake_st)
+
+        scorer = QualityScorer()
+        scorer._model = None
+        scorer._cross_encoder = None
+        scorer._load_models()
+        assert scorer._cross_encoder == "fallback"
 
     def test_batch_score_uses_cross_encoder_relevance(self):
         scorer = QualityScorer()

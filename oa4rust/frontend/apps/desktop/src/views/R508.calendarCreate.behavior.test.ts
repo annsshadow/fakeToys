@@ -91,6 +91,10 @@ describe('R508 行为：新建日程入口', () => {
     expect(form, '点击后表单必须展开').not.toBeNull()
     // v-model 绑定：表单里至少有两个可输入控件（名称 / 颜色）
     expect(form!.querySelectorAll('input').length).toBeGreaterThanOrEqual(2)
+    const nameInput = form!.querySelector('input[aria-label="日历名称"]') as HTMLInputElement
+    nameInput.value = '测试日历'
+    nameInput.dispatchEvent(new Event('input'))
+    await nextTick()
 
     form!.dispatchEvent(new Event('submit'))
     await new Promise((r) => setTimeout(r, 20))

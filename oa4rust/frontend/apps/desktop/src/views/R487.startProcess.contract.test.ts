@@ -155,13 +155,14 @@ describe('R44/R487 发起流程：路由 + 导航 + 门面 + 视图四态 + 我�
     await svc.startableProcesses()
     await svc.getProcessDefinition('p 1')
     await svc.getFormDefinition('f/1')
-    await svc.startWork('p-1', '标题')
+    const request = { approver: 'reviewer', formData: { reason: '申请' }, idempotencyKey: 'request-1' }
+    await svc.startWork('p-1', '标题', request)
     await svc.saveWorkData('w-1', { a: 'b' })
     expect(H.calls, '端点/动词/编码/body 必须真发到 mock api').toEqual([
-      { verb: 'get', path: '/processplatform/assemble/designer/list/all' },
+      { verb: 'get', path: '/processplatform/service/processing/startable' },
       { verb: 'get', path: '/processplatform/assemble/designer/get/p%201' },
       { verb: 'get', path: '/form/f%2F1' },
-      { verb: 'post', path: '/processplatform/service/processing/work', body: { process: 'p-1', title: '标题' } },
+      { verb: 'post', path: '/processplatform/service/processing/work', body: { process: 'p-1', title: '标题', ...request } },
       { verb: 'put', path: '/processplatform/service/processing/data/work/w-1', body: { a: 'b' } },
     ])
   })
@@ -170,7 +171,8 @@ describe('R44/R487 发起流程：路由 + 导航 + 门面 + 视图四态 + 我�
     const text = src()
     expect(text, '视图直连 api').not.toMatch(/\bapi\.(get|post|put|delete|patch)\(/)
     expect(text).toContain('processStartService.startableProcesses(')
-    expect(text).toContain('processStartService.getProcessDefinition(')
+    expect(text).not.toContain('processStartService.getProcessDefinition(')
+    expect(text).toContain('processStartService.approvers(')
     expect(text).toContain('processStartService.getFormDefinition(')
     expect(text).toContain('processStartService.startWork(')
     expect(text).toContain('processStartService.saveWorkData(')

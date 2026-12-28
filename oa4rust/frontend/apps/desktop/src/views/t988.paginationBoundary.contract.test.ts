@@ -53,6 +53,11 @@ vi.mock('@oa4rust/ui', () => ({
     emits: ['confirm', 'cancel'],
     template: '<button v-if="open" data-testid="confirm" @click="$emit(\'confirm\')">确认</button>',
   },
+  DataTable: {
+    props: ['columns', 'rows', 'rowKey'],
+    template:
+      '<table><tbody><tr v-for="(row, i) in rows" :key="rowKey(row, i)" data-testid="content-document-row"><td>{{ row.title }}</td></tr></tbody></table>',
+  },
 }))
 
 async function settle(rounds = 60): Promise<void> {

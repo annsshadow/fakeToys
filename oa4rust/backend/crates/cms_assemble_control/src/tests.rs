@@ -812,6 +812,7 @@ mod r331_manager_softdelete_tests {
         let resp = crate::document_filter_paging_manager_u3(
             Extension(p.clone()),
             Extension(shared::testing::test_session(ADMIN)),
+            axum::extract::Path((1_i64, 200_i64)),
             None,
         )
         .await

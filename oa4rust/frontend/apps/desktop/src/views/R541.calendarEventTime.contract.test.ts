@@ -63,7 +63,6 @@ vi.mock('@oa4rust/sdk', () => ({
     },
     put: (path: string, body?: unknown) => {
       H.calls.push({ method: 'put', path, body })
-      if (path === '/calendar_assemble_control/event/list/filter') return Promise.resolve(okEnvelope(H.monthEvents))
       return Promise.resolve(okEnvelope({}))
     },
   },
@@ -94,6 +93,8 @@ async function mountApp(): Promise<{ host: HTMLElement; unmount: () => void }> {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const app = createApp(CalendarApp)
+  const { default: ListLoadError } = await import('./ListLoadError.vue')
+  app.component('ListLoadError', ListLoadError)
   app.mount(host)
   await flush()
   return {
@@ -125,18 +126,20 @@ beforeEach(() => {
   H.calls.length = 0
   H.myCals = [{ id: 'cal-1', name: '工作日历' }]
   H.calEvents = []
-  H.monthEvents = []
   H.messages = []
   document.body.innerHTML = ''
 })
 
 describe('R541 日历事件时间可读：正向（行为）', () => {
   it('①两处 .event-time 都渲染格式化后的起止时间，不再直出字段', async () => {
-    H.monthEvents = [{ id: 'e1', title: '月视图日程', startTime: '2026-12-15T09:00', endTime: '2026-12-15T10:00' }]
-    H.calEvents = [LEGACY_ROW]
+    H.calEvents = [
+      LEGACY_ROW,
+      { id: 'e1', title: '月视图日程', start_time: '2026-12-15T09:00', end_time: '2026-12-15T10:00' },
+    ]
     const { host, unmount } = await mountApp()
-    await click(dayCell(host, 15))
     await click(host.querySelector('.cal-chip'))
+    await click(dayCell(host, 15))
+    await flush()
 
     const day = times(host.querySelector('[data-testid="calendar-day-events"]')!)
     const manager = times(host.querySelector('[data-testid="calendar-event-manager"]')!)
@@ -144,8 +147,8 @@ describe('R541 日历事件时间可读：正向（行为）', () => {
       expect(text).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} - \d{4}-\d{2}-\d{2} \d{2}:\d{2}/)
       expect(text).not.toContain('T')
     }
-    expect(day).toHaveLength(1)
-    expect(manager).toHaveLength(1)
+    expect(day).toHaveLength(2)
+    expect(manager).toHaveLength(2)
     unmount()
   })
 

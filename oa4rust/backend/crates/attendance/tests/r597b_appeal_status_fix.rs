@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! R597b contract test: appeal list status domain alignment (RED -> GREEN).
 //! Zero source changes. Deterministic source guard + DB-gated real-handler cases.
-use axum::extract::Extension;
+use axum::extract::{Extension, Query};
 use deadpool_postgres::Pool;
 use deadpool_postgres::tokio_postgres::Client as PgClient;
 use serde_json::Value;
@@ -98,7 +98,7 @@ async fn seed(client: &PgClient, id: &str, appeal: &str, audit: Option<&str>) {
 }
 
 async fn listed_status(pool: &Pool, id: &str) -> String {
-    let r = attendance::list_appeal_records(Extension(pool.clone()))
+    let r = attendance::list_appeal_records(Extension(pool.clone()), Query(Default::default()))
         .await
         .expect("list handler");
     let v = as_value(&r.0);

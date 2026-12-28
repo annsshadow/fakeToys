@@ -2,10 +2,12 @@
 import { contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
-import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, Pagination, ConfirmDialog } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, EmptyState, AsyncState, StatusTag, Pagination, ConfirmDialog, DataTable } from '@oa4rust/ui'
+import type { TableColumn } from '@oa4rust/ui'
 import { describeFailure, requireSuccess } from './envelopeGuard'
 import { formatBusinessDateTime } from '../utils/date'
 import { clampPage } from '../utils/paging'
+import { unwrapPage } from '../utils/pageEnvelope'
 
 /**
  * 内容中心 · 文档页：列表/详情全部走 document 域真实读写端点，
@@ -30,15 +32,25 @@ const listQuery = useQuery({
       }),
     ),
 })
-function asRows(value: unknown): Record<string, unknown>[] {
-  const list = (value as any)?.data?.data ?? (value as any)?.data ?? value
-  return Array.isArray(list) ? (list as Record<string, unknown>[]) : []
+const rows = computed(() => unwrapPage<Record<string, unknown>>(listQuery.data.value).rows)
+// 分页器的 total 必须是后端显式 count（独立 COUNT(*)），不能用本地数组长度；缺失时为 null。
+const total = computed<number | null>(() => unwrapPage(listQuery.data.value).total)
+const columns: TableColumn[] = [
+  { key: 'title', label: '标题' },
+  { key: 'category', label: '栏目' },
+  { key: 'creator', label: '提交人' },
+  { key: 'createTime', label: '创建时间' },
+  { key: 'status', label: '状态' },
+]
+function documentRowKey(row: Record<string, unknown>, index: number): string {
+  return String(row.id ?? index)
 }
-const rows = computed(() => asRows(listQuery.data.value))
-// 分页器的 total 必须是后端 count（独立 COUNT(*)），不能用本地数组长度。
-const total = computed(() => Number((listQuery.data.value as any)?.count ?? 0))
+function documentRowAttrs(): Record<string, string> {
+  return { 'data-testid': 'content-document-row' }
+}
 // 删除末条/筛选后服务端 count 缩小，页码不得停留在越界空页（t988）。复用 clampPage 保持幂等。
 watch(total, (n) => {
+  if (n === null) return
   const lastPage = Math.max(1, Math.ceil(n / pageSize.value))
   const safe = clampPage(page.value, lastPage)
   if (safe !== page.value) page.value = safe
@@ -306,26 +318,27 @@ async function confirmWrite(): Promise<void> {
           </span>
         </form>
         <EmptyState v-if="rows.length === 0" title="暂无文档" description="当前条件下没有可见文档" />
-        <div v-else class="o2-table-wrap">
-          <table class="o2-table doc-table">
-            <thead><tr><th>标题</th><th>栏目</th><th>提交人</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead>
-            <tbody>
-              <tr v-for="(d, i) in rows" :key="String(d.id ?? i)" data-testid="content-document-row" :class="{ selected: selectedDocument === d }" @click="selectDocument(d)">
-                <td class="o2-cell-strong">{{ String(d.title ?? '').trim() ? String(d.title) : '未命名文档' }}</td>
-                <td>{{ String(d.category_name ?? d.categoryName ?? '') || '—' }}</td>
-                <td>{{ String(d.creator ?? '—') }}</td>
-                <td>{{ formatBusinessDateTime(d.create_time ?? d.createTime ?? '—') }}</td>
-                <td><StatusTag :status="String(d.status ?? '')" :label-map="STATUS_LABELS" /></td>
-                <td class="o2-cell-actions">
-                  <button v-if="canEdit(d)" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click.stop="openEdit(d)">编辑</button>
-                  <button v-if="canPublish(d)" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click.stop="requestRow('publish', d)">发布</button>
-                  <button v-if="canCancel(d)" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click.stop="requestRow('cancelPublish', d)">撤回</button>
-                  <button v-if="canDelete(d)" type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="!!busyKey" @click.stop="requestRow('delete', d)">删除</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          v-else
+          :columns="columns"
+          :rows="rows"
+          :row-key="documentRowKey"
+          :selected-key="selectedId"
+          :row-attrs="documentRowAttrs"
+          @row-click="selectDocument"
+        >
+          <template #cell-title="{ row: d }"><span class="o2-cell-strong">{{ String(d.title ?? '').trim() ? String(d.title) : '未命名文档' }}</span></template>
+          <template #cell-category="{ row: d }">{{ String(d.category_name ?? d.categoryName ?? '') || '—' }}</template>
+          <template #cell-creator="{ row: d }">{{ String(d.creator ?? '—') }}</template>
+          <template #cell-createTime="{ row: d }">{{ formatBusinessDateTime(d.create_time ?? d.createTime ?? '—') }}</template>
+          <template #cell-status="{ row: d }"><StatusTag :status="String(d.status ?? '')" :label-map="STATUS_LABELS" /></template>
+          <template #actions="{ row: d }">
+            <button v-if="canEdit(d)" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click.stop="openEdit(d)">编辑</button>
+            <button v-if="canPublish(d)" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click.stop="requestRow('publish', d)">发布</button>
+            <button v-if="canCancel(d)" type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="!!busyKey" @click.stop="requestRow('cancelPublish', d)">撤回</button>
+            <button v-if="canDelete(d)" type="button" class="o2-btn o2-btn--danger o2-btn--sm" :disabled="!!busyKey" @click.stop="requestRow('delete', d)">删除</button>
+          </template>
+        </DataTable>
         <Pagination :page="page" :page-size="pageSize" :total="total" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </section>
       <div v-if="selectedDocument" class="o2-drawer-backdrop" @click="closeDocument"></div>
@@ -393,8 +406,8 @@ async function confirmWrite(): Promise<void> {
 <style scoped>
 /* 布局胶水；检索条 / 表格 / 抽屉头一律消费 o2-design.css 共享原语。 */
 .list-panel { margin-bottom: var(--space-3); }
-.doc-table tbody tr { cursor: pointer; }
-.doc-table tbody tr.selected { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+:deep(.o2-table tbody tr) { cursor: pointer; }
+:deep(.o2-table tbody tr.is-selected) { box-shadow: inset 3px 0 0 var(--brand); }
 .error-state { color: var(--color-error); }
 .success-state { color: var(--color-success); }
 .editor-form { display: flex; flex-direction: column; gap: var(--space-2); }

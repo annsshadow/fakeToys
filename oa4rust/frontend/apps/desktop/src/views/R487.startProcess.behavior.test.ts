@@ -14,7 +14,7 @@ import { createApp, nextTick, ref } from 'vue'
 const H = vi.hoisted(() => ({
   processes: [] as unknown[],
   processesMode: 'ok' as 'ok' | 'loading' | 'error',
-  startWorkCalls: [] as Array<{ id: string; title: string }>,
+  startWorkCalls: [] as Array<{ id: string; title: string; request: unknown }>,
   startWorkDelayMs: 0,
   startWorkReject: false,
   saveWorkDataCalls: 0,
@@ -59,6 +59,7 @@ vi.mock('@oa4rust/sdk', () => ({
 
 vi.mock('../../../../packages/apis/src/domainFacades', () => ({
   processStartService: {
+    approvers: vi.fn(async () => ({ type: 'success', data: [{ id: 'reviewer', name: '审批人' }] })),
     startableProcesses: vi.fn(async () => {
       if (H.processesMode === 'loading') return new Promise(() => {})
       if (H.processesMode === 'error') throw new Error('流程清单加载失败')
@@ -69,12 +70,12 @@ vi.mock('../../../../packages/apis/src/domainFacades', () => ({
       data: H.processDefinition,
     })),
     getFormDefinition: vi.fn(async () => ({ type: 'success', data: H.formDefinition })),
-    startWork: vi.fn(async (id: string, title: string) => {
+    startWork: vi.fn(async (id: string, title: string, request: unknown) => {
       H.order.push('startWork')
-      H.startWorkCalls.push({ id, title })
+      H.startWorkCalls.push({ id, title, request })
       if (H.startWorkDelayMs) await new Promise((r) => setTimeout(r, H.startWorkDelayMs))
       if (H.startWorkReject) throw new Error('发起被拒绝：服务端原文')
-      return { type: 'success', data: { id: 'w-1' } }
+      return { type: 'success', data: { id: 'w-1', formSaved: !H.saveWorkDataReject } }
     }),
     saveWorkData: vi.fn(async (_id: string, payload: Record<string, unknown>) => {
       H.order.push('saveWorkData')
@@ -137,6 +138,13 @@ async function flush(ms = 0): Promise<void> {
   await new Promise((r) => setTimeout(r, ms))
   await nextTick()
   await new Promise((r) => setTimeout(r, 0))
+  await nextTick()
+}
+
+async function selectApprover(host: HTMLElement) {
+  host.querySelector<HTMLButtonElement>('.search-button')!.click()
+  await flush()
+  host.querySelector<HTMLButtonElement>('.result-item')!.click()
   await nextTick()
 }
 
@@ -212,7 +220,7 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     unmount()
   })
 
-  it('it3：真实表单定义 → XformRuntime 渲染、v-model 双向、附件走 uploadFile、startWork 先于 saveWorkData', async () => {
+  it('真实选择审批人和上传附件，表单随建单一次提交，不做第二次覆盖写入', async () => {
     H.processes = [{ id: 'p-1', name: '流程一' }]
     H.processDefinition = { begin: { form: 'f-1' } }
     H.formDefinition = {
@@ -249,6 +257,7 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     const titleInput = host.querySelector('input[aria-label="事项标题"]') as HTMLInputElement
     titleInput.value = '标题三'
     titleInput.dispatchEvent(new Event('input'))
+    await selectApprover(host)
     await nextTick()
     const submit = [...host.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('发起流程'),
@@ -256,10 +265,10 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     submit.click()
     await flush(60)
 
-    // 顺序：先 startWork 再 saveWorkData
-    expect(H.order).toEqual(['startWork', 'saveWorkData'])
-    // v-model 的 UI→model 半边：用户在运行时里输入的值真的进了提交载荷
-    expect(H.savedPayload).toMatchObject({ reason: '我的事由', files: 'file-9' })
+    expect(H.order).toEqual(['startWork'])
+    expect(H.startWorkCalls[0].request).toMatchObject({
+      approver: 'reviewer', formData: { reason: '我的事由', files: 'file-9' }, idempotencyKey: expect.any(String),
+    })
     // api 零直连：所有请求都经门面
     expect(H.directApiCalls).toEqual([])
     unmount()
@@ -277,6 +286,7 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     expect(titleInput).not.toBeNull()
     titleInput.value = '标题一'
     titleInput.dispatchEvent(new Event('input'))
+    await selectApprover(host)
     await nextTick()
     const submit = [...host.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('发起流程'),
@@ -286,6 +296,7 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     submit.click()
     await flush(200)
     expect(H.startWorkCalls).toHaveLength(1)
+    expect(H.startWorkCalls[0].request, '事由留空时也要保留可补正的字段').toMatchObject({ formData: { reason: '' } })
     unmount()
   })
 
@@ -302,6 +313,11 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     const submit = [...host.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('发起流程'),
     ) as HTMLButtonElement
+    submit.click()
+    await flush(50)
+    expect(host.textContent).toContain('请选择审批人')
+    expect(H.startWorkCalls).toHaveLength(0)
+    await selectApprover(host)
     submit.click()
     await flush(50)
     expect(host.querySelector('[data-testid="start-submit-error"]')?.textContent ?? '').toContain(
@@ -331,6 +347,7 @@ describe('R487 行为：发起流程四态 + busy 防重入 + 失败原文', () 
     const titleInput = host.querySelector('input[aria-label="事项标题"]') as HTMLInputElement
     titleInput.value = '标题四'
     titleInput.dispatchEvent(new Event('input'))
+    await selectApprover(host)
     await nextTick()
     const submit = [...host.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('发起流程'),

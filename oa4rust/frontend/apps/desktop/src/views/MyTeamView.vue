@@ -27,24 +27,23 @@
       </form>
       <AsyncState :loading="membersQuery.isLoading.value" :error="membersLoadError" @retry="reloadMembers">
         <EmptyState v-if="members.length === 0" title="暂无团队成员" description="当前登录人未关联团队归属；数据源：团队名册" />
-        <div v-else-if="filtered.length > 0" class="o2-table-wrap">
-          <table class="o2-table mt-table">
-            <thead><tr><th>姓名</th><th>手机</th><th>邮箱</th><th>部门</th><th>操作</th></tr></thead>
-            <tbody>
-              <tr v-for="row in paged" :key="memberKey(row)">
-                <td class="o2-cell-strong">{{ String(row.name ?? '—') }}</td>
-                <td>{{ String(row.mobile ?? '—') }}</td>
-                <td>{{ String(row.email ?? '—') }}</td>
-                <td :data-unit="String(row.unitId ?? '')">{{ unitLabel(row) }}</td>
-                <td class="o2-cell-actions">
-                  <router-link class="o2-btn o2-btn--ghost o2-btn--sm" :to="'/org/person/' + String(row.id ?? '')">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
-                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="writeBusy || !isLinked(row)" :title="isLinked(row) ? undefined : '该成员未关联登录账号，无法成为负责人'" @click="requestLeader(row)">设为负责人</button>
-                  <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="writeBusy" @click="requestRemove(row)">移出团队</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          v-else-if="filtered.length > 0"
+          :columns="memberColumns"
+          :rows="paged"
+          :row-key="memberKey"
+          :table-attrs="{ class: 'mt-table' }"
+        >
+          <template #cell-name="{ row }"><span class="o2-cell-strong">{{ String(row.name ?? '—') }}</span></template>
+          <template #cell-mobile="{ row }">{{ String(row.mobile ?? '—') }}</template>
+          <template #cell-email="{ row }">{{ String(row.email ?? '—') }}</template>
+          <template #cell-unit="{ row }">{{ unitLabel(row) }}</template>
+          <template #actions="{ row }">
+            <router-link class="o2-btn o2-btn--ghost o2-btn--sm" :to="'/org/person/' + String(row.id ?? '')">查看 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="writeBusy || !isLinked(row)" :title="isLinked(row) ? undefined : '该成员未关联登录账号，无法成为负责人'" @click="requestLeader(row)">设为负责人</button>
+            <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="writeBusy" @click="requestRemove(row)">移出团队</button>
+          </template>
+        </DataTable>
         <EmptyState v-else title="没有匹配的团队成员" />
         <Pagination :page="page" :page-size="pageSize" :total="filtered.length" @update:page="onPageChange" @update:page-size="onPageSizeChange" />
       </AsyncState>
@@ -82,18 +81,18 @@
       </div>
       <AsyncState :loading="attendanceQuery.isLoading.value" :error="attendanceLoadError" @retry="reloadAttendance">
         <EmptyState v-if="attendanceExceptions.length === 0" title="近 30 天无出勤异常" description="考勤明细里没有非正常状态的记录" />
-        <div v-else class="o2-table-wrap">
-          <table class="o2-table mt-attendance-table">
-            <thead><tr><th>日期</th><th>人员</th><th>状态</th></tr></thead>
-            <tbody>
-              <tr v-for="row in attendanceExceptions" :key="String(row.id ?? row.date + '-' + row.personId)" data-testid="mt-attendance-row">
-                <td>{{ String(row.date ?? '—') }}</td>
-                <td>{{ String(row.personId ?? '—') }}</td>
-                <td><StatusTag :status="attendanceStatusKey(row)" :label-map="ATTENDANCE_LABELS" :tone-map="ATTENDANCE_TONES" /></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          v-else
+          :columns="attendanceColumns"
+          :rows="attendanceExceptions"
+          :row-key="(row) => String(row.id ?? row.date + '-' + row.personId)"
+          :table-attrs="{ class: 'mt-attendance-table' }"
+          :row-attrs="() => ({ 'data-testid': 'mt-attendance-row' })"
+        >
+          <template #cell-date="{ row }">{{ String(row.date ?? '—') }}</template>
+          <template #cell-personId="{ row }">{{ String(row.personId ?? '—') }}</template>
+          <template #cell-status="{ row }"><StatusTag :status="attendanceStatusKey(row)" :label-map="ATTENDANCE_LABELS" :tone-map="ATTENDANCE_TONES" /></template>
+        </DataTable>
       </AsyncState>
     </section>
   </div>
@@ -102,7 +101,8 @@
 import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
-import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag } from '@oa4rust/ui'
+import { PageHeader, NoticeBar, EmptyState, AsyncState, Pagination, StatusTag, DataTable } from '@oa4rust/ui'
+import type { TableColumn } from '@oa4rust/ui'
 type Row = Record<string, unknown>
 function asRows(value: unknown): Row[] { const list = (value as any)?.data?.data ?? (value as any)?.data ?? value; return Array.isArray(list) ? (list as Row[]) : [] }
 /** 团队权威端点返回 ActionResult 信封 { type:'success', data:{ members, attendanceExceptions } }；字段缺失回退空数组，绝不回退全量名册。 */
@@ -114,7 +114,9 @@ function asMembers(value: unknown): Row[] {
 function memberKey(row: Row): string { return String(row.id ?? row.unique ?? row.name ?? '—') }
 const membersQuery = useQuery({ queryKey: ['r45', 'org', 'my-team'], queryFn: async () => asMembers(await orgPersonService.teamMembers()) })
 const members = computed(() => membersQuery.data.value ?? [])
-const leaderId = computed(() => String(members.value[0]?.leaderId ?? ''))
+const serverLeaderId = computed(() => String(members.value.find((row) => String(row.leaderId ?? '').trim())?.leaderId ?? ''))
+const confirmedLeaderId = ref('')
+const leaderId = computed(() => confirmedLeaderId.value || serverLeaderId.value)
 const deptQuery = useQuery({ queryKey: ['r45', 'org', 'department-tree'], queryFn: async () => asRows(await orgPersonService.getDepartmentTree()) })
 const unitNames = computed<Map<string, string>>(() => {
   const map = new Map<string, string>()
@@ -150,6 +152,17 @@ function clearSearch(): void { searchInput.value = ''; appliedSearch.value = '';
 const filtered = computed(() => { const q = appliedSearch.value.toLowerCase(); return q ? members.value.filter((row) => [row.name, row.mobile, row.email].some((v) => String(v ?? '').toLowerCase().includes(q))) : members.value })
 const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const memberColumns: TableColumn[] = [
+  { key: 'name', label: '姓名' },
+  { key: 'mobile', label: '手机' },
+  { key: 'email', label: '邮箱' },
+  { key: 'unit', label: '部门' },
+]
+const attendanceColumns: TableColumn[] = [
+  { key: 'date', label: '日期' },
+  { key: 'personId', label: '人员' },
+  { key: 'status', label: '状态' },
+]
 watch(totalPages, (n) => { if (page.value > n) page.value = n })
 const membersLoadError = computed(() => { const e = membersQuery.error.value; return e instanceof Error ? e.message : '' })
 function reloadMembers(): void { void membersQuery.refetch(); void deptQuery.refetch() }
@@ -222,11 +235,14 @@ async function confirmWrite(): Promise<void> {
     } else {
       const response = (await orgPersonService.setTeamLeader(action.newLeaderId ?? '')) as any
       writeNotice.value = '负责人已更新：' + String(response?.data?.previousLeaderId ?? '未设置') + ' → ' + String(response?.data?.leaderId ?? action.newLeaderId)
+      confirmedLeaderId.value = String(response?.data?.leaderId ?? action.newLeaderId ?? '')
     }
     pending.value = null
     // 成功后按服务器权威态刷新，不用本地拼接冒充结果。
     await membersQuery.refetch()
+    confirmedLeaderId.value = ''
   } catch (error) {
+    confirmedLeaderId.value = ''
     // 保留 pending 便于重试；负责人写失败时翻译成可执行中文并保留原文，其余写操作仍直出后端原因。
     const raw = error instanceof Error ? error.message : String(error)
     if (action.kind === 'leader') {

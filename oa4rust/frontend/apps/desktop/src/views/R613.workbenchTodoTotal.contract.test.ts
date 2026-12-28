@@ -19,6 +19,8 @@ import { createApp, h, nextTick, ref } from 'vue'
 const VDIR = import.meta.dirname
 const VIEW = resolve(VDIR, 'WorkbenchToday.vue')
 const SOURCE = readFileSync(VIEW, 'utf8')
+const ENVELOPE_UTIL = resolve(VDIR, '../utils/pageEnvelope.ts')
+const ENVELOPE_SOURCE = readFileSync(ENVELOPE_UTIL, 'utf8')
 const TODOS_PATH = '/task/list/my/paging/1/size/20'
 
 const H = vi.hoisted(() => ({
@@ -110,20 +112,27 @@ function valueExprOk(src: string): boolean {
   )
 }
 
-/** queryFn 是否真的做了「信封 count 四层回退」（含真机单信封的根级 count）。 */
+/** queryFn 是否走统一拆包 unwrapPage，且拆包真源保留「信封 count 四层回退」。 */
 function extractsEnvelopeCount(src: string): boolean {
-  return src.includes('r?.data?.count ?? r?.data?.total ?? r?.total ?? r?.count')
+  const start = src.indexOf("queryKey: ['r4', 'workbench', 'todos']")
+  const end = src.indexOf("queryKey: ['r4', 'workbench', 'unread']")
+  const todosBody = start >= 0 && end > start ? src.slice(start, end) : ''
+  return (
+    todosBody.includes('unwrapPage(response)') &&
+    hasRootCountFallback(ENVELOPE_SOURCE) &&
+    nestedCountFirst(ENVELOPE_SOURCE)
+  )
 }
 
 /** 是否兜住了真机单信封的根级 count（count 与 data 数组平级，r.count）。 */
 function hasRootCountFallback(src: string): boolean {
-  return /r\?\.total \?\? r\?\.count/.test(src)
+  return /root\.count/.test(src)
 }
 
 /** 根级 count 与嵌套 data.count 同时存在时，必须优先嵌套（嵌套是历史双信封口径）。 */
 function nestedCountFirst(src: string): boolean {
-  const nested = src.indexOf('r?.data?.count')
-  const root = src.indexOf('r?.count')
+  const nested = src.indexOf('rootData?.count')
+  const root = src.indexOf('root.count')
   return nested >= 0 && root > nested
 }
 
@@ -158,7 +167,8 @@ describe('R613 今日概览待我处理卡：真实总数来自信封 count，�
     expect(todoValueLine(SOURCE), 'cards.todo 取值行缺失').toContain('todos.data.value')
     expect(valueExprOk(SOURCE), 'todo 卡必须取后端 total，不得回退当前页行数 .length').toBe(true)
     expect(SOURCE, '占位符「—」被删').toContain("{{ card.value ?? '—' }}")
-    expect(SOURCE, 'queryFn 必须返回 { rows, total } 结构').toMatch(/return\s*\{\s*rows/)
+    expect(SOURCE, 'queryFn 必须走统一拆包 unwrapPage').toContain('unwrapPage(response)')
+    expect(ENVELOPE_SOURCE, '拆包真源必须返回 { rows, total } 结构').toMatch(/return\s*\{\s*rows:[^}]*total:/)
     expect(extractsEnvelopeCount(SOURCE), 'count 三层回退口径被改').toBe(true)
   })
 
@@ -276,14 +286,12 @@ describe('R613 今日概览待我处理卡：真实总数来自信封 count，�
     unmount()
   })
 
-  it('反证④：删掉根级 r?.count 回退后，真机单信封判据必须失守', () => {
-    expect(hasRootCountFallback(SOURCE), '实现未兜住根级 count').toBe(true)
-    expect(nestedCountFirst(SOURCE), '根级回退必须排在嵌套 count 之后').toBe(true)
-    const regressed = SOURCE.replace(' ?? r?.count', '')
-    expect(regressed, '替换未命中，反证无效').not.toBe(SOURCE)
-    expect(hasRootCountFallback(regressed), '反证④必须判红：删掉根级 count 回退后仍被当成合格实现').toBe(
-      false,
-    )
+  it('反证④：删掉根级 root.count 回退后，真机单信封判据必须失守', () => {
+    expect(hasRootCountFallback(ENVELOPE_SOURCE), '实现未兜住根级 count').toBe(true)
+    expect(nestedCountFirst(ENVELOPE_SOURCE), '根级回退必须排在嵌套 count 之后').toBe(true)
+    const regressed = ENVELOPE_SOURCE.replace(', root.count', '')
+    expect(regressed, '替换未命中，反证无效').not.toBe(ENVELOPE_SOURCE)
+    expect(hasRootCountFallback(regressed), '反证④必须判红：删掉根级 count 回退后仍被当成合格实现').toBe(false)
   })
 
   it('反证⑤：真机单信封形状下把取值改回 rows.length，valueExprOk 必须失守', () => {

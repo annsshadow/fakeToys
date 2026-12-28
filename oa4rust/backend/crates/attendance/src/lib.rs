@@ -4,7 +4,7 @@
 use crate::dto::data_list_row::DataListRow;
 use axum::{
     Json, Router,
-    extract::{Extension, Path},
+    extract::{Extension, Path, Query},
 };
 use deadpool_postgres::Pool;
 use serde::Serialize;
@@ -405,15 +405,36 @@ pub async fn list_schedule_rules(
 #[allow(non_snake_case)]
 pub async fn list_appeal_records(
     pool: Extension<Pool>,
+    Query(query): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
-    // 全量倾倒加护栏：与同族 list_check_in_records/list_schedule_rules 的 LIMIT 20 对齐，
-    // 申诉量大时应走分页版 v2/appeal/list/{page}/size/{size}。
+    let page = query
+        .get("page")
+        .and_then(|value| value.trim().parse::<i64>().ok())
+        .unwrap_or(1)
+        .max(1);
+    let size = query
+        .get("size")
+        .and_then(|value| value.trim().parse::<i64>().ok())
+        .unwrap_or(20)
+        .clamp(1, 200);
+    let offset = page.saturating_sub(1).saturating_mul(size);
+
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) AS n FROM x_attendance_appeal_info",
+            &[],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get("n");
+
     let rows = client
         .query(
-            "SELECT id, person_id, COALESCE(NULLIF(audit_status,''), appeal_status) AS appeal_status, creator, create_time FROM x_attendance_appeal_info ORDER BY create_time DESC LIMIT 20",
-            &[],
+            "SELECT id, person_id, COALESCE(NULLIF(audit_status,''), appeal_status) AS appeal_status, creator, create_time \
+             FROM x_attendance_appeal_info ORDER BY create_time DESC LIMIT $1 OFFSET $2",
+            &[&size, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -455,10 +476,9 @@ pub async fn list_appeal_records(
         })
         .collect();
 
-    let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
+        total,
         0,
     )))
 }

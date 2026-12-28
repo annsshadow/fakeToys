@@ -162,7 +162,7 @@
           </span>
         </div>
         <p class="att-note" role="note" data-testid="attendance-detail-source-note">考勤明细记录出勤日期与状态；上班/下班时间与工时来自当天的移动端打卡记录，没有打卡记录时显示「—」。</p>
-        <p v-if="totalCount>0" class="att-note att-total" data-testid="attendance-detail-total">当月共 {{totalCount}} 条明细，分 {{totalPages}} 页展示。</p>
+        <p v-if="totalCount !== null && totalCount > 0" class="att-note att-total" data-testid="attendance-detail-total">当月共 {{totalCount}} 条明细，分 {{totalPages}} 页展示。</p>
       </template>
       <div v-if="totalPages>1" class="pagination">
         <button class="pgb" aria-label="上一页" :disabled="page<=1" @click="page--">‹</button>
@@ -472,6 +472,7 @@ import { businessTodayYM, businessTodayYMD, formatBusinessDate, monthEndYMD } fr
 import { downloadBlob } from '../utils/download'
 import { toCsv } from '../utils/csv'
 import { clampPage } from '../utils/paging'
+import { unwrapPage } from '../utils/pageEnvelope'
 import { confirmMsg, toast } from '../utils/toast'
 // biome-ignore lint/correctness/noUnusedImports: Vue templates consume component imports.
 import ListLoadError from './ListLoadError.vue'
@@ -479,7 +480,7 @@ import { EndpointFold } from '../components/admin'
 import { AsyncState, EmptyState } from '@oa4rust/ui'
 import { describeListError, reloadListQueries } from './listQuery'
 import { mutationErrorMessage } from './mutationError'
-import { orgPersonService } from '../../../../packages/apis/src/domainFacades'
+import { attendanceService, orgPersonService } from '../../../../packages/apis/src/domainFacades'
 
 const session = useSession()
 const advancedGroups = [
@@ -521,7 +522,7 @@ const month = ref(businessTodayYM()),
   appeals = ref<A[]>([]),
   loading = ref(false),
   totalPages = ref(1),
-  totalCount = ref(0),
+  totalCount = ref<number | null>(0),
   appealsError = ref(''),
   recsError = ref(''),
   qc = useQueryClient()
@@ -548,7 +549,7 @@ function deriveAttendanceStats(rows: R[], leaves: unknown[] = []): Array<{ label
   const late = all.filter((r) => r.isLate === true || r.status === 'late' || r.status === '2')
   const leave = all.filter((r) => r.status === '3')
   // 真实请假在 x_attendance_v2_leave（明细 status 值域无「3」）；不传 leaves 时保持旧口径兼容。
-  const leaveCount = leaves.length > 0 ? leaves.length : leave.length
+  const leaveCount = leaves.length > 0 || leaves === undefined ? leaves?.length ?? leave.length : leave.length
   return [
     { label: '应出勤', value: all.length, color: 'var(--color-info)' },
     { label: '实际出勤', value: actual.length, color: 'var(--success)' },
@@ -579,17 +580,12 @@ useQuery({
   queryKey: ['att', 'recs', month, page],
   queryFn: async () => {
     try {
-      // 裸 attendancedetail 仅注册 POST；列表真实端点为 attendancedetail/filter/list。
-      const r: any = await api.get(
-        `/attendance/assemble/control/attendancedetail/filter/list?month=${month.value}&page=${page.value}&size=20`,
-      )
+      const r: any = await attendanceService.listDetails(month.value, page.value)
       // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
-      // 兼容历史 {list,total} 形态，统一归一为数组 + 安全页数。
-      const d = r?.data
-      const list = Array.isArray(d) ? d : (d?.list ?? [])
-      const total = Array.isArray(d) ? (r?.count ?? list.length) : (d?.total ?? 0)
+      // 兼容历史 {list,total} 形态，统一经 unwrapPage 拆包；总数缺失时为 null，不拿页长冒充。
+      const { rows: list, total } = unwrapPage<R>(r)
       records.value = list
-      totalPages.value = Math.max(1, Math.ceil(total / 20))
+      totalPages.value = total === null ? 1 : Math.max(1, Math.ceil(total / 20))
       // 切换月份/删除记录后结果集可能缩小，页码越过末页会显示空列表+「第N/1页」；
       // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
       const safePage = clampPage(page.value, totalPages.value)
@@ -610,9 +606,9 @@ useQuery({
   queryKey: ['att', 'leaves', month],
   queryFn: async () => {
     try {
-      const r: any = await api.post('/attendance/assemble/control/v2/leave/list/1/size/50', {})
-      const d = r?.data?.data ?? r?.data
-      leaveRows.value = Array.isArray(d) ? d : []
+      const r: any = await attendanceService.listLeaves(1, 50)
+      const { rows } = unwrapPage<Record<string, unknown>>(r)
+      leaveRows.value = rows
       leaveError.value = ''
       return r
     } catch (e) {
@@ -623,7 +619,7 @@ useQuery({
 })
 useQuery({
   queryKey: ['att', 'apps'],
-  queryFn: () => api.get('/attendance/appeal/list').then((r: any) => (appeals.value = (r.data ?? []) as A[])),
+  queryFn: () => attendanceService.listAppeals().then((r: any) => (appeals.value = (r.data ?? []) as A[])),
   staleTime: 120000,
 })
 function loadData() {
@@ -669,6 +665,8 @@ function appealStatus(s?: string) {
     ? '已通过'
     : s === 'rejected'
       ? '已驳回'
+      : s === 'audited'
+        ? '已审核'
       : s === 'appealed'
         ? '待审核'
         : s === 'pending'
@@ -679,8 +677,11 @@ const am = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
   // 后端 audit_appeal 读取 auditStatus（非 status）
   mutationFn: ({ id, status }: { id: string; status: string }) =>
-    api.post('/attendance/appeal/audit', { id, auditStatus: status }),
-  onSuccess: () => qc.invalidateQueries({ queryKey: ['att', 'apps'] }),
+    attendanceService.auditAppeal(id, status),
+  onSuccess: () => {
+    void loadAppeals()
+    void qc.invalidateQueries({ queryKey: ['att', 'apps'] })
+  },
 })
 function audit(a: A, action: string) {
   am.mutate({ id: a.id, status: action })
@@ -690,7 +691,7 @@ async function auditAppealV2(a: A, auditStatus: string) {
   try {
     // POST attendanceappealInfo/audit → UPDATE 审核状态 {id, auditStatus}
     await guardedWrite(
-      api.post('/attendance/assemble/control/attendanceappealInfo/audit', { id: a.id, auditStatus }),
+      attendanceService.auditAppealV2(a.id, auditStatus),
     )
     // 服务器权威态已变更：刷新请假申请列表，避免继续显示旧状态（待审批徽标/按钮）误导重复操作。
     await loadAppeals()
@@ -703,7 +704,7 @@ async function checkAppeal(a: A) {
   try {
     // POST attendanceappealInfo/check → UPDATE {id, checked}
     await guardedWrite(
-      api.post('/attendance/assemble/control/attendanceappealInfo/check', { id: a.id, checked: true }),
+      attendanceService.checkAppeal(a.id),
     )
     // 服务器权威态已变更：刷新请假申请列表，避免旧状态残留。
     await loadAppeals()
@@ -716,9 +717,7 @@ async function updateAppealStatus(a: A, status: string) {
   try {
     // POST attendanceappealInfo/appeal/{id} → UPDATE {status}
     await guardedWrite(
-      api.post(`/attendance/assemble/control/attendanceappealInfo/appeal/${encodeURIComponent(a.id)}`, {
-        status,
-      }),
+      attendanceService.updateAppealStatus(a.id, status),
     )
     // 服务器权威态已变更：刷新请假申请列表，避免旧状态残留。
     await loadAppeals()
@@ -732,7 +731,7 @@ async function archiveAppeal(a: A) {
   try {
     // POST attendanceappealInfo/archive/{id} → UPDATE 归档 {id}
     await guardedWrite(
-      api.post(`/attendance/assemble/control/attendanceappealInfo/archive/${encodeURIComponent(a.id)}`, {}),
+      attendanceService.archiveAppeal(a.id),
     )
     // 服务器权威态已变更：刷新请假申请列表，避免旧状态残留。
     await loadAppeals()
@@ -747,12 +746,7 @@ async function toggleAttType() {
   const enabled = await confirmMsg(`「${code}」确定=启用，取消=禁用`)
   try {
     // POST attendancesetting/enable/type → UPDATE {code, enabled}
-    const r: any = await api.post('/attendance/assemble/control/attendancesetting/enable/type', { code, enabled })
-    // R324 D2：HTTP 200 也可能带业务错误信封 type:error，必须显式判分支，不能一律弹成功。
-    if (r?.type === 'error') {
-      toast.error(r?.message ?? '更新失败')
-      return
-    }
+    await attendanceService.toggleAttendanceType(code, enabled)
     toast.success('已更新考勤类型启用状态')
   } catch (e: any) {
     toast.error(`更新类型失败: ${e?.message ?? ''}`)
@@ -767,7 +761,7 @@ async function exportData() {
     // 前端落成 CSV（带 BOM 保证 Excel 中文不乱码）本地下载。
     const ym = month.value || businessTodayYM()
     const endDate = monthEndYMD(ym)
-    const r: any = await api.post('/attendance/assemble/control/v2/detail/statistic/export/filter', {
+    const r: any = await attendanceService.exportStatistics({
       startDate: `${ym}-01`,
       endDate,
       person: '',
@@ -1684,8 +1678,8 @@ async function loadRules() {
 async function loadAppeals() {
   appealsError.value = ''
   try {
-    const r = await api.get('/attendance/appeal/list')
-    appeals.value = (r.data ?? []) as A[]
+    const r: any = await attendanceService.listAppeals()
+    appeals.value = Array.isArray(r?.data) ? (r.data as A[]) : []
   } catch (e) {
     // 失败保留旧请假申请并显式报错，不能和「真的没有请假申请」混成同一种空态。
     appealsError.value = describeListError('请假申请加载失败', e)

@@ -99,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { api } from '@oa4rust/sdk'
+import { announcementService } from '../../../../packages/apis/src/domainFacades'
 import { AsyncState, EmptyState, NoticeBar, PageHeader } from '@oa4rust/ui'
 import { onMounted, reactive, ref } from 'vue'
 import { formatBusinessDateTime } from '../utils/date'
@@ -130,7 +130,7 @@ async function load(): Promise<void> {
   loading.value = true
   loadError.value = ''
   try {
-    const response = await api.get('/ai/assemble/control/ann/list')
+    const response = await announcementService.list()
     rows.value = Array.isArray(response.data) ? (response.data as AnnouncementRow[]) : []
   } catch (e) {
     loadError.value = errorText(e, '公告列表加载失败')
@@ -149,7 +149,7 @@ async function submitCreate(): Promise<void> {
   }
   creating.value = true
   try {
-    await api.post('/ai/assemble/control/ann/create', { title, content: form.content.trim() })
+    await announcementService.create({ title, content: form.content.trim() })
     form.title = ''
     form.content = ''
     await load()
@@ -171,7 +171,7 @@ async function confirmDelete(): Promise<void> {
   if (!target) return
   deleting.value = true
   try {
-    await api.post('/ai/assemble/control/ann/delete/' + encodeURIComponent(target.id))
+    await announcementService.remove(target.id)
     pendingDelete.value = null
     await load()
     toast.success('公告已删除')
@@ -207,7 +207,7 @@ async function submitEdit(): Promise<void> {
   }
   saving.value = true
   try {
-    await api.post('/ai/assemble/control/ann/update', { id, title, content: editForm.content.trim() })
+    await announcementService.update({ id, title, content: editForm.content.trim() })
     toast.success('公告已更新')
     cancelEdit()
     await load()

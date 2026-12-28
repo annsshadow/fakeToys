@@ -87,3 +87,40 @@ def test_semantic_mode_returns_requested_mode(monkeypatch):
     monkeypatch.setenv("AUGMENTOR_SEMANTIC_BACKEND", "sentence-transformers")
     monkeypatch.setattr("augmentor.semantic.load_sentence_model", lambda: FakeSentenceModel())
     assert semantic_mode() == "sentence-transformers"
+
+
+def test_model_load_oserror_degrades_to_hash(monkeypatch):
+    """离线/无缓存时真实模型加载抛 OSError 也要显式降级，不把接口打成 500"""
+    monkeypatch.setenv("AUGMENTOR_SEMANTIC_BACKEND", "sentence-transformers")
+
+    def _boom():
+        raise OSError("offline")
+
+    monkeypatch.setattr("augmentor.semantic.load_sentence_model", _boom)
+    vector, mode = embed_texts_with_mode(["一只猫"], dimension=4)
+    assert mode == "sentence-transformers"
+    assert not vector.is_real_embedding
+    assert set(vector.degraded_reasons) == {"model_unavailable"}
+
+
+def test_load_sentence_model_defaults_to_local_files_only(monkeypatch):
+    """真实模型加载默认只读本地缓存，不联网触发 HuggingFace 重试"""
+    import sys
+    from types import ModuleType
+
+    calls = {}
+
+    class _FakeST:
+        def __init__(self, name, **kwargs):
+            calls["name"] = name
+            calls["kwargs"] = kwargs
+
+    fake_st = ModuleType("sentence_transformers")
+    fake_st.SentenceTransformer = _FakeST
+    monkeypatch.setitem(sys.modules, "sentence_transformers", fake_st)
+    monkeypatch.delenv("AUGMENTOR_ALLOW_MODEL_DOWNLOAD", raising=False)
+
+    from augmentor.semantic import load_sentence_model
+
+    load_sentence_model()
+    assert calls["kwargs"]["local_files_only"] is True

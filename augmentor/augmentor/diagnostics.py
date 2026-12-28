@@ -26,6 +26,8 @@ OPTIONAL_DEPENDENCIES: Dict[str, str] = {
     "chromadb": "chromadb",
     "yaml": "yaml",
     "PIL": "PIL",
+    "matplotlib": "matplotlib",
+    "wordcloud": "wordcloud",
 }
 
 REQUIRED_DEPENDENCIES: List[str] = ["yaml"]
@@ -83,6 +85,8 @@ _DEGRADED_HINTS = {
     "sklearn": "主题聚类退化为简化分析",
     "chromadb": "ChromaDB 向量后端不可用",
     "PIL": "图像处理退化为文件头解析",
+    "matplotlib": "统计图表生成不可用",
+    "wordcloud": "词云图生成不可用",
 }
 
 

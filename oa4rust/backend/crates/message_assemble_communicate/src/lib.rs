@@ -3450,3 +3450,125 @@ pub async fn instant_currentperson_consumed_put(
         ]),
     ))))
 }
+
+/// 当前登录人的站内通知（`x_message_instant`）统一列表/计数/已读：
+/// 审批自动化与 legacy connector 均写这张表，按 person 归属（私人面，admin 不特赦）。
+fn instant_notice_row(row: &deadpool_postgres::tokio_postgres::Row) -> Value {
+    let create_time = row.get::<_, Option<String>>("create_time").unwrap_or_default();
+    Value::Object(serde_json::Map::from_iter([
+        ("id".to_string(), Value::String(row.get("id"))),
+        (
+            "title".to_string(),
+            Value::String(row.get::<_, Option<String>>("title").unwrap_or_default()),
+        ),
+        (
+            "body".to_string(),
+            Value::String(row.get::<_, Option<String>>("body").unwrap_or_default()),
+        ),
+        (
+            "type".to_string(),
+            Value::String(row.get::<_, Option<String>>("type").unwrap_or_default()),
+        ),
+        ("createTime".to_string(), Value::String(create_time)),
+        ("isRead".to_string(), Value::Bool(row.get::<_, Option<bool>>("consumed").unwrap_or(false))),
+    ]))
+}
+
+#[allow(non_snake_case)]
+pub async fn instant_notice_paging_page_size_size(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    axum::extract::Path((page, size)): axum::extract::Path<(i64, i64)>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
+    let (limit, offset) = shared::response::page_window(page, size)?;
+    let client = shared::db::acquire(&pool).await?;
+    let rows = client
+        .query(
+            "SELECT id, title, body, type, consumed, COALESCE(create_time, '') AS create_time \
+             FROM x_message_instant WHERE person = $1 AND deleted_at IS NULL \
+             ORDER BY COALESCE(create_time, '') DESC, id DESC LIMIT $2 OFFSET $3",
+            &[&actor, &limit, &offset],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let total: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_instant WHERE person = $1 AND deleted_at IS NULL",
+            &[&actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    let data: Vec<Value> = rows.iter().map(instant_notice_row).collect();
+    Ok(Json(ActionResult::legacy_success(
+        Value::Array(data),
+        total,
+        size,
+    )))
+}
+
+#[allow(non_snake_case)]
+pub async fn instant_notice_unread_count(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
+    let client = shared::db::acquire(&pool).await?;
+    let count: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_message_instant WHERE person = $1 AND deleted_at IS NULL AND COALESCE(consumed, false) = false",
+            &[&actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([
+            ("count".to_string(), Value::Number(serde_json::Number::from(count))),
+            ("person".to_string(), Value::String(actor)),
+        ]),
+    ))))
+}
+
+#[allow(non_snake_case)]
+pub async fn instant_notice_read(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+    body: Option<Json<Value>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let actor = require_session(session)?.person_unique;
+    let id = body
+        .as_ref()
+        .and_then(|Json(v)| v.get("id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let client = shared::db::acquire(&pool).await?;
+    let updated = match id {
+        Some(id) => {
+            client
+                .execute(
+                    "UPDATE x_message_instant SET consumed = true WHERE id = $1 AND person = $2 AND deleted_at IS NULL AND COALESCE(consumed, false) = false",
+                    &[&id, &actor],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        }
+        None => {
+            client
+                .execute(
+                    "UPDATE x_message_instant SET consumed = true WHERE person = $1 AND deleted_at IS NULL AND COALESCE(consumed, false) = false",
+                    &[&actor],
+                )
+                .await
+                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        }
+    };
+    Ok(Json(ActionResult::success(Value::Object(
+        serde_json::Map::from_iter([
+            ("updated".to_string(), Value::Number(serde_json::Number::from(updated as i64))),
+            ("person".to_string(), Value::String(actor)),
+        ]),
+    ))))
+}

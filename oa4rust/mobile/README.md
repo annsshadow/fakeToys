@@ -55,7 +55,8 @@ pnpm --filter @oa4rust/mobile dev:h5                # 启动 H5（默认 :5174�
 > `TypeError: Cannot read properties of undefined (reading 'context')`（2026-10-10 dependabot
 > 升到 8.3.4 造成；回钉 6.4.3 后 H5 与 mp-weixin 双构建复绿）。桌面端不受此 pin 约束。
 
-页面：`login`（登录）、`index`（工作台，待办计数 + 宫格入口）、`message`（会话列表）、
-`chat`（会话详情：历史 + 发消息 + 标记已读）、`process`（审批：待办/已办/我发起 +
-通过/驳回）、`doc`（我的文件：列表 + 下载预览）、`contacts`（通讯录搜索）、
-`mine`（我的），底部 tabBar 4 项（工作台/消息/审批/我的）。
+页面：`login`（登录）、`index`（工作台）、`process`（审批：待办/已办/我发起）、
+`start`（发起流程）、`attendance`（考勤打卡）、`doc`（内容/文档）、`contacts`（通讯录）、
+`calendar`（日历）、`collect`（我的收藏）、`browse`（浏览）、`search`（搜索）、
+`recycle`（回收站）、`team`（我的团队）、`review`（内容审核）、`message`（消息中心）、
+`draft`（草稿箱）、`mine`（我的），底部 tabBar 5 项（工作台/审批/通讯录/内容/我的）。

@@ -11,6 +11,11 @@ import type { AugmentProgress } from '../types/api'
 interface AugmentFormProps {
   /** 增强任务提交成功后的回调 */
   onSubmitted?: () => void
+  /**
+   * 模型后端是否可用（来自 `/api/status` 的 model_available）。
+   * 传 false 时禁用提交并给出配置引导；undefined 保持原有行为。
+   */
+  modelAvailable?: boolean
 }
 
 /** 表单字段，与各 `Form.Item` 的 `name` 一一对应 */
@@ -34,7 +39,7 @@ const ENABLE_OPTIONS = [
  * 把「选数据 → 设参数 → 启动」这条最高频路径封装为单一组件，
  * 供仪表盘等页面直接复用。
  */
-export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
+export default function AugmentForm({ onSubmitted, modelAvailable }: AugmentFormProps) {
   const [form] = Form.useForm()
   // t325：文件列表三态走共享 hook（失败保留旧列表 + 持久错误 + 重试，空态指引 + 刷新）
   const {
@@ -92,6 +97,10 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
   }, [polling, pollProgress])
 
   const handleSubmit = async (values: AugmentFormValues) => {
+    if (modelAvailable === false) {
+      message.warning('当前没有可用的模型后端，无法启动增强任务')
+      return
+    }
     setSubmitting(true)
     runningRef.current = true
     try {
@@ -123,6 +132,20 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
         empty={files.length === 0}
         onReload={reloadFiles}
       />
+      {modelAvailable === false ? (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="当前没有可用的模型后端"
+          description="增强任务依赖模型调用，现在启动会逐条失败。请先在 config.yaml 的 models 段配置 API Key，或设置对应环境变量、启用本地 Ollama 后重启服务。"
+          action={
+            <Button size="small" href={`${import.meta.env.BASE_URL}settings`}>
+              前往配置管理
+            </Button>
+          }
+        />
+      ) : null}
       <Space style={{ marginBottom: 8 }}>
         <Button size="small" onClick={() => void reloadFiles()}>
           刷新文件列表
@@ -175,7 +198,12 @@ export default function AugmentForm({ onSubmitted }: AugmentFormProps) {
         </Space>
 
         <Form.Item style={{ marginTop: 16, marginBottom: 0 }}>
-          <Button type="primary" htmlType="submit" loading={submitting}>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={submitting}
+            disabled={modelAvailable === false}
+          >
             启动增强任务
           </Button>
         </Form.Item>

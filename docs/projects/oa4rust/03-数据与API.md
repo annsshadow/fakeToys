@@ -8,7 +8,7 @@
 
 | 项 | 现量 | 依据 |
 |---|---|---|
-| crate 与脚本 | `crates/` 下 74 个 crate；`create_app()` 内 65 处 Router `.merge()`；`migrations/` 245 个顶层 `.sql`（130 正向 + 115 回滚，最大正向 `128_message_inbox_keyset.sql`） | 目录实测、`oa4rust/backend/src/lib.rs` |
+| crate 与脚本 | `crates/` 下 75 个 crate；`create_app()` 内 65 处 Router `.merge()`；`migrations/` 247 个顶层 `.sql`（131 正向 + 116 回滚，最大正向 `129_backfill_calendar_createor_not_null.sql`） | 目录实测、`oa4rust/backend/src/lib.rs` |
 | API 文档路由 | `/swagger-ui` 已挂载，用 `SwaggerUi::new("/swagger-ui").config(Config::new(["/openapi.json"]))` 指向带缓存的 `/openapi.json` | `oa4rust/backend/src/main.rs:46-58` |
 
 ## 1. 统一响应信封 `ActionResult<T>`
@@ -134,7 +134,7 @@
 
 ## 8. 数据库 schema 脚本约定
 
-- 目录：`oa4rust/backend/migrations/`（245 个顶层 `.sql` 文件，其中 130 正向 + 115 `*_rollback.sql`；历史归档在 `archive/`）。
+- 目录：`oa4rust/backend/migrations/`（247 个顶层 `.sql` 文件，其中 131 正向 + 116 `*_rollback.sql`；历史归档在 `archive/`）。
 - 命名：正向 `NNN_description.sql`；回滚 `NNN_description_rollback.sql`（启动时**忽略**）；历史归档 `archive/`（忽略）。
 - 执行：启动自动幂等执行（`run_migrations`），无需手工 SQL；`--migrate-only` 仅执行脚本后退出（CI/部署流水线用）；`--rollback-to <version>` 默认 dry-run，加 `--apply` 才执行回滚（`backend/src/main.rs`）。
 - **成对约定**：新增正向脚本应同时提供 `*_rollback.sql`；除 15 个早期脚本（001/002/005/006×2/007×3/008/015/016/021/038/049/107）外均成对，未核实其余历史脚本缺失原因。

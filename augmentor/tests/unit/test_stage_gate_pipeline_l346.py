@@ -112,8 +112,8 @@ def test_cli_gate_sites_are_exactly_the_two_named_ones():
     assert calls == ["rag", "benchmark"], f"CLI 关闸点变了：{calls}"
 
 
-def test_five_sections_still_have_no_product_consumer():
-    """明确登记而非遗漏：这五节今天没有可关的端点或阶段。"""
+def test_five_sections_have_no_dedicated_endpoint():
+    """上下文开关只影响增强管道内部，不应关闭整个端点。"""
     assert {s for s, keys in STAGE_ENDPOINTS.items() if not keys} == {
         "context", "expander", "tracker", "active_learning", "frameworks"
     }

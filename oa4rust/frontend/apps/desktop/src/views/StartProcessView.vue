@@ -1,10 +1,6 @@
 <template>
   <div class="start-process page-shell" data-testid="start-process-view">
-    <PageHeader title="发起流程" subtitle="左侧选择可发起的流程，右侧填写标题与绑定表单后提交，成功后可在我发起的里跟踪">
-      <template #notice>
-        <NoticeBar tone="info" text="流程清单与表单字段均来自服务端；附件上传落点为文件根目录（服务端当前只支持根目录）。" />
-      </template>
-    </PageHeader>
+    <PageHeader title="发起流程" subtitle="选择申请类型，填写内容并指定一位审批人。提交后可在「我发起的」跟踪进度。" />
     <div class="start-process-master">
       <section class="o2-card process-panel" role="region" aria-label="可发起流程">
         <div class="o2-panel-head">
@@ -34,6 +30,7 @@
               @click="pickProcess(p)"
             >
               <span class="process-name">{{ p.displayName }}</span>
+              <span class="sp-hint">{{ p.form ? '填写业务表单' : '填写申请事由' }} · 单人审批</span>
               <span class="process-time">{{ p.createTime ? formatBusinessDateTime(p.createTime) : '—' }}</span>
             </button>
           </li>
@@ -42,7 +39,7 @@
       <section class="o2-card form-panel" role="region" aria-label="流程表单">
         <div class="o2-panel-head">
           <h2>{{ selectedProcessId ? selectedProcessName : '流程表单' }}</h2>
-          <span class="o2-panel-head__meta">{{ selectedProcessId ? '按绑定表单填报' : '未选择流程' }}</span>
+          <span class="o2-panel-head__meta">{{ selectedProcessId ? '* 为必填项' : '未选择流程' }}</span>
         </div>
         <div v-if="draftError" role="alert" class="sp-state sp-error" data-testid="start-draft-error">{{ draftError }}</div>
         <div v-if="draftNotice" class="sp-draft-notice" role="status" data-testid="start-draft-notice">
@@ -50,25 +47,25 @@
           <router-link to="/approval/draft">前往草稿箱</router-link>
         </div>
         <p v-if="!selectedProcessId" role="status" class="sp-state">从左侧选择要发起的流程</p>
-        <p v-else-if="detailQuery.isLoading.value" role="status" class="sp-state">流程定义加载中...</p>
-        <div v-else-if="detailError" role="alert" class="sp-state sp-error">
-          <span>{{ detailError }}</span>
-          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="retryDetail">重试</button>
-        </div>
         <template v-else>
           <label class="sp-field">
             <span class="sp-field-label">事项标题<span class="required" aria-hidden="true">*</span></span>
-            <input v-model="title" aria-label="事项标题" placeholder="填写事项标题" :disabled="launchCommitted" />
+            <input v-model="title" aria-label="事项标题" placeholder="填写事项标题" maxlength="500" :disabled="launchCommitted || submitting" />
           </label>
           <p v-if="formQuery.isLoading.value" role="status" class="sp-state">表单加载中...</p>
           <div v-else-if="formError" role="alert" class="sp-state sp-error">
             <span>{{ formError }}</span>
             <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="retryForm">重试</button>
           </div>
-          <p v-else-if="!definition" role="status" class="sp-state">该流程未绑定表单，可直接填写标题发起</p>
+          <p v-else-if="formFlag && !definition" role="alert" class="sp-error">绑定的表单没有可用字段，请联系管理员。</p>
+          <label v-else-if="!definition" class="sp-field">
+            <span class="sp-field-label">申请事由</span>
+            <textarea v-model="values.reason" aria-label="申请事由" rows="4" placeholder="说明申请背景、具体需求和期望完成时间" :disabled="submitting || launchCommitted" />
+          </label>
           <template v-else>
             <XformRuntime v-if="runtimeDefinition" :definition="runtimeDefinition" v-model="values" :errors="errors" />
             <div v-for="m in attachmentModules" :key="m.id" class="sp-field attachment-field">
+              <span class="sp-hint">附件上传至个人文件根目录</span>
               <span class="sp-field-label">{{ moduleLabel(m) }}<span v-if="m.required" class="required" aria-hidden="true">*</span></span>
               <input
                 :id="'attachment-input-' + m.id"
@@ -87,13 +84,18 @@
               <p v-if="errors[fieldKey(m)]" class="sp-field-error" role="alert">{{ errors[fieldKey(m)] }}</p>
             </div>
           </template>
+          <section class="sp-field" aria-label="指定审批人">
+            <span class="sp-field-label">审批人<span class="required" aria-hidden="true">*</span></span>
+            <OrganizationSelector v-model="approver" mode="single" :types="['person']" :searcher="searchApprovers"
+              placeholder="按姓名或完整账号搜索" :disabled="submitting || launchCommitted" />
+          </section>
           <div v-if="submitError" role="alert" class="sp-state sp-error" data-testid="start-submit-error">{{ submitError }}</div>
           <p v-if="submitNotice" role="status" class="sp-state">{{ submitNotice }}</p>
           <div class="sp-actions">
             <button
               type="button"
               class="o2-btn o2-btn--ghost"
-              :disabled="savingDraft || submitting"
+              :disabled="savingDraft || submitting || launchCommitted || !!uploadingKey"
               :aria-busy="savingDraft ? 'true' : undefined"
               @click="saveDraft"
             >
@@ -119,7 +121,7 @@ import { contentCenterService, draftService, processStartService } from '../../.
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NoticeBar, PageHeader } from '@oa4rust/ui'
+import { NoticeBar, OrganizationSelector, type OrganizationSelectorItem, PageHeader } from '@oa4rust/ui'
 import XformRuntime from '../components/XformRuntime.vue'
 import { initialFormValues, parseFormDefinition, validateFormValues } from '../contracts/xform'
 import type { FormValue, XformDefinition, XformLayout, XformModule } from '../contracts/xform'
@@ -127,7 +129,7 @@ import { describeFailure, requireSuccess } from './envelopeGuard'
 import { displayProcessName } from '../utils/processTitle'
 import { formatBusinessDateTime } from '../utils/date'
 
-interface ProcessRow { id: string; displayName: string; createTime: string }
+interface ProcessRow { id: string; displayName: string; form: string; createTime: string }
 interface AttachmentRef { id: string; name: string }
 
 const router = useRouter()
@@ -150,6 +152,7 @@ const processes = computed<ProcessRow[]>(() =>
     .map((row) => ({
       id: String(row.id ?? ''),
       displayName: displayProcessName(String(row.name ?? row.processName ?? '')),
+      form: String(row.form ?? ''),
       createTime: row.createTime ? formatBusinessDateTime(row.createTime) : '',
     }))
     .filter((p) => p.id),
@@ -169,27 +172,12 @@ const selectedProcessId = ref('')
 const selectedProcessName = ref('')
 const title = ref('')
 
-const detailQuery = useQuery({
-  queryKey: computed(() => ['r44', 'process', 'detail', selectedProcessId.value]),
-  queryFn: async () => requireSuccess(await processStartService.getProcessDefinition(selectedProcessId.value)) as unknown,
-  enabled: computed(() => selectedProcessId.value !== ''),
-})
-const detailError = computed(() => {
-  const e: unknown = detailQuery.error.value
-  return e instanceof Error ? e.message : ''
-})
-function retryDetail(): void { void detailQuery.refetch() }
-
-const formFlag = computed(() => {
-  const body = detailQuery.data.value as { data?: { processDefinition?: unknown } } | undefined
-  const payload = body?.data?.processDefinition ?? body?.data ?? body
-  const process = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>
-  const begin = process.begin as Record<string, unknown> | undefined
-  const manualList = process.manualList as Array<Record<string, unknown>> | undefined
-  const fromBegin = typeof begin?.form === 'string' ? begin.form : ''
-  const fromManual = typeof manualList?.[0]?.form === 'string' ? String(manualList[0].form) : ''
-  return fromBegin || fromManual
-})
+const formFlag = computed(() => processes.value.find((row) => row.id === selectedProcessId.value)?.form ?? '')
+const approver = ref<OrganizationSelectorItem[]>([])
+async function searchApprovers(_type: string, keyword: string): Promise<OrganizationSelectorItem[]> {
+  const rows = asRows(requireSuccess(await processStartService.approvers(keyword.trim())))
+  return rows.map((row) => ({ id: String(row.id), name: String(row.name || row.id), type: 'person' }))
+}
 
 const formQuery = useQuery({
   queryKey: computed(() => ['r44', 'process', 'form', formFlag.value]),
@@ -217,7 +205,7 @@ const draftForm = ref<{ title: string; data: Record<string, FormValue> } | null>
 // 重算 values，若草稿已经先应用，单靠 draftForm（应用后即清空）会被那次重算冲掉。
 const draftValues = ref<Record<string, FormValue> | null>(null)
 watch(definition, (def) => {
-  values.value = def ? { ...initialFormValues(def), ...(draftValues.value ?? {}) } : {}
+  values.value = { ...(def ? initialFormValues(def) : {}), ...(draftValues.value ?? {}) }
   errors.value = {}
   // 草稿值在表单定义就绪后再叠加，避免被 initialFormValues 覆盖。
   applyDraftToForm()
@@ -293,6 +281,7 @@ const submitNotice = ref('')
  * 绝不再次 startWork（否则会产生重复工作单）。流程与标题同时锁定。
  */
 const createdWorkId = ref('')
+let submissionKey = ''
 const launchCommitted = computed(() => createdWorkId.value !== '')
 function pickProcess(p: ProcessRow): void {
   if (launchCommitted.value || submitting.value) return
@@ -300,6 +289,8 @@ function pickProcess(p: ProcessRow): void {
   selectedProcessId.value = p.id
   selectedProcessName.value = p.displayName
   title.value = ''
+  approver.value = []
+  submissionKey = ''
   values.value = {}
   errors.value = {}
   attachments.value = {}
@@ -342,21 +333,27 @@ async function submit(): Promise<void> {
   submitNotice.value = ''
   if (!selectedProcessId.value) { submitError.value = '请先选择流程'; return }
   if (!title.value.trim()) { submitError.value = '请填写事项标题'; return }
+  const reviewer = approver.value[0]?.id
+  if (!reviewer) { submitError.value = '请选择审批人'; return }
+  if (uploadingKey.value || savingDraft.value) { submitError.value = '请等待上传或保存完成'; return }
   const def = definition.value
   errors.value = def ? validateFormValues(def, values.value) : {}
   if (Object.keys(errors.value).length) { submitError.value = '请先修正表单校验错误'; return }
   // t122 H2：def 未就绪而 values 非空时先拦住，不发起也不静默丢数据。
-  if (!def && Object.keys(values.value).length) {
+  if (formFlag.value && (!def || formError.value || formQuery.isLoading.value)) {
     submitError.value = '表单定义未就绪，无法保存表单数据，请稍后重试'
     return
   }
   submitting.value = true
   try {
-    const created = (await processStartService.startWork(selectedProcessId.value, title.value.trim())) as { data?: { id?: string } }
+    submissionKey ||= crypto.randomUUID()
+    const created = requireSuccess(await processStartService.startWork(selectedProcessId.value, title.value.trim(), {
+      approver: reviewer, formData: def ? { ...values.value } : { reason: '', ...values.value }, idempotencyKey: submissionKey,
+    })) as { data?: { id?: string; formSaved?: boolean } }
     const workId = String(created?.data?.id ?? '')
     if (!workId) throw new Error('后端未返回工作 ID')
     createdWorkId.value = workId
-    await saveCreatedWorkData(workId, def)
+    if (!created.data?.formSaved) await saveCreatedWorkData(workId, def)
     await finishCreatedWork()
   } catch (error) {
     if (createdWorkId.value) {
@@ -476,7 +473,7 @@ onMounted(() => {
 .sp-error { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; color: var(--color-error); }
 .sp-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .sp-field-label { color: var(--ink-secondary); font-size: var(--font-size-xs); }
-.sp-field input { box-sizing: border-box; width: 100%; padding: 9px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); }
+.sp-field input, .sp-field textarea { box-sizing: border-box; width: 100%; padding: 9px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font: inherit; resize: vertical; }
 .attachment-field { padding: var(--space-2); border: 1px dashed var(--hairline); border-radius: var(--radius-sm); }
 .attachment-list { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .attachment-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

@@ -24,7 +24,7 @@
         <dl class="kv">
           <dt>任务 ID</dt><dd>{{ taskId }}</dd>
           <dt>标题</dt><dd>{{ displayTaskTitle(basic.title) }}</dd>
-          <dt>当前环节</dt><dd>{{ displayActivity(basic.activity) }}</dd>
+          <dt>当前环节</dt><dd>{{ revising ? '补正申请' : assignedApproval ? '审批' : displayActivity(basic.activity) }}</dd>
           <dt>处理人</dt><dd data-testid="task-person">{{ displayPerson(basic.person) }}</dd>
           <dt>任务状态</dt>
           <dd data-testid="task-status">
@@ -60,7 +60,7 @@
         <form v-else-if="formFields.length" @submit.prevent>
           <label v-for="field in formFields" :key="field.key" class="form-field">
             <span>{{ field.label }}</span>
-            <input v-model="formValues[field.key]" :aria-label="field.label" :disabled="!actionable" />
+            <input v-model="formValues[field.key]" :aria-label="field.label" :disabled="!actionable || submitting || approvalCommitted" />
           </label>
           <p v-if="!actionable" class="detail-note" role="note" data-testid="task-form-readonly-note">任务不可办理时表单为只读展示。</p>
         </form>
@@ -95,7 +95,9 @@
       </section>
 
       <section class="o2-card detail-section" data-testid="task-approval-actions">
-        <h2>审批动作</h2>
+        <h2>{{ revising ? '补正申请' : '审批动作' }}</h2>
+        <p v-if="revising" class="detail-note">请根据流转记录中的退回原因修改表单，提交后将送回原审批人。</p>
+        <p v-else-if="assignedApproval && actionable" class="detail-note">材料不全可退回发起人补正。驳回将结束本次申请。</p>
         <label class="opinion-label" for="approval-opinion">处理意见</label>
         <textarea id="approval-opinion" v-model="opinion" class="opinion" rows="3" aria-label="处理意见" />
         <AsyncState v-if="actionError" :error="actionError" :retryable="false" />
@@ -108,12 +110,12 @@
         </div>
         <p v-if="!actionable" class="state blocked-note" data-testid="approval-blocked-reason" role="status">{{ blockReason }}</p>
         <div class="action-bar">
-          <button type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable || approvalCommitted" @click="submit('reject')">驳回</button>
-          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable || approvalCommitted" @click="submit('approve')">审批通过</button>
+          <button v-if="!revising" type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable || approvalCommitted" @click="submit('reject')">驳回</button>
+          <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable || approvalCommitted" @click="submit('approve')">{{ revising ? '补正并重新提交' : '审批通过' }}</button>
         </div>
         <!-- t441（选项 C）：指派/转办。可见性按角色（当前办理人 / 发起人 / admin），
              目标人从人员目录选，二次确认后才发请求。 -->
-        <div v-if="canAssign" class="transfer-row">
+        <div v-if="canAssign && !revising" class="transfer-row">
           <p class="transfer-current" data-testid="transfer-current-person">
             当前处理人：{{ currentPersonName || currentPersonId || '—' }}
           </p>
@@ -123,6 +125,7 @@
             <OrganizationSelector
               id="transfer-person"
               v-model="transferSelected"
+              mode="single"
               :types="['person']"
               :searcher="searchAssignPersons"
               :disabled="submitting || approvalCommitted"
@@ -149,7 +152,7 @@
           @cancel="transferConfirmOpen = false"
         />
         <!-- t474：退回（回到上一节点重新审批，原意见保留）。只在可办理态显示。 -->
-        <div v-if="actionable" class="rollback-row" data-testid="task-rollback">
+        <div v-if="actionable && !revising" class="rollback-row" data-testid="task-rollback">
           <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting || approvalCommitted" @click="rollbackOpen = !rollbackOpen">退回</button>
           <div v-if="rollbackOpen" class="rollback-panel">
             <label class="opinion-label" for="rollback-reason">退回原因（必填）</label>
@@ -181,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { approvalTaskService, orgPersonService } from '../../../../packages/apis/src/domainFacades'
+import { approvalTaskService, orgPersonService, processStartService } from '../../../../packages/apis/src/domainFacades'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -239,6 +242,8 @@ function asRows(value: unknown): Record<string, unknown>[] {
 }
 
 const basic = computed<Record<string, unknown>>(() => query.data.value ?? {})
+const revising = computed(() => basic.value.activity_token === 'oa-revise')
+const assignedApproval = computed(() => basic.value.activity_token === 'oa-approval')
 const workId = computed(() => String(basic.value.work || basic.value.workId || basic.value.id || taskId.value))
 const loadError = computed(() => (query.error.value as Error | null)?.message ?? '')
 const actionable = computed(() => isTaskStatusActionable(basic.value.task_status))
@@ -291,6 +296,17 @@ const formFields = computed<Array<{ key: string; label: string; value: string }>
 const formValues = reactive<Record<string, string>>({})
 /** 加载时的字段值基线：提交时只回写与基线不同的键，避免把未改动的值再写一遍。 */
 const formBaseline = reactive<Record<string, string>>({})
+watch(taskId, () => {
+  for (const key of Object.keys(formValues)) delete formValues[key]
+  for (const key of Object.keys(formBaseline)) delete formBaseline[key]
+  opinion.value = ''
+  approvalPhase.value = 'idle'
+  actionError.value = ''
+  saveError.value = ''
+  rollbackReason.value = ''
+  rollbackOpen.value = false
+  transferSelected.value = []
+})
 watch(formFields, (fields) => {
   for (const field of fields) {
     if (!(field.key in formValues)) formValues[field.key] = field.value
@@ -372,10 +388,13 @@ async function submit(action: 'approve' | 'reject'): Promise<void> {
   actionError.value = ''
   saveError.value = ''
   approvalPhase.value = 'approving'
-  const payload = { opinion: opinion.value }
+  const changed = dirtyFormValues()
+  const payload = { opinion: opinion.value, ...(Object.keys(changed).length ? { formPatch: changed } : {}) }
   try {
-    if (action === 'approve') requireSuccess(await approvalTaskService.approveTask(taskId.value, payload))
-    else requireSuccess(await approvalTaskService.rejectTask(taskId.value, payload))
+    const result = requireSuccess(action === 'approve'
+      ? await approvalTaskService.approveTask(taskId.value, payload)
+      : await approvalTaskService.rejectTask(taskId.value, payload)) as { data?: { formSaved?: boolean } }
+    if (result?.data?.formSaved) Object.assign(formBaseline, changed)
     approvalPhase.value = 'saving'
     await finishApproval()
   } catch (error: any) {
@@ -399,6 +418,9 @@ async function finishApproval(): Promise<void> {
   try {
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
+    await qc.invalidateQueries({ queryKey: ['r16', 'approval', 'done'] })
+    await qc.invalidateQueries({ queryKey: ['r9', 'approval', 'started'] })
+    await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'flow', workId.value] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })
     void router.push(backTarget.value)
   } catch {
@@ -470,7 +492,8 @@ async function searchAssignPersons(
   keyword: string,
 ): Promise<OrganizationSelectorItem[]> {
   const response: any = requireSuccess(
-    await orgPersonService.searchPeople({ name: keyword.trim() }, 1, 20),
+    assignedApproval.value ? await processStartService.approvers(keyword.trim())
+      : await orgPersonService.searchPeople({ name: keyword.trim() }, 1, 20),
   )
   const list = response?.data?.data ?? response?.data ?? []
   const rows = Array.isArray(list) ? (list as Record<string, unknown>[]) : []
@@ -517,7 +540,7 @@ const rollbackConfirmOpen = ref(false)
 const rollbackNotice = ref('')
 const rollbackConfirmMessage = computed(
   () =>
-    `将把「${String(basic.value.title ?? taskId.value)}」退回到上一节点重新审批。` +
+    `将把「${String(basic.value.title ?? taskId.value)}」退回${assignedApproval.value ? '发起人补正' : '到上一节点重新审批'}。` +
     `原因：${rollbackReason.value.trim()}。原审批意见会保留。`,
 )
 function askRollback(): void {
@@ -535,7 +558,9 @@ async function submitRollback(): Promise<void> {
     requireSuccess(await approvalTaskService.rollbackTask(workId.value, reason))
     rollbackReason.value = ''
     rollbackOpen.value = false
-    rollbackNotice.value = '已退回上一节点'
+    rollbackNotice.value = assignedApproval.value ? '已退回发起人补正' : '已退回上一节点'
+    await qc.invalidateQueries({ queryKey: ['r16', 'approval', 'done'] })
+    await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'flow', workId.value] })
     await qc.invalidateQueries({ queryKey: ['r5', 'approval', 'detail', taskId.value] })
     await qc.invalidateQueries({ queryKey: ['r4', 'approval', 'todo'] })
     await qc.invalidateQueries({ queryKey: ['r14', 'workbench', 'todo'] })

@@ -18,6 +18,7 @@ vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => {
       H.calls.push({ method: 'get', path })
+      if (path.includes('/worklog/list/')) return Promise.resolve({ data: [{ id: 'event-1', action: '退回', content: '请补齐发票' }], type: 'success' })
       if (path.includes('/processplatform/service/processing/get/')) return Promise.resolve({ data: { tasks: H.tasks }, type: 'success', message: '' })
       if (path.includes('/work/list/my/paging/')) return Promise.resolve({ data: H.works, type: 'success', message: '' })
       if (path.includes('/approval')) return Promise.resolve({ data: H.works, type: 'success', message: '' })
@@ -70,7 +71,10 @@ describe('t14 P0-2 催办：真发 GET get/{work} + GET urge，未确认前不�
     const { host, app } = await mountView()
     const row = host.querySelector('[data-testid="started-work-row"]')
     expect(row, '发起事项行必须渲染').not.toBeNull()
-    click(row!.querySelector('button'))
+    click(row!.querySelector('.work-title'))
+    await settle(host)
+    expect(host.textContent).toContain('请补齐发票')
+    click(row!.querySelector('button[aria-label^="催办 "]'))
     await settle(host)
     const dialog = host.querySelector('.o2-dialog')
     expect(dialog, '确认弹窗必须打开').not.toBeNull()
@@ -90,7 +94,7 @@ describe('t14 P0-2 催办：真发 GET get/{work} + GET urge，未确认前不�
   it('②GET get/{work} 返回空：不发 POST urge，如实提示未找到任务节点', async () => {
     H.tasks = []
     const { host, app } = await mountView()
-    click(host.querySelector('[data-testid="started-work-row"] button'))
+    click(host.querySelector('[data-testid="started-work-row"] button[aria-label^="催办 "]'))
     await settle(host)
     H.calls.length = 0
     click([...host.querySelectorAll('.o2-dialog button')].find((b) => b.textContent?.trim() === '确认催办')!)

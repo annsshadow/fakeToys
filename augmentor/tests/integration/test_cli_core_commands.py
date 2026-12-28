@@ -101,15 +101,31 @@ class TestQualityCommand:
         assert content.startswith("#")
 
     def test_quality_filters_output(self, cli_context):
-        """--output 需保存通过质量检查的子集且数量小于原始"""
+        """--output 需删掉不相关的样本、保留通过质量检查的子集
+
+        降级评分改了口径（无模型时不再靠整串 bigram 死卡字面重合，而是按内容
+        覆盖判定相关性），相关问答会保留、无关回答仍被过滤。所以这里在五条
+        相关问答后追加一条「同一问题 + 无关回答」，把两边都钉住：它既是重复
+        问题（多样性 0）又与问题毫无内容覆盖（相关性 0），必被质量闸滤掉。
+        """
         data_file, tmp = cli_context
+        mixed = json.loads(data_file.read_text(encoding="utf-8"))
+        mixed.append({
+            "instruction": "如何申请租房？",
+            "input": "",
+            "output": "今天天气不错，适合出门散步。",
+        })
+        mixed_file = tmp / "cli_quality_mixed.json"
+        mixed_file.write_text(json.dumps(mixed, ensure_ascii=False), encoding="utf-8")
+        data_file = mixed_file
         out_path = tmp / "filtered.json"
         out, parsed, code = run_cli(
             ["cli", "quality", "--input", str(data_file), "--output", str(out_path)]
         )
         assert code is None
         filtered = json.loads(out_path.read_text(encoding="utf-8"))
-        assert len(filtered) < 5
+        assert len(filtered) == 5
+        assert "今天天气不错，适合出门散步。" not in {item["output"] for item in filtered}
         assert all(item.get("output") for item in filtered)
 
     def test_quality_prints_when_no_output(self, cli_context):

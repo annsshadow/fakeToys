@@ -90,8 +90,8 @@ beforeEach(() => {
   H.auditRows = []
 })
 
-// 审核列表模板接线用容忍空白/引号的正则：格式变化不应判红，语义变化才判红。
-const REVIEW_FMT_RE = /<td>\s*\{\{\s*row\.create_time\s*\?\s*formatBusinessDateTime\s*\(\s*row\.create_time\s*\)\s*:\s*['"]—['"]\s*\}\}\s*<\/td>/
+// 审核列表时间列迁入 DataTable 的 #cell-time 插槽，用容忍空白/引号的正则锁定格式化接线。
+const REVIEW_FMT_RE = /#cell-time="\{ row \}"[^>]*>\{\{\s*row\.create_time\s*\?\s*formatBusinessDateTime\s*\(\s*row\.create_time\s*\)\s*:\s*['"]—['"]\s*\}\}/
 const REVIEW_RAW_RE = /String\s*\(\s*row\.create_time\s*\?\?\s*['"]—['"]\s*\)/
 
 describe('R523 内容域时间戳格式化：纯函数（调用级行为断言）', () => {
