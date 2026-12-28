@@ -1251,7 +1251,7 @@ async fn work_v2_id_rollback_core(
             .await?
             .ok_or_else(|| AppError::BadRequest("没有可退回的上一节点".into()))?;
         let person = prev.get::<_, Option<String>>("person").unwrap_or_default();
-        let token = prev.get::<_, String>("activity_token");
+        let token = prev.get::<_, Option<String>>("activity_token").unwrap_or_default();
         let activity = prev
             .get::<_, Option<String>>("activity")
             .unwrap_or_default();
