@@ -69,7 +69,7 @@
 ### 5. 错误被伪装成「空列表成功」：数据库故障返回 200
 
 - **证据**：`oa4rust/backend/crates/process_surface/src/lib.rs:17`（`pub async fn list_ids(pool: Extension<Pool>) -> Json<ActionResult<Value>>`）、`:21` 与 `:34`（池获取失败 / SQL 失败都 `return Json(ActionResult::legacy_success(Value::Array(vec![]), 0, 0))`）、`:126`、`:136`（同型），`:171`（正常返回）。全 workspace `legacy_success` 619 处。
-- **现状与问题**：连接失败、SQL 错误与「真的没有数据」在响应上完全一致，调用方和监控都无法区分；这违反 `AGENTS.md` 第 11 条 Fail loud，也会让 500 棘轮与安全回归门禁看不到真实故障。
+- **现状与问题**：连接失败、SQL 错误与「真的没有数据」在响应上完全一致，调用方和监控都无法区分；这违反 `AGENTS.md` 第 7 条 Fail loud，也会让 500 棘轮与安全回归门禁看不到真实故障。
 - **建议动作**：把这些分支改成 `AppError::internal_with_source(...)`（workspace 已有 2,714 处正确用法），补一个失败池用例断言返回 5xx 而不是 200；加一条静态门禁：`legacy_success` 不得出现在 `Err(_)` / 池失败分支（可先做棘轮基线）。
 - **预期收益**：故障可见、可报警、可棘轮；小改动，高确定性。
 - **成本与风险**：低。需确认前端能处理 5xx（现有错误态组件应已覆盖），并逐个判断哪些确实是「可选数据缺失」而非故障。

@@ -283,7 +283,7 @@ wc -l "$BACKUP_DIR/screenshot-refs.txt"   # 预期 129
 ### 4.3 硬约束贯穿
 
 - 处理过程中不得改动 01–09 + README 的内容（§0.2）；它们若含 `screenshots/` 引用（经检查它们不含），也只能通过 §7.4 的哈希校验确认未变。
-- 每个被改的 md 只改引用相关行，不做重排/格式化（`AGENTS.md` Engineering Rules 3、10）。
+- 每个被改的 md 只改引用相关行，不做重排/格式化（`AGENTS.md` Engineering Rules 2）。
 - 处理完后：`git grep -l 'screenshots/' -- 'docs/work/**/*.md'` 应为空（或仅剩明确标注为归档说明的文字，不再是 markdown 图片语法）；把本节台账与 §7.2 的 diff 一起存档。
 
 ---
@@ -418,7 +418,7 @@ grep -i '<old-sha-prefix>' .git/filter-repo/commit-map
 | new-sha 为全零 | 提交在重写中被丢弃（空提交/未落在保留 refs 上） | **不能替换成全零**。改为把该引用改写成文字描述：`（原提交 <旧短 SHA>，D4-b 重写后不可达）`；有等价文字结论的直接删该行 |
 | commit-map 中无此 SHA | 引用本就错误/来自未被重写的分支，或它是 blob/sha256 非 commit | 保持原样，在该行加注 `（非本次重写对象；核实于 D4-b）`；blob 哈希（上表 15）与 sha256（上表 9 的 `d9ead538…`）属此类，**不改** |
 
-**第四步：逐文件编辑（推荐；不重启历史重写）。** 对上表每个 commit 引用，用编辑器精确替换哈希字符串，只改哈希、不动任何其他字符（`AGENTS.md` Engineering Rules 3、10）：
+**第四步：逐文件编辑（推荐；不重启历史重写）。** 对上表每个 commit 引用，用编辑器精确替换哈希字符串，只改哈希、不动任何其他字符（`AGENTS.md` Engineering Rules 2）：
 
 ```bash
 # 先用 grep 确认每个旧 SHA 的出现位置，与表格逐条对账

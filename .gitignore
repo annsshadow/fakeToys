@@ -311,6 +311,9 @@ oa4rust/frontend/apps/desktop/.tmp-*.json
 # 没有规则，于是 PR 描述草稿与接口对齐快照被提交进仓库。`/` 锚定根目录，
 # 不与子项目已有规则重复；tracked 的 .tmp-* 另由 docs-integrity 门禁拦。
 /.tmp-*
+# Agent 临时工作目录约定（AGENTS.md「Workspace Boundaries」）：根目录 tmp/ 只放
+# 本机临时产物，不入库；`/` 锚定根目录，避免误伤子项目内同名目录。
+/tmp/
 
 # 代理工具的工作记忆目录：只留在本机，不入库。
 #
