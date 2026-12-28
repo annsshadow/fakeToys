@@ -1786,13 +1786,24 @@ pub async fn attendancedetail_mobile_filter_list_page_page_count_count(
     let scope = detail_person_scope(&pool, &session).await;
     let client = shared::db::acquire(&pool).await?;
 
-    let (count, offset) = shared::response::page_window(page, count)?;
+    let (size, offset) = shared::response::page_window(page, count)?;
+    // 分页 count 必须是同谓词、同权限作用域下的独立 COUNT(*)，不能用本页长度冒充总数。
+    let where_sql = "WHERE ($1::text IS NULL OR person_id = $1::text)";
+    let total: i64 = client
+        .query_one(
+            &format!("SELECT COUNT(*) AS c FROM x_attendance_detail {where_sql}"),
+            &[&scope],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get("c");
     let rows = client
         .query(
-            "SELECT id, person_id, date, status FROM x_attendance_detail \
-             WHERE ($3::text IS NULL OR person_id = $3::text) \
-             ORDER BY date DESC LIMIT $2 OFFSET $1",
-            &[&offset, &count, &scope],
+            &format!(
+                "SELECT id, person_id, date, status FROM x_attendance_detail {where_sql} \
+                 ORDER BY date DESC LIMIT $2 OFFSET $3"
+            ),
+            &[&scope, &size, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1805,11 +1816,10 @@ pub async fn attendancedetail_mobile_filter_list_page_page_count_count(
         })
         .collect();
 
-    let count = data.len() as i64;
     Ok(Json(ActionResult::legacy_success(
         Value::Array(data),
-        count,
-        0,
+        total,
+        size,
     )))
 }
 
