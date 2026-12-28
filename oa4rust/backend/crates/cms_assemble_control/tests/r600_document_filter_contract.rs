@@ -159,15 +159,31 @@ async fn pagination_limits_rows_and_returns_total_count() {
     for manager in [false, true] {
         let page1 = call_page(&p, manager, None, 1, 2).await;
         let page2 = call_page(&p, manager, None, 2, 2).await;
-        assert_eq!(page1["count"], json!(3), "第一页必须返回过滤后总数 manager={manager}");
-        assert_eq!(page1["size"], json!(2), "第一页信封 size 必须等于请求页大小 manager={manager}");
+        assert_eq!(
+            page1["count"],
+            json!(3),
+            "第一页必须返回过滤后总数 manager={manager}"
+        );
+        assert_eq!(
+            page1["size"],
+            json!(2),
+            "第一页信封 size 必须等于请求页大小 manager={manager}"
+        );
         assert_eq!(
             page1["data"].as_array().expect("page1 data").len(),
             2,
             "第一页只返回 2 行 manager={manager}"
         );
-        assert_eq!(page2["count"], json!(3), "第二页 count 仍是总数 manager={manager}");
-        assert_eq!(page2["size"], json!(2), "第二页 size 必须等于请求页大小 manager={manager}");
+        assert_eq!(
+            page2["count"],
+            json!(3),
+            "第二页 count 仍是总数 manager={manager}"
+        );
+        assert_eq!(
+            page2["size"],
+            json!(2),
+            "第二页 size 必须等于请求页大小 manager={manager}"
+        );
         assert_eq!(
             page2["data"].as_array().expect("page2 data").len(),
             1,
@@ -183,8 +199,15 @@ async fn pagination_limits_rows_and_returns_total_count() {
         };
         let first = ids(&page1);
         let second = ids(&page2);
-        assert!(first.is_disjoint(&second), "两页结果不得重叠 manager={manager}");
-        assert_eq!(first.len() + second.len(), 3, "两页合起来应覆盖全部 3 条 manager={manager}");
+        assert!(
+            first.is_disjoint(&second),
+            "两页结果不得重叠 manager={manager}"
+        );
+        assert_eq!(
+            first.len() + second.len(),
+            3,
+            "两页合起来应覆盖全部 3 条 manager={manager}"
+        );
     }
     drop_scratch().await;
 }

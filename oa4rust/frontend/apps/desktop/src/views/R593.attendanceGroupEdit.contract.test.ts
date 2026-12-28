@@ -15,6 +15,15 @@ function templateOf(src: string): string {
   return i < 0 ? src : src.slice(0, i)
 }
 
+const FORM_IDS = ['att-group-form', 'att-group-edit', 'att-group-refresh', 'att-group-error', 'att-group-unresolved']
+const FIELD_LABELS: Array<[string, string]> = [
+  ['att-group-name', '考勤组名称'],
+  ['att-group-units', '参与单位'],
+  ['att-group-shift', '班次'],
+  ['att-group-start', '生效开始日期'],
+  ['att-group-end', '生效结束日期'],
+]
+
 function extractFn(src: string, name: string): string {
   for (const prefix of ['async function ', 'function ']) {
     const sig = prefix + name + '('
@@ -24,6 +33,14 @@ function extractFn(src: string, name: string): string {
     return end < 0 ? '' : src.slice(i, end + 2)
   }
   return ''
+}
+
+function formSection(src: string): string {
+  const tpl = templateOf(src)
+  const start = tpl.indexOf('data-testid="att-group-form"')
+  if (start < 0) return ''
+  const end = tpl.indexOf('</form>', start)
+  return end < 0 ? '' : tpl.slice(start, end)
 }
 
 function stripTs(s: string): string {
@@ -44,32 +61,14 @@ function loadFn(src: string, name: string, deps: Record<string, unknown> = {}): 
   return factory(...keys.map((k) => deps[k]))
 }
 
-const FORM_IDS = ['att-group-form', 'att-group-edit', 'att-group-refresh', 'att-group-error', 'att-group-unresolved']
-const FIELD_LABELS: Array<[string, string]> = [
-  ['att-group-name', '考勤组名称'],
-  ['att-group-units', '参与单位'],
-  ['att-group-shift', '班次'],
-  ['att-group-start', '生效开始日期'],
-  ['att-group-end', '生效结束日期'],
-]
-
-function formSection(src: string): string {
-  const tpl = templateOf(src)
-  const start = tpl.indexOf('data-testid="att-group-form"')
-  if (start < 0) return ''
-  const end = tpl.indexOf('</form>', start)
-  return end < 0 ? '' : tpl.slice(start, end)
-}
-
 type Guard = { id: string; run: (src: string) => string | Promise<string> }
 
 async function emptyNameRequest(src: string): Promise<string> {
   const body = extractFn(src, 'submitGroupEdit')
   if (!body) return '⑧缺少 submitGroupEdit'
   const calls: string[] = []
-  const api = {
-    put: (path: string, b?: unknown) => { calls.push('put ' + path + ' ' + JSON.stringify(b)); return Promise.resolve({ type: 'success' }) },
-    get: () => Promise.resolve({ type: 'success' }),
+  const attendanceService = {
+    updateV2Group: (b?: unknown) => { calls.push('updateV2Group ' + JSON.stringify(b)); return Promise.resolve({ type: 'success' }) },
   }
   const groupEdit = { value: { open: true, id: 'g-1', groupName: '   ', unitIds: [], shiftId: '', startDate: '', endDate: '', error: '' } }
   const groupOriginal = { value: { groupName: '旧名', unitIds: [], shiftId: '', startDate: '', endDate: '' } }
@@ -82,13 +81,13 @@ async function emptyNameRequest(src: string): Promise<string> {
     'groupOriginal',
     'buildGroupUpdateBody',
     'guardedWrite',
-    'api',
+    'attendanceService',
     'toast',
     'switchMore',
     stripTs(body) + '\nreturn submitGroupEdit()',
   ) as (...a: any[]) => Promise<void>
   try {
-    await fn(groupEdit, groupOriginal, buildGroupUpdateBody, guardedWrite, api, toast, switchMore)
+    await fn(groupEdit, groupOriginal, buildGroupUpdateBody, guardedWrite, attendanceService, toast, switchMore)
   } catch (e: any) {
     return '⑧执行异常：' + String(e?.message ?? e)
   }
@@ -100,11 +99,9 @@ async function emptyNameRequest(src: string): Promise<string> {
 async function submitChangedOnly(src: string): Promise<string> {
   const body = extractFn(src, 'submitGroupEdit')
   if (!body) return '⑨缺少 submitGroupEdit'
-  const calls: Array<{ path: string; body: any }> = []
-  const api = {
-    put: (path: string, b?: unknown) => { calls.push({ path, body: b }); return Promise.resolve({ type: 'success' }) },
-    post: (path: string, b?: unknown) => { calls.push({ path, body: b }); return Promise.resolve({ type: 'success' }) },
-    get: () => Promise.resolve({ type: 'success' }),
+  const calls: Array<{ method: string; body: any }> = []
+  const attendanceService = {
+    updateV2Group: (b?: unknown) => { calls.push({ method: 'updateV2Group', body: b }); return Promise.resolve({ type: 'success' }) },
   }
   const groupEdit = { value: { open: true, id: 'g-1', groupName: '新名', unitIds: ['u-2'], shiftId: 's-1', startDate: '', endDate: '', error: '' } }
   const groupOriginal = { value: { groupName: '旧名', unitIds: ['u-1'], shiftId: 's-1', startDate: '', endDate: '' } }
@@ -118,20 +115,20 @@ async function submitChangedOnly(src: string): Promise<string> {
     'groupOriginal',
     'buildGroupUpdateBody',
     'guardedWrite',
-    'api',
+    'attendanceService',
     'toast',
     'switchMore',
     stripTs(body) + '\nreturn submitGroupEdit()',
   ) as (...a: any[]) => Promise<void>
   try {
-    await fn(groupEdit, groupOriginal, buildGroupUpdateBody, guardedWrite, api, toast, switchMore)
+    await fn(groupEdit, groupOriginal, buildGroupUpdateBody, guardedWrite, attendanceService, toast, switchMore)
   } catch (e: any) {
     return '⑨执行异常：' + String(e?.message ?? e)
   }
   if (calls.length !== 1) return '⑨应只发一次保存请求：' + calls.length
   const first = calls[0]
   if (!first) return '⑨未发出保存请求'
-  if (first.path !== '/attendance/assemble/control/v2/group') return '⑨保存请求路径不对：' + first.path
+  if (first.method !== 'updateV2Group') return '⑨保存方法不对：' + first.method
   if (Object.keys(first.body).sort().join(',') !== 'groupName,id,unitList') return '⑨请求体应只含 id 与改动键：' + Object.keys(first.body).join(',')
   if (groupEdit.value.open) return '⑨保存成功后未关闭表单'
   if (reloads !== 1) return '⑨保存成功后未重新拉取列表：' + reloads
@@ -142,13 +139,9 @@ const GUARDS: Guard[] = [
   {
     id: 'G1',
     run: (src) => {
-      if (!src.includes("api.put('/attendance/assemble/control/v2/group', body)")) return '①保存未使用 PUT /attendance/assemble/control/v2/group'
-      if (/api\.put\(\s*['"][^'"]*\/v2\/group\/list/.test(src)) return '①保存误打到 /v2/group/list'
-      const idx = src.lastIndexOf('/refresh/participate')
-      if (idx < 0) return '②缺少刷新参与人端点'
-      const callStart = src.lastIndexOf('api.', idx)
-      const callText = src.slice(callStart, idx)
-      if (!callText.startsWith('api.get(')) return '②刷新参与人未使用 GET：' + callText.slice(0, 12)
+      if (!src.includes('attendanceService.updateV2Group(body)')) return '①保存未使用 updateV2Group 门面方法'
+      if (src.includes("api.put('/attendance/assemble/control/v2/group', body)")) return '①保存仍使用裸 api.put，未走门面'
+      if (!src.includes('attendanceService.refreshV2GroupParticipate')) return '②缺少刷新参与人门面方法'
       return ''
     },
   },
@@ -257,7 +250,7 @@ describe('R593 考勤组编辑与刷新参与人', () => {
   it('基线：全部守卫通过', async () => {
     expect(await failuresOf(source)).toEqual([])
   })
-  it('① 保存走 PUT /v2/group，刷新参与人走 GET', async () => {
+  it('① 保存走 updateV2Group 门面方法，刷新参与人走 refreshV2GroupParticipate', async () => {
     expect(await guard('G1').run(source)).toBe('')
   })
   it('③ 行内有编辑/刷新按钮，表单与错误/未关联节点齐全，单位选项用单位 id', async () => {
@@ -284,9 +277,12 @@ describe('R593 考勤组编辑与刷新参与人', () => {
 })
 
 describe('R593 反证：变异必须判红', () => {
-  it('① 保存从 PUT 改成 POST 判红', async () => {
-    const mutated = replaceOnce(source, "api.put('/attendance/assemble/control/v2/group', body)", "api.post('/attendance/assemble/control/v2/group', body)")
-    expect(await failuresOf(mutated)).toEqual(['①保存未使用 PUT /attendance/assemble/control/v2/group'])
+  it('① 保存从门面方法退化成裸 api.put 判红', async () => {
+    const mutated = replaceOnce(source, "attendanceService.updateV2Group(body)", "api.put('/attendance/assemble/control/v2/group', body)")
+    expect(await failuresOf(mutated)).toEqual([
+      '①保存未使用 updateV2Group 门面方法',
+      '⑨应只发一次保存请求：0',
+    ])
   })
   it('② refreshed=false 改成假成功判红', async () => {
     const mutated = replaceOnce(source, "  return { kind: 'info', text: reason || '没有可新增的参与人' }", "  return { kind: 'success', text: reason || '没有可新增的参与人' }")

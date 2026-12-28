@@ -4194,8 +4194,10 @@ fn u2_blob_read_allowed(caller: &str, admin: bool, owners: &[String]) -> bool {
     !owners.is_empty() && (admin || owners.iter().all(|o| o == caller))
 }
 
-/// put + 回读校验。DB 占位后端 put 无副作用且 get 必然 Err —— 在此显式失败，
-/// 避免产生"上传成功但内容丢失"的假成功响应。
+/// put + 回读校验。storage_with_pool 默认后端为 PgBlobStorage（x_blob_storage 真落盘），
+/// 上传正常路径 put+get 回读成功 → 不触发 501；仅 PgBlobStorage 回读失败 / blob key 缺失时
+/// 才显式 501 + warn（兜底，避免"上传成功但内容丢失"的假成功响应）。
+/// DbBlobStorage（storage_from 旧路径）put 为 no-op、get 必然 Err → 仍 501（契约测试覆盖）。
 async fn u2_persist_verified(
     storage: &dyn shared::storage::BlobStorage,
     key: &str,
@@ -4207,8 +4209,8 @@ async fn u2_persist_verified(
     })?;
     if let Err(e) = storage.get(key).await {
         tracing::warn!(key, error = %e,
-            "blob backend did not persist upload (STORAGE_BACKEND=db placeholder); \
-             set STORAGE_BACKEND=fs to enable binary uploads");
+            "blob backend did not persist upload (PgBlobStorage read-back failed); \
+             check STORAGE_BACKEND / x_blob_storage table");
         return Err(AppError::NotImplemented);
     }
     Ok(())

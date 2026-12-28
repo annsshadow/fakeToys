@@ -8,7 +8,10 @@
 //! 移动端分页器会把本页条数当总数，导致翻页提前终止。
 //! 在 scratch 库执行全量迁移后 DROP；无数据库时跳过（`DB_REQUIRED=1` 时失败）。
 
-use axum::{body::Body, http::{Method, Request, StatusCode}};
+use axum::{
+    body::Body,
+    http::{Method, Request, StatusCode},
+};
 use deadpool_postgres::Pool;
 use serde_json::Value;
 use shared::testing::test_session;
@@ -34,9 +37,12 @@ fn pool_to(dbname: &str) -> Pool {
 async fn fresh_scratch() -> Pool {
     let admin = pool_to("postgres");
     let c = admin.get().await.expect("admin 连接");
-    c.execute(&format!("DROP DATABASE IF EXISTS {SCRATCH_DB} WITH (FORCE)"), &[])
-        .await
-        .expect("drop scratch");
+    c.execute(
+        &format!("DROP DATABASE IF EXISTS {SCRATCH_DB} WITH (FORCE)"),
+        &[],
+    )
+    .await
+    .expect("drop scratch");
     c.execute(&format!("CREATE DATABASE {SCRATCH_DB}"), &[])
         .await
         .expect("create scratch");
@@ -53,7 +59,10 @@ async fn fresh_scratch() -> Pool {
 async fn drop_scratch() {
     if let Ok(c) = pool_to("postgres").get().await {
         let _ = c
-            .execute(&format!("DROP DATABASE IF EXISTS {SCRATCH_DB} WITH (FORCE)"), &[])
+            .execute(
+                &format!("DROP DATABASE IF EXISTS {SCRATCH_DB} WITH (FORCE)"),
+                &[],
+            )
             .await;
     }
 }
@@ -116,7 +125,12 @@ async fn seed(pool: &Pool) {
     drop(c);
 }
 
-async fn call_mobile_page(app: &axum::Router, person_unique: &str, page: i64, size: i64) -> (StatusCode, Value) {
+async fn call_mobile_page(
+    app: &axum::Router,
+    person_unique: &str,
+    page: i64,
+    size: i64,
+) -> (StatusCode, Value) {
     let uri = format!(
         "/attendance/assemble/control/attendancedetail/mobile/filter/list/page/{page}/count/{size}"
     );
@@ -199,7 +213,9 @@ async fn attendance_mobile_filter_page_count_is_real_total_and_scope_bound() {
         assert_eq!(status, StatusCode::BAD_REQUEST, "非法分页必须 400: {body}");
         assert_eq!(body["type"], "error");
         assert!(
-            body["message"].as_str().is_some_and(|m| !m.trim().is_empty()),
+            body["message"]
+                .as_str()
+                .is_some_and(|m| !m.trim().is_empty()),
             "错误信封必须带真实业务原因: {body}"
         );
     }

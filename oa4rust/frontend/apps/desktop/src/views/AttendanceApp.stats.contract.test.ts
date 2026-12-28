@@ -13,6 +13,10 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const source = readFileSync(resolve(__dirname, './AttendanceApp.vue'), 'utf8')
+const facadeSource = readFileSync(
+  resolve(__dirname, '../../../../packages/apis/src/domainFacades.ts'),
+  'utf8',
+)
 const script = source.match(/<script setup[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? ''
 const js = ts.transpileModule(script, {
   compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext },
@@ -71,7 +75,8 @@ describe('PC 考勤统计由真实明细派生契约', () => {
   })
 
   it('业务明细接口与 testid 保持不变（格式无关；testid 需真挂载才能行为化）', () => {
-    expect(script).toMatch(/\/attendance\/assemble\/control\/attendancedetail\/filter\/list/)
+    expect(facadeSource).toMatch(/\/attendance\/assemble\/control\/attendancedetail\/filter\/list/)
+    expect(script).toMatch(/attendanceService\.listDetails/)
     expect(source).toMatch(/data-testid=["']attendance-stats["']/)
   })
 })

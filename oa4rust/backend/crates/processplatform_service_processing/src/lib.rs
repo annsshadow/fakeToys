@@ -701,12 +701,9 @@ pub(crate) async fn insert_taskcompleted_projection<C: deadpool_postgres::Generi
         .filter(|s| !s.is_empty())
         .unwrap_or_default();
     let completed_id = Uuid::new_v4().to_string();
-    db.execute(
-        "DELETE FROM pp_c_taskcompleted WHERE xid = $1",
-        &[&task_id],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    db.execute("DELETE FROM pp_c_taskcompleted WHERE xid = $1", &[&task_id])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     db.execute(
         "INSERT INTO pp_c_taskcompleted \
          (xid, xjob, xtitle, \"xstartTime\", \"xcompletedTime\", \"xcreatorPerson\", \
@@ -1236,18 +1233,28 @@ async fn work_v2_id_rollback_core(
         if reason.is_empty() {
             return Err(AppError::BadRequest("请填写退回原因".into()));
         }
-        (cur, work.get::<_, Option<String>>("creator").unwrap_or_default(), "oa-revise".to_string(), "补正申请".to_string())
+        (
+            cur,
+            work.get::<_, Option<String>>("creator").unwrap_or_default(),
+            "oa-revise".to_string(),
+            "补正申请".to_string(),
+        )
     } else {
-        let prev = tx.query_opt(
-            "SELECT title, application_name, person, activity_token, activity FROM x_task \
+        let prev = tx
+            .query_opt(
+                "SELECT title, application_name, person, activity_token, activity FROM x_task \
              WHERE work = $1 AND task_status = 'completed' AND deleted_at IS NULL \
              AND activity_token <> $2 AND activity_token <> '' \
              ORDER BY end_time DESC NULLS LAST, create_time DESC, id DESC LIMIT 1",
-            &[&id, &cur_token],
-        ).await?.ok_or_else(|| AppError::BadRequest("没有可退回的上一节点".into()))?;
+                &[&id, &cur_token],
+            )
+            .await?
+            .ok_or_else(|| AppError::BadRequest("没有可退回的上一节点".into()))?;
         let person = prev.get::<_, Option<String>>("person").unwrap_or_default();
         let token = prev.get::<_, String>("activity_token");
-        let activity = prev.get::<_, Option<String>>("activity").unwrap_or_default();
+        let activity = prev
+            .get::<_, Option<String>>("activity")
+            .unwrap_or_default();
         (prev, person, token, activity)
     };
     if prev_person.trim().is_empty() {
@@ -1272,7 +1279,14 @@ async fn work_v2_id_rollback_core(
     )
     .await
     .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    insert_taskcompleted_projection(&tx, &cur_id, &session.person_unique, &completed_time_now(), "returned").await?;
+    insert_taskcompleted_projection(
+        &tx,
+        &cur_id,
+        &session.person_unique,
+        &completed_time_now(),
+        "returned",
+    )
+    .await?;
     let record_id = Uuid::new_v4().to_string();
     let content = serde_json::json!({
         "action": "return",
@@ -4527,29 +4541,45 @@ fn completion_record_fields(
     (content, creator)
 }
 
-async fn lock_open_work(tx: &deadpool_postgres::Transaction<'_>, task_id: &str) -> Result<(), AppError> {
-    let work = tx.query_opt(
-        "SELECT work_status FROM x_work WHERE deleted_at IS NULL AND id = \
+async fn lock_open_work(
+    tx: &deadpool_postgres::Transaction<'_>,
+    task_id: &str,
+) -> Result<(), AppError> {
+    let work = tx
+        .query_opt(
+            "SELECT work_status FROM x_work WHERE deleted_at IS NULL AND id = \
          (SELECT work FROM x_task WHERE id = $1 AND deleted_at IS NULL) FOR UPDATE",
-        &[&task_id],
-    ).await?.ok_or(AppError::NotFound)?;
-    let status = work.get::<_, Option<String>>("work_status").unwrap_or_default();
+            &[&task_id],
+        )
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let status = work
+        .get::<_, Option<String>>("work_status")
+        .unwrap_or_default();
     if work_actions::is_terminal_work_status(&status) {
         return Err(AppError::BadRequest("流程已结束，不能继续办理".into()));
     }
     Ok(())
 }
 
-async fn apply_form_patch(tx: &deadpool_postgres::Transaction<'_>, work: &str, body: Option<&Value>) -> Result<(), AppError> {
-    let Some(patch) = body.and_then(|body| body.get("formPatch")) else { return Ok(()) };
+async fn apply_form_patch(
+    tx: &deadpool_postgres::Transaction<'_>,
+    work: &str,
+    body: Option<&Value>,
+) -> Result<(), AppError> {
+    let Some(patch) = body.and_then(|body| body.get("formPatch")) else {
+        return Ok(());
+    };
     if !patch.is_object() {
         return Err(AppError::BadRequest("表单修改必须是对象".into()));
     }
-    let written = tx.execute(
-        "UPDATE x_data SET data = data || $2::jsonb, update_time = NOW() \
+    let written = tx
+        .execute(
+            "UPDATE x_data SET data = data || $2::jsonb, update_time = NOW() \
          WHERE scope = 'work' AND bundle = $1 AND jsonb_typeof(data) = 'object'",
-        &[&work, &patch],
-    ).await?;
+            &[&work, &patch],
+        )
+        .await?;
     if written != 1 {
         return Err(AppError::BadRequest("原表单不可用，未提交审批".into()));
     }
@@ -4609,7 +4639,11 @@ pub async fn task_complete(
     let payload = body.as_ref().map(|Json(v)| v);
     apply_form_patch(&tx, &work_id, payload).await?;
     let revised = activity_token == "oa-revise";
-    let (content, creator) = completion_record_fields(payload, &session.person_unique, if revised { "已补正" } else { "同意" });
+    let (content, creator) = completion_record_fields(
+        payload,
+        &session.person_unique,
+        if revised { "已补正" } else { "同意" },
+    );
     let id2 = Uuid::new_v4().to_string();
     tx.execute(
             "INSERT INTO x_record (id, work_id, task_id, record_type, content, creator, create_time) VALUES ($1, $2, $3, $4, $5, $6, NOW())",
@@ -4630,8 +4664,10 @@ pub async fn task_complete(
     )
     .await?;
     if revised {
-        let reviewer = row.get::<_, Option<String>>("next_task_identity")
-            .filter(|person| !person.trim().is_empty()).ok_or_else(|| AppError::BadRequest("原审批人缺失".into()))?;
+        let reviewer = row
+            .get::<_, Option<String>>("next_task_identity")
+            .filter(|person| !person.trim().is_empty())
+            .ok_or_else(|| AppError::BadRequest("原审批人缺失".into()))?;
         tx.execute(
             "INSERT INTO x_task (id, title, work, activity, activity_token, person, application_name, activity_name, task_status, start_time, process) \
              SELECT $1, title, work, '审批', 'oa-approval', $2, application_name, '审批', 'active', NOW(), process FROM x_task WHERE id = $3",
@@ -4713,7 +4749,8 @@ pub async fn task_complete(
         tracing::warn!(error = %err, "approval timeout tick after action failed");
     }
     let mut result = row_to_json(&row);
-    result["formSaved"] = Value::Bool(payload.is_some_and(|value| value.get("formPatch").is_some()));
+    result["formSaved"] =
+        Value::Bool(payload.is_some_and(|value| value.get("formPatch").is_some()));
     Ok(Json(ActionResult::success(result)))
 }
 
@@ -4810,14 +4847,15 @@ pub async fn task_reject(
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         // 上一任务已重新打开为待办，旧已办投影必须同步移除；否则同一任务会同时
         // 出现在「待我处理」和「我已办理」。历史仍保留在 x_task / x_record。
-        tx.execute(
-            "DELETE FROM pp_c_taskcompleted WHERE xid = $1",
-            &[&prev_id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        tx.execute("DELETE FROM pp_c_taskcompleted WHERE xid = $1", &[&prev_id])
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     } else {
-        tx.execute("UPDATE x_work SET work_status='rejected', end_time=NOW() WHERE id=$1", &[&work_id]).await?;
+        tx.execute(
+            "UPDATE x_work SET work_status='rejected', end_time=NOW() WHERE id=$1",
+            &[&work_id],
+        )
+        .await?;
         tx.execute("UPDATE x_task SET task_status='cancelled', end_time=NOW() WHERE work=$1 AND task_status IN ('active','processing','pending') AND deleted_at IS NULL", &[&work_id]).await?;
     }
     tx.commit().await?;
@@ -4846,7 +4884,8 @@ pub async fn task_reject(
         tracing::warn!(error = %err, "approval timeout tick after action failed");
     }
     let mut result = row_to_json(&row);
-    result["formSaved"] = Value::Bool(payload.is_some_and(|value| value.get("formPatch").is_some()));
+    result["formSaved"] =
+        Value::Bool(payload.is_some_and(|value| value.get("formPatch").is_some()));
     Ok(Json(ActionResult::success(result)))
 }
 
@@ -4909,14 +4948,26 @@ pub async fn task_transfer(
         )));
     }
     let old_person: String = row.get::<_, Option<String>>("person").unwrap_or_default();
-    let token = row.get::<_, Option<String>>("activity_token").unwrap_or_default();
+    let token = row
+        .get::<_, Option<String>>("activity_token")
+        .unwrap_or_default();
     if token == "oa-revise" {
         return Err(AppError::BadRequest("补正任务须由发起人办理".into()));
     }
-    if token == "oa-approval" && (work_creator.as_deref() == Some(new_person.as_str())
-        || old_person == new_person
-        || tx.query_opt("SELECT 1 FROM auth_person WHERE unique_id=$1 AND locked IS NOT TRUE", &[&new_person]).await?.is_none()) {
-        return Err(AppError::BadRequest("请选择发起人和当前审批人以外的可用账号".into()));
+    if token == "oa-approval"
+        && (work_creator.as_deref() == Some(new_person.as_str())
+            || old_person == new_person
+            || tx
+                .query_opt(
+                    "SELECT 1 FROM auth_person WHERE unique_id=$1 AND locked IS NOT TRUE",
+                    &[&new_person],
+                )
+                .await?
+                .is_none())
+    {
+        return Err(AppError::BadRequest(
+            "请选择发起人和当前审批人以外的可用账号".into(),
+        ));
     }
     tx.execute(
         "UPDATE x_task SET person = $1 WHERE id = $2",

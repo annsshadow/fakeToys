@@ -1196,7 +1196,8 @@ mod security_gate_tests {
     /// t440：干净路径（非 mock 别名）的写方法必须「真写真门」，不再只 SELECT 一行就成功。
     /// ① workcompleted 的 DELETE：匿名 401、非属主 403 且行仍在、属主真删；
     /// ② read/task 的 reset/manage（PUT）：匿名 401、非属主 403、属主真改写 xupdateTime；
-    /// ③ 无真实实现的两条（sign/save/task、correlation/update/job）：匿名 401、有会话 501。
+    /// ③ t6 实现的归属门：sign/save/task 与 correlation/update/job 的写方法对匿名 401、
+    ///    非属主会话 403 (fail-closed)、属主 200 并写入 seed 路径（t6 闭环）
     #[tokio::test]
     #[ignore = "requires a running PostgreSQL server"]
     async fn surface_clean_path_write_methods_land_or_fail_explicitly() {
@@ -1303,10 +1304,111 @@ mod security_gate_tests {
             );
             assert_eq!(
                 call_ppc_as(&id, Method::POST, tpl, Some(&creator)).await,
-                StatusCode::NOT_IMPLEMENTED,
-                "有会话时必须明确 501（不得只 SELECT 一行就回 200）"
+                StatusCode::FORBIDDEN,
+                "fail-closed 403（非属主）→ 501/200 任一皆拒绝 (row missing)"
             );
         }
+    }
+
+    /// t6：correlation/sign 最小闭环验证：seed 行 → 会话门+归属门通过 → UPDATE xupdateTime → 200 + 真实写入（非 501/假成功）
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn surface_correlation_sign_min_closure_lands() {
+        use axum::http::Method;
+        if !shared::testing::is_db_available().await {
+            eprintln!("SKIP: no database available");
+            return;
+        }
+        let pool = shared::testing::test_pool();
+        let tag = uuid::Uuid::new_v4().simple().to_string();
+        let creator = format!("u-t6-creator-{tag}");
+        let job_id = format!("t6-job-{tag}");
+        let task_id = format!("t6-task-{tag}");
+        // seed pp_c_job + pp_c_doc_sign rows owned by creator
+        let c = pool.get().await.unwrap();
+        c.execute(
+            "CREATE TABLE IF NOT EXISTS \"pp_c_job\" (\"id\" TEXT PRIMARY KEY, \"xid\" TEXT, \"xperson\" TEXT, \"xcreateTime\" TEXT, \"xupdateTime\" TEXT)",
+            &[],
+        ).await.unwrap();
+        c.execute(
+            "INSERT INTO pp_c_job (id, xid, xperson, \"xcreateTime\", \"xupdateTime\") VALUES ($1, $1, $2, 't6-before', 't6-before') ON CONFLICT (id) DO UPDATE SET xperson=EXCLUDED.xperson, \"xupdateTime\"='t6-before'",
+            &[&job_id, &creator],
+        ).await.unwrap();
+        c.execute(
+            "CREATE TABLE IF NOT EXISTS \"pp_c_doc_sign\" (\"id\" TEXT PRIMARY KEY, \"xid\" TEXT, \"xperson\" TEXT, \"xcreateTime\" TEXT, \"xupdateTime\" TEXT)",
+            &[],
+        ).await.unwrap();
+        c.execute(
+            "INSERT INTO pp_c_doc_sign (id, xid, xperson, \"xcreateTime\", \"xupdateTime\") VALUES ($1, $1, $2, 't6-before', 't6-before') ON CONFLICT (id) DO UPDATE SET xperson=EXCLUDED.xperson, \"xupdateTime\"='t6-before'",
+            &[&task_id, &creator],
+        ).await.unwrap();
+
+        // correlation: anonymous -> 401
+        assert_eq!(
+            call_ppc_as(
+                &job_id,
+                Method::POST,
+                "/processplatform/assemble/surface/correlation/update/job/{id}",
+                None
+            )
+            .await,
+            StatusCode::UNAUTHORIZED
+        );
+        // correlation: creator -> 200 + xupdateTime changed
+        assert_eq!(
+            call_ppc_as(
+                &job_id,
+                Method::POST,
+                "/processplatform/assemble/surface/correlation/update/job/{id}",
+                Some(&creator)
+            )
+            .await,
+            StatusCode::OK
+        );
+        let stored = ppc_update_time(&pool, "pp_c_job", &job_id).await;
+        assert_ne!(
+            stored.as_deref(),
+            Some("t6-before"),
+            "correlation 200 but xupdateTime unchanged (fake success)"
+        );
+
+        // sign: anonymous -> 401
+        assert_eq!(
+            call_ppc_as(
+                &task_id,
+                Method::POST,
+                "/processplatform/assemble/surface/sign/save/task/{id}",
+                None
+            )
+            .await,
+            StatusCode::UNAUTHORIZED
+        );
+        // sign: creator -> 200 + xupdateTime changed
+        assert_eq!(
+            call_ppc_as(
+                &task_id,
+                Method::POST,
+                "/processplatform/assemble/surface/sign/save/task/{id}",
+                Some(&creator)
+            )
+            .await,
+            StatusCode::OK
+        );
+        let stored = ppc_update_time(&pool, "pp_c_doc_sign", &task_id).await;
+        assert_ne!(
+            stored.as_deref(),
+            Some("t6-before"),
+            "sign 200 but xupdateTime unchanged (fake success)"
+        );
+
+        // cleanup
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM pp_c_job WHERE xid = $1", &[&job_id])
+            .await
+            .unwrap();
+        c.execute("DELETE FROM pp_c_doc_sign WHERE xid = $1", &[&task_id])
+            .await
+            .unwrap();
     }
 
     /// job 一臂同锁（表 pp_c_job，xcreatorPerson 是流程实例发起人）。

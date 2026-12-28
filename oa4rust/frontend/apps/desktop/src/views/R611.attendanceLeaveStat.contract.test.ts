@@ -50,7 +50,7 @@ function leaveInMonthFn(src: string): ((row: Record<string, unknown>, m: string)
 
 // 接线断言用容忍空白/引号的正则：格式（空格、单双引号）变化不应判红，语义变化才判红。
 const LEAVE_ROWS_REF_RE = /leaveRows\s*=\s*ref\s*<[^\n]*?>\s*\(\s*\[\s*\]\s*\)/
-const LEAVE_ENDPOINT_RE = /api\.post\s*\(\s*['"]\/attendance\/assemble\/control\/v2\/leave\/list\/1\/size\/50['"]\s*,\s*\{\s*\}\s*\)/
+const LEAVE_ENDPOINT_RE = /attendanceService\.listLeaves\s*\(\s*1\s*,\s*50\s*,?\s*\{\s*\}\s*\)/
 const LEAVE_QUERY_KEY_RE = /queryKey\s*:\s*\[\s*['"]att['"]\s*,\s*['"]leaves['"]\s*,\s*month\s*\]/
 const LEAVE_STATS_WIRING_RE = /deriveAttendanceStats\s*\(\s*records\.value\s*,\s*leaveRowsForMonth\.value\s*\)/
 

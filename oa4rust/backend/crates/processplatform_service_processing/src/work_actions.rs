@@ -59,7 +59,14 @@ mod tests {
 
     #[test]
     fn terminal_statuses_reject_every_action() {
-        for status in ["completed", "terminated", "retracted", "cancelled", "rejected", "rerouted"] {
+        for status in [
+            "completed",
+            "terminated",
+            "retracted",
+            "cancelled",
+            "rejected",
+            "rerouted",
+        ] {
             for action in [
                 WorkAction::Retract,
                 WorkAction::Terminate,

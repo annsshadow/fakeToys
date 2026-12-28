@@ -665,7 +665,10 @@ mod pool_config_tests {
         assert_eq!(with_session_timezone("not a url"), "not a url");
         // 与 statement_timeout 同时存在时互不覆盖。
         let both = with_session_timezone(&with_statement_timeout("postgres://h:5432/db", 1_000));
-        assert!(both.contains("options%5Bstatement_timeout%5D=1000"), "{both}");
+        assert!(
+            both.contains("options%5Bstatement_timeout%5D=1000"),
+            "{both}"
+        );
         assert!(both.contains("options%5Btimezone%5D=UTC"), "{both}");
         // deadpool 路径：单条 options 字符串同时带时区与 statement_timeout。
         assert_eq!(pg_startup_options(None), "-c timezone=UTC");
