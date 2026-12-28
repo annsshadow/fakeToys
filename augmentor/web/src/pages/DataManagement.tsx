@@ -813,6 +813,10 @@ export default function DataManagement() {
 
   return (
     <div>
+      <div style={{ marginBottom: 12, fontSize: 12, opacity: 0.75 }}>
+        批量翻译、向量库与系统状态见{' '}
+        <a href="/system">系统状态页</a>（向量库启用与真实索引条数在那里核对）。
+      </div>
       {/* t235：文件列表三态 —— 失败不再冒充「没有数据」，空列表给出上传指引 */}
       <FileOptionsStatus
         loading={filesLoading}
@@ -1537,25 +1541,13 @@ export default function DataManagement() {
           </FileGuard>
         </Space>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          落盘口是本轮（L236 / A283①）新加的：输出文件名留空即**不落盘**，整份译文只在本次响应里、
-          刷新页面就没了，所以页面把这一格收成必填。给了就把译文原子写进白名单数据根，回执报的是
-          **已 resolve 的绝对路径**。越界落点回 403 且模型调用 **0**
-          次——花钱路径上的参数错误先出声。 目标语言留空即读
-          config.multilingual.default_target_lang（实测 en），清单外的值回 400 且 detail
-          把支持清单列全、同样一次模型都不调。multilingual.enabled 出厂 false ⇒ 400
-          「翻译路径未启用」，那道闸在读盘之前。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          翻译字段名这一格后端判三档（A322，L238 起）：空串、纯空白、以及数据集里根本不存在 的键都回
-          **400**，detail 带上首条实际字段，且**一次模型都不调、一个字节都不落盘**。
-          改前这一档回的是 200：failed=0、模型 0 次，产物里凭空多出三个键——那一列、它的
-          _original，还有一个 language 目标语言戳（一个字没翻也照盖）。留心的仍是同一件事：
-          **别把「200 且 failed=0」读成翻成了**，没翻成的条目回退原文，形状与成功时相同。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          失败回执四键（failed / failed_indices / errors / errors_truncated）必须与 items 一起读：
-          没翻成的条目**回退原文**，形状与成功时逐格相同，落盘那份也一样。errors 只有前 20 条样本，
-          errors_truncated 说明样本是否收窄，计数与下标不随之收窄。
+          落盘口留空即不落盘（A283）；给了落盘回执报的是已 resolve 的绝对路径。越界落点回 403 且模型调用 **0** 次；
+          目标语言留空读默认 en；multilingual.enabled 出厂 false ⇒ 400「翻译路径未启用」（A322）。
+          翻译字段空/空白/不存在 ⇒ 400，detail 带首条实际字段，且一次模型都不调、一个字节都不落盘；
+          改前回 200：failed=0、模型 0 次，产物凭空多出字段、_original 与 language 目标语言戳——
+          **别把「200 且 failed=0」读成翻成了**。失败回执 failed / failed_indices / errors /
+          errors_truncated 与 items 一起读：未翻成条目回退原文，errors 只有前 20 条样本
+          （errors_truncated 说明收窄，计数与下标不受影响）。
         </div>
         {trResult && (
           <div aria-label="翻译回执" style={{ marginTop: 8 }}>
@@ -1578,6 +1570,12 @@ export default function DataManagement() {
                 {trResult.failed_indices.length > 10 ? ' …' : ''}）——这些条目在产物里是**原文**，
                 形状与成功时相同；错误样本 {trResult.errors.length} 条
                 {trResult.errors_truncated ? '（已收窄，计数与下标不受影响）' : ''}
+              </div>
+            )}
+            {trResult.skipped > 0 && (
+              <div aria-label="翻译跳过回执" style={{ marginTop: 4, color: '#8c8c8c' }}>
+                {trResult.skipped} 条未调用模型（源文本为空/已是目标语言），实际经模型翻译{' '}
+                {trResult.total - trResult.failed - trResult.skipped} 条
               </div>
             )}
           </div>
