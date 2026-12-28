@@ -77,7 +77,7 @@ Web UI 共 11 页：DataManagement、Analysis、Versions、Settings、Augmentati
 | `quality` | `enabled` `threshold` `weights` | 质量闸与阈值；权重为 [`语义相似度`, `回答相关性`, `多样性`]，默认 [0.3, 0.4, 0.3] |
 | `dedup` | `enabled` `threshold` | 相似度高于 `threshold`（默认 `0.9`）判定为重复 |
 | `export` | `default_format` `formats` | 导出格式清单与默认档 |
-| `context` | `enabled` `num_turns` | 多轮上下文增强，`num_turns` 是拼装的历史轮数 |
+| `context` | `enabled` `num_turns` | 增强时将本条种子的最近 N 轮 history 传给模型并保留在变体中；关闭后不传历史。无历史时仍为单轮。 |
 | `versioning` | `enabled` `storage_dir` `auto_snapshot` `max_versions` `history_limit` | 版本存储目录、增强后自动快照、自动快照保留份数（超出删最旧）与版本操作历史保留条数（超出删最旧） |
 | `sampler` | `enabled` `dimensions` | 覆盖度采样的开关与分布维度清单 |
 | `expander` | `enabled` `strategies` | 领域扩展的开关与策略清单 |

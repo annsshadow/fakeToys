@@ -14,7 +14,7 @@
  * 证伪方式：旧实现是空依赖的 `setInterval`，推进几拍之后调用次数持续增长（红）。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { message } from 'antd'
 
 window.matchMedia =
@@ -205,5 +205,23 @@ describe('AugmentForm 轮询失败过期标记与重试（t467）', () => {
     expect(document.body.textContent).not.toContain('显示的是上次读数')
     expect(document.body.textContent).toContain('上次任务已完成')
     vi.useRealTimers()
+  })
+})
+
+describe('AugmentForm 模型不可用引导', () => {
+  it('modelAvailable=false 时显示配置指引并禁用提交', () => {
+    render(<AugmentForm modelAvailable={false} />)
+
+    expect(document.body.textContent).toContain('当前没有可用的模型后端')
+    expect(document.body.textContent).toContain('config.yaml')
+    expect(screen.getByRole('button', { name: /启动增强任务/ })).toBeDisabled()
+    expect(screen.getByRole('link', { name: /前往配置管理/ })).toHaveAttribute('href', '/settings')
+  })
+
+  it('modelAvailable=true 时不显示警告且提交按钮可用', () => {
+    render(<AugmentForm modelAvailable={true} />)
+
+    expect(document.body.textContent).not.toContain('当前没有可用的模型后端')
+    expect(screen.getByRole('button', { name: /启动增强任务/ })).toBeEnabled()
   })
 })
