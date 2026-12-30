@@ -15,7 +15,7 @@
       <div class="sidebar-header">
         <div class="logo" role="button" tabindex="0" aria-label="切换侧边栏" @click="toggleSidebar" @keydown.enter="toggleSidebar" @keydown.space.prevent="toggleSidebar">
           <svg class="logo-icon logo-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(d, i) in icon('grid')" :key="i" :d="d" /></svg>
-          <span v-show="!sidebarCollapsed" class="logo-text ai-gradient-text">OA4RUST</span>
+          <span v-show="!sidebarCollapsed" class="logo-text ai-gradient-text">oa4rust</span>
         </div>
       </div>
 
@@ -266,7 +266,7 @@ const pctEmbedded = ref(document.documentElement.dataset.pctEmbedded === 'true')
 let pctEmbeddedObserver: MutationObserver | null = null
 
 const currentTitle = computed(() => {
-  return (route.meta.title as string) || 'OA4Rust'
+  return (route.meta.title as string) || 'oa4rust'
 })
 
 // t772：移动端反映抽屉开合，桌面端反映侧栏是否展开（未折叠）。

@@ -4,8 +4,8 @@
 :root[data-pct-theme="light"]{--pct-aurora-boost:1.08}
 :root[data-pct-theme="dark"][data-pct-scene="oa"]{--pct-aurora-boost:2.2}
 :root[data-pct-theme="dark"][data-pct-scene="ai"]{--pct-aurora-boost:1.75}
-/* 唯一氛围 Canvas（由 fx/loader.js 创建/复用）与极光软团增亮、噪点颗粒 */
-.pct-atmos{position:fixed;inset:0;z-index:1;width:100%;height:100%;pointer-events:none;opacity:calc(var(--pct-aurora-boost) / 2.2)}
+/* 满档特效 Canvas/网格面纱/极光软团统一压在静态内容之下（配合 pc-glass.css 的 z-index:-1） */
+.pct-atmos{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;opacity:calc(var(--pct-aurora-boost) / 2.2)}
 .pct-aurora::before{opacity:calc(var(--pct-aurora-opacity) * var(--pct-aurora-boost,1))}
 .pct-aurora::after{content:"";position:absolute;inset:0;opacity:.045;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* 强化玻璃高光与投影（不覆盖 @supports not 实底兜底） */
@@ -15,7 +15,7 @@
 .pct-spotlight{overflow:hidden;--pct-mx:50%;--pct-my:50%}
 .pct-spotlight::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(380px circle at var(--pct-mx) var(--pct-my),var(--pct-accent-soft),transparent 62%);transition:opacity var(--pct-dur-2) var(--pct-ease-out)}
 @media (hover:hover) and (pointer:fine){.pct-spotlight:hover::after{opacity:1}}
-.pct-grid-veil{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.22;color:var(--pct-text-primary);background-image:linear-gradient(to right,var(--pct-border-hairline) 1px,transparent 1px),linear-gradient(to bottom,var(--pct-border-hairline) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse 75% 55% at 50% 0%,currentColor 0%,transparent 85%)}
+.pct-grid-veil{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;color:var(--pct-text-primary);background-image:linear-gradient(to right,var(--pct-border-hairline) 1px,transparent 1px),linear-gradient(to bottom,var(--pct-border-hairline) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse 75% 55% at 50% 0%,currentColor 0%,transparent 85%)}
 .pct-card{position:relative;background:var(--pct-surface);background-image:var(--pct-gradient-surface);border:1px solid var(--pct-border-hairline);border-radius:var(--pct-radius-lg);box-shadow:var(--pct-shadow-1);transition:border-color var(--pct-dur-fast) var(--pct-ease-out),box-shadow var(--pct-dur-fast) var(--pct-ease-out),transform var(--pct-dur-fast) var(--pct-ease-out)}
 .pct-card:hover{border-color:var(--pct-border-strong);box-shadow:var(--pct-shadow-2),inset 0 1px 0 var(--pct-glass-highlight),0 0 22px var(--pct-accent-glow)}
 .pct-tilt{--pct-rx:0deg;--pct-ry:0deg;transform:perspective(900px) rotateX(var(--pct-rx)) rotateY(var(--pct-ry));transition:transform 140ms var(--pct-ease-out)}

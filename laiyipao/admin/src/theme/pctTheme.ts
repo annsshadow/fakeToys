@@ -63,7 +63,7 @@ interface PctThemeApi {
   }) => PctSyncHandle
 }
 
-export const PCT_APP_ID = 'lyp-admin'
+export const PCT_APP_ID = 'laiyipao-admin'
 export const PCT_SCENE: PctScene = 'game'
 
 const Pct = (globalThis as { PctTheme?: PctThemeApi }).PctTheme

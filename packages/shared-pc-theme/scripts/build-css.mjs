@@ -32,6 +32,7 @@ const targets = [
   ['fx/pct-fx.css', minifyCss(fs.readFileSync(path.join(root, 'src/fx.css'), 'utf8'))],
   ['fx/pct-ui.css', minifyCss(fs.readFileSync(path.join(root, 'src/ui.css'), 'utf8'))],
   ['fx/pct-h5-fx.css', minifyCss(fs.readFileSync(path.join(root, 'src/h5-fx.css'), 'utf8'))],
+  ['fx/pct-h5-topbar.css', minifyCss(fs.readFileSync(path.join(root, 'src/h5-topbar.css'), 'utf8'))],
 ];
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

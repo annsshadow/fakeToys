@@ -13,7 +13,7 @@ const previewOnly = process.argv.includes('--preview');
 
 const PC_JOBS = [
   { id: 'oa4rust', label: 'OA 工作台 (5173)', cwd: 'oa4rust', command: 'pnpm run dev', env: {} },
-  { id: 'laiyipao-admin', label: '游戏后台 (5175)', cwd: 'laiyipao/admin', command: 'pnpm run dev', env: {} },
+  { id: 'laiyipao-admin', label: 'laiyipao-admin (5175)', cwd: 'laiyipao/admin', command: 'pnpm run dev', env: {} },
   { id: 'augmentor', label: 'AI 编辑台 (3000)', cwd: 'augmentor/web', command: 'pnpm exec vite --host 127.0.0.1', env: { VITE_BASE: '/augmentor/' } },
 ];
 

@@ -29,7 +29,7 @@ export const APP_ROUTES = [
   },
   {
     id: 'oa4rust',
-    label: 'OA 工作台',
+    label: 'oa4rust',
     route: '/apps/oa4rust',
     base: '/oa4rust/',
     scene: 'oa',
@@ -44,7 +44,7 @@ export const APP_ROUTES = [
   },
   {
     id: 'laiyipao-admin',
-    label: '游戏后台',
+    label: 'laiyipao-admin',
     route: '/apps/laiyipao-admin',
     base: '/laiyipao-admin/',
     scene: 'game',
@@ -58,7 +58,7 @@ export const APP_ROUTES = [
   },
   {
     id: 'augmentor',
-    label: 'AI 编辑台',
+    label: 'augmentor',
     route: '/apps/augmentor',
     base: '/augmentor/',
     scene: 'ai',
@@ -73,7 +73,7 @@ export const APP_ROUTES = [
   },
   {
     id: 'oa4rust-h5',
-    label: 'OA H5 入口',
+    label: 'oa4rust-h5',
     route: '/apps/oa4rust-h5',
     base: '/oa4rust-h5/',
     scene: 'oa',
@@ -83,7 +83,7 @@ export const APP_ROUTES = [
   },
   {
     id: 'laiyipao-h5',
-    label: '游戏 H5 入口',
+    label: 'laiyipao-h5',
     route: '/apps/laiyipao-h5',
     base: '/laiyipao-h5/',
     scene: 'game',

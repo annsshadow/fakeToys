@@ -1,5 +1,6 @@
 /* H5 受控共享入口：仅 H5 安全子集 + 页面根节点只读反向别名，不含 PC 玻璃/渐变/动画。 */
 @import '@shared-pc/theme/tokens/tokens.h5.css';
+@import '@shared-pc/theme/fx/pct-h5-topbar.css';
 
 /* 既有 App.vue page{} 色彩/几何令牌是唯一业务真源，公共层只读。 */
 uni-page-body[data-pct-theme][data-pct-scene="oa"] {
@@ -107,6 +108,21 @@ uni-page-body[data-pct-theme][data-pct-scene="oa"] {
   background: var(--pct-surface-solid);
   border-color: var(--pct-border-hairline);
   color: var(--pct-text-secondary);
+}
+/* .o2-cta-link 是文字链接（首页「立即处理」等），不得被通用按钮规则填成实底，
+   否则品牌主卡内深色文字落在深色实底上完全不可见（用户问题五）。 */
+.pct-ui .o2-cta-link,
+.pct-ui .o2-cta-link.o2-cta-link {
+  background: transparent;
+  border-color: transparent;
+  color: var(--pct-accent-ink);
+}
+.pct-ui .focus-primary .o2-cta-link,
+.pct-ui .focus-primary .focus-cta,
+.pct-ui .focus-primary .focus-cta.o2-cta-link {
+  background: transparent;
+  border-color: var(--surface);
+  color: var(--surface);
 }
 .pct-ui .o2-list-row,
 .pct-ui .o2-detail-sheet,

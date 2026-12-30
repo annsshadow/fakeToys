@@ -10,6 +10,8 @@
  */
 // @ts-ignore -- 共享包为零依赖 ES2020 JS，无 TS 声明；仅取 globalThis.PctTheme
 import '../../../../packages/shared-pc-theme/theme-init.js'
+// @ts-ignore -- 共享包为零依赖 ES2020 JS，无 TS 声明
+import { mountPctH5Topbar, disposePctH5Topbar } from '../../../../packages/shared-pc-theme/fx/h5-topbar.js'
 
 export type PctMode = 'dark' | 'light'
 export type PctScene = 'oa' | 'game' | 'ai'
@@ -60,7 +62,7 @@ interface PctThemeApi {
   }) => PctSyncHandle
 }
 
-export const PCT_APP_ID = 'lyp-h5'
+export const PCT_APP_ID = 'laiyipao-h5'
 export const PCT_SCENE: PctScene = 'game'
 export const RETURN_SHELL_ID = 'pct-return-shell'
 
@@ -94,6 +96,7 @@ export interface InstalledPctH5Theme {
   state: PctThemeState
   embedded: boolean
   sync: PctSyncHandle | null
+  topbar: { dispose: () => void } | null
   destroy: () => void
 }
 
@@ -176,15 +179,32 @@ export function installPctH5Theme(options: InstallPctH5Options = {}): InstalledP
   if (doc.body) mountReturnShell()
   else doc.addEventListener('DOMContentLoaded', mountReturnShell, { once: true })
 
+  // H5 统一顶栏（t5）：品牌名 + 主题切换 + 返回主壳/返回按钮，隐藏 uni-page-head 占位
+  let topbar: { dispose: () => void } | null = null
+  try {
+    topbar = mountPctH5Topbar({
+      appId: PCT_APP_ID,
+      title: '',
+      scene: PCT_SCENE,
+      back: true,
+      noCss: true,
+      noThemeInit: true,
+    }) as { dispose: () => void }
+  } catch {
+    topbar = null
+  }
+
   return {
     state,
     embedded,
     sync,
+    topbar,
     destroy: () => {
       doc.removeEventListener('DOMContentLoaded', mountReturnShell)
       button?.removeEventListener('click', onClick)
       button?.remove()
       sync?.destroy()
+      topbar?.dispose()
       root.removeAttribute('data-pct-embedded')
     },
   }

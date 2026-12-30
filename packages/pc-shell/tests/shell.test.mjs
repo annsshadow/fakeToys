@@ -32,6 +32,18 @@ test('五端路由表与同源 base 契约', () => {
   assert.equal(APP_ROUTES.find((a) => a.id === 'laiyipao-h5').mount, 'top');
 });
 
+test('六入口命名统一为目录名，与顶栏/命令面板/卡片共用 label', () => {
+  assert.deepEqual(APP_ROUTES.map((a) => a.label), [
+    '统一工作台', 'oa4rust', 'laiyipao-admin', 'augmentor', 'oa4rust-h5', 'laiyipao-h5',
+  ]);
+  assert.deepEqual(APP_ROUTES.map((a) => a.id), APP_ROUTES.map((a) => a.label).map((l, i) => (i === 0 ? 'workbench' : l)));
+  assert.equal(APP_ROUTES[0].label, '统一工作台');
+  for (const app of APP_ROUTES.slice(1)) assert.equal(app.label, app.id);
+});
+test('主壳 document.title 同步为统一工作台', () => {
+  const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+  assert.match(html, /<title>统一 GLASS 主壳 · 统一工作台<\/title>/);
+});
 test('嵌入态工具条深链面包屑与顶层同源导航一致', () => {
   const oa = APP_ROUTES.find((a) => a.id === 'oa4rust');
   const game = APP_ROUTES.find((a) => a.id === 'laiyipao-admin');

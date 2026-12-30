@@ -16,7 +16,7 @@
               <path d="M12 7 7 12l5 5 5-5-5-5Z" />
             </svg>
           </div>
-          <h1 class="logo-title pct-login-title">OA4RUST</h1>
+          <h1 class="logo-title pct-login-title">oa4rust</h1>
           <p class="logo-subtitle">统一、高效的现代化办公平台</p>
         </div>
 
@@ -137,7 +137,7 @@
               <path d="M12 7 7 12l5 5 5-5-5-5Z" />
             </svg>
           </div>
-          <h2>OA4RUST</h2>
+          <h2>oa4rust</h2>
           <p class="deco-tagline">让组织协作更简单、更流畅</p>
           <div class="capability-tags">
             <span class="capability-tag">统一身份</span>

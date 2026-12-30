@@ -88,6 +88,9 @@ check('协议版本 pct-shell v1', PROTOCOL === 'pct-shell' && VERSION === 1);
 check('不存在跨域 postMessage 通配目标', !/postMessage\([^,]+,\s*['"]\*['"]\)/.test(js));
 check('消息来源严格校验', /event\.origin,\s*expectedOrigin:\s*window\.location\.origin/.test(js)
   && /expectedSource:\s*els\.frame\.contentWindow/.test(js));
+check('六入口命名统一为目录名', JSON.stringify(APP_ROUTES.map((a) => a.label))
+  === JSON.stringify(['统一工作台', 'oa4rust', 'laiyipao-admin', 'augmentor', 'oa4rust-h5', 'laiyipao-h5'])
+  && APP_ROUTES.slice(1).every((a) => a.label === a.id));
 check('五端路由表完整', ['/', '/apps/oa4rust', '/apps/laiyipao-admin', '/apps/augmentor',
   '/apps/oa4rust-h5', '/apps/laiyipao-h5'].every((route) => APP_ROUTES.some((app) => app.route === route)));
 check('三 PC 子应用保留既有 base', APP_ROUTES.find((a) => a.id === 'oa4rust').base === '/oa4rust/'

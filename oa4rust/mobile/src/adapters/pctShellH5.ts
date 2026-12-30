@@ -7,6 +7,8 @@
  * 页面根节点 data-pct-* 标注，以及嵌入主壳时的「返回主壳」入口。
  */
 import PctTheme, { type PctThemeMode } from '@shared-pc/theme'
+// @ts-ignore -- 共享包为零依赖 ES2020 JS，无 TS 声明
+import { mountPctH5Topbar } from '../../../../packages/shared-pc-theme/fx/h5-topbar.js'
 
 const APP_ID = 'oa4rust-h5'
 const SCENE = 'oa' as const
@@ -100,6 +102,16 @@ export function installMobilePctShell(): () => void {
 
   applyAll(initial, false)
 
+  // H5 统一顶栏（与 laiyipao-h5 共用共享包）：品牌名 + 主题切换 + 返回
+  const topbar = mountPctH5Topbar({
+    appId: APP_ID,
+    title: '',
+    scene: SCENE,
+    back: true,
+    noCss: true,
+    noThemeInit: true,
+  }) as { dispose: () => void } | null
+
   let lastSent: PctThemeMode | null = null
   const sync = PctTheme.createThemeSync({
     root,
@@ -164,6 +176,7 @@ export function installMobilePctShell(): () => void {
     rootObserver.disconnect()
     bodyObserver.disconnect()
     backLink?.remove()
+    topbar?.dispose()
     sync.destroy()
   }
 }

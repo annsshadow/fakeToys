@@ -3,7 +3,7 @@
  * 管理员登录。
  *
  * 刻意做得极简：只有一个表单。
- * 运营后台是内部工具，登录页不需要展示任何游戏内容 ——
+ * 管理后台是内部工具，登录页不需要展示任何游戏内容 ——
  * 多一个能渲染的模块，就多一处可能泄漏信息的地方。
  */
 import { ref, onMounted } from 'vue'
@@ -89,13 +89,13 @@ onMounted(async () => {
       <div class="pct-login__brand">
         <div class="pct-login__mark" aria-hidden="true">炮</div>
         <div>
-          <div class="pct-login__name">来一炮</div>
-          <div class="pct-login__sub">运营后台</div>
+          <div class="pct-login__name">laiyipao-admin</div>
+          <div class="pct-login__sub">管理后台</div>
         </div>
       </div>
       <div class="pct-login__head">
         <h1 id="pct-login-title" class="pct-login__title">管理员登录</h1>
-        <p class="pct-login__desc">使用管理员凭据进入运营后台</p>
+        <p class="pct-login__desc">使用管理员凭据进入管理后台</p>
       </div>
 
       <el-form label-position="top" @submit.prevent="submit">

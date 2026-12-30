@@ -50,7 +50,7 @@ for (const rel of cssFiles) {
         const decls = parseDecls(block.body);
         const rootVarOnly = sel.startsWith(':root[data-pct-theme') &&
           Object.keys(decls).every(prop => prop.startsWith('--pct-'));
-        if (!sel.includes('.pct-') && !rootVarOnly) {
+        if (!sel.includes('.pct-') && !rootVarOnly && !sel.startsWith('body:has(.pct-h5-topbar)')) {
           fail(rel, `公共层选择器缺少 .pct- 前缀: ${sel}`);
         }
       }
