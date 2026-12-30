@@ -5,6 +5,13 @@ import { createPinia } from 'pinia'
 import { createSSRApp } from 'vue'
 import { setApiBase } from '@/services/http'
 import App from './App.vue'
+// #ifdef H5
+import './theme/pct-bridge.css'
+import { installMobilePctShell } from './adapters/pctShellH5'
+// @ts-ignore -- 共享包为零依赖 ES2020 JS，无 TS 声明
+import { loadPctH5Fx } from '../../../packages/shared-pc-theme/fx/h5.js'
+loadPctH5Fx()
+// #endif
 
 /**
  * R537：H5 表单控件可访问名透传到 AT 实际聚焦的原生控件（WCAG 2.1 SC 4.1.2 / 3.3.2）。
@@ -80,6 +87,10 @@ export function createApp() {
     })
     // R537：H5 表单控件可访问名透传到 AT 实际聚焦的原生控件（WCAG 2.1 SC4.1.2）。
     installH5NativeInputNameA11y()
+    // #ifdef H5
+    // 统一 GLASS 主题与 pct-shell v1 主壳同步（只注入 H5 安全子集）。
+    installMobilePctShell()
+    // #endif
   }
   app.use(createPinia())
   // 原生 App / 小程序目标：后端为跨域绝对地址（由 VITE_OA_API_BASE 注入）。

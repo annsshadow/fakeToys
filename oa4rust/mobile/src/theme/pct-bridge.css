@@ -1,0 +1,298 @@
+/* H5 受控共享入口：仅 H5 安全子集 + 页面根节点只读反向别名，不含 PC 玻璃/渐变/动画。 */
+@import '@shared-pc/theme/tokens/tokens.h5.css';
+
+/* 既有 App.vue page{} 色彩/几何令牌是唯一业务真源，公共层只读。 */
+uni-page-body[data-pct-theme][data-pct-scene="oa"] {
+  --pct-bg-base: var(--canvas);
+  --pct-surface: var(--surface);
+  --pct-text-primary: var(--ink);
+  --pct-text-secondary: var(--ink-secondary);
+  --pct-text-muted: var(--ink-muted);
+  --pct-border-hairline: var(--hairline);
+  --pct-accent-fill: var(--brand);
+  --pct-accent-ink: var(--brand);
+  --pct-radius-md: var(--radius-md);
+  --pct-radius-lg: var(--radius-lg);
+  --pct-dur-fast: var(--transition-fast);
+  --pct-dur-2: var(--duration-normal);
+  --pct-bg-subtle: var(--surface-2);
+  --pct-bg-elevated: var(--surface);
+  --pct-surface-solid: var(--surface);
+  --pct-surface-hover: var(--surface-2);
+  --pct-text-tertiary: var(--ink-muted);
+  --pct-text-disabled: var(--color-placeholder);
+  --pct-border-strong: var(--color-border-strong);
+  --pct-border-control: var(--color-border-strong);
+  --pct-accent-hover: var(--brand-strong);
+  --pct-accent-soft: var(--brand-soft);
+  --pct-on-accent: var(--surface);
+  --pct-success: var(--success);
+  --pct-success-soft: var(--brand-soft);
+  --pct-danger: var(--danger);
+  --pct-danger-soft: var(--color-error-tint);
+  --pct-info: var(--info);
+  --pct-info-soft: var(--brand-soft);
+  --pct-warning: var(--warning);
+  --pct-warning-soft: var(--color-warning-bg);
+  --pct-radius-sm: var(--radius-sm);
+  --pct-space-1: var(--space-1);
+  --pct-space-2: var(--space-2);
+  --pct-space-3: var(--space-3);
+  --pct-space-4: var(--space-4);
+  --pct-fs-xs: var(--font-size-xs);
+  --pct-fs-sm: var(--font-size-sm);
+  --pct-fs-base: var(--font-size-base);
+  --pct-fs-md: var(--font-size-md);
+  --pct-fs-lg: var(--font-size-lg);
+  --pct-shadow-1: var(--elev-1);
+  --pct-shadow-2: var(--elev-2);
+  --pct-shadow-3: var(--elev-3);
+  --pct-ease-out: var(--ease-out);
+  --pct-control-sm: var(--control-height-sm);
+  --pct-control-md: var(--control-height-md);
+  --pct-control-lg: var(--control-height-lg);
+  --pct-focus-ring: var(--brand);
+}
+
+/* H5 安全全构件皮肤：仅实底/轻描边/短过渡，零 PC 玻璃与动画能力，触控目标 ≥44px。 */
+.pct-ui .o2-btn,
+.pct-ui .o2-cta-btn,
+.pct-ui .o2-cta-link,
+.pct-ui .o2-retry,
+.pct-ui .o2-tab,
+.pct-ui button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-md);
+  background: var(--pct-surface-solid);
+  color: var(--pct-text-primary);
+  font-size: var(--pct-fs-base);
+  transition: background-color var(--pct-dur-fast) var(--pct-ease-out),
+    border-color var(--pct-dur-fast) var(--pct-ease-out),
+    color var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-ui .o2-btn--primary,
+.pct-ui .o2-tab.is-active,
+.pct-ui .pct-btn--primary {
+  background: var(--pct-accent-fill);
+  border-color: var(--pct-accent-fill);
+  color: var(--pct-on-accent);
+}
+.pct-ui .o2-btn--ghost,
+.pct-ui .o2-cta-btn.is-ghost.is-ghost,
+.pct-ui .o2-cta-link,
+.pct-ui .o2-retry,
+.pct-ui .pct-btn--ghost {
+  background: var(--pct-surface-solid);
+  border-color: var(--pct-accent-fill);
+  color: var(--pct-accent-ink);
+}
+.pct-ui .o2-btn--danger,
+.pct-ui .o2-cta-btn.is-danger.is-danger,
+.pct-ui .pct-btn--danger {
+  background: var(--pct-surface-solid);
+  border-color: var(--pct-danger);
+  color: var(--pct-danger);
+}
+.pct-ui .o2-cta-btn.o2-cta-btn,
+.pct-ui .o2-btn--primary.o2-btn--primary {
+  background: var(--pct-accent-fill);
+  border-color: var(--pct-accent-fill);
+  color: var(--pct-on-accent);
+}
+.pct-ui .o2-cta-btn.is-muted.is-muted {
+  background: var(--pct-surface-solid);
+  border-color: var(--pct-border-hairline);
+  color: var(--pct-text-secondary);
+}
+.pct-ui .o2-list-row,
+.pct-ui .o2-detail-sheet,
+.pct-ui .pct-card,
+.pct-ui .o2-stat-card {
+  background: var(--pct-surface-solid);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  box-shadow: var(--pct-shadow-1);
+  color: var(--pct-text-primary);
+}
+.pct-ui .o2-status-tag.o2-status-tag,
+.pct-ui .o2-pill,
+.pct-ui .pct-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--pct-control-md);
+  padding: 0 var(--pct-space-3);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-full);
+  background: var(--pct-bg-subtle);
+  color: var(--pct-text-secondary);
+  font-size: var(--pct-fs-xs);
+}
+.pct-ui .o2-status-tag.is-success.is-success,
+.pct-ui .o2-pill--success {
+  background: var(--pct-success-soft);
+  border-color: var(--pct-success);
+  color: var(--pct-success);
+}
+.pct-ui .o2-status-tag.is-warn.is-warn,
+.pct-ui .o2-pill--warn {
+  background: var(--pct-warning-soft);
+  border-color: var(--pct-warning);
+  color: var(--pct-warning);
+}
+.pct-ui .o2-status-tag.is-danger.is-danger,
+.pct-ui .o2-pill--danger {
+  background: var(--pct-danger-soft);
+  border-color: var(--pct-danger);
+  color: var(--pct-danger);
+}
+.pct-ui .o2-searchbar,
+.pct-ui .o2-search-input,
+.pct-ui .o2-form-field input,
+.pct-ui .o2-form-field textarea,
+.pct-ui input,
+.pct-ui textarea,
+.pct-ui .pct-input,
+.pct-ui .pct-searchbar {
+  min-height: var(--touch-target-min);
+  background: var(--pct-surface-solid);
+  border: 1px solid var(--pct-border-control);
+  border-radius: var(--pct-radius-md);
+  color: var(--pct-text-primary);
+  font-size: var(--pct-fs-base);
+}
+.pct-ui .o2-searchbar input {
+  min-height: var(--touch-target-min);
+  color: var(--pct-text-primary);
+}
+.pct-ui .o2-error-banner,
+.pct-ui .pct-alert {
+  background: var(--pct-danger-soft);
+  border: 1px solid var(--pct-danger);
+  border-radius: var(--pct-radius-md);
+  color: var(--pct-danger);
+}
+.pct-ui .o2-empty-guide,
+.pct-ui .pct-empty {
+  color: var(--pct-text-tertiary);
+  font-size: var(--pct-fs-sm);
+}
+.pct-ui .ai-skeleton-line,
+.pct-ui .pct-skeleton {
+  background: var(--pct-bg-subtle);
+  border-radius: var(--pct-radius-sm);
+}
+.pct-ui .o2-form-field label,
+.pct-ui .o2-form-field .field-label,
+.pct-ui .o2-field-label {
+  color: var(--pct-text-secondary);
+  font-size: var(--pct-fs-sm);
+}
+.pct-ui .o2-action-bar {
+  gap: var(--pct-space-2);
+}
+.pct-ui :focus-visible {
+  outline: 2px solid var(--pct-focus-ring);
+  outline-offset: 2px;
+}
+.pct-back-to-shell {
+  min-height: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 嵌入统一主壳时由薄适配器注入，返回主壳入口不触碰 uni-app 页面栈。 */
+.pct-back-to-shell {
+  position: fixed;
+  left: var(--pct-space-2);
+  bottom: var(--pct-space-2);
+  z-index: var(--pct-z-modal);
+  padding: var(--pct-space-2) var(--pct-space-4);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-full);
+  background: var(--pct-surface);
+  color: var(--pct-text-primary);
+  font-size: var(--pct-fs-xs);
+  text-decoration: none;
+  box-shadow: var(--pct-shadow-2);
+}
+
+/* t2 §5.1 H5 错误/空态骨架：padding 20px、主次操作 44px（仅实底/描边，无玻璃）。 */
+.pct-error-state {
+  width: min(520px, 100%);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pct-space-3);
+  text-align: center;
+  border-radius: var(--pct-radius-lg);
+  background: var(--pct-surface-solid);
+  border: 1px solid var(--pct-border-hairline);
+}
+.pct-error-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--pct-radius-md);
+  background: var(--pct-danger-soft);
+  color: var(--pct-danger);
+}
+.pct-error-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.pct-error-title {
+  margin: 0;
+  color: var(--pct-text-primary);
+  font-size: var(--pct-fs-lg);
+  font-weight: 600;
+}
+.pct-error-desc {
+  margin: 0;
+  color: var(--pct-text-secondary);
+  font-size: var(--pct-fs-base);
+  line-height: 1.5;
+}
+.pct-error-detail {
+  margin: 0;
+  color: var(--pct-text-muted);
+  font-size: var(--pct-fs-xs);
+  word-break: break-all;
+}
+.pct-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pct-space-2);
+  margin-top: var(--pct-space-1);
+}
+.pct-error-actions a,
+.pct-error-actions button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--pct-space-4);
+  border-radius: var(--pct-radius-sm);
+  border: 1px solid var(--pct-border-hairline);
+  background: var(--pct-surface-solid);
+  color: var(--pct-text-primary);
+  font-size: var(--pct-fs-sm);
+  text-decoration: none;
+}
+.pct-error-actions .pct-error-primary {
+  border-color: var(--pct-brand, var(--color-primary));
+}
+
+/* t2 §3.2 嵌入统一主壳时隐藏返回主壳入口，避免双层导航。 */
+:root[data-pct-embedded="true"] .pct-back-to-shell {
+  display: none;
+}

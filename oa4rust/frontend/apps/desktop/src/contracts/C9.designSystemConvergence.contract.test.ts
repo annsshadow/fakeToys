@@ -12,10 +12,13 @@ import { describe, expect, it } from 'vitest'
 import viteConfig from '../../vite.config'
 
 const APP = resolve(import.meta.dirname, '..')
+const SHARED_PC_THEME = resolve(APP, '../../../../../packages/shared-pc-theme')
 const read = (p: string) => readFileSync(resolve(APP, p), 'utf8')
+const readShared = (p: string) => readFileSync(resolve(SHARED_PC_THEME, p), 'utf8')
 const css = () => read('styles/o2-design.css')
 const main = () => read('main.ts')
 const desktopPkg = () => readFileSync(resolve(APP, '../package.json'), 'utf8')
+const PCT_BRIDGE = 'styles/pct-bridge.css'
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -23,11 +26,6 @@ function walk(dir: string): string[] {
     return e.isDirectory() ? walk(p) : e.name.endsWith('.vue') ? [p] : []
   })
 }
-
-const vueSources = () =>
-  walk(APP)
-    .map((p) => readFileSync(p, 'utf8'))
-    .join('\n')
 
 /** 拍平 plugins 并取插件名（vite 插件数组可嵌套）。 */
 function pluginNames(): string[] {
@@ -77,18 +75,36 @@ describe('C9 设计系统四层收敛', () => {
       expect(t).toContain('@layer base {')
     })
 
-    it('o2-design.css 显式声明 tokens/primitives/components 三层，且 desktop styles 目录仅此一份令牌源', () => {
+    it('o2-design.css 显式声明 tokens/primitives/components 三层，styles 仅保留唯一令牌源 + 受控共享入口', () => {
       const t = css()
       expect(t).toMatch(/唯一令牌源/)
       for (const layer of ['tokens', 'primitives', 'components']) {
         expect(t, `缺层级声明 ${layer}`).toContain(layer)
       }
-      expect(readdirSync(resolve(APP, 'styles'))).toEqual(['o2-design.css'])
+      const files = readdirSync(resolve(APP, 'styles')).sort()
+      expect(files).toEqual(['o2-design.css', 'pct-bridge.css'])
+      const bridge = read(PCT_BRIDGE)
+      const imports = [...bridge.matchAll(/@import\s+['"]([^'"]+)['"]/g)].map((m) => m[1])
+      expect(imports.every((spec) => spec.startsWith('@shared-pc/theme/'))).toBe(true)
+      for (const required of [
+        '@shared-pc/theme/tokens/tokens.css',
+        '@shared-pc/theme/effects/pc-glass.css',
+        '@shared-pc/theme/effects/effects.css',
+        '@shared-pc/theme/components/pct.css',
+        '@shared-pc/theme/adapters/oa4rust/theme.css',
+      ]) {
+        expect(imports, `${PCT_BRIDGE} 缺共享入口 ${required}`).toContain(required)
+      }
+      // 受控入口只允许 @import：不得在业务侧重定义令牌或散落公共层规则。
+      const body = bridge.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import\s+[^;]+;/g, '').trim()
+      expect(body, `${PCT_BRIDGE} 只允许 @import 共享主题包`).toBe('')
     })
 
-    it('o2-* 设计类引用不回退（≥ 555 处，路线图基线）', () => {
-      const hits = vueSources().match(/o2-/g) ?? []
+    it('o2-* 设计类引用不回退（≥ 555 处，路线图基线），且业务 .vue 不散落 .pct-*', () => {
+      const vueFiles = walk(APP).map((p) => readFileSync(p, 'utf8'))
+      const hits = vueFiles.join('\n').match(/o2-/g) ?? []
       expect(hits.length).toBeGreaterThanOrEqual(555)
+      expect(walk(APP).filter((p) => /\.pct-/.test(readFileSync(p, 'utf8'))), '.pct-* 仅由受控共享入口引入').toEqual([])
     })
 
     it('Tailwind Vite 插件保留（行为：真实 plugins 数组与 package.json 依赖）', () => {
@@ -132,5 +148,61 @@ describe('C9 设计系统四层收敛', () => {
     })
 
     // t780：内存变异反证已删除，覆盖者 = 外部注入证明（见 note 108）。
+  })
+
+  describe('③ 公共层守卫（共享 GLASS 主题包只读接入）', () => {
+    it('共享 CSS 仅声明 --pct-*；H5 安全子集不含 PC 玻璃/渐变/动画能力', () => {
+      const files = [
+        'tokens/tokens.css',
+        'tokens/tokens.h5.css',
+        'effects/pc-glass.css',
+        'effects/effects.css',
+        'components/pct.css',
+        'adapters/oa4rust/theme.css',
+        'adapters/h5/theme.css',
+      ]
+      for (const file of files) {
+        const text = readShared(file)
+        for (const [, token] of text.matchAll(/(--[a-z0-9-]+)\s*:/gi)) {
+          expect(token, `${file} 出现非公共层令牌 ${token}`).toMatch(/^--pct-/)
+        }
+      }
+      const h5 = readShared('tokens/tokens.h5.css')
+      for (const forbidden of [
+        'backdrop-filter',
+        '@property',
+        'color-mix',
+        'mask',
+        'clip-',
+        'view-transition',
+        'gradient',
+        'rpx',
+        '!important',
+      ]) {
+        expect(h5, `H5 token 层禁止 ${forbidden}`).not.toContain(forbidden)
+      }
+    })
+
+    it('反向别名只读既有层、不重定义 o2 令牌；pct-shell v1 协议属性齐全', () => {
+      const oa = readShared('adapters/oa4rust/theme.css')
+      expect(oa).toContain(':root[data-pct-theme][data-pct-scene="oa"]')
+      for (const alias of [
+        '--pct-bg-base:var(--canvas)',
+        '--pct-surface:var(--surface)',
+        '--pct-text-primary:var(--ink)',
+        '--pct-accent-fill:var(--brand)',
+      ]) {
+        expect(oa, `缺只读反向别名 ${alias}`).toContain(alias)
+      }
+      expect(oa).not.toMatch(/--(canvas|surface|ink|brand|color-[a-z-]+)\s*:/)
+      const tokens = readShared('tokens/tokens.css')
+      for (const attr of ['data-pct-theme="dark"', 'data-pct-theme="light"', 'data-pct-scene="oa"', 'data-pct-scene="game"', 'data-pct-scene="ai"']) {
+        expect(tokens, `缺 ${attr}`).toContain(attr)
+      }
+      const init = readShared('theme-init.js')
+      for (const token of ["'pct-shell'", 'data-pct-theme', 'data-pct-paused', 'pct:theme-sync', 'pct:command']) {
+        expect(init, `缺 ${token}`).toContain(token)
+      }
+    })
   })
 })

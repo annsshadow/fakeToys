@@ -9,7 +9,7 @@
       id="shell-sidebar"
       ref="sidebarRoot"
       class="sidebar"
-      :inert="isMobile && !mobileDrawerOpen ? true : undefined"
+      :inert="(isMobile && !mobileDrawerOpen) ? true : undefined"
       :style="{ width: sidebarCollapsed ? 'var(--sidebar-collapsed)' : 'var(--sidebar-width)' }"
     >
       <div class="sidebar-header">
@@ -177,7 +177,7 @@
     </nav>
 
     <!-- R300 B1：Ctrl/⌘K 命令面板，键盘可达、Escape 关闭；导航目标全部来自现有注册路由 -->
-    <div v-if="showCommandPalette" class="command-palette-backdrop" data-testid="command-palette-backdrop">
+    <div v-if="showCommandPalette" class="command-palette-backdrop" data-testid="command-palette-backdrop" :inert="pctEmbedded ? true : undefined">
       <section
         ref="commandPaletteRoot"
         class="command-palette ai-panel"
@@ -262,6 +262,8 @@ let commandFocusTrap: FocusTrapHandle | null = null
 let commandTrigger: HTMLElement | null = null
 const commandQuery = ref('')
 const commandSelection = ref(0)
+const pctEmbedded = ref(document.documentElement.dataset.pctEmbedded === 'true')
+let pctEmbeddedObserver: MutationObserver | null = null
 
 const currentTitle = computed(() => {
   return (route.meta.title as string) || 'OA4Rust'
@@ -396,6 +398,8 @@ function closeTab(path: string): void {
 }
 
 function openCommandPalette(): void {
+  // t2：嵌入统一主壳时命令面板由主壳统一处理，子应用内部 Ctrl+K 已通过 pctShell 转发给主壳。
+  if (pctEmbedded.value) return
   // t1030：已打开时不得再次 installFocusTrap —— 句柄被覆盖后旧陷阱永不释放，
   // 命令面板关闭后它仍在 document 上拦截 Tab，整个应用的 Tab 键随之失效。
   if (showCommandPalette.value) {
@@ -479,6 +483,11 @@ onMounted(() => {
   window.addEventListener('resize', checkMobile)
   document.addEventListener('click', onDocClick)
   document.addEventListener('keydown', onDrawerKeydown)
+  pctEmbeddedObserver = new MutationObserver(() => {
+    pctEmbedded.value = document.documentElement.dataset.pctEmbedded === 'true'
+    if (pctEmbedded.value && showCommandPalette.value) closeCommandPalette()
+  })
+  pctEmbeddedObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-pct-embedded'] })
 })
 
 onUnmounted(() => {
@@ -489,6 +498,8 @@ onUnmounted(() => {
   window.removeEventListener('resize', checkMobile)
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onDrawerKeydown)
+  pctEmbeddedObserver?.disconnect()
+  pctEmbeddedObserver = null
 })
 
 // 点击外部关闭菜单
@@ -612,5 +623,36 @@ function onDocClick(e: Event): void {
 }
 @media (prefers-reduced-motion: reduce) {
   .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* t2 统一 GLASS 几何：独立运行态；仅局部覆写变量，不改 o2-design.css 全局令牌 */
+.app-shell {
+  --space-5: var(--pct-space-4);
+  --sidebar-width: var(--pct-sidebar-w);
+  --sidebar-collapsed: var(--pct-sidebar-collapsed-w);
+  --topbar-height: var(--pct-topbar-h);
+  --ai-cmd-width: var(--pct-command-w);
+}
+.sidebar { background: var(--pct-bg-subtle); }
+.topbar { background: var(--pct-bg-subtle); }
+.workspace-tabs, .tab-bar { background: var(--pct-bg-subtle); }
+.content { padding: var(--pct-space-6) var(--pct-space-6) var(--pct-space-10); }
+.content > * { max-width: var(--pct-content-max); margin-inline: auto; }
+.command-palette { border-radius: var(--pct-radius-lg); box-shadow: var(--pct-shadow-3); }
+@media (max-width: 768px) {
+  .content { padding: var(--pct-space-4) var(--pct-space-4) calc(var(--tabbar-height) + var(--pct-space-4)); }
+}
+
+/* 嵌入统一主壳：保留完整左侧菜单 + 顶栏（宽度与主壳 --pct-sidebar-w 协调），
+   仅去重命令面板（Ctrl+K 由主壳统一处理），避免双层壳重复一级导航。 */
+:root[data-pct-embedded="true"] .app-shell .command-palette,
+:root[data-pct-embedded="true"] .app-shell .command-palette-backdrop,
+:root[data-pct-embedded="true"] .app-shell .command-scrim {
+  display: none;
+}
+:root[data-pct-embedded="true"] .app-shell .content {
+  margin-left: 0;
+  padding: var(--pct-space-4) 20px var(--pct-space-5);
+  background: transparent;
 }
 </style>
