@@ -1,0 +1,34 @@
+{
+  "name": "@shared-pc/theme",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "五端共享零依赖 GLASS 满档主题包（tokens / effects / layout / pct-shell v1 同步）",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./theme-init.js": "./theme-init.js",
+    "./tokens/tokens.json": "./tokens/tokens.json",
+    "./tokens/tokens.css": "./tokens/tokens.css",
+    "./tokens/tokens.h5.css": "./tokens/tokens.h5.css",
+    "./effects/effects.css": "./effects/effects.css",
+    "./effects/pc-glass.css": "./effects/pc-glass.css",
+    "./components/pct.css": "./components/pct.css",
+    "./fx/pct-fx.css": "./fx/pct-fx.css",
+    "./fx/pct-ui.css": "./fx/pct-ui.css",
+    "./fx/loader.js": "./fx/loader.js",
+    "./adapters/oa4rust/theme.css": "./adapters/oa4rust/theme.css",
+    "./adapters/laiyipao/theme.css": "./adapters/laiyipao/theme.css",
+    "./adapters/augmentor/theme.css": "./adapters/augmentor/theme.css",
+    "./adapters/augmentor/theme.ts": "./adapters/augmentor/theme.ts",
+    "./adapters/h5/theme.css": "./adapters/h5/theme.css"
+  },
+  "scripts": {
+    "build": "node scripts/generate-tokens.mjs && node scripts/build-css.mjs",
+    "check": "node scripts/check-all.mjs",
+    "check:whitelist": "node scripts/check-whitelist.mjs",
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:budget": "node scripts/check-budget.mjs"
+  }
+}
