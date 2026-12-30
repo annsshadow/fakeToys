@@ -822,9 +822,7 @@ export default function System() {
           </Col>
         </Row>
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          累计生成耗时只算真实 API
-          调用的墙上时间，不含缓存命中与退避等待；「无后端」是后端未上报（管道或模型后端缺失），与后端在、读数为
-          0 不折。
+          累计生成耗时仅计真实 API；「无后端」表示未上报。
         </div>
         <Row gutter={16} style={{ marginTop: 16 }}>
           <Col span={6}>
@@ -869,9 +867,7 @@ export default function System() {
             </Button>
           </Popconfirm>
         </div>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          「无后端」是 <code>null</code>，不是 0；<code>/api/health</code> 不含这些字段。
-        </div>
+        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>「无后端」为 null，非 0。</div>
       </Card>
 
       <Card
@@ -1079,9 +1075,7 @@ export default function System() {
             value={restoreTarget}
             onChange={(e) => setRestoreTarget(e.target.value)}
           />
-          <span style={{ fontSize: 12, opacity: 0.75 }}>
-            填目标文件名后点「恢复」，会覆盖同名目标
-          </span>
+          <span style={{ fontSize: 12, opacity: 0.75 }}>恢复会覆盖同名目标</span>
         </Space>
 
         <Space wrap style={{ marginTop: 12 }}>
@@ -1224,24 +1218,7 @@ export default function System() {
         ) : null}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          源文件与恢复目标共用白名单：越界绝对路径 403「路径超出允许的数据目录范围」，含 ..
-          400「路径包含非法组件」，空目标 400「文件路径 不能为 空」。候选下拉取自
-          /api/data/list?all_files=true（默认档只列 train_data*.json）；白名单外路径可手填。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          备份 id
-          即创建时填的名称（留空由服务端生成）。同名备份会覆盖同一份文件，索引同步更新；删除按 id
-          一次全清（含旧索引遗留同名行）。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          恢复前校验 checksum（sha256）：不匹配它现在**会拦** 409，一个字节都不写；回执落点键为
-          output_path。「校验完整性」对索引登记的每一行逐份哈希，点一次查一次，零字节文件按丢失计。
-        </div>
-        {/* prettier-ignore */}
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          「清理旧备份」与「校验完整性」现已有 HTTP 入口：前者写操作需 X-API-Key（配置管理 → 写操作鉴权），后者只读。「保留份数」送的是保留条数，页面把下限钉在 1。backup_dir
-          落在白名单首个根目录下的 .backups，与备份这一族端点同一份；CLI 自 L244 起也是六档，verify
-          判负退出码 1。
+          源/目标受白名单管；恢复前校验 checksum，不匹配拦 409。
         </div>
       </Card>
 
@@ -1491,15 +1468,7 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          登记 id = md5(名称) 前 8 位；同名再登记回 409，原有 created_at、描述与标签不变。
-          描述与标签随登记持久化；源文件须在白名单内，不存在 404、白名单外 403、含 .. 或顶层非 JSON
-          数组 400。registry_path 由服务端定：白名单首根下 .dependency_registry（出厂
-          data/.dependency_registry）；CLI 默认指向同一份，SDK 库级默认是工作目录下的
-          .dependency_registry；只读端点不建目录。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          校验问题报悬空端点（missing_source / missing_target）与依赖成环（cycle）；为 0
-          才表示无问题。 写操作需 X-API-Key（配置管理 → 写操作鉴权），错误体统一是一句中文。
+          登记 id 由名称生成；写操作需 X-API-Key。
         </div>
       </Card>
 
@@ -1628,20 +1597,7 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          「触发告警」为 0 只说明未触三个阈值（completeness 0.7 / diversity 0.4 / consistency
-          0.7），不是「质量合格」；字段缺失、重复、长度见下方自动化测试。告警正文是服务端英文原文。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          空数组数据集回 metrics 空对象，指标显示「-」：0 与「没算」是两件事。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          自动化测试恒为五条（格式 / 字段 / 质量 / 多样性 / 重复检查），通过率 0–1 乘 100
-          显示；suite 这一格页面**不送**（只认
-          default）。说明列明细是服务端截断过的，列出的条数不等于总数。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          两支都不写盘、不挂鉴权，但都是 POST，这一族没有只读 GET；源文件受白名单管（不存在
-          404、越界 403、含 .. 400、缺必填 422）。
+          「触发告警」为 0 不代表质量合格。
         </div>
       </Card>
 
@@ -1676,8 +1632,8 @@ export default function System() {
             options={MIGRATION_RULE_OPTIONS}
           />
           <Popconfirm
-            title="迁移会改字段名，产物已存在则整份覆盖"
-            description="instruction → question、output → answer；源与产物填同一个名字就是就地改写。"
+            title="迁移会改字段名，产物已存在则覆盖"
+            description="instruction → question、output → answer。"
             okText="照改"
             cancelText="取消"
             open={migrateConfirmOpen}
@@ -1728,9 +1684,7 @@ export default function System() {
               </Col>
             </Row>
             <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-              用到的规则：{migration.rules_applied.join(' / ') || '（服务端回了一张空清单）'}
-              {' · 产物落在 '}
-              {migration.target_path}
+              规则：{migration.rules_applied.join(' / ') || '默认'} · 产物：{migration.target_path}
             </div>
           </>
         )}
@@ -1802,21 +1756,7 @@ export default function System() {
         )}
 
         <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          两支都写盘、挂鉴权：设 AUGMENTOR_API_KEY 时回 401「缺少或无效的 X-API-Key」，key
-          存于「配置管理 → 写操作鉴权」；产物已存在时整份覆盖，没有 409、也没有「已存在」提示。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          「被丢掉」= 读入 − 写出：processed
-          各档实测都等于读入条数（计「看过」而非「改动」）；四档取舍为 none 5 / quality 2 / dedup 3
-          / clean 5，clean 一条不丢，改写内容（仅 instruction 全角转半角、剥首尾空白）。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          产物格式与扩展名不一致时以格式为准、扩展名不改；chunk_size 最小 1，0 与 -1 都是
-          400「chunk_size 必须是不小于 1 的整数」。流式不调模型，同步返回报告。
-        </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
-          迁移会改字段名，且规则清单留空等于三条全用（不是「不迁移」）；flatten_conversations 对无
-          conversations 字段的数据静默无操作。回执路径为服务端解析后的绝对路径。
+          两支写盘、挂鉴权；产物已存在时覆盖。
         </div>
       </Card>
     </div>
