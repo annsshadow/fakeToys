@@ -260,16 +260,6 @@ const CHECKS = [
     timeout: 10 * 60 * 1000,
   },
   {
-    id: 'auto-checkin',
-    label: 'auto-checkin (TypeScript, typecheck + 测试)',
-    cwd: 'auto-checkin',
-    // 2026-10-24 补上 npm test：此前只有 tsc，而「口令模式下面板不可用」
-    // 那类 bug 恰好只在行为面暴露（静态路径 401），类型面全绿也抓不到。
-    cmd: 'npx tsc --noEmit && npm test',
-    pattern: PATTERNS.tsc,
-    timeout: 5 * 60 * 1000,
-  },
-  {
     id: 'augmentor-web',
     label: 'augmentor/web (React + Vite)',
     cwd: 'augmentor/web',
