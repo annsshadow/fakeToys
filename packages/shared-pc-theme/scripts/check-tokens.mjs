@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** 令牌一致性自检：JSON ↔ CSS ↔ v4 预览基线 ↔ H5 子集 ↔ 适配器只读引用。 */
 import fs from 'node:fs';
 import path from 'node:path';

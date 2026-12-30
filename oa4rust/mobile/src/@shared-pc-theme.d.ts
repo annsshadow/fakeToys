@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // 共享 GLASS 主题包（packages/shared-pc-theme）的零依赖 JS 桥接类型声明。
 declare module '@shared-pc/theme' {
   export type PctThemeMode = 'dark' | 'light'

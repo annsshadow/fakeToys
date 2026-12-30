@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 共享 GLASS H5 轻量满档特效加载器（ES2020，零依赖）。
  * 仅注入 H5 安全子集 CSS 与 ≤36 粒子极光 Canvas + 入场揭示；

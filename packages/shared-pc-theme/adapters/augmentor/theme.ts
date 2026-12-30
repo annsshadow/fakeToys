@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** augmentor 反向别名适配器：只读 AntD token，仅写 --pct-*，不改 --ai-* / AntD 真源。 */
 export interface AntDesignLikeToken {
   colorBgBase?: string; colorBgContainer?: string; colorBgElevated?: string;

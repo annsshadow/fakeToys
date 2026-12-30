@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 统一主壳纯逻辑：路由表、主题权威、pct-shell v1 消息校验与命令目录。
  * 零依赖、ES2020，不触碰 DOM，便于 node --test 直接验收。

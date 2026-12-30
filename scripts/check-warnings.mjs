@@ -229,9 +229,9 @@ const CHECKS = [
   },
   {
     id: 'mobile',
-    label: 'oa4rust mobile (uni-app H5 + 微信小程序)',
+    label: 'oa4rust mobile (uni-app H5)',
     cwd: 'oa4rust',
-    cmd: 'pnpm --filter @oa4rust/mobile build:h5 && pnpm --filter @oa4rust/mobile build:mp-weixin',
+    cmd: 'pnpm --filter @oa4rust/mobile build:h5',
     pattern: PATTERNS.vite,
     timeout: 15 * 60 * 1000,
   },

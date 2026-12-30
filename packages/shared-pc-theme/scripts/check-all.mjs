@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** 一次运行全部共享主题包自检。 */
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';

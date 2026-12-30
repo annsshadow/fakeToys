@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 统一主壳浏览器逻辑：工作台 / 同源 iframe 挂载 / 主题权威 / 命令面板 / postMessage 桥。
  * 零依赖；除 core.mjs 与 shared-pc-theme/index.mjs 外不引入任何模块。

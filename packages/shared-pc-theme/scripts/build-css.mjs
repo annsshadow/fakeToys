@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Builds the shipped CSS artifacts from tokens.json and src/*.css.
 // Deterministic, zero-dependency CSS minifier; --check verifies committed artifacts.
 import fs from 'node:fs';

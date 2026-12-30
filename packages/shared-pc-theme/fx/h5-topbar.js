@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Shared H5 统一顶栏（满档，两个 H5 端共用）
 // ES2020；零依赖；禁止外链资源与画布渲染。
 // 导出：

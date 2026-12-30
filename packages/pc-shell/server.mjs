@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 统一主壳零依赖静态服务 + 同源开发/预览代理。
  * 仅监听 127.0.0.1；所有子应用路径与 API 均在同一 origin 下转发，iframe 主题同步无需跨域授权。

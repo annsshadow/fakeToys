@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Zero-dependency token validation and CSS rendering.
 // Single source of truth: tokens/tokens.json.
 import fs from 'node:fs';

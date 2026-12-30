@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 主壳静态门禁：纯 GLASS 视觉红线、零内联脚本/外链、单 Canvas、协议与同源约束、
  * 零 webfont 与 IntersectionObserver + PerformanceObserver 运行流畅守卫（m00833）。

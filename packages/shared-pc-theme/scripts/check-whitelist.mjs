@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** 公共层选择器白名单 + 零依赖/自动兜底/材质档位红线自检。 */
 import fs from 'node:fs';
 import path from 'node:path';

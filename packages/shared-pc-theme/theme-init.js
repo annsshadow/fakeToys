@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Shared GLASS — pct-shell v1 主题切换与同步接口（零依赖，ES2020） */
 (function (g) {
   'use strict';

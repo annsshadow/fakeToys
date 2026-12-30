@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Aurora Fluidity × Quiet Glass — 本地示例交互运行时
    仅服务 docs/design/preview；公共包落地时拆分为 runtime.ts / effects 适配器 */
 (() => {

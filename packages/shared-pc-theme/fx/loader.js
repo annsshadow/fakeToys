@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 共享 GLASS 满档特效按需加载器（ES2020，零依赖，外链资源仅限同包 CSS）。
  * 用法：import { loadPctFx } from '@shared-pc/theme/fx/loader.js'; loadPctFx();

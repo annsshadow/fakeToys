@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 一键启动：三个 Vite 子应用开发服务 + 统一 GLASS 主壳同源代理。
  * 不加任何依赖，不修改三项目源码；augmentor 仅通过 VITE_BASE 环境变量对齐 /augmentor/。

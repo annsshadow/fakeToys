@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 共享 GLASS 满档氛围 Canvas 微内核（零依赖 ES2020）。
  * 单文档仅 1 个 #pct-atmos Canvas，DPR≤2，PC≤68 / H5≤36 粒子；

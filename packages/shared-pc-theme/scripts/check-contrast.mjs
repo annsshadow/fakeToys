@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** WCAG 对比度自检：正文/次要/三级 ≥4.5:1，控件边界 ≥3:1（含玻璃半透明最坏背景合成）。 */
 import { data } from './generate-tokens.mjs';
 import { parseColor, composite, contrast } from './lib.mjs';
