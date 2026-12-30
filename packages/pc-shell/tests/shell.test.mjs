@@ -109,6 +109,15 @@ test('主壳路由与深链解析拒绝开放重定向', () => {
   assert.equal(buildShellHref('laiyipao-admin', '/wiki'), '/apps/laiyipao-admin?path=%2Fwiki');
   assert.equal(buildTopLevelHref(APP_ROUTES.find((a) => a.id === 'oa4rust-h5'), '/pages/index'),
     '/oa4rust-h5/?path=%2Fpages%2Findex');
+  // 子路径部署（测试服 /pct-shell/）：解析与生成都保留 base，刷新/深链不再落回工作台或 404。
+  assert.equal(parseShellRoute('/pct-shell/', '', '/pct-shell/').app.id, 'workbench');
+  assert.equal(parseShellRoute('/pct-shell/apps/oa4rust', '', '/pct-shell/').app.id, 'oa4rust');
+  assert.equal(parseShellRoute('/pct-shell/apps/augmentor', '?path=%2Fdata', '/pct-shell/').initialPath, '/data');
+  assert.equal(parseShellRoute('/apps/oa4rust', '', '/pct-shell/').app.id, 'workbench');
+  assert.equal(buildShellHref('workbench', null, '/pct-shell/'), '/pct-shell/');
+  assert.equal(buildShellHref('oa4rust', '/workbench/today', '/pct-shell/'),
+    '/pct-shell/apps/oa4rust?path=%2Fworkbench%2Ftoday');
+  assert.equal(buildShellHref('laiyipao-admin', '/wiki', '/pct-shell'), '/pct-shell/apps/laiyipao-admin?path=%2Fwiki');
 });
 
 test('主题权威精简三字段且忽略历史档位键', () => {

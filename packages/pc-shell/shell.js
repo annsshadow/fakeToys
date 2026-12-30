@@ -16,6 +16,15 @@ import { loadPctFx, setPctFxPaused } from '../shared-pc-theme/fx/loader.js';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
+// 部署在子路径（如测试服 `/pct-shell/`）时，路由解析与 history 写入都带上该 base。
+const SHELL_BASE = (() => {
+  try {
+    return new URL('.', import.meta.url).pathname;
+  } catch {
+    return '/';
+  }
+})();
+
 const els = {
   topnav: $('#pct-topnav'),
   cmdTrigger: $('#pct-cmd-trigger'),
@@ -434,7 +443,7 @@ function navigate(appId, path = null, options = {}) {
   const app = getApp(appId);
   if (!app) return;
   const nextPath = path && path.startsWith('/') && !path.startsWith('//') ? path : null;
-  const href = buildShellHref(app.id, nextPath);
+  const href = buildShellHref(app.id, nextPath, SHELL_BASE);
   const sameApp = app.id === activeApp.id;
   const samePath = nextPath === initialPath;
   activeApp = app;
@@ -719,7 +728,7 @@ function bindEvents() {
     else if (message.type === 'pct:command') handleRemoteCommand(payload);
   });
   window.addEventListener('popstate', () => {
-    const parsed = parseShellRoute(window.location.pathname, window.location.search);
+    const parsed = parseShellRoute(window.location.pathname, window.location.search, SHELL_BASE);
     navigate(parsed.app.id, parsed.initialPath, { fromPopstate: true });
   });
 }
@@ -732,7 +741,7 @@ function bootstrap() {
   applyState({ broadcast: false });
   fluidityGuard.observe();
   loadPctFx();
-  const parsed = parseShellRoute(window.location.pathname, window.location.search);
+  const parsed = parseShellRoute(window.location.pathname, window.location.search, SHELL_BASE);
   navigate(parsed.app.id, parsed.initialPath, { fromPopstate: true, silent: true });
   if (window.location.protocol === 'file:') {
     toast('请通过主壳服务 http://127.0.0.1:4173 打开以启用同源代理');

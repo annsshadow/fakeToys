@@ -106,9 +106,23 @@ export function normalizePath(pathname) {
   return clean || '/';
 }
 
+/** 部署子路径前缀（如 `/pct-shell/` → `/pct-shell`）；根路径返回空串。 */
+export function normalizeBase(base = '/') {
+  let clean = String(base || '/').split('?')[0].split('#')[0].trim();
+  if (!clean.startsWith('/')) clean = `/${clean}`;
+  while (clean.length > 1 && clean.endsWith('/')) clean = clean.slice(0, -1);
+  return clean === '/' ? '' : clean;
+}
+
 /** 解析主壳路由与深链；拒绝 // 开头的开放重定向路径。 */
-export function parseShellRoute(pathname, search = '') {
-  const normalized = normalizePath(pathname);
+export function parseShellRoute(pathname, search = '', base = '/') {
+  const prefix = normalizeBase(base);
+  let normalized = normalizePath(pathname);
+  if (prefix) {
+    if (normalized === prefix) normalized = '/';
+    else if (normalized.startsWith(`${prefix}/`)) normalized = normalized.slice(prefix.length);
+    else normalized = '/';
+  }
   const app = APP_ROUTES.find((item) => item.route === normalized) || APP_ROUTES[0];
   const params = new URLSearchParams(String(search || '').replace(/^\?/, ''));
   const raw = params.get('path');
@@ -116,13 +130,17 @@ export function parseShellRoute(pathname, search = '') {
   return { app, route: normalized, initialPath };
 }
 
-export function buildShellHref(appId, initialPath) {
+export function buildShellHref(appId, initialPath, base = '/') {
   const app = getApp(appId);
   if (!app) return null;
+  const prefix = normalizeBase(base);
+  const route = prefix
+    ? (app.route === '/' ? `${prefix}/` : `${prefix}${app.route}`)
+    : app.route;
   const valid = initialPath && initialPath.startsWith('/') && !initialPath.startsWith('//')
     ? initialPath
     : null;
-  return valid ? `${app.route}?path=${encodeURIComponent(valid)}` : app.route;
+  return valid ? `${route}?path=${encodeURIComponent(valid)}` : route;
 }
 
 /** 顶层同源导航目标；深链以查询参数传递，由薄适配器消费一次后清理。 */
