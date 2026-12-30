@@ -2,7 +2,7 @@
 These rules apply to every task unless explicitly overridden. Bias toward caution over speed on non-trivial work; use judgment on trivial tasks.
 
 ## Engineering Rules
-1. **Think and read before coding** — State assumptions; if ambiguous, present interpretations and ask rather than guess. Stop when confused and name what's unclear. Before adding code, read its exports, callers, shared utilities, and `docs/shared/solutions/` (documented past solutions — bugs, best practices, architecture patterns, workflows — by category with YAML frontmatter `module`, `tags`, `problem_type`; relevant to oa4rust, laiyipao, augmentor, llm-lab, and auto-checkin).
+1. **Think and read before coding** — State assumptions; if ambiguous, present interpretations and ask rather than guess. Stop when confused and name what's unclear. Before adding code, read its exports, callers, shared utilities, and `docs/shared/solutions/` (documented past solutions — bugs, best practices, architecture patterns, workflows — by category with YAML frontmatter `module`, `tags`, `problem_type`; relevant to oa4rust, laiyipao, augmentor, and llm-lab).
 2. **Simplicity & surgical changes** — Minimum code that solves the problem; no speculative features or abstractions for single-use code. Touch only what you must; don't refactor or reformat working code; follow existing conventions over taste — if a convention is genuinely harmful, surface it instead of forking silently.
 3. **Goal-driven execution** — Define success criteria, then loop until verified instead of following fixed steps.
 4. **Use the model only for judgment** — Classification, drafting, summarization, extraction. If code can answer deterministically, code answers.
