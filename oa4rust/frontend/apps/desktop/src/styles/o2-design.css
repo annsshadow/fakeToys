@@ -929,6 +929,17 @@ main.content:focus:not(:focus-visible) { outline: none; }
 .pct-ui .pct-card .pct-list-row {
   padding: var(--pct-space-3) var(--pct-space-4);
 }
+.pct-ui .crud-view.page-shell.page-shell,
+.pct-ui .page-shell.page-shell.page-shell {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.pct-ui .o2-card .o2-empty,
+.pct-ui .pct-card .o2-empty {
+  border: 0;
+  background: transparent;
+}
 .pct-ui .o2-card .o2-notice,
 .pct-ui .o2-card .o2-error-banner,
 .pct-ui .o2-card .pct-alert {
