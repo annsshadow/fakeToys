@@ -116,7 +116,7 @@ function AppLayout() {
             fontWeight: 'bold',
           }}
         >
-          {collapsed ? 'AI' : 'AI 数据平台'}
+          {collapsed ? 'augmentor' : 'augmentor'}
         </div>
         <Menu
           theme="dark"
@@ -135,7 +135,7 @@ function AppLayout() {
             alignItems: 'center',
           }}
         >
-          <h2 style={{ margin: 0 }}>企业级 AI 训练数据平台</h2>
+          <h2 style={{ margin: 0 }}>augmentor</h2>
         </Header>
         <Content style={{ margin: 24 }}>
           <div
