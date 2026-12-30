@@ -1476,9 +1476,7 @@ export default function System() {
           />
         )}
 
-        <div className="pct-aug-mt2-fsxs-op075">
-          登记 id 由名称生成；写操作需 X-API-Key。
-        </div>
+        <div className="pct-aug-mt2-fsxs-op075">登记 id 由名称生成；写操作需 X-API-Key。</div>
       </Card>
 
       <Card title="质量监控与自测" className="pct-aug-mt4 pct-reveal">
@@ -1605,9 +1603,7 @@ export default function System() {
           </>
         )}
 
-        <div className="pct-aug-mt2-fsxs-op075">
-          「触发告警」为 0 不代表质量合格。
-        </div>
+        <div className="pct-aug-mt2-fsxs-op075">「触发告警」为 0 不代表质量合格。</div>
       </Card>
 
       <Card title="迁移与流式处理" className="pct-aug-mt4 pct-reveal">
@@ -1764,9 +1760,7 @@ export default function System() {
           </Row>
         )}
 
-        <div className="pct-aug-mt2-fsxs-op075">
-          两支写盘、挂鉴权；产物已存在时覆盖。
-        </div>
+        <div className="pct-aug-mt2-fsxs-op075">两支写盘、挂鉴权；产物已存在时覆盖。</div>
       </Card>
     </div>
   )
