@@ -85,11 +85,12 @@ describe('路由表完整性', () => {
     expect(router.currentRoute.value.path).toBe('/admin/dashboard')
   })
 
-  it('未知路径（catch-all）重定向到 /admin/dashboard，而不是白屏', async () => {
+  it('未知路径（catch-all）渲染统一 404 页，而不是静默重定向或白屏', async () => {
     setToken('tok')
     await router.push('/definitely/not/exist')
     await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/admin/dashboard')
+    expect(router.currentRoute.value.name).toBe('not-found')
+    expect(router.currentRoute.value.meta.title).toBe('页面不存在')
   })
 
   it('admin 子路由挂在 /admin 布局下，wiki 在布局外（全宽文档站）', () => {

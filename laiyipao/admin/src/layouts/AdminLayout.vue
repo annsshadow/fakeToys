@@ -374,7 +374,7 @@ onMounted(loadIdentity)
 
 <template>
   <el-container class="admin-shell">
-    <el-aside width="216px" class="sidebar" :class="{ 'aside-narrow': narrow }">
+    <el-aside width="var(--pct-sidebar-w)" class="sidebar" :class="{ 'aside-narrow': narrow }">
       <div class="brand">
         <div class="brand-mark">炮</div>
         <div class="brand-text">
@@ -654,7 +654,7 @@ onMounted(loadIdentity)
   gap: 12px;
   background: var(--lyp-panel);
   border-bottom: 1px solid var(--lyp-border-soft);
-  height: 52px;
+  height: var(--pct-topbar-h);
 }
 
 .topbar-title {
@@ -678,7 +678,7 @@ onMounted(loadIdentity)
 }
 
 .content {
-  padding: 20px 24px 40px;
+  padding: 24px 24px 40px;
   overflow-y: auto;
   background: var(--lyp-bg);
   min-width: 0;
@@ -784,7 +784,7 @@ onMounted(loadIdentity)
   animation: cmd-fade var(--lyp-motion-fast) ease-out;
 }
 .cmd-panel {
-  width: min(640px, calc(100vw - 32px));
+  width: min(var(--pct-command-w), calc(100vw - 32px));
   max-height: 60vh;
   display: flex;
   flex-direction: column;

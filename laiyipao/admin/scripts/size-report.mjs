@@ -21,7 +21,7 @@
  * ## 用法
  *
  *   npm run build && npm run size          # 只报告
- *   npm run build && npm run size:check    # 超预算则退出码 1
+ *   npm run build && npm run size:check    # 兼容旧命令；同样只记录实测，永不因体积退出 1
  *
  * 为什么是独立脚本而**不是**一个 vitest 用例：
  * 它需要先有 `dist`，而 `npm run build` 要 10 秒以上 ——
@@ -30,6 +30,11 @@
  * 结构性的回归（有人又写回 `app.use(ElementPlus)`）由
  * `tests/bundle_size.test.ts` 在源码层守，那是秒级的；
  * 本脚本负责**量**，两件事分工不同。
+ *
+ * 用户决策（m00833）：取消体积预算，只看运行流畅；
+ * 本脚本只记录实测体积，不再因体积退出 1。
+ * 运行流畅（INP p75、CLS、长任务、canvas、DPR、离屏即停、0 webfont/外链）由
+ * CSP / a11y / 白名单 / pc-shell 守卫负责。
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
@@ -40,21 +45,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist')
 const assets = join(dist, 'assets')
 
-/**
- * 预算。留了余量，让正常加功能不会误报；
- * 但一次「整包注册」级别的回归（实测首屏 161 → 1195 KB）会超出 5 倍，必红。
- *
- * ⚠️ 这两个数字改过两次，每次都是因为**我的测量本身错了**：
- *  1. 第一次拿 dist 总量当首屏（1981 KB），而 dist 里还残留着更早的构建文件；
- *  2. 第二次 CSS 把 27 个文件全加了，实际首屏只 link 1 个（8 KB）。
- * 所以基线必须**由本脚本实测**、改动后**重测**，
- * 不要从提交信息里抄一个数过来 —— 那正是我两次都做错的事。
- */
-export const BUDGET = {
-  firstLoadRawKB: 220, // 实测 161
-  firstLoadGzipKB: 80, // 实测 62
-}
-
+// 用户决策（m00833）：取消体积预算，只看运行流畅；不再导出 BUDGET，也不做体积上限判定。
 if (!existsSync(assets)) {
   console.error('找不到 dist/assets —— 请先 `npm run build`。')
   process.exit(2)
@@ -226,7 +217,7 @@ console.log(
 )
 console.log(
   `  首屏合计 ${kb(jsRaw + cssRaw)} KB（gzip ${kb(jsGz + cssGz)}）  ` +
-    `预算 ${BUDGET.firstLoadRawKB} / ${BUDGET.firstLoadGzipKB} KB`,
+    `仅记录实测，无体积预算上限`,
 )
 
 console.log('')
@@ -249,23 +240,8 @@ for (const x of routes) {
   console.log('  ' + x.f.padEnd(32) + '+' + kb(x.size) + ' KB（' + x.n + ' 个额外 chunk）')
 }
 
-const check = process.argv.includes('--check')
-if (check) {
-  const over = []
-  if (kb(jsRaw + cssRaw) > BUDGET.firstLoadRawKB) {
-    over.push(`首屏 raw ${kb(jsRaw + cssRaw)} KB > ${BUDGET.firstLoadRawKB} KB`)
-  }
-  if (kb(jsGz + cssGz) > BUDGET.firstLoadGzipKB) {
-    over.push(`首屏 gzip ${kb(jsGz + cssGz)} KB > ${BUDGET.firstLoadGzipKB} KB`)
-  }
-  if (over.length) {
-    console.error('')
-    console.error('首屏超预算：')
-    for (const o of over) console.error('  - ' + o)
-    console.error('')
-    console.error('先看是不是有人在入口里整包注册了什么（那会让首屏直接多几百 KB）。')
-    process.exit(1)
-  }
+// `--check` 保留为兼容入口，但体积不再导致失败（m00833）：只记录实测。
+if (process.argv.includes('--check')) {
   console.log('')
-  console.log('首屏在预算内。')
+  console.log('体积预算已按用户决策取消；首屏体积仅记录实测，不判失败。')
 }
