@@ -80,7 +80,9 @@
 .pct-ui .el-table td.el-table__cell,.pct-ui .n-data-table-td,.pct-ui .ant-table-tbody>tr>td,.pct-ui .o2-table-row,.pct-ui .pct-table-row{border-bottom:1px solid var(--pct-border-hairline);color:var(--pct-text-primary)}
 .pct-ui .el-table tr:hover>td.el-table__cell,.pct-ui .ant-table-tbody>tr:hover>td,.pct-ui .o2-table-row:hover,.pct-ui .pct-table-row:hover{background:var(--pct-surface-hover)}
 /* 表单控件：统一实底与聚焦环 */
-.pct-ui .el-input__wrapper,.pct-ui .n-input,.pct-ui .ant-input,.pct-ui .ant-select-selector,.pct-ui .o2-input,.pct-ui .o2-searchbar__field,.pct-ui .pct-input,.pct-ui .pct-select,.pct-ui .pct-searchbar{background:var(--pct-surface-solid);border:1px solid var(--pct-border-control);border-radius:var(--pct-radius-sm);color:var(--pct-text-primary);box-shadow:none}
+.pct-ui .el-input__wrapper,.pct-ui .n-input,.pct-ui .ant-input,.pct-ui .ant-select-selector,.pct-ui .o2-input,.pct-ui .pct-input,.pct-ui .pct-select,.pct-ui .pct-searchbar{background:var(--pct-surface-solid);border:1px solid var(--pct-border-control);border-radius:var(--pct-radius-sm);color:var(--pct-text-primary);box-shadow:none}
+.pct-ui .o2-searchbar__field{border:0;background:transparent;box-shadow:none;padding:0}
+.pct-ui .o2-searchbar input,.pct-ui .o2-searchbar select{background:var(--pct-surface-solid);border:1px solid var(--pct-border-control);border-radius:var(--pct-radius-sm);color:var(--pct-text-primary);box-shadow:none}
 .pct-ui .el-input__wrapper:hover,.pct-ui .n-input:hover,.pct-ui .ant-input:hover,.pct-ui .o2-input:hover,.pct-ui .pct-input:hover{border-color:var(--pct-border-strong)}
 .pct-ui .el-input__wrapper.is-focus,.pct-ui .n-input--focus,.pct-ui .ant-input-focused,.pct-ui .pct-input:focus,.pct-ui .pct-select:focus{border-color:var(--pct-accent-fill);box-shadow:0 0 0 2px var(--pct-accent-soft)}
 /* 标签 / 徽标 / 提示 / 告警 / 空态 */

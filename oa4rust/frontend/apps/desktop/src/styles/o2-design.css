@@ -680,8 +680,22 @@ main.content:focus:not(:focus-visible) { outline: none; }
 }
 .pct-ui .pct-input,
 .pct-ui .pct-searchbar,
-.pct-ui .o2-input,
+.pct-ui .o2-input {
+  background: var(--pct-surface-solid);
+  border: 1px solid var(--pct-border-control);
+  border-radius: var(--pct-radius-sm);
+  color: var(--pct-text-primary);
+  box-shadow: none;
+}
+/* .o2-searchbar__field 是「标签 + 输入」分组，不是输入框本身；只给内部输入控件描边，避免框中框 */
 .pct-ui .o2-searchbar__field {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.pct-ui .o2-searchbar input,
+.pct-ui .o2-searchbar select {
   background: var(--pct-surface-solid);
   border: 1px solid var(--pct-border-control);
   border-radius: var(--pct-radius-sm);
@@ -892,6 +906,38 @@ main.content:focus:not(:focus-visible) { outline: none; }
 .pct-ui .o2-btn--sm { min-height: var(--pct-control-md); padding: 0 12px; }
 .pct-ui .pct-page-head { padding: var(--pct-space-4) 0; }
 .pct-ui .pct-section-head { margin-bottom: var(--pct-space-3); }
+
+/* 全站单框原则：卡片内部不再套第二层边框/实底，列表行与卡片边缘保持统一呼吸间距 */
+.pct-ui .o2-card .o2-card,
+.pct-ui .pct-card .pct-card,
+.pct-ui .o2-card .o2-list-row,
+.pct-ui .pct-card .pct-list-row,
+.pct-ui .o2-card .o2-searchbar,
+.pct-ui .o2-card .o2-table-wrap,
+.pct-ui .pct-card .o2-table-wrap,
+.pct-ui .o2-card .o2-table,
+.pct-ui .pct-card .pct-table,
+.pct-ui .o2-card .pct-chart-wrap,
+.pct-ui .pct-card .pct-chart-wrap {
+  border: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.pct-ui .o2-card .o2-list-row,
+.pct-ui .pct-card .pct-list-row {
+  padding: var(--pct-space-3) var(--pct-space-4);
+}
+.pct-ui .o2-card .o2-notice,
+.pct-ui .o2-card .o2-error-banner,
+.pct-ui .o2-card .pct-alert {
+  border: 0;
+  border-left: 3px solid var(--pct-border-strong);
+  border-radius: 0;
+  background: transparent;
+  padding: var(--pct-space-2) 0 var(--pct-space-2) var(--pct-space-3);
+}
 
 /* t2 统一错误/空态骨架（§5.1） */
 .pct-error-state {
