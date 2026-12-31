@@ -1,0 +1,6 @@
+/* 统一 GLASS 主题受控共享入口：仅 @import 公共包，不重定义 o2-design.css 既有令牌。 */
+@import '@shared-pc/theme/tokens/tokens.css';
+@import '@shared-pc/theme/effects/pc-glass.css';
+@import '@shared-pc/theme/effects/effects.css';
+@import '@shared-pc/theme/components/pct.css';
+@import '@shared-pc/theme/adapters/oa4rust/theme.css';

@@ -154,9 +154,9 @@ describe('AdminLayout 顶栏', () => {
     expect(wrapper.find('.topbar-title').text()).toBe('关卡配置')
   })
 
-  it('路由没有 meta.title 时回退为品牌名「来一炮」', async () => {
+  it('路由没有 meta.title 时回退为品牌名「laiyipao-admin」', async () => {
     const { wrapper } = await mountLayout('/no-title')
-    expect(wrapper.find('.topbar-title').text()).toBe('来一炮')
+    expect(wrapper.find('.topbar-title').text()).toBe('laiyipao-admin')
   })
 
   it('默认展示后端地址标签（VITE_API_BASE 未配置时的开发默认值）', async () => {
