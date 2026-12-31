@@ -523,16 +523,24 @@ class EnhancedSearcher:
         if not length or not 0 < threshold <= 1:
             return matches
 
-        allowed = int(length * (1.0 - threshold))   # 允许的错配数
+        # 允许的错配数：1 - d/length >= threshold 即 d <= length*(1-threshold)。
+        # 浮点误差会把 5*(1-0.8) 算成 0.9999999999999998，直接 int() 截断成 0
+        # 会让恰好等于阈值的 4/5 命中漏掉；加 1e-9 容差后再下取整，仍由逐窗口
+        # 评分做最终判定（t607）。
+        allowed = int(length * (1.0 - threshold) + 1e-9)
         pieces = min(allowed + 1, length)           # 鸽笼：片数 = 错配预算 + 1
         filters = [lowered_query[i * length // pieces:(i + 1) * length // pieces]
                    for i in range(pieces)]
 
         for idx, item in enumerate(self._items):
             value = item.get(field, "")
-            if not isinstance(value, str) or len(value) < length:
+            if not isinstance(value, str):
                 continue
+            # 先按同一规则小写化，再做长度过滤与滑窗：'İ' 之类小写后会扩展码点，
+            # 用原文长度比较会把完全相同的查询和字段提前排除（t608）。
             lowered = value.lower()
+            if len(lowered) < length:
+                continue
             if not any(piece in lowered for piece in filters):
                 continue
 
@@ -629,6 +637,20 @@ class EnhancedSearcher:
         
         return False
     
+    @staticmethod
+    def _lower_offset_map(value: str) -> List[int]:
+        """归一化文本每个码点对应原文下标（小写可能扩展，如 'İ' -> 'i̇'）"""
+        mapping: List[int] = []
+        normalized: List[str] = []
+        for index, ch in enumerate(value):
+            lowered = ch.lower()
+            mapping.extend([index] * len(lowered))
+            normalized.append(lowered)
+        if "".join(normalized) != value.lower():
+            # 上下文相关的小写（如希腊字母词尾）无法逐字符映射，退化为等长假设
+            return list(range(len(value) + 1))
+        return mapping
+
     def _generate_highlights(self, indices: List[int], query: str, fields: List[str]) -> List[Dict]:
         """生成高亮
         
@@ -649,17 +671,21 @@ class EnhancedSearcher:
             
             for field in fields:
                 value = item.get(field, "")
-                if isinstance(value, str) and query_lower in value.lower():
-                    # 生成高亮文本
-                    start = value.lower().find(query_lower)
-                    end = start + len(query)
-                    
-                    highlighted = (
+                if not isinstance(value, str):
+                    continue
+                lowered = value.lower()
+                start_lower = lowered.find(query_lower)
+                if start_lower >= 0:
+                    # 把归一化文本里的命中区间映射回原文，再切三段（t609）
+                    mapping = self._lower_offset_map(value)
+                    start = mapping[start_lower] if start_lower < len(mapping) else 0
+                    end_lower = start_lower + len(query_lower)
+                    end = mapping[end_lower] if end_lower < len(mapping) else len(value)
+                    item_highlights[field] = (
                         value[:start],
                         value[start:end],
                         value[end:]
                     )
-                    item_highlights[field] = highlighted
             
             if item_highlights:
                 highlights.append({

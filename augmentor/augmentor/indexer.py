@@ -157,12 +157,9 @@ class DatasetIndexer:
         for idx, item in enumerate(self._items):
             value = item.get(field, "")
             if isinstance(value, str):
-                # 使用精确值作为key
-                index[value].append(idx)
-                # 也添加小写版本（去重：值本身已全小写时跳过，避免同一索引被记录两次）
-                lowered = value.lower()
-                if lowered != value:
-                    index[lowered].append(idx)
+                # 统一按小写归一建桶：精确搜索不区分大小写，所有变体落在同一桶，
+                # 避免原始大小写桶短路掉其余大小写记录（t750）
+                index[value.lower()].append(idx)
         
         self._field_indexes[field] = dict(index)
     
@@ -202,8 +199,7 @@ class DatasetIndexer:
         if field not in self._field_indexes:
             return []
         
-        return self._field_indexes[field].get(value, []) or \
-               self._field_indexes[field].get(value.lower(), [])
+        return self._field_indexes[field].get(value.lower(), [])
     
     def search_contains(self, field: str, query: str) -> List[int]:
         """包含搜索

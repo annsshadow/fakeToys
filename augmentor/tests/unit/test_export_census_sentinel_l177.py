@@ -265,8 +265,8 @@ def test_scanned_corpus_scale():
     # `tests/unit/test_reasoning_effort_l637.py` 及并行同伴新增的六支守卫；产品面仍 137）。
     # **t13 真模型截断链**：528 → **529**（新增
     # `tests/integration/test_translate_magpie_truncation_t13.py`；产品面仍 137）。
-    assert (n_products, n_tests) == (137, 529), \
-            f"语料规模现量 (137, 529)，实得 {(n_products, n_tests)}（t13 按现量重钉）"
+    assert (n_products, n_tests) == (137, 530), \
+            f"语料规模现量 (137, 530)，实得 {(n_products, n_tests)}（t22 按现量重钉：并行新增一支测试文件）"
 
 
 def test_every_all_symbol_has_a_consumer():

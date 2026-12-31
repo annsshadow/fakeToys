@@ -14,7 +14,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterator, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -34,26 +34,31 @@ class ExtractResult:
         return {"ok": self.ok, "value": self.value, "method": self.method}
 
 
-def _balanced_span(text: str) -> Optional[str]:
+def _balanced_span(text: str, opener: Optional[str] = None) -> Optional[str]:
     """截取首个平衡的 {...} 或 [...] 片段
 
     扫描时感知字符串字面量与转义，避免括号在字符串内误配平。
 
     Args:
         text: 原始文本
+        opener: 指定起始括号；为 None 时按文本出现顺序取首个 '{' 或 '['
 
     Returns:
         平衡片段，找不到返回 None
     """
-    start = -1
-    opener = None
-    for i, ch in enumerate(text):
-        if ch in "{[":
-            start = i
-            opener = ch
-            break
-    if start == -1:
-        return None
+    if opener is None:
+        start = -1
+        for i, ch in enumerate(text):
+            if ch in "{[":
+                start = i
+                opener = ch
+                break
+        if start == -1:
+            return None
+    else:
+        start = text.find(opener)
+        if start == -1:
+            return None
 
     closer = "}" if opener == "{" else "]"
     depth = 0
@@ -78,6 +83,19 @@ def _balanced_span(text: str) -> Optional[str]:
             if depth == 0:
                 return text[start:i + 1]
     return None
+
+
+def _balanced_spans(text: str, opener: str) -> Iterator[str]:
+    """按出现顺序枚举指定括号的所有平衡片段"""
+    pos = 0
+    while True:
+        idx = text.find(opener, pos)
+        if idx == -1:
+            return
+        span = _balanced_span(text[idx:], opener)
+        if span:
+            yield span
+        pos = idx + 1
 
 
 def _strip_trailing_commas(text: str) -> str:
@@ -109,11 +127,13 @@ def _strip_trailing_commas(text: str) -> str:
     return "".join(result)
 
 
-def extract_json(text: str) -> ExtractResult:
+def extract_json(text: str, expected: Optional[str] = None) -> ExtractResult:
     """从文本中提取 JSON 值
 
     Args:
         text: 可能包含说明文字/围栏的模型响应
+        expected: 期望的顶层类型（"list" / "dict" / None）；限定类型时候选搜索
+            只接受该类型，且平衡扫描按外层容器出现顺序查找，不会被内嵌对象截胡
 
     Returns:
         ExtractResult（ok 表示是否提取成功，method 记录命中策略）
@@ -123,9 +143,20 @@ def extract_json(text: str) -> ExtractResult:
 
     candidate = text.strip()
 
+    def _accepts(value: Any) -> bool:
+        if expected == "list":
+            return isinstance(value, list)
+        if expected == "dict":
+            return isinstance(value, dict)
+        return True
+
     # 1. 直接解析
     try:
-        return ExtractResult(ok=True, value=json.loads(candidate), method="direct")
+        value = json.loads(candidate)
+        if _accepts(value):
+            return ExtractResult(ok=True, value=value, method="direct")
+        if expected == "list" and isinstance(value, dict):
+            return ExtractResult(ok=False, method="not_list")
     except (json.JSONDecodeError, ValueError):
         pass
 
@@ -135,23 +166,30 @@ def extract_json(text: str) -> ExtractResult:
         body = fence.group(1).strip()
         for payload in (body, _strip_trailing_commas(body)):
             try:
-                return ExtractResult(ok=True, value=json.loads(payload), method="fence")
+                value = json.loads(payload)
+                if _accepts(value):
+                    return ExtractResult(ok=True, value=value, method="fence")
+                if expected == "list" and isinstance(value, dict):
+                    return ExtractResult(ok=False, method="not_list")
             except (json.JSONDecodeError, ValueError):
                 continue
 
-    # 3. 平衡括号扫描（优先对象，其次数组）
-    for opener in ("{", "["):
-        idx = candidate.find(opener)
-        if idx == -1:
-            continue
-        span = _balanced_span(candidate[idx:])
-        if not span:
-            continue
-        for payload in (span, _strip_trailing_commas(span)):
-            try:
-                return ExtractResult(ok=True, value=json.loads(payload), method="balanced")
-            except (json.JSONDecodeError, ValueError):
-                continue
+    # 3. 平衡括号扫描：限定数组时只找 '['，并按出现顺序逐个尝试全部候选
+    openers = ("[",) if expected == "list" else ("{",) if expected == "dict" else ("{", "[")
+    found_dict = False
+    for opener in openers:
+        for span in _balanced_spans(candidate, opener):
+            for payload in (span, _strip_trailing_commas(span)):
+                try:
+                    value = json.loads(payload)
+                except (json.JSONDecodeError, ValueError):
+                    continue
+                if _accepts(value):
+                    return ExtractResult(ok=True, value=value, method="balanced")
+                if expected == "list" and isinstance(value, dict):
+                    found_dict = True
+    if expected == "list" and found_dict:
+        return ExtractResult(ok=False, method="not_list")
 
     logger.debug("JSON 提取失败，未找到可解析结构")
     return ExtractResult(ok=False, method="none")
@@ -166,7 +204,7 @@ def extract_json_list(text: str) -> ExtractResult:
     Returns:
         ExtractResult，value 为 list（失败时 ok=False）
     """
-    result = extract_json(text)
+    result = extract_json(text, expected="list")
     if result.ok and not isinstance(result.value, list):
         result.ok = False
         result.method = "not_list"

@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from .base import ModelBackend, extract_json_array
 from ..config import ModelConfig
-from ..exceptions import ModelGenerateError, ModelNotConfiguredError
+from ..exceptions import ModelGenerateError, ModelNotConfiguredError, ModelResponseError
 
 logger = logging.getLogger(__name__)
 
@@ -125,8 +125,15 @@ class ERNIEBackend(ModelBackend):
     def _parse_response(data: Any) -> str:
         """从响应体取 result。同步/异步共用。"""
         if data.get("is_truncated"):
-            raise ModelGenerateError("响应被截断")
-        return data.get("result", "")
+            raise ModelResponseError("响应被截断")
+        result = data.get("result")
+        if not isinstance(result, str) or not result.strip():
+            if isinstance(data.get("error_code"), int) or data.get("error_msg"):
+                code = data.get("error_code")
+                msg = data.get("error_msg") or "ERNIE 业务错误"
+                raise ModelGenerateError(f"ERNIE 业务错误（error_code={code}）: {msg}")
+            raise ModelResponseError("模型响应正文为空")
+        return result
 
     def _call_api(self, prompt: str) -> str:
         """调用 ERNIE API（使用连接池）

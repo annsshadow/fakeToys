@@ -332,16 +332,23 @@ class VersionManager:
             if len(versions) <= self.max_versions:
                 return 0
 
-            # 要保护的那一版：`protect`（建版之前的 current）优先；`protect` 为
-            # None 时退回「此刻的 current」。两者都是**不许删**的那一版。
-            protected = protect if protect is not None else self.get_current_version()
+            # 首要不变量：**此刻的 current（刚建好的那一版）永不删**，否则
+            # current 会成为指向不存在目录的孤儿指针；`max_versions=1` 时更是
+            # 只能留这一版，不能把名额让给建版前的旧 current。
+            # 旧 current（`protect`）只在还有剩余名额时额外保护：容量 ≥2 时
+            # 维持「新 current + 建版前 current + 最新若干份」的既有契约。
+            present = {v.version_id for v in versions}
+            protected_ids = []
+            current = self.get_current_version()
+            if current in present:
+                protected_ids.append(current)
+            if protect is not None and protect != current and protect in present                     and len(protected_ids) < self.max_versions:
+                protected_ids.append(protect)
+            protected = set(protected_ids)
             # `list_versions` 已按 created_at 倒序 ⇒ 末尾那些是最旧的。
-            # **受保护的那一版先从待删集里摘出去**：删掉它会让 `current` 指向不存在的
-            # 目录，而读侧 `get_current_version` 仍报得出那个 id（孤儿指针）。
-            # 保留集 = 受保护的那一版 + 最新的 (N-1) 份 ⇒ 待删 = 其余。受保护的
-            # 那一版自己**占掉一个保留名额**，否则保留集是 N+1 份，封顶就没封住。
-            candidates = [v for v in versions if v.version_id != protected]
-            keep_others = max(0, self.max_versions - 1)
+            # 保留集 = 受保护名额 + 最新的其余名额；待删 = 其余。
+            candidates = [v for v in versions if v.version_id not in protected]
+            keep_others = max(0, self.max_versions - len(protected))
             to_delete = candidates[keep_others:]
             deleted = 0
             for info in to_delete:

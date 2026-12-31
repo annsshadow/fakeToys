@@ -509,16 +509,33 @@ class DependencyManager:
         issues: List[Dict] = []
         reported = set()
         
-        def visit(node: str, stack: List[str]) -> None:
-            color[node] = GRAY
-            stack.append(node)
-            for dep in graph.get(node, []):
+        # 显式栈的迭代 DFS：调用栈深度不再与依赖链长度成正比，
+        # 1500 节点合法无环链不会撞 Python 递归上限（t736）。
+        # frames 中每帧记 (节点, 下一条待访问边的下标)，path 保持当前 DFS 路径。
+        for start in list(graph):
+            if color.get(start, WHITE) != WHITE:
+                continue
+            color[start] = GRAY
+            path = [start]
+            frames = [(start, 0)]
+            while frames:
+                node, pos = frames[-1]
+                edges = graph.get(node, [])
+                if pos >= len(edges):
+                    frames.pop()
+                    path.pop()
+                    color[node] = BLACK
+                    continue
+                frames[-1] = (node, pos + 1)
+                dep = edges[pos]
                 nxt = dep.target_dataset
                 state = color.get(nxt, WHITE)
                 if state == WHITE:
-                    visit(nxt, stack)
+                    color[nxt] = GRAY
+                    path.append(nxt)
+                    frames.append((nxt, 0))
                 elif state == GRAY:
-                    cycle = stack[stack.index(nxt):] + [nxt]
+                    cycle = path[path.index(nxt):] + [nxt]
                     key = tuple(sorted(cycle))
                     if key in reported:
                         continue
@@ -528,12 +545,6 @@ class DependencyManager:
                         "dependency": dep.to_dict(),
                         "message": "依赖成环: " + " → ".join(cycle)
                     })
-            stack.pop()
-            color[node] = BLACK
-        
-        for node in list(graph):
-            if color.get(node, WHITE) == WHITE:
-                visit(node, [])
         return issues
 
     def _refresh_datasets(self) -> None:

@@ -7,14 +7,41 @@
 保证各子集的特征分布尽量与整体一致，避免训练/验证集偏差。
 """
 
+import json
 import logging
 import random
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+from .exceptions import DataValidationError
 from .validation import require_ratio_list
 from .allocation import largest_remainder
 
 logger = logging.getLogger(__name__)
+
+
+def stratify_key_of(value: Any, index: int, field: str) -> str:
+    """把分层字段值映射为可区分、可序列化的分组键（L336 / L440）
+
+    缺列、None 与空串继续沿用对外既有的 `"empty"` 占位符；真实标签 `"empty"`
+    与非字符串标量必须与之分开，否则 `0` / `False` / `"empty"` 会跟空值塌成一组，
+    每组至少一条的配额随之失效。数组与对象无法作为稳定标量分层标签，直接点名
+    字段与行号报输入错误，而不是让裸 TypeError 变成 HTTP 500。
+    """
+    if not isinstance(value, (str, int, float, bool, type(None))):
+        raise DataValidationError(
+            f"分层字段 '{field}' 第 {index} 条的值不是可分层标量"
+            f"（当前是 {type(value).__name__}），请改用标量字段或先展平"
+        )
+    if value is None:
+        return "empty"
+    if isinstance(value, str):
+        if value == "":
+            return "empty"
+        # 给可能与类型标签撞名的字符串加上 str: 前缀，普通字符串保持原值
+        if value == "empty" or value.startswith(("num:", "bool:", "null:", "str:")):
+            return "str:" + value
+        return value
+    return type(value).__name__ + ":" + json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
 @dataclass
@@ -135,8 +162,8 @@ class DataSplitter:
           同区段落到 132–162 条。
         """
         groups: Dict[str, List[Dict]] = {}
-        for item in items:
-            key = str(item.get(self.stratify_field, "")) or "empty"
+        for index, item in enumerate(items):
+            key = stratify_key_of(item.get(self.stratify_field), index, self.stratify_field)
             groups.setdefault(key, []).append(item)
 
         ratios = (self.train_ratio, self.val_ratio, self.test_ratio)

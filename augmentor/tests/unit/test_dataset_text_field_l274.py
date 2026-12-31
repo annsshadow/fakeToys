@@ -82,6 +82,7 @@ WIRING_ROSTER = {
     ("augmentor/sampler.py", "analyze_coverage"): 1,
     ("augmentor/quality.py", "batch_score"): 1,
     ("augmentor/dedup.py", "deduplicate"): 1,
+    ("augmentor/dedup.py", "deduplicate_and_filter_stream"): 1,
     ("augmentor/dataset_ops.py", "_deduplicate"): 1,
     ("api/routes/data.py", "load_data"): 1,
     # **L310 / A359 补录**：三只声明盲区在 L310 里接线了（它们是 CLI 面唯一直达

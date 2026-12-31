@@ -83,6 +83,8 @@ class MemoryMonitor:
         if len(self._snapshots) < 2:
             return "stable"
         recent = [s["usage_mb"] for s in list(self._snapshots)[-5:]]
+        if all(recent[i] == recent[i + 1] for i in range(len(recent) - 1)):
+            return "stable"
         if all(recent[i] <= recent[i + 1] for i in range(len(recent) - 1)):
             return "increasing"
         if all(recent[i] >= recent[i + 1] for i in range(len(recent) - 1)):

@@ -26,6 +26,18 @@ TYPE_NAMES: Dict[str, type] = {
 }
 
 
+def _allows_bool_explicitly(type_spec: Any) -> bool:
+    """类型规格是否显式声明了 bool：仅凭 bool 是 int 子类不算"""
+    if type_spec is bool:
+        return True
+    if isinstance(type_spec, (tuple, list)):
+        return any(_allows_bool_explicitly(part) for part in type_spec)
+    args = get_args(type_spec)
+    if args:
+        return any(_allows_bool_explicitly(part) for part in args)
+    return False
+
+
 def _isinstance_target(value: Any) -> bool:
     """`value` 是否是 `isinstance()` 真能吃的形状（类型、类型元组、类型联合）"""
     try:
@@ -187,13 +199,11 @@ class DatasetSchema:
                 continue
 
             if rule.type is not None:
-                # bool 是 int 子类，排除 bool 误判数值类型
-                if rule.type in (int, float) and isinstance(value, bool):
-                    errors.append(
-                        f"字段 {name} 类型应为 {type_label(rule.type)}，"
-                        f"实际 {type(value).__name__}"
-                    )
-                elif not isinstance(value, rule.type):
+                # bool 是 int 子类：复合/联合数值类型同样要排除 bool，
+                # 仅在规格显式包含 bool 时才放行（t731）
+                bool_rejected = (isinstance(value, bool)
+                                 and not _allows_bool_explicitly(rule.type))
+                if bool_rejected or not isinstance(value, rule.type):
                     errors.append(
                         f"字段 {name} 类型应为 {type_label(rule.type)}，"
                         f"实际 {type(value).__name__}"

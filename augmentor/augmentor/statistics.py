@@ -174,14 +174,16 @@ class DatasetStatisticsCalculator:
         lengths = []
         filled_count = 0
         
+        # 按完整待统计列一次校验，保留原始行号：单条重包装会把错误索引恒报成 0，
+        # 且真值判断会放过 0 / False / None / [] / {} 等假值非文本（t790）
+        require_item_text(self._items, field_name, label="数据集")  # L335/A358
         for item in self._items:
             value = item.get(field_name, "")
 
             if value:
                 filled_count += 1
-                text = require_item_text([{field_name: value}], field_name, label="数据集")[0][field_name]  # L335/A358
-                lengths.append(len(text))
-                values.append(text)
+                lengths.append(len(value))
+                values.append(value)
         
         total_count = len(self._items)
         empty_count = total_count - filled_count

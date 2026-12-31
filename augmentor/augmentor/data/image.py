@@ -64,26 +64,49 @@ def _parse_gif(data: bytes) -> Dict[str, Any]:
 
 
 def _parse_bmp(data: bytes) -> Dict[str, Any]:
-    """解析 BMP 尺寸"""
-    width, height = struct.unpack("<ii", data[18:26])
-    return {"width": abs(width), "height": abs(height)}
+    """解析 BMP 尺寸（按 DIB 头类型区分 OS/2 与 Windows）"""
+    if len(data) < 18:
+        raise DataFormatError("BMP 文件头过短")
+    dib_size = struct.unpack("<I", data[14:18])[0]
+    if dib_size == 12:
+        width, height = struct.unpack("<HH", data[18:22])
+        return {"width": width, "height": height}
+    if dib_size in (40, 52, 56, 64, 108, 124):
+        width, height = struct.unpack("<ii", data[18:26])
+        return {"width": abs(width), "height": abs(height)}
+    raise DataFormatError(f"不支持的 BMP DIB 头大小: {dib_size}")
 
 
 def _parse_jpeg(data: bytes) -> Dict[str, Any]:
-    """解析 JPEG 尺寸（扫描 SOF 标记）"""
+    """解析 JPEG 尺寸（扫描 SOF 标记，跳过 FF 填充与 APP 段）"""
     index = 2
     length = len(data)
     while index < length - 9:
-        if data[index] != 0xFF:
+        # 跳过合法的 FF 填充字节（#779）
+        while index < length and data[index] == 0xFF:
             index += 1
-            continue
-        marker = data[index + 1]
+        if index >= length:
+            break
+        marker = data[index]
+        # 0x00 不是合法段标记（熵编码字节填充），不应把它当成段头解析
+        if marker == 0x00:
+            break
         # SOF0-SOF15，排除 DHT(0xC4)、JPG(0xC8)、DAC(0xCC)
         if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
-            height, width = struct.unpack(">HH", data[index + 5:index + 9])
+            if index + 9 > length:
+                raise DataFormatError("JPEG SOF 段不完整")
+            # SOF 段：marker(1) + length(2) + precision(1) + height(2) + width(2)
+            height, width = struct.unpack(">HH", data[index + 4:index + 8])
             return {"width": width, "height": height}
-        segment_length = struct.unpack(">H", data[index + 2:index + 4])[0]
-        index += 2 + segment_length
+        # SOS(0xDA) 之后为熵编码数据，不再有段结构
+        if marker == 0xDA:
+            break
+        if index + 4 > length:
+            raise DataFormatError("JPEG 段头不完整")
+        segment_length = struct.unpack(">H", data[index + 1:index + 3])[0]
+        if segment_length < 2:
+            break
+        index += 1 + segment_length
     raise DataFormatError("无法解析 JPEG 尺寸")
 
 
@@ -155,8 +178,18 @@ class ImageProcessor:
         if parser is None:
             raise DataFormatError(f"不支持通过文件头解析的格式: {suffix}")
 
-        with open(path, 'rb') as f:
-            data = f.read(65536)
+        suffix = path.suffix.lower()
+        parser = _HEADER_PARSERS.get(suffix)
+        if parser is None:
+            raise DataFormatError(f"不支持通过文件头解析的格式: {suffix}")
+
+        # JPEG 需要扫描完整文件以跳过 APP 段（#761）；其它格式固定小缓冲即可。
+        if suffix in (".jpg", ".jpeg"):
+            with open(path, 'rb') as f:
+                data = f.read()
+        else:
+            with open(path, 'rb') as f:
+                data = f.read(65536)
 
         if len(data) < 26:
             raise DataFormatError("文件过小，可能已损坏")

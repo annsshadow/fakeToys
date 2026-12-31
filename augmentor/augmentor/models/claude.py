@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from .base import ModelBackend, extract_json_array
 from ..config import ModelConfig
-from ..exceptions import ModelGenerateError, ModelNotConfiguredError
+from ..exceptions import ModelGenerateError, ModelNotConfiguredError, ModelResponseError
 
 logger = logging.getLogger(__name__)
 
@@ -86,8 +86,19 @@ class ClaudeBackend(ModelBackend):
         content = data.get("content")
         if not content:
             raise ModelGenerateError(f"API 响应异常: {data}")
+        stop_reason = data.get("stop_reason")
         texts = [block.get("text", "") for block in content if block.get("type") == "text"]
-        return "".join(texts)
+        text = "".join(texts)
+        if stop_reason == "max_tokens":
+            raise ModelResponseError(
+                "模型响应被截断（stop_reason=max_tokens）；"
+                "输出额度可能被推理内容耗尽，请调大 models.<name>.max_output_tokens"
+            )
+        if not isinstance(text, str) or not text.strip():
+            raise ModelResponseError(
+                f"模型响应正文为空（stop_reason={stop_reason!r}）"
+            )
+        return text
 
     def _call_api(self, prompt: str) -> str:
         """调用 Claude Messages API（使用连接池）

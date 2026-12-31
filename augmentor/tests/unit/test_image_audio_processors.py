@@ -32,7 +32,13 @@ def _make_gif(width, height):
 
 
 def _make_bmp(width, height):
-    return b"\x00" * 18 + struct.pack("<ii", width, height) + b"\x00" * 20
+    # 合法 Windows BITMAPINFOHEADER（DIB=40），与 #760 严格头校验相容
+    return (
+        b"BM"
+        + struct.pack("<IHHI", 54 + 40, 0, 0, 54)
+        + struct.pack("<IiiHH", 40, width, height, 1, 24)
+        + b"\x00" * 40
+    )
 
 
 def _make_jpeg(width, height):

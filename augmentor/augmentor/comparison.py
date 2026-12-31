@@ -137,16 +137,18 @@ class DatasetComparator:
                 "max_score": 0.0
             }
         
+        # #667：离线数据集无原始种子问题，跳过语义维度避免自比较虚高；
+        # 保留 original 映射只为逐条文本类型校验的字段名与原 HTTP 契约一致，
+        # include_semantic=False 时它不参与任何评分。
         scoring_items = [
             {
                 "original": item.get("instruction", ""),
                 "generated": item.get("instruction", ""),
-                "output": item.get("output", "")
+                "output": item.get("output", ""),
             }
             for item in items
         ]
-        
-        scores = self.quality_scorer.batch_score(scoring_items)
+        scores = self.quality_scorer.batch_score(scoring_items, include_semantic=False)
         total_scores = [s.total_score for s in scores]
         passed = sum(1 for s in scores if s.passed)
         

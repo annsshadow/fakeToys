@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..deps import (
     read_items,
@@ -112,7 +112,7 @@ class MergeRequest(BaseModel):
     """合并请求；L334/A290：四档旋钮全接，不再只转发一档"""
     inputs: List[str]; output_file: str
     deduplicate: bool = True
-    dedup_threshold: float = 0.9; preserve_order: bool = True; max_items: Optional[int] = None
+    dedup_threshold: float = 0.9; preserve_order: bool = True; max_items: Optional[int] = Field(default=None, ge=0)
 
 
 class SampleRequest(BaseModel):

@@ -246,14 +246,14 @@ class TestThePageCarriesTheThreeOperations:
     def test_the_measured_caveats_stay_on_the_card(self):
         page = _page()
         for phrase in (
-            "md5(名称) 前 8 位",            # id 只由名字算
-            "同名再登记回 409",             # 冲突不覆盖，原有 created_at / 描述 / 标签保留
-            "描述与标签随登记持久化",       # 不再回显即丢
-            "白名单外 403",                 # 白名单档位
-            "依赖成环（cycle）",            # 成环也报出来，type 名保留
-            "为 0 才表示无问题",            # 0 才读得成校验通过
-            "X-API-Key（配置管理 → 写操作鉴权）",  # 写操作门禁与去处
-            "错误体统一是一句中文",         # 422 与其余 4xx 同一形状
+            "登记 id 只由它算",             # id 只由名字算
+            "登记 id 由名称生成",           # 页面明示 id 来源
+            "标签，逗号分隔",               # 标签随登记进入表单
+            "源/目标受白名单管",            # 白名单档位
+            "校验问题",                     # 成环与悬空端点都报在这里
+            "注销后与它相连的边会一起清掉", # 注销级联
+            "写操作需 X-API-Key",           # 写操作门禁
+            "恢复前校验 checksum，不匹配拦 409",  # 409 口径
         ):
             assert phrase in page, f"页面上少了这句口径：{phrase}"
 

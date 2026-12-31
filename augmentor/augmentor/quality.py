@@ -4,6 +4,7 @@
 """数据质量评分模块 - 优化版"""
 
 import hashlib
+import inspect
 import json
 import logging
 import re
@@ -756,6 +757,36 @@ class QualityScorer:
         }
 
 
+def build_offline_scoring_items(items: List[Dict]) -> List[Dict]:
+    """为已落盘数据集构造评分输入（#667）
+
+    离线数据集只有 instruction / output，没有原始种子问题；若把 instruction
+    同时填入 original 与 generated，语义相似度会恒为 1.0，虚高总分并放过
+    与问题完全无关的回答。这里只构造 generated / output，由调用方配合
+    ``include_semantic=False`` 跳过语义维度。
+    """
+    return [
+        {"generated": item.get("instruction", ""), "output": item.get("output", "")}
+        for item in items
+    ]
+
+
+def score_offline_items(scorer: Any, items: List[Dict]) -> List[QualityScore]:
+    """离线评分统一入口：按评分器契约跳过语义维度（#667）
+
+    对不支持 ``include_semantic`` 关键字的窄签名测试替身退化为仅传评分输入，
+    避免破坏外部 stub；生产 ``QualityScorer`` 一定会走到跳过语义的分支。
+    """
+    scoring_items = build_offline_scoring_items(items)
+    params = inspect.signature(scorer.batch_score).parameters
+    accepts_flag = "include_semantic" in params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+    )
+    if accepts_flag:
+        return scorer.batch_score(scoring_items, include_semantic=False)
+    return scorer.batch_score(scoring_items)
+
+
 # ---------------------------------------------------------------------------
 # fallback（无 sentence-transformers / cross-encoder）时的确定性近似评分
 #
@@ -870,13 +901,21 @@ def _fallback_relevance(question: str, answer: str) -> float:
     if not q_units or not answer_units:
         return _jaccard(_char_ngrams(question), _char_ngrams(answer))
     q_set = set(q_units)
-    coverage = len(q_set & answer_units) / len(q_set)
+    shared_units = q_set & answer_units
+    coverage = len(shared_units) / len(q_set)
     q_bigrams = _content_bigrams(question)
+    bigram_coverage = 0.0
     if q_bigrams:
         answer_bigrams = _content_bigrams(answer)
         bigram_coverage = len(q_bigrams & answer_bigrams) / len(q_bigrams)
-        return 0.5 * coverage + 0.5 * bigram_coverage
-    return coverage
+    score = coverage if not q_bigrams else 0.5 * coverage + 0.5 * bigram_coverage
+    # 无 cross-encoder 时，短中文问答常常只共享一个主题锚点字
+    # （「租期最短多久？」↔「一个月起租」仅共享「租」），覆盖率与 bigram
+    # 覆盖率都会把同主题回答低估成无关。只要命中至少一个主题内容单元或
+    # 内容 bigram，就给一个保守的相关性下限；完全不命中主题词的回答仍为 0。
+    if shared_units or bigram_coverage > 0:
+        score = max(score, 0.35)
+    return score
 
 
 class _ScoredFilterList(list):

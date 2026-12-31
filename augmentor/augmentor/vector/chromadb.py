@@ -86,6 +86,14 @@ class ChromaDB(VectorDB):
             metadata={"hnsw:space": "cosine"}
         )
 
+    def _existing_ids_for_generation(self) -> set:
+        """本地 `_ids` 不覆盖重连前已有集合的 ID，自动编号须问集合本身"""
+        try:
+            existing = self._collection.get() or {}
+            return set(existing.get("ids") or []) | set(self._ids)
+        except (TypeError, KeyError):
+            return set(self._ids)
+
     def add_vectors(self,
                     vectors: List[np.ndarray],
                     metadata: List[Dict],

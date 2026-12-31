@@ -10,7 +10,7 @@
 import logging
 import random
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from .exceptions import DataValidationError
 from .validation import require_count
 from .allocation import largest_remainder
@@ -71,9 +71,16 @@ class DataAggregator:
         self.value_fields = list(value_fields) if value_fields is not None else ["output"]
         self._random = random.Random(random_state)
 
-    def _key_of(self, item: Dict) -> str:
-        """计算数据项的对齐 key"""
-        return "||".join(str(item.get(f, "")) for f in self.key_fields)
+    def _key_of(self, item: Dict) -> Tuple[str, ...]:
+        """计算数据项的对齐 key（保留字段边界的元组，避免拼接歧义）"""
+        return tuple(str(item.get(f, "")) for f in self.key_fields)
+
+    @staticmethod
+    def _format_parts(parts: Tuple[str, ...]) -> str:
+        """把内部元组键/答案还原成回执里的可读字符串（单字段保持原值）"""
+        if len(parts) == 1:
+            return parts[0]
+        return "||".join(parts)
 
     def aggregate_union(self,
                        datasets: Dict[str, List[Dict]]) -> AggregationResult:
@@ -85,7 +92,7 @@ class DataAggregator:
         Returns:
             聚合结果
         """
-        seen: Dict[str, int] = {}
+        seen: Dict[Tuple[str, ...], str] = {}
         result: List[Dict] = []
         source_counts: Dict[str, int] = {}
         removed = 0
@@ -162,35 +169,63 @@ class DataAggregator:
         weights = weights or {}
 
         names = list(datasets)
-        # 逐源 `int(target * 占比)` 会把余数整份丢掉：3 源等权要 1 条 → 三源各 0 条，
-        # 「采 1 条」交付空数据集。分配交给一处最大余数法，和恰好等于 target_size。
-        quotas = largest_remainder(
-            target_size,
-            [max(0.0, weights.get(name, 1.0)) for name in names],
-            caps=[len(datasets[name]) for name in names],
-        )
-
         source_counts: Dict[str, int] = {}
-        seen: Dict[str, int] = {}
+        seen: Dict[Tuple[str, ...], str] = {}
         result: List[Dict] = []
 
-        for source, quota in zip(names, quotas):
+        # 逐源先随机排列，再按键归并（同源重复只留首条）：配额上限与后续补发都按
+        # 「还能交出的不同键」算，不再按原始行数算 —— 原始行数会把同源重复行算成
+        # 名额，去重后该源交不满，缺额也不会转给还有候选的来源。
+        pools: List[List[Tuple[Tuple[str, ...], Dict]]] = []
+        for source in names:
             items = datasets[source]
             source_counts[source] = len(items)
-
-            pool = list(items)
-            self._random.shuffle(pool)
-
-            taken = 0
-            for item in pool:
-                if taken >= quota:
-                    break
+            shuffled = list(items)
+            self._random.shuffle(shuffled)
+            unique: List[Tuple[Tuple[str, ...], Dict]] = []
+            local_seen: Set[Tuple[str, ...]] = set()
+            for item in shuffled:
                 key = self._key_of(item)
-                if key in seen:
+                if key in local_seen:
                     continue
-                seen[key] = source
-                result.append(dict(item))
-                taken += 1
+                local_seen.add(key)
+                unique.append((key, item))
+            pools.append(unique)
+
+        # 逐源保留游标：第一轮按最大余数法分配；某源因跨源重复交不满留下的缺额，
+        # 在下一轮按「仍可用的唯一键数」重新分配，直到凑满 target_size 或没有新键。
+        # 逐源 `int(target * 占比)` 会把余数整份丢掉：3 源等权要 1 条 → 三源各 0 条，
+        # 「采 1 条」交付空数据集。分配交给一处最大余数法，和恰好等于 target_size。
+        source_weights = [max(0.0, weights.get(name, 1.0)) for name in names]
+        cursors = [0] * len(names)
+        remaining_target = target_size
+        while remaining_target > 0:
+            available: List[int] = []
+            for i, pool in enumerate(pools):
+                cursor = cursors[i]
+                while cursor < len(pool) and pool[cursor][0] in seen:
+                    cursor += 1
+                cursors[i] = cursor
+                available.append(len(pool) - cursor)
+            quotas = largest_remainder(remaining_target, source_weights, caps=available)
+            taken_total = 0
+            for i, quota in enumerate(quotas):
+                pool = pools[i]
+                cursor = cursors[i]
+                taken = 0
+                while cursor < len(pool) and taken < quota:
+                    key, item = pool[cursor]
+                    cursor += 1
+                    if key in seen:
+                        continue
+                    seen[key] = names[i]
+                    result.append(dict(item))
+                    taken += 1
+                cursors[i] = cursor
+                taken_total += taken
+            if taken_total == 0:
+                break
+            remaining_target -= taken_total
 
         return AggregationResult(
             aggregated=result,
@@ -209,13 +244,13 @@ class DataAggregator:
         Returns:
             聚合结果（含 conflicts）
         """
-        answers: Dict[str, List[Tuple[str, Any]]] = {}
-        order: Dict[str, Dict] = {}
+        answers: Dict[Tuple[str, ...], List[Tuple[str, Tuple[str, ...]]]] = {}
+        order: Dict[Tuple[str, ...], Dict] = {}
 
         for source, items in datasets.items():
             for item in items:
                 key = self._key_of(item)
-                value = "||".join(
+                value = tuple(
                     str(item.get(f, "")) for f in self.value_fields
                 )
                 answers.setdefault(key, []).append((source, value))
@@ -235,7 +270,9 @@ class DataAggregator:
             else:
                 sources = [source for source, _ in pairs]
                 conflicts.append({
-                    "key": key, "values": [value for _, value in pairs], "sources": sources,
+                    "key": self._format_parts(key),
+                    "values": [self._format_parts(value) for _, value in pairs],
+                    "sources": sources,
                     "same_source": len(set(sources)) == 1,
                 })
 

@@ -6,6 +6,9 @@
 向量检索是语义去重与相似样本推荐的基础，接口一致性必须被保证。
 """
 
+from pathlib import Path
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
@@ -466,3 +469,154 @@ class TestVectorExtended3:
         results = db.search(np.array([1, 0, 0, 0], dtype=np.float32), top_k=2)
         assert len(results) == 2
         assert results[0]["score"] >= results[1]["score"]
+
+class TestRuntimeIssueRegressions:
+    """issue #497/#743/#752/#769/#770/#783 的回归判据"""
+
+    def test_persist_reuses_retrying_atomic_replace(self, tmp_path, monkeypatch):
+        """#497：Windows 瞬时 PermissionError 必须经 atomic_replace 有界重试落盘"""
+        import os
+        import augmentor.vector.faiss as faiss_mod
+
+        real_replace = os.replace
+        attempts = {"n": 0}
+
+        def flaky_replace(src, dst):
+            if Path(dst).name.endswith("_vectors.npy") and attempts["n"] < 2:
+                attempts["n"] += 1
+                raise PermissionError("transient Windows access denied")
+            return real_replace(src, dst)
+
+        monkeypatch.setattr(os, "replace", flaky_replace)
+        db = FAISSDB(dimension=2, storage_dir=str(tmp_path), collection="demo")
+        db.add_vectors([np.array([1., 0.]), np.array([0., 1.])],
+                       [{"tag": "a"}, {"tag": "b"}], ids=["a", "b"])
+        db.persist()
+
+        assert attempts["n"] == 2, "应真正触发两次重试"
+        reloaded = FAISSDB(dimension=2, storage_dir=str(tmp_path), collection="demo")
+        assert reloaded.load() is True
+        assert reloaded.count() == 2
+
+    def test_auto_ids_skip_holes_after_delete(self):
+        """#743：删除中间记录后自动追加不得复用已有编号"""
+        db = FAISSDB(dimension=2, collection="auto")
+        ids = db.add_vectors(
+            [np.array([1., 0.]), np.array([0., 1.]), np.array([1., 1.])],
+            [{}, {}, {}],
+        )
+        assert ids == ["auto-0", "auto-1", "auto-2"]
+        assert db.delete([ids[0]]) == 1
+        fresh = db.add_vectors([np.array([.5, .5])], [{}])
+        assert len(fresh) == 1
+        assert fresh[0] not in {"auto-1", "auto-2"}
+        assert db.count() == 3
+        # 显式 ID 与自动 ID 混用仍拒绝显式重复
+        with pytest.raises(ValueError, match="已存在"):
+            db.add_vectors([np.array([.2, .8])], [{}], ids=[fresh[0]])
+
+    def test_search_cache_never_aliases_returned_results(self):
+        """#752：调用方裁剪/改分/改元数据不得污染后续相同查询"""
+        db = FAISSDB(dimension=2, collection="cache")
+        db.add_vectors([np.array([1., 0.]), np.array([0., 1.])],
+                       [{"tag": "first"}, {"tag": "second"}],
+                       ids=["a", "b"])
+        query = np.array([1., 0.])
+        hits = db.search(query, top_k=2)
+        assert len(hits) == 2 and hits[0]["score"] == pytest.approx(1.0)
+        hits.pop()
+        hits[0]["score"] = -7.0
+        hits[0]["metadata"]["tag"] = "tampered"
+
+        later = db.search(query, top_k=2)
+        assert len(later) == 2
+        assert later[0]["score"] == pytest.approx(1.0)
+        assert later[0]["metadata"]["tag"] == "first"
+
+    def test_persist_metadata_failure_rolls_back_vectors(self, tmp_path, monkeypatch):
+        """#769：向量已替换但元数据写失败时，重载仍应得到上一次完整快照"""
+        import augmentor.atomic_write as atomic_mod
+
+        args = dict(dimension=2, storage_dir=str(tmp_path), collection="demo")
+        q, other = np.eye(2, dtype=np.float32)
+
+        def save(vectors, labels, invalid=False):
+            db = FAISSDB(**args)
+            docs = [{"text": t} for t in labels]
+            if invalid:
+                docs[0]["weight"] = float("nan")
+            db.add_vectors(vectors, docs, ids=labels)
+            db.persist()
+
+        save([q, other], ["A", "B"])
+        first = FAISSDB(**args)
+        assert first.load() is True
+        assert first.search(q, top_k=1)[0]["id"] == "A"
+
+        # 路径一：严格 JSON 拒绝 NaN，暂存元数据阶段即失败
+        with pytest.raises(ValueError):
+            save([other, q], ["C", "D"], invalid=True)
+        still = FAISSDB(**args)
+        assert still.load() is True
+        hit = still.search(q, top_k=1)[0]
+        assert hit["id"] == "A" and hit["score"] == pytest.approx(1.0)
+
+        # 路径二：元数据最终替换发生 I/O 错误（向量替换已成功）
+        real_replace = atomic_mod._replace_with_retry
+
+        def fail_final_meta(src, dst):
+            if Path(dst).name == "demo_meta.json":
+                raise OSError("metadata replace failed")
+            return real_replace(src, dst)
+
+        monkeypatch.setattr(atomic_mod, "_replace_with_retry", fail_final_meta)
+        db = FAISSDB(**args)
+        db.add_vectors([other, q], [{"text": "C"}, {"text": "D"}], ids=["C", "D"])
+        with pytest.raises(OSError):
+            db.persist()
+        monkeypatch.undo()
+        rolled = FAISSDB(**args)
+        assert rolled.load() is True
+        hit = rolled.search(q, top_k=1)[0]
+        assert hit["id"] == "A" and hit["score"] == pytest.approx(1.0)
+
+    def test_loaded_wrong_dimension_rejects_append(self, tmp_path):
+        """#783：加载不同维度旧索引后禁止追加，避免广播改写旧行"""
+        from augmentor.exceptions import VectorError
+
+        old = FAISSDB(dimension=1, storage_dir=str(tmp_path), collection="demo")
+        old.add_vectors([np.ones(1, dtype=np.float32)], [{"tag": "old"}], ["old"])
+        old.persist()
+
+        cur = FAISSDB(dimension=2, storage_dir=str(tmp_path), collection="demo")
+        assert cur.load() is True
+        with pytest.raises(VectorError, match="宽度"):
+            cur.add_vectors([np.eye(2, dtype=np.float32)[0]], [{"tag": "new"}], ["new"])
+        # 回滚到原维度时旧行仍是单位向量，得分不可能超过 1
+        check = FAISSDB(dimension=1, storage_dir=str(tmp_path), collection="demo")
+        assert check.load() is True
+        hit = check.search(np.ones(1, dtype=np.float32), top_k=1)[0]
+        assert hit["id"] == "old" and hit["score"] == pytest.approx(1.0)
+
+    def test_semantic_search_never_mixes_degraded_backends(self, monkeypatch):
+        """#770：语料/查询仅一侧降级时不得跨坐标空间比较"""
+        from augmentor import semantic as s
+
+        docs = [{"instruction": "a"}, {"instruction": "b"}]
+        with patch.object(s, "_requested_backend", return_value="hash_fallback"):
+            a, b = s.embed_texts(["a", "b"], 384)
+        assert np.dot(a, b) == 0
+
+        class Model:
+            def encode(self, texts):
+                return np.array([{"a": b, "b": a}[t] for t in texts])
+
+        for plan in ("MM", "HH", "MH", "HM"):
+            calls = [Model() if x == "M" else OSError("offline") for x in plan]
+            with patch.object(s, "_requested_backend", return_value="sentence-transformers"), \
+                 patch.object(s, "load_sentence_model", side_effect=calls) as loader:
+                hits = s.search_similar("a", docs, backend="faiss",
+                                        dimension=384, collection="demo", top_k=2)
+            assert loader.call_count == 2
+            assert hits[0]["text"] == "a" and hits[0]["score"] == pytest.approx(1.0), plan
+

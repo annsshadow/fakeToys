@@ -947,15 +947,17 @@ class TestRoundTripLossiness:
                              "output": "支持月付", "system": "你是租房顾问"}]
         assert back == exported
 
-    def test_sharegpt_keeps_history_but_drops_input_and_system(self):
+    def test_sharegpt_keeps_history_and_input_but_drops_system(self):
         exported, back = self.convert_back("sharegpt")
+        # #717: 非空 input 不得静默丢弃，用户内容应包含 instruction+input
+        # #718: ShareGPT 历史角色归一为 human/gpt
         assert exported == [{"conversations": [
-            {"from": "user", "value": "问题1"}, {"from": "assistant", "value": "回答1"},
-            {"from": "human", "value": "怎么月付"}, {"from": "gpt", "value": "支持月付"}]}]
+            {"from": "human", "value": "问题1"}, {"from": "gpt", "value": "回答1"},
+            {"from": "human", "value": "怎么月付\n\n北京朝阳"}, {"from": "gpt", "value": "支持月付"}]}]
         assert back == [{
             "history": [{"role": "user", "content": "问题1"},
                         {"role": "assistant", "content": "回答1"}],
-            "instruction": "怎么月付", "output": "支持月付"}]
+            "instruction": "怎么月付\n\n北京朝阳", "output": "支持月付"}]
 
     def test_vicuna_drops_history_system_and_input(self):
         exported, back = self.convert_back("vicuna")
@@ -965,11 +967,12 @@ class TestRoundTripLossiness:
 
     def test_chatml_keeps_system_and_history_but_drops_input(self):
         exported, back = self.convert_back("chatml")
+        # #717: 非空 input 不得静默丢弃，用户内容应包含 instruction+input
         assert back == [{
             "system": "你是租房顾问",
             "history": [{"role": "user", "content": "问题1"},
                         {"role": "assistant", "content": "回答1"}],
-            "instruction": "怎么月付", "output": "支持月付"}]
+            "instruction": "怎么月付\n\n北京朝阳", "output": "支持月付"}]
 
 
 class TestReverseEdgesOnFiles:
@@ -990,9 +993,10 @@ class TestReverseEdgesOnFiles:
         assert result["source_format"] == "alpaca"
         assert result["input_count"] == 1
         assert result["output_count"] == 1
+        # #717: 非空 input 必须保留在用户内容中
         assert json.loads(out.read_text(encoding="utf-8")) == [
             {"messages": [{"role": "system", "content": "You are a helpful assistant."},
-                          {"role": "user", "content": "q"},
+                          {"role": "user", "content": "q\n\ni"},
                           {"role": "assistant", "content": "a"}]}
         ]
 

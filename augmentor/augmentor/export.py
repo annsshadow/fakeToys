@@ -21,6 +21,7 @@ from typing import List, Dict, Optional
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from .converter import chatml_role, compose_user_text, sharegpt_role
 from .export_enhanced import EnhancedExporter, ExportFormat, ExportOptions
 
 logger = logging.getLogger(__name__)
@@ -141,14 +142,14 @@ class Exporter:
             history = item.get("history", [])
             for turn in history:
                 conversations.append({
-                    "from": turn.get("role", "user"),
+                    "from": sharegpt_role(turn.get("role", "user")),
                     "value": turn.get("content", "")
                 })
             
             # 添加当前问答
             conversations.append({
                 "from": "human",
-                "value": item.get("instruction", "")
+                "value": compose_user_text(item)
             })
             conversations.append({
                 "from": "gpt",
@@ -184,14 +185,14 @@ class Exporter:
             history = item.get("history", [])
             for turn in history:
                 messages.append({
-                    "role": turn.get("role", "user"),
+                    "role": chatml_role(turn.get("role", "user")),
                     "content": turn.get("content", "")
                 })
             
             # 添加当前问答
             messages.append({
                 "role": "user",
-                "content": item.get("instruction", "")
+                "content": compose_user_text(item)
             })
             messages.append({
                 "role": "assistant",

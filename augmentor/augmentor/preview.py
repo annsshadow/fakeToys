@@ -6,11 +6,12 @@
 在真正导出前，预览数据经过格式转换后的结果，并给出潜在问题告警。
 """
 
+import copy
 import hashlib
 import json
 import logging
 from collections import OrderedDict
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import List, Dict, Any, Optional
 
 from .export import Exporter, ExportFormat, NATIVE_FORMATS
@@ -215,41 +216,49 @@ class PreviewGenerator:
             self._preview_cache.move_to_end(preview_key)
             self._preview_hits += 1
             logger.debug(f"预览缓存命中（优化）: 格式 {fmt}")
-            cached = cached_preview
-            # L202：命中时返回**副本**。改前把缓存对象就地改完按引用返回，同实例的
-            # 所有调用方共享同一个可变 ExportPreview——先来的调用方改一次，后来的
-            # 看到的就被改了。键现在覆盖整份样本，命中即数据相同，fields 无需刷新
-            # （要刷的只有可能不同的 total_items / preview_items）。
-            return replace(
-                cached,
+            # 只缓存样本转换产物；告警与计数必须按本次完整 items 重算，
+            # 否则尾部变化或 0 样本切换会沿用上一份告警（t687）。
+            # 深拷贝隔离缓存与返回值，调用方修改结果不会影响后续预览（t688）。
+            return ExportPreview(
+                format=fmt,
+                original_data=copy.deepcopy(cached_preview["original_data"]),
+                converted_data=copy.deepcopy(cached_preview["converted_data"]),
                 format_info={
-                    **cached.format_info,
+                    "format": fmt,
                     "total_items": len(items),
                     "preview_items": len(sample),
+                    "fields": list(cached_preview["fields"]),
+                    "required_fields": list(REQUIRED_FIELDS.get(fmt, ())),
                 },
+                warnings=self._collect_warnings(items, fmt),
             )
         
         self._preview_misses += 1
-        converted = [self._truncate_record(record) for record in converted]
-        
+        converted_data = [self._truncate_record(record) for record in converted]
+        original_data = [self._truncate_record(item) for item in sample]
+        fields = list(converted_data[0].keys()) if converted_data else []
         result = ExportPreview(
             format=fmt,
-            original_data=[self._truncate_record(item) for item in sample],
-            converted_data=converted,
+            original_data=original_data,
+            converted_data=converted_data,
             format_info={
                 "format": fmt,
                 "total_items": len(items),
                 "preview_items": len(sample),
-                "fields": list(converted[0].keys()) if converted else [],
-                "required_fields": REQUIRED_FIELDS.get(fmt, [])
+                "fields": list(fields),
+                "required_fields": list(REQUIRED_FIELDS.get(fmt, ())),
             },
             warnings=self._collect_warnings(items, fmt)
         )
         
-        # 保存预览结果到缓存（优化：避免重复生成相同预览）
+        # 缓存独立快照，不与返回值共享任何嵌套对象
         if not hasattr(self, '_preview_cache'):
             self._preview_cache = OrderedDict()
-        self._preview_cache[preview_key] = result
+        self._preview_cache[preview_key] = {
+            "original_data": copy.deepcopy(original_data),
+            "converted_data": copy.deepcopy(converted_data),
+            "fields": list(fields),
+        }
         while len(self._preview_cache) > PREVIEW_CACHE_MAX:
             self._preview_cache.popitem(last=False)
         

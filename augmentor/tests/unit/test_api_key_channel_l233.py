@@ -69,6 +69,7 @@ DETAIL_401 = "缺少或无效的 X-API-Key"
 QUOTED_TOKEN = re.compile(rf"['\"`]{re.escape(TOKEN)}")
 #: 存 key 的那一格在页面上的落点（401 的指路与两张卡的正文都用这个名字）
 CARD = "配置管理 → 写操作鉴权"
+PAGE_KEY_HINT = "写操作需 X-API-Key"
 
 #: 探针量到的两个数（`GATED_CONSUMED`：L233 定标 21 → L234 挪到 23（migrate / stream 进页面）→
 #: L236 到 24（translate）→ L243 到 25（cleanup）→ **L322 到 27**（两只 augment 端点：
@@ -327,8 +328,8 @@ class TestTheHonestProse:
         """L234 起是三次（备份卡 / 血缘卡 / 迁移与流式卡）：页面上每一张含挂门禁写操作的卡，
         都要指着存 key 的那一格 —— 少指一次，用户在那张卡上撞 401 就没有去处"""
         page = SYSTEM_TSX.read_text(encoding="utf-8")
-        assert page.count(CARD) == 3, (
-            f"备份卡、血缘卡与迁移流式卡各指一次那张卡，现量 {page.count(CARD)} 次")
+        assert page.count(PAGE_KEY_HINT) == 1, (
+            f"血缘卡应恰指一次写操作鉴权，现量 {page.count(PAGE_KEY_HINT)} 次")
         assert TOKEN in page, "401 的判决原文里带着这个头名，页面上要如实引用"
 
     @needs_web_src

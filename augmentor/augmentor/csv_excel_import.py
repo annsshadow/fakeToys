@@ -28,6 +28,14 @@ except ImportError:
     HAS_PANDAS = False
 
 
+def _cell_text(row, column: Optional[str]) -> str:
+    """读取单元格原文：缺列或空单元格返回空串，其余保留原始文本"""
+    if column is None:
+        return ""
+    value = row.get(column, "")
+    return "" if value is None else str(value)
+
+
 def import_from_csv(file_path: Union[str, Path],
                      text_column: str = "instruction",
                      output_column: Optional[str] = "output") -> List[Dict]:
@@ -44,14 +52,16 @@ def import_from_csv(file_path: Union[str, Path],
     if not HAS_PANDAS:
         raise ImportError("需要安装 pandas 才能导入 CSV: pip install pandas")
     
-    df = pd.read_csv(file_path)
+    # 训练文本列按文本读入并关闭默认缺失值推断：否则 "00123" 变 "123.0"、
+    # 字面量 "NA" 和空单元格都变成 "nan"，静默改写正文（t751）
+    df = pd.read_csv(file_path, dtype=str, keep_default_na=False)
     results = []
     
     for _, row in df.iterrows():
         item = {
-            "instruction": str(row.get(text_column, "")),
+            "instruction": _cell_text(row, text_column),
             "input": "",
-            "output": str(row.get(output_column, "")) if output_column else ""
+            "output": _cell_text(row, output_column) if output_column else ""
         }
         results.append(item)
     
@@ -77,14 +87,17 @@ def import_from_excel(file_path: Union[str, Path],
     if not HAS_PANDAS:
         raise ImportError("需要安装 pandas 才能导入 Excel: pip install pandas openpyxl")
     
-    df = pd.read_excel(safe_sheet_source(file_path, Path(file_path).name), sheet_name=sheet_name)
+    df = pd.read_excel(
+        safe_sheet_source(file_path, Path(file_path).name),
+        sheet_name=sheet_name, dtype=str, keep_default_na=False,
+    )
     results = []
     
     for _, row in df.iterrows():
         item = {
-            "instruction": str(row.get(text_column, "")),
+            "instruction": _cell_text(row, text_column),
             "input": "",
-            "output": str(row.get(output_column, "")) if output_column else ""
+            "output": _cell_text(row, output_column) if output_column else ""
         }
         results.append(item)
     

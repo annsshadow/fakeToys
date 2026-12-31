@@ -21,6 +21,35 @@ from .atomic_write import atomic_replace
 logger = logging.getLogger(__name__)
 
 
+def compose_user_text(item: Dict) -> str:
+    """合成用户输入：非空 input 作为补充材料附在 instruction 后，避免静默丢失（t717）"""
+    instruction = item.get("instruction", "") or ""
+    extra = item.get("input", "") or ""
+    if not extra:
+        return instruction
+    if not instruction:
+        return extra
+    return f"{instruction}\n\n{extra}"
+
+
+def sharegpt_role(role: str) -> str:
+    """把 user/assistant 与 human/gpt 统一归一为 ShareGPT 的 human/gpt（t718）"""
+    if role in ("user", "human"):
+        return "human"
+    if role in ("assistant", "gpt"):
+        return "gpt"
+    return role
+
+
+def chatml_role(role: str) -> str:
+    """把 human/gpt 与 user/assistant 统一归一为 ChatML 的 user/assistant"""
+    if role in ("human", "user"):
+        return "user"
+    if role in ("gpt", "assistant"):
+        return "assistant"
+    return role
+
+
 def csv_fieldnames(items: List[Dict]) -> List[str]:
     """CSV/TSV 的表头：全量键的**并集**，按首次出现顺序排列
 
@@ -510,14 +539,14 @@ class DatasetConverter:
             history = item.get("history", [])
             for turn in history:
                 conversations.append({
-                    "from": turn.get("role", "user"),
+                    "from": sharegpt_role(turn.get("role", "user")),
                     "value": turn.get("content", "")
                 })
             
             # 添加当前问答
             conversations.append({
                 "from": "human",
-                "value": item.get("instruction", "")
+                "value": compose_user_text(item)
             })
             conversations.append({
                 "from": "gpt",
@@ -545,14 +574,14 @@ class DatasetConverter:
             history = item.get("history", [])
             for turn in history:
                 messages.append({
-                    "role": turn.get("role", "user"),
+                    "role": chatml_role(turn.get("role", "user")),
                     "content": turn.get("content", "")
                 })
             
             # 添加当前问答
             messages.append({
                 "role": "user",
-                "content": item.get("instruction", "")
+                "content": compose_user_text(item)
             })
             messages.append({
                 "role": "assistant",
@@ -707,6 +736,10 @@ class DatasetConverter:
             source_format = self._resolve_input_format(input_path)
         elif source_format.lower() in EXCEL_SOURCE_NAMES:
             source_format = EXCEL_FORMAT
+        else:
+            # 文件入口与内存 convert 用同一套格式名规则：JSONL / CSV / TSV
+            # 等大小写变体必须与小写同义，否则绕过规范形造成二次序列化或走错读边（t637）
+            source_format = self._normalize_format(source_format)
         # A291 / L310：空串**不是**「未声明」的同义词 —— `None` 走扩展名推断（上面
         # 那一支），而 `""` 会一路走到 `_to_json` 才炸出一句缺主语的判决
         # （「无法从  转换到 JSON」，主语位置插进去的就是那个空串，句子里留着两个
@@ -727,6 +760,8 @@ class DatasetConverter:
                 f"Excel 写边只认 excel / xlsx，全部可选目标: "
                 f"{', '.join(OUTPUT_FORMAT_CHOICES)}）"
             )
+        else:
+            target_format = self._normalize_format(target_format)
         # 目标格式与输出扩展名是否互相点名，判在 `_write_file` 的门上（那里是字节
         # 的唯一产地）：放在这里就只能判「走 `convert_file`」这条路，直接调用写边
         # 的调用方仍然能把 JSON 字节装进 `.xlsx` 名字。
@@ -738,7 +773,12 @@ class DatasetConverter:
         # **同形**，所以进转换图时按 csv 那一族边走 —— 图里不需要知道 pandas 存在，
         # `DataFormat` 也不因为这个就多一个成员。返回值里的 `source_format` 仍是
         # 真实读到的那份（`excel`），否则调用方会以为自己做了一次 csv 转换。
-        graph_source = "csv" if source_format == EXCEL_FORMAT else source_format
+        # jsonl 读边已经把每行解成记录（含字符串标量），不能再走 _jsonl_to_json
+        # 二次解析，否则 "123" 变 123、"hello" 直接抛 JSONDecodeError（t638）。
+        # Excel 读出来与 csv 同形，仍按原口径走 csv 边。
+        graph_source = ("csv" if source_format == EXCEL_FORMAT
+                        else "json" if source_format == "jsonl"
+                        else source_format)
 
         # `jsonl` 是图里唯一一条**已经序列化过**的边（`_json_to_jsonl` 交出字符串行），
         # 而 `_write_file` 的 jsonl 分支会对每条记录再 `json.dumps` 一次 ⇒ 落盘的每一行
@@ -753,6 +793,11 @@ class DatasetConverter:
         graph_target = ("json" if target_format in ("jsonl", EXCEL_FORMAT)
                         else target_format)
         converted = self.convert(data, graph_source, graph_target, **kwargs)
+        # 顶层单个 JSON 对象/标量不是「记录的字段序列」：包装为单元素列表后再
+        # 按记录写出，避免 dict 被迭代成键名、字符串被拆成字符（t639）。
+        # 数组内部的混合标量保持不动，仍按原记录逐条处理。
+        if target_format != "json" and not isinstance(converted, list):
+            converted = [converted]
         
         # 写入输出
         self._write_file(output_path, converted, target_format)
@@ -762,7 +807,7 @@ class DatasetConverter:
             "output_file": str(output_path),
             "source_format": source_format,
             "target_format": target_format,
-            "input_count": len(data),
+            "input_count": len(data) if isinstance(data, list) else 1,
             "output_count": len(converted) if isinstance(converted, list) else 1
         }
     
@@ -922,7 +967,23 @@ class DatasetConverter:
         声明了正确的源格式，却绊在容器上。
         """
         if format == "jsonl":
-            return [json.loads(line) for line in f if line.strip()]
+            result = []
+            for line in f:
+                if not line.strip():
+                    continue
+                value = json.loads(line)
+                # 兼容修前双重编码写出的记录行：仅当内层是对象/数组时再解一层，
+                # 标量字符串行（#638 的 "123"/"hello" 等）仍只解一次。
+                if isinstance(value, str):
+                    try:
+                        inner = json.loads(value)
+                    except (ValueError, TypeError):
+                        pass
+                    else:
+                        if isinstance(inner, (dict, list)):
+                            value = inner
+                result.append(value)
+            return result
         elif format == "csv":
             reader = csv.DictReader(f)
             return list(reader)
@@ -956,7 +1017,10 @@ class DatasetConverter:
                 return [value]
 
         rows: List[Any] = []
-        for lineno, line in enumerate(text.splitlines(), start=1):
+        # 只按物理行尾切分：str.splitlines() 还会把 U+2028 / U+2029 / U+0085
+        # 当行界，切断合法 JSON 字符串内部保留的这些字符（t782）。
+        # io.StringIO(..., newline="") 与 jsonl 读边一致，仅认 LF/CRLF/CR。
+        for lineno, line in enumerate(io.StringIO(text, newline=""), start=1):
             if not line.strip():
                 continue
             try:
@@ -1175,7 +1239,8 @@ def read_records(content: bytes, source_format: str,
 
     data = converter._read_stream(
         io.StringIO(content.decode("utf-8"), newline=""), declared, name)
-    if declared == "json":
+    # jsonl 读边已逐行解码一次，不能再经过 _jsonl_to_json 二次解析（t638）
+    if declared in ("json", "jsonl"):
         return data
     return converter.convert(data, declared, "json")
 

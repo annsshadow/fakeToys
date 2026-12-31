@@ -8,9 +8,12 @@
 
 import json
 import logging
+import os
+import secrets
 from typing import List, Dict, Iterator, Callable, Optional, Generator, Any
 from pathlib import Path
 from dataclasses import dataclass
+from .atomic_write import atomic_replace
 from .exceptions import StreamError, DataFormatError, DataValidationError
 from .validation import require_count, require_choice
 
@@ -166,7 +169,6 @@ def _iter_json_array_items(stream, read_size: int = _DEFAULT_READ_SIZE,
         while True:
             try:
                 value, end = decoder.raw_decode(buf, pos)
-                break
             except json.JSONDecodeError:
                 if eof:
                     raise
@@ -176,6 +178,27 @@ def _iter_json_array_items(stream, read_size: int = _DEFAULT_READ_SIZE,
                 while not eof and len(buf) < target:
                     fill()
                 gap = _next_retry_gap(gap)
+                continue
+
+            # 数值可能跨缓冲边界：raw_decode 会把已构成合法数字的前缀（如 "1"）先交出来。
+            # 若数字后面紧跟数字、小数点、指数符号或正负号，或缓冲正好在数字末尾截断，
+            # 就不能 yield，必须补读并从原起点重新解析（t661）。
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                incomplete = end == len(buf) and not eof
+                # 逐字符拆开写：避免手写含两个以上表格前导的字符集（l287 单权威）
+                if end < len(buf) and (buf[end] in "0123456789.eE+" or buf[end] == "-"):
+                    if eof:
+                        raise DataFormatError(
+                            f"JSON 数组元素之间缺少逗号，实际遇到 {buf[end]!r}"
+                        )
+                    incomplete = True
+                if incomplete:
+                    target = len(buf) + gap
+                    while not eof and len(buf) < target:
+                        fill()
+                    gap = _next_retry_gap(gap)
+                    continue
+            break
 
         yield value
         pos = end
@@ -398,12 +421,15 @@ class StreamReader:
     
     def read_all(self) -> List[Dict]:
         """读取全部数据（仅适用于小数据集）
+
+        与 `read_chunks` 共用容器识别与逐行读逻辑：小文件若是多行 JSONL，
+        直接 `json.load` 会报 Extra data，单行对象又会违背 `List[Dict]` 的
+        返回约定（t662）。
         
         Returns:
             数据列表
         """
-        with open(self.file_path, 'r', encoding='utf-8') as f:
-            return json.load(f)
+        return [item for chunk in self.read_chunks() for item in chunk]
     
     @property
     def total_count(self) -> int:
@@ -459,7 +485,9 @@ class StreamProcessor:
         memory_monitor = MemoryMonitor(interval_mb=512) if HAS_MEMORY_MONITOR else None
         
         for chunk in self.reader.read_chunks():
-            # 处理数据块
+            # 调用处理器前记下本块接收的条数：处理器可能原地 pop 过滤，
+            # 返回后再读 len(chunk) 会把「已处理」少报成剩余条数（t664）。
+            input_len = len(chunk)
             processed_chunk = self.processor(chunk)
             
             # 内存优化：直接写入而非全部累积到内存
@@ -469,10 +497,10 @@ class StreamProcessor:
             total_output += len(processed_chunk)
             
             # 内存监控检查（集成优化）
-            if memory_monitor is not None and len(chunk) > 100:
+            if memory_monitor is not None and input_len > 100:
                 memory_monitor.take_snapshot()
             
-            self._processed_count += len(chunk)
+            self._processed_count += input_len
             logger.info(f"已处理 {self._processed_count} 条")
 
         # 完整读完这一趟之后条数已在读取器的缓存里，取用零 I/O（A145）。
@@ -539,11 +567,26 @@ class StreamWriter:
         self.format = format
         self._file = None
         self._first_chunk = True
+        self._needs_newline = False
         # L202：整批写完才清；中途抛出就一直保持 True，close()/__exit__ 据此
         # 不补闭合括号，避免把写崩的产物伪装成合法 JSON。
         self._failed = False
     
     def __enter__(self):
+        if self._file is not None:
+            raise StreamError("写入器已打开，不能嵌套进入同一会话")
+        # 每次重新打开都是全新写入会话：重置分隔符与失败状态（t659）
+        self._first_chunk = True
+        self._failed = False
+        self._needs_newline = False
+        if self.mode == "a" and self.format == "jsonl" and self.file_path.exists():
+            # 追加前只探查现有文件末尾一个字节：末行无换行时先补一个，
+            # 避免把两条 JSONL 拼到同一行（t660）；空文件不补。
+            with open(self.file_path, "rb") as probe:
+                probe.seek(0, os.SEEK_END)
+                if probe.tell() > 0:
+                    probe.seek(-1, os.SEEK_END)
+                    self._needs_newline = probe.read(1) not in (b"\n", b"\r")
         self._file = open(self.file_path, self.mode, encoding='utf-8')
         if self.format == 'json' and self.mode == 'w':
             self._file.write('[')
@@ -571,24 +614,34 @@ class StreamWriter:
         """
         if not self._file:
             raise StreamError("写入器未打开")
+        if self._failed:
+            # 本会话已经失败过：拒绝继续写出并保留失败标记，不能让后续成功块
+            # 把缺记录的产物伪装成完整 JSON（t663）
+            return
         
         self._failed = True
-        for item in chunk:
-            if self.format == 'jsonl':
-                line = json.dumps(item, ensure_ascii=False)
-                self._file.write(line + '\n')
-            else:  # json
-                # L201（B266）：先序列化再写分隔符。改前顺序相反，json.dumps 抛异常时
-                # 上一个 ',' 已经落盘 ⇒ 留下悬挂逗号（与 __exit__ 那条合起来才构成
-                # 完整的非法 JSON）。分开任何一半都还会坏，所以两处必须一起改。
-                payload = json.dumps(item, ensure_ascii=False)
-                if not self._first_chunk:
-                    self._file.write(',')
-                self._file.write(payload)
-                self._first_chunk = False
-        
+        try:
+            for item in chunk:
+                if self.format == 'jsonl':
+                    if self._needs_newline:
+                        self._file.write('\n')
+                        self._needs_newline = False
+                    line = json.dumps(item, ensure_ascii=False)
+                    self._file.write(line + '\n')
+                else:  # json
+                    # L201（B266）：先序列化再写分隔符。改前顺序相反，json.dumps 抛异常时
+                    # 上一个 ',' 已经落盘 ⇒ 留下悬挂逗号（与 __exit__ 那条合起来才构成
+                    # 完整的非法 JSON）。分开任何一半都还会坏，所以两处必须一起改。
+                    payload = json.dumps(item, ensure_ascii=False)
+                    if not self._first_chunk:
+                        self._file.write(',')
+                    self._file.write(payload)
+                    self._first_chunk = False
+            self._file.flush()
+        except Exception:
+            self._failed = True
+            raise
         self._failed = False
-        self._file.flush()
     
     def close(self):
         """关闭写入器"""
@@ -624,6 +677,7 @@ class StreamAugmentor:
         # 直接拒绝（400），而不是让「处理成功、文件变空」看起来没问题。
         if Path(input_file).resolve() == Path(output_file).resolve():
             raise DataValidationError("就地流式处理会先截断输入文件；请给不同的 output_file")
+        Path(output_file).parent.mkdir(parents=True, exist_ok=True)
         self.reader = StreamReader(input_file, chunk_size)
         self.writer = StreamWriter(output_file, format=output_format)
         self.processor = StreamProcessor(self.reader, processor, self.writer)
@@ -634,8 +688,29 @@ class StreamAugmentor:
         Returns:
             处理报告
         """
-        with self.writer:
-            return self.processor.process()
+        target = self.writer.file_path
+        if not target.exists():
+            # 没有旧产物可保护：直接写，避免无谓的临时件 I/O
+            with self.writer:
+                return self.processor.process()
+        # 已有旧产物：写同目录临时件，完整成功后原子替换。输入不存在、首块
+        # 读取失败或处理中途抛错时旧产物逐字节保留（t658）。
+        tmp = target.with_name(f".{target.name}.tmp-{secrets.token_hex(4)}")
+        try:
+            self.writer.file_path = tmp
+            try:
+                with self.writer:
+                    report = self.processor.process()
+            finally:
+                self.writer.file_path = target
+            atomic_replace(tmp, target)
+            return report
+        finally:
+            # 不先 exists 再 unlink（l281 判过存在再动手）：竞态下直接吞掉缺失
+            try:
+                tmp.unlink()
+            except FileNotFoundError:
+                pass
 
 
 def create_stream_processor(processor_func: Callable) -> Callable:

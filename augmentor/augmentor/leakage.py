@@ -367,6 +367,10 @@ class LeakageDetector:
 
     def _signature(self, item: Dict[str, Any]) -> str:
         parts = [_normalize(str(item.get(f, ""))) for f in self.fields]
+        # 所有选中字段归一化后都为空 ⇒ 与单字段空签名同义：跳过匹配，
+        # 不能仅凭字段间分隔符拼出非空签名把空行报成精确重叠。
+        if not any(parts):
+            return ""
         return "||".join(parts)
 
     def detect(self,

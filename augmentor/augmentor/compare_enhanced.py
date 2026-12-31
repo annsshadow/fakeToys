@@ -16,6 +16,7 @@
     合并 JSON。只保留任一侧都会丢掉一半结论。
 """
 
+import json
 import logging
 from typing import List, Dict, Optional, Any, Set, Tuple
 from dataclasses import dataclass, field
@@ -23,6 +24,18 @@ from dataclasses import dataclass, field
 from .validation import DataValidationError
 
 logger = logging.getLogger(__name__)
+
+
+def _composite_key(item: Dict, key_fields: List[str]) -> Tuple[str, ...]:
+    """按字段顺序构造复合键，保留字段边界（元组判等，不受字段内竖线影响）"""
+    return tuple(str(item.get(field, "")) for field in key_fields)
+
+
+def _format_composite_key(key: Tuple[str, ...]) -> str:
+    """把复合键还原成展示字符串：单键保持原值兼容，多键用 JSON 数组保留边界"""
+    if len(key) == 1:
+        return key[0]
+    return json.dumps(list(key), ensure_ascii=False)
 
 
 @dataclass
@@ -202,24 +215,17 @@ class EnhancedComparator:
             field_overlap=field_overlap
         )
     
-    def _get_keys(self, items: List[Dict], key_fields: List[str]) -> List[str]:
-        """获取唯一标识
+    def _get_keys(self, items: List[Dict], key_fields: List[str]) -> List[Tuple[str, ...]]:
+        """获取唯一标识（按字段边界保留为元组）
         
         Args:
             items: 数据列表
             key_fields: 关键字段
         
         Returns:
-            标识列表
+            标识元组列表
         """
-        keys = []
-        for item in items:
-            key_parts = []
-            for field in key_fields:
-                value = item.get(field, "")
-                key_parts.append(str(value))
-            keys.append("|".join(key_parts))
-        return keys
+        return [_composite_key(item, key_fields) for item in items]
     
     def _compare_fields(self, items_a: List[Dict], items_b: List[Dict]) -> Dict[str, FieldComparison]:
         """比较字段
@@ -405,26 +411,18 @@ def diff_datasets(items_a: List[Dict], items_b: List[Dict],
             "差异会被静默抹平"
         )
     
-    # 获取唯一标识
-    keys_a = set()
-    keys_b = set()
-    
-    for item in items_a:
-        key_parts = [str(item.get(f, "")) for f in key_fields]
-        keys_a.add("|".join(key_parts))
-    
-    for item in items_b:
-        key_parts = [str(item.get(f, "")) for f in key_fields]
-        keys_b.add("|".join(key_parts))
+    # 获取唯一标识（元组判等，字段内含竖线也不会把不同记录拼成同一个键）
+    keys_a = {_composite_key(item, key_fields) for item in items_a}
+    keys_b = {_composite_key(item, key_fields) for item in items_b}
     
     # L196：三个集合运算各只算一次，list() 与 len() 复用同一份结果（旧实现每样算两遍）
     only_a = keys_a - keys_b
     only_b = keys_b - keys_a
     both = keys_a & keys_b
     return {
-        "only_in_a": list(only_a),
-        "only_in_b": list(only_b),
-        "in_both": list(both),
+        "only_in_a": [_format_composite_key(k) for k in only_a],
+        "only_in_b": [_format_composite_key(k) for k in only_b],
+        "in_both": [_format_composite_key(k) for k in both],
         "stats": {
             "only_in_a_count": len(only_a),
             "only_in_b_count": len(only_b),

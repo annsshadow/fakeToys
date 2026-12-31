@@ -21,7 +21,7 @@ from .atomic_write import atomic_write_json
 from dataclasses import dataclass, field
 from enum import Enum
 from .exceptions import UnsupportedFormatError
-from .converter import csv_fieldnames
+from .converter import compose_user_text, csv_fieldnames
 
 logger = logging.getLogger(__name__)
 
@@ -236,7 +236,7 @@ class EnhancedExporter:
         for item in items:
             conversations = []
             
-            instruction = item.get("instruction", "")
+            instruction = compose_user_text(item)
             output_text = item.get("output", "")
             
             if instruction:
@@ -263,7 +263,7 @@ class EnhancedExporter:
         for item in items:
             messages = []
             
-            instruction = item.get("instruction", "")
+            instruction = compose_user_text(item)
             output_text = item.get("output", "")
             
             if instruction:
@@ -301,7 +301,7 @@ class EnhancedExporter:
         """导出Vicuna格式"""
         vicuna_items = []
         for item in items:
-            instruction = item.get("instruction", "")
+            instruction = compose_user_text(item)
             output_text = item.get("output", "")
             
             vicuna_item = {
@@ -329,6 +329,7 @@ class EnhancedExporter:
             
             belle_item = {
                 "instruction": instruction,
+                "input": item.get("input", ""),
                 "output": output_text
             }
             belle_items.append(belle_item)
@@ -339,7 +340,7 @@ class EnhancedExporter:
         """导出OpenAI格式"""
         openai_items = []
         for item in items:
-            instruction = item.get("instruction", "")
+            instruction = compose_user_text(item)
             output_text = item.get("output", "")
             
             messages = []
@@ -357,7 +358,7 @@ class EnhancedExporter:
         hf_items = []
         for item in items:
             hf_item = {
-                "text": f"{item.get('instruction', '')}\n{item.get('output', '')}".strip()
+                "text": f"{compose_user_text(item)}\n{item.get('output', '')}".strip()
             }
             hf_items.append(hf_item)
         

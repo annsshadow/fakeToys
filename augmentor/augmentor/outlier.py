@@ -93,9 +93,13 @@ class OutlierDetector:
                 values.append(None)
                 continue
             try:
-                values.append(float(raw))
+                number = float(raw)
             except (TypeError, ValueError):
                 values.append(None)
+                continue
+            # 非有限数（NaN / Infinity / 1e999 等）会让均值与标准差变成 NaN，
+            # 令所有离群比较恒假；按缺失值跳过，不污染其余有限记录（t720）
+            values.append(number if math.isfinite(number) else None)
         return values
 
     def _mean_std(self, values: List[float]) -> Tuple[float, float]:

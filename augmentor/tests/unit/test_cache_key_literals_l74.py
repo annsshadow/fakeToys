@@ -36,11 +36,11 @@ def _backend(temperature=0.7, top_p=0.95, max_output_tokens=2048, model="m",
 
 
 def _payload(temperature, top_p, max_output_tokens, prompt="p",
-             model="m", type_="openai"):
-    """改前那份逐字节口径的载荷（float 写法下与本轮实现同形）"""
-    return "\x00".join([str(type_ or ""), str(model or ""),
+             model="m", type_="openai", reasoning_effort=None):
+    """现量 v2 逐字节口径的载荷（含推理档位，键版本前缀钉死）"""
+    return "\x00".join(["v2", str(type_ or ""), str(model or ""),
                         repr(float(temperature)), repr(float(top_p)),
-                        repr(max_output_tokens), prompt])
+                        repr(max_output_tokens), repr(reasoning_effort), prompt])
 
 
 class TestLiteralsOfOneMeaningShareOneKey:
@@ -118,17 +118,17 @@ class TestDifferentMeaningsStillSplit:
 
 
 class TestKeyFormatDidNotDrift:
-    """本轮只并档，不改口径：float 写法的键必须与改前逐字节相同"""
+    """键格式按现量 v2 逐字节钉死：同一语义仍只能有一个键"""
 
     def test_float_spellings_keep_the_pre_change_digest(self):
         backend = _backend(temperature=0.7, top_p=0.95, max_output_tokens=2048)
         expected = hashlib.sha256(
             _payload(0.7, 0.95, 2048).encode("utf-8")).hexdigest()
         assert backend._cache_key("p") == expected, (
-            "键的载荷格式变了 ⇒ 既有磁盘缓存条目整体失效，这不在本轮的拍定里")
+            "键的载荷格式与现量 v2 口径不符")
 
     def test_int_spellings_move_onto_the_float_key(self):
-        """int 写法的**新**键必须等于按 float 档拼出的载荷（换到哪一档要说清）"""
+        """int 写法的键必须等于按 float 档拼出的 v2 载荷"""
         expected = hashlib.sha256(
             _payload(1.0, 0.95, 2048).encode("utf-8")).hexdigest()
         assert _backend(temperature=1)._cache_key("p") == expected

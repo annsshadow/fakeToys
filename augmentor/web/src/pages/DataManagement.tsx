@@ -248,6 +248,25 @@ export default function DataManagement() {
     reload: loadFiles,
   } = useFileOptions({ onLoaded: handleFilesLoaded })
 
+  // 多数据目录下的同名文件：后端按白名单根目录顺序解析裸文件名，只有排在最前面的
+  // 那一份可被加载/编辑/删除。其余同名项不可选，若继续列成独立选项，用户会以为
+  // 选中了第二份，实际操作的仍是第一份（t575）。这里按出现顺序去重并汇总冲突用于提示。
+  const { selectableFiles, duplicateNameCounts } = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const file of files) counts.set(file.name, (counts.get(file.name) ?? 0) + 1)
+    const seen = new Set<string>()
+    const kept: DataFileInfo[] = []
+    for (const file of files) {
+      if (seen.has(file.name)) continue
+      seen.add(file.name)
+      kept.push(file)
+    }
+    return {
+      selectableFiles: kept,
+      duplicateNameCounts: [...counts.entries()].filter(([, count]) => count > 1),
+    }
+  }, [files])
+
   // 列表请求序号：切文件 / 翻页 / 搜索时，先发后到的旧响应不能覆盖新结果
   // （同一类竞态在共享组件 DataList 里由 previewSeq 守着，这一页自己那份列表也要守）。
   const listSeq = useRef(0)
@@ -825,11 +844,22 @@ export default function DataManagement() {
       <FileOptionsStatus
         loading={filesLoading}
         error={filesError}
-        empty={files.length === 0}
+        empty={selectableFiles.length === 0}
         onReload={loadFiles}
         emptyText="还没有数据集：上传第一份数据后即可在这里选择"
         style={{ marginBottom: 12 }}
       />
+      {duplicateNameCounts.length > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message="多个数据目录下存在同名文件"
+          description={`${duplicateNameCounts
+            .map(([name, count]) => `${name}（${count} 份）`)
+            .join('、')}：列表只保留优先数据目录中的那一份，其余同名文件不可选择，以免加载或编辑到另一份。`}
+        />
+      )}
       {/* 顶部操作条在 1264 视口下不能撑出横向滚动：外层与两组按钮都允许换行，
           导出按钮宁可落到第二行完整可见，也不被右侧裁切。 */}
       <div
@@ -854,7 +884,7 @@ export default function DataManagement() {
             }}
             style={{ padding: '4px 8px', borderRadius: 4 }}
           >
-            {files.map((file) => (
+            {selectableFiles.map((file) => (
               <option key={file.name} value={file.name}>
                 {file.name}
               </option>
@@ -1089,7 +1119,7 @@ export default function DataManagement() {
       <Card title="合并数据集" size="small" style={{ marginTop: 16 }}>
         <Space wrap orientation="vertical" align="start">
           <Space wrap>
-            {files.map((file) => (
+            {selectableFiles.map((file) => (
               <Checkbox
                 key={file.name}
                 checked={mergeInputs.includes(file.name)}
@@ -1351,7 +1381,7 @@ export default function DataManagement() {
       <Card title="多源聚合" size="small" style={{ marginTop: 16 }}>
         <Space wrap orientation="vertical" align="start">
           <Space wrap>
-            {files.map((file) => (
+            {selectableFiles.map((file) => (
               <span
                 key={file.name}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}

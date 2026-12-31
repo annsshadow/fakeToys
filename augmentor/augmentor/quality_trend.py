@@ -18,6 +18,8 @@ from typing import List, Dict, Optional
 from datetime import datetime
 from pathlib import Path
 
+from .benchmark import METRIC_DIRECTIONS
+
 from .atomic_write import atomic_write_json, path_lock
 import json
 
@@ -181,7 +183,10 @@ class QualityTrendTracker:
         
         if abs(change_rate) < 0.05:
             return "stable"
-        return "improving" if change_rate > 0 else "declining"
+        # 与基准比较共用指标方向：duplication_rate 越低越好，上升应为恶化（t758）
+        higher_is_better = METRIC_DIRECTIONS.get(metric_name, True)
+        improved = (change_rate > 0) == higher_is_better
+        return "improving" if improved else "declining"
     
     def generate_trend_report(self, dataset_name: Optional[str] = None) -> Dict:
         """生成趋势报告

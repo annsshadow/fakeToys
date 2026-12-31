@@ -805,10 +805,21 @@ _DATA_READ_CACHE_MAX = 2
 _DATA_READ_CACHE_LOCK = threading.Lock()
 
 
+def invalidate_data_read_cache(file_path: Optional[Path] = None) -> None:
+    """写侧显式作废读缓存：同 mtime tick 且等长的覆写也会命中旧键（t500）"""
+    with _DATA_READ_CACHE_LOCK:
+        if file_path is None:
+            _DATA_READ_CACHE.clear()
+            return
+        target = str(file_path)
+        for key in [k for k in _DATA_READ_CACHE if k[0] == target]:
+            _DATA_READ_CACHE.pop(key, None)
+
+
 def _read_items_cached(file_path: Path) -> list:
-    """`read_items` 的带缓存版本（键 = path + mtime_ns + size）。"""
+    """`read_items` 的带缓存版本（键 = path + mtime_ns + ctime_ns + ino + size）。"""
     st = file_path.stat()
-    key = (str(file_path), st.st_mtime_ns, st.st_size)
+    key = (str(file_path), st.st_mtime_ns, st.st_ctime_ns, st.st_ino, st.st_size)
     with _DATA_READ_CACHE_LOCK:
         cached = _DATA_READ_CACHE.get(key)
         if cached is not None:
@@ -857,6 +868,7 @@ def _sync_write_json(file_path: Path, data: list):
         data: 要序列化的记录列表；失败时目标文件保持原样，不留临时件
     """
     atomic_write_json(file_path, data)
+    invalidate_data_read_cache(file_path)
 
 
 async def write_json_file(file_path: Path, data: list):
@@ -923,7 +935,9 @@ async def run_in_thread_locked(file_path: Path, func: Callable[..., Any],
     """
     def _locked():
         with path_lock(file_path):
-            return func(*args, **kwargs)
+            result = func(*args, **kwargs)
+            invalidate_data_read_cache(file_path)
+            return result
 
     return await asyncio.to_thread(_locked)
 
@@ -1065,6 +1079,7 @@ async def mutate_json_file(file_path: Path, transform: Callable[[List], None]) -
             items = read_items(file_path)
             transform(items)
             atomic_write_json(file_path, items)
+            invalidate_data_read_cache(file_path)
 
     await asyncio.to_thread(_read_modify_write)
 

@@ -189,17 +189,18 @@ class TestNormalizationIsIdempotent:
 class TestBoolAsymmetryPinnedAsCurrent:
     """A175：bool 与 int 家族的**语义**不对称，本轮如实钉住现状，不静默改语义
 
-    `{"type": int}` 拒收 True（专门的 bool 分支），而 `{"type": ("int","str")}` 放过
-    True（元组走通用 isinstance，没有 bool 分支）。同一条数据两种写法判决相反。
-    文案那半（bool 分支原先缺「实际 X」）本轮已随 A173 一起收掉，见下第一条。
+    `{"type": int}` 与 `{"type": ("int","str")}` 在 t731 后一致拒收 True：
+    bool 是 int 子类，除非类型规格显式声明了 bool，否则不按数值/字符串放行。
     """
 
     def test_bool_rejected_by_single_int_rule(self):
         errors = DatasetSchema.from_spec({"n": {"type": int}}).validate_item({"n": True})
         assert errors == ["字段 n 类型应为 int，实际 bool"]
 
-    def test_bool_accepted_by_int_str_tuple_rule(self):
-        assert DatasetSchema.from_spec({"n": {"type": ("int", "str")}}).validate_item({"n": True}) == []
+    def test_bool_rejected_by_int_str_tuple_rule(self):
+        assert DatasetSchema.from_spec({"n": {"type": ("int", "str")}}).validate_item({"n": True}) == [
+            "字段 n 类型应为 int/str，实际 bool"
+        ]
 
     def test_bool_alias_rule_is_strict(self):
         """`"bool"` 名字规则反而是三格里最严的：True 过、1 不过"""
