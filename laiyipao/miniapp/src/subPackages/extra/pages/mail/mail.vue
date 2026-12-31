@@ -9,11 +9,11 @@
       <view v-if="!loading && !loadFailed" class="r3-kpi r5-enter">
         <view class="r3-kpi-main">
           <text class="r3-kpi-num">{{ unclaimedCount }} 封待领</text>
-          <text class="r3-kpi-label">共 {{ items.length }} 封 · 已领取 {{ items.length - unclaimedCount }} 封</text>
+          <text class="r3-kpi-label">共 {{ displayedTotal }} 封 · 已领取 {{ Math.max(0, displayedTotal - unclaimedCount) }} 封</text>
           <text class="r3-kpi-sub">每日补给与周常宝箱按自然日 / 自然周发放，领取后即时入账</text>
         </view>
         <view class="r3-kpi-cell">
-          <text class="r3-kpi-num">{{ unclaimedCount ? (claimProgress + '%') : '100%' }}</text>
+          <text class="r3-kpi-num">{{ unclaimedCount ? (claimProgress + '%') : (listTruncated ? '未完整统计' : '100%') }}</text>
           <text class="r3-kpi-label">领取进度</text>
         </view>
         <view class="r3-kpi-cell">
@@ -90,8 +90,8 @@
       </view>
       <view v-if="filteredItems.length === 0" class="r3-empty" aria-live="polite" role="status">
         <view class="r3-empty-slot">✉</view>
-        <text class="r3-empty-title">{{ filter === 'unclaimed' ? '奖励都领完了' : '该分类下暂无邮件' }}</text>
-        <text class="r3-empty-reason">{{ filter === 'unclaimed' ? '当前没有未领取奖励，去签到或打一局继续积累补给吧。' : '切换筛选查看其它邮件。' }}</text>
+        <text class="r3-empty-title">{{ filter === 'unclaimed' ? (unclaimedCount > 0 ? '更早邮件中仍有待领奖励' : '奖励都领完了') : '该分类下暂无邮件' }}</text>
+        <text class="r3-empty-reason">{{ filter === 'unclaimed' ? (unclaimedCount > 0 ? '当前列表未包含更早的未领邮件，请加载更早邮件后领取。' : '当前没有未领取奖励，去签到或打一局继续积累补给吧。') : '切换筛选查看其它邮件。' }}</text>
         <text class="r3-empty-action" role="button" tabindex="0" @click="filter = 'all'" @keydown.enter="filter = 'all'" @keydown.space.prevent="filter = 'all'">查看全部邮件</text>
       </view>
       <view v-for="m in filteredItems" :key="m.id" class="card mail-card" :class="{ claimed: m.claimed }">
@@ -120,6 +120,13 @@
         </view>
         <text v-if="claimErrors[m.id]" class="mail-error" role="alert">{{ claimErrors[m.id] }}</text>
       </view>
+      <!-- #647：有更早邮件时提供连续分页入口；服务端未提供分页时也诚实说明范围 -->
+      <view v-if="hasMore" class="result-count load-more" role="button" tabindex="0" aria-label="加载更早邮件" @click="loadMoreMails" @keydown.enter="loadMoreMails" @keydown.space.prevent="loadMoreMails">
+        {{ loadingMore ? '加载中…' : '加载更早邮件 →' }}
+      </view>
+      <text v-else-if="listTruncated" class="dim" style="display: block; margin-top: 8rpx" role="status">
+        仅显示最近 {{ items.length }} 封；更早邮件暂不可见，未领奖励可能仍在其中。
+      </text>
     </template>
     </view>
   </view>
@@ -150,10 +157,21 @@ const FILTERS = [
 type MailFilter = (typeof FILTERS)[number]['key']
 const filter = ref<MailFilter>('all')
 
+const hasMore = ref(false)
+const nextCursor = ref(0)
+const loadingMore = ref(false)
+const serverUnclaimed = ref<number | null>(null)
+const serverTotal = ref<number | null>(null)
+// 服务端明确告知无更多邮件/总条数已覆盖时才认为列表完整。
+const serverComplete = ref(false)
+const displayedTotal = computed(() => serverTotal.value ?? items.value.length)
+const listTruncated = computed(() => hasMore.value || (!serverComplete.value && items.value.length >= 50))
+
 const unclaimedItems = computed(() => items.value.filter((m) => !m.claimed))
-const unclaimedCount = computed(() => unclaimedItems.value.length)
+// #647：服务端全量未领数优先，避免 50 条截断把「还有未领」误报成 0 封待领。
+const unclaimedCount = computed(() => Math.max(unclaimedItems.value.length, serverUnclaimed.value ?? 0))
 const claimProgress = computed(() =>
-  items.value.length ? Math.round((1 - unclaimedCount.value / items.value.length) * 100) : 100,
+  displayedTotal.value ? Math.round((1 - unclaimedCount.value / displayedTotal.value) * 100) : 100,
 )
 const periodCounts = computed(() => ({
   daily: items.value.filter((m) => m.period === 'daily').length,
@@ -169,7 +187,11 @@ const mailAdvice = computed(() => {
     return { conclusion: `有 ${unclaimedCount.value} 封邮件奖励待领取，可一键全部入账。` }
   }
   if (unclaimedCount.value === 1) {
-    return { conclusion: `还有 1 封「${unclaimedItems.value[0]!.title}」奖励待领取。` }
+    const first = unclaimedItems.value[0]
+    return { conclusion: first ? `还有 1 封「${first.title}」奖励待领取。` : '还有 1 封更早的邮件奖励待领取，请加载更早邮件查看。' }
+  }
+  if (listTruncated.value) {
+    return { conclusion: '当前已显示邮件已领完，但更早邮件可能仍有未领奖励，请加载更早邮件核实。' }
   }
   return { conclusion: '邮件奖励已全部领取，去签到与任务看看还有没有可领补给。' }
 })
@@ -197,34 +219,68 @@ function goSignin(): void {
   })
 }
 
-async function claim(id: number): Promise<void> {
+/** 单封领取核心：只改领取态与错误，不刷新钱包、不弹提示；批量与单封共用。 */
+async function claimOne(id: number): Promise<boolean> {
   const item = items.value.find((m) => m.id === id)
-  if (!item || item.claimed || claimingIds.has(id)) return
+  if (!item || item.claimed || claimingIds.has(id)) return false
   claimingIds.add(id)
   delete claimErrors[id]
   try {
     await api.claimMail(id)
     item.claimed = true
-    // 服务端已按 reward_json 原子入账（coin/gem/energy/keys），同步客户端钱包，
-    // 否则结算「再来一局」等体力门禁仍读旧余额而误报体力不足。
-    await refreshWalletQuiet()
-    const reward = rewardLabel(item.reward_json)
+    // 服务端总未领数随成功领取递减，避免全量计数停留在旧值造成「已领完仍显示待领」。
+    if (serverUnclaimed.value !== null) serverUnclaimed.value = Math.max(0, serverUnclaimed.value - 1)
     // C15 参与率观测复用白名单 signin 事件；不修改 C13 事件表或属性白名单。
     track('signin', { day_index: Number(item.id) || 1 })
-    uni.showToast({ title: `已领取 ${reward}`, icon: 'none' })
+    return true
   } catch (e) {
     // 领取失败保持按钮可用以便重试；原因必须如实告诉玩家，不能静默吞掉。
     claimErrors[id] = `领取失败：${(e as Error)?.message || '请稍后重试'}`
+    return false
   } finally {
     claimingIds.delete(id)
   }
 }
 
+async function claim(id: number): Promise<void> {
+  const ok = await claimOne(id)
+  if (!ok) return
+  // 服务端已按 reward_json 原子入账（coin/gem/energy/keys），同步客户端钱包，
+  // 否则结算「再来一局」等体力门禁仍读旧余额而误报体力不足。
+  await refreshWalletQuiet()
+  const item = items.value.find((m) => m.id === id)
+  uni.showToast({ title: `已领取 ${rewardLabel(item?.reward_json ?? '')}`, icon: 'none' })
+}
+
 async function claimAll(): Promise<void> {
   if (claimingIds.size > 0) return
-  const targets = unclaimedItems.value.filter((m) => !claimErrors[m.id])
+  // #646：目标为所有未领邮件（含上次批量失败项），在途保护按 id 由 claimOne 负责；
+  // 已成功项 claimed=true 不会重复提交，上次错误保留到真正重试被 claimOne 清除。
+  const targets = unclaimedItems.value
   if (!targets.length) return
-  await Promise.all(targets.map((m) => claim(m.id)))
+  const results = await Promise.all(targets.map((m) => claimOne(m.id)))
+  const ok = results.filter(Boolean).length
+  const fail = results.length - ok
+  // #648：批量结束且至少一封成功时统一刷新一次钱包并汇总提示，不逐封刷钱包/弹提示。
+  if (ok > 0) {
+    await refreshWalletQuiet()
+    uni.showToast({ title: fail > 0 ? `已领取 ${ok} 封，${fail} 封失败` : `已领取 ${ok} 封`, icon: 'none' })
+  }
+}
+
+function applyListMeta(res: { items: MailItem[] } & Partial<api.MailListResp>, append: boolean): void {
+  if (typeof res.unclaimed_count === 'number') serverUnclaimed.value = res.unclaimed_count
+  if (typeof res.total === 'number') serverTotal.value = res.total
+  if (typeof res.has_more === 'boolean') {
+    hasMore.value = res.has_more
+    if (!res.has_more) serverComplete.value = true
+  } else {
+    hasMore.value = (res.next_cursor ?? 0) > 0
+  }
+  nextCursor.value = res.next_cursor ?? 0
+  if (!append && !hasMore.value && items.value.length < 50 && typeof res.total !== 'number') {
+    serverComplete.value = true
+  }
 }
 
 async function loadMails(): Promise<void> {
@@ -234,12 +290,32 @@ async function loadMails(): Promise<void> {
   try {
     const res = await api.fetchMails()
     items.value = res.items ?? []
+    serverUnclaimed.value = null
+    serverTotal.value = null
+    serverComplete.value = false
+    applyListMeta(res, false)
     track('page_view', { page: 'mail' })
   } catch (e) {
     loadFailed.value = true
     loadError.value = (e as Error)?.message || ''
   } finally {
     loading.value = false
+  }
+}
+
+/** #647：按服务端 keyset 游标翻页，覆盖更早邮件中的未领奖励。 */
+async function loadMoreMails(): Promise<void> {
+  if (!hasMore.value || nextCursor.value <= 0 || loadingMore.value) return
+  loadingMore.value = true
+  try {
+    const res = await api.fetchMailsFrom(nextCursor.value)
+    const existing = new Set(items.value.map((m) => m.id))
+    items.value = items.value.concat((res.items ?? []).filter((m) => !existing.has(m.id)))
+    applyListMeta(res, true)
+  } catch (e) {
+    uni.showToast({ title: `加载更早邮件失败：${(e as Error)?.message || '请稍后重试'}`, icon: 'none' })
+  } finally {
+    loadingMore.value = false
   }
 }
 

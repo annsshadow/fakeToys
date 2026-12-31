@@ -125,7 +125,8 @@ describe('shop.vue 商城页', () => {
     await flushPromises()
 
     expect(mockApi.buyItem).toHaveBeenCalledWith(9)
-    expect(mockApi.fetchShop.mock.calls.length).toBe(2)
+    // #673：确认购买前额外核对一次服务端最新价目，故共 3 次 fetchShop（首屏 / 核价 / 买后重拉）
+    expect(mockApi.fetchShop.mock.calls.length).toBe(3)
     // 余额跟着服务端走 —— 本地减 60 在限次/退款场景下会与真实值不符
     expect(wrapper.text()).toContain('230')
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '购买成功', icon: 'none' })
@@ -168,8 +169,8 @@ describe('shop.vue 商城页', () => {
     await flushPromises()
 
     expect(um.mock.showToast).toHaveBeenCalledWith({ title: '金币不足', icon: 'none' })
-    // 失败也要重拉：页面上那份 bought_today 此刻是陈旧的
-    expect(mockApi.fetchShop.mock.calls.length).toBe(2)
+    // 失败也要重拉：页面上那份 bought_today 此刻是陈旧的（含 #673 确认前核价共 3 次）
+    expect(mockApi.fetchShop.mock.calls.length).toBe(3)
   })
 
   it('拉不到商城 → 页面留下错误原因，不显示成「商城空」', async () => {

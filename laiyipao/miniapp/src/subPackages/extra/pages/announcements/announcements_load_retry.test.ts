@@ -16,6 +16,8 @@ import { installUniMock } from '@/test/uni-mock'
 
 vi.mock('@/api/client', () => ({
   fetchAnnouncements: vi.fn(),
+  // 公告页现使用 estimateServerNowMs，store 初始化需要该导出。
+  onAuthFailure: vi.fn(() => () => {}),
 }))
 
 import * as api from '@/api/client'

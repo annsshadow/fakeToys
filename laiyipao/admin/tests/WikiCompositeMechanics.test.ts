@@ -63,7 +63,7 @@ describe("R36 wiki composite skills mechanics contract", () => {
     expect(generated).toContain("export interface SeedSkill")
     expect(generated).toContain("kind: string")
     for (const f of ["base_damage: number", "heat_cost: number", "cooldown_ms: number", "pierce: number", "aoe_radius: number", "apply_stacks: number", "chain: number", "unlock_level: number"]) expect(generated).toContain(f)
-    for (const s of ["const evasiveCapable = s.aoeRadius > 0 || s.pierce > 0", "pierceLeft: s.pierce + this.buffs.pierceBonus", "chainLeft: s.chain + this.buffs.chainBonus", "aoeRadius: s.aoeRadius + this.buffs.aoeBonus"]) expect(engine).toContain(s)
+    for (const s of ["const evasiveCapable = s.aoeRadius > 0 || s.pierce > 0", "pierceLeft: s.pierce + this.buffs.pierceBonus", "chainLeft: s.chain + this.buffs.chainBonus", "aoeRadius: s.aoeRadius + Math.trunc((s.aoeRadius * this.buffs.aoeBonus) / 100)"]) expect(engine).toContain(s)
     expect(wiki).toContain("api.get<ConfigResp>('/config', { auth: false })")
   })
 

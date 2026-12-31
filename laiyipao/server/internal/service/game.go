@@ -1146,6 +1146,7 @@ func computeRating(build map[string]any, masteryPoints int) domain.BuildRating {
 		}
 		if eff, err := domain.EvaluateMastery(allMasteryNodes(), selected, masteryPoints); err == nil {
 			in.ReactionMultBonus = eff.ReactionMultBonus
+			in.ReactionMultNodes = eff.ReactionMultNodes
 			in.CritBonus = eff.CritBonus
 			in.ElementCapBonus = eff.ElementCapBonus
 			in.ArmorBonus = eff.ArmorBonus

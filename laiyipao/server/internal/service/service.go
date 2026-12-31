@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"math"
 	"os"
 	"slices"
@@ -1750,16 +1751,24 @@ func (s *Service) gameConfig(ctx context.Context) GameConfig {
 		seasonKey = fmt.Sprintf("%d|%s|%s|%s|%s", season.ID, season.Code, season.Name,
 			season.StartsOn.Format("2006-01-02"), season.EndsOn.Format("2006-01-02"))
 	}
+	// #773：技能 name/descr 可由后台改表，但 /config 原本只用静态生成器且 version 不变。
+	// 这里叠加 DB 文案，并把技能文案指纹纳入 memo key/version 输入，保证修改后客户端能感知。
+	skills, composites, skillDocKey := s.loadSkillDocOverlay(ctx, base.Skills, base.Composite)
+
 	// 关卡快照代次不变 ⇒ 摘要与内容版本都不变，直接复用上次结果。
 	s.configMemo.mu.Lock()
-	if s.configMemo.valid && s.configMemo.gen == gen && s.configMemo.seasonKey == seasonKey {
+	if s.configMemo.valid && s.configMemo.gen == gen && s.configMemo.seasonKey == seasonKey && s.configMemo.skillDocKey == skillDocKey {
 		base.Levels = s.configMemo.levels
+		base.Skills = s.configMemo.skills
+		base.Composite = s.configMemo.composite
 		base.Version = s.configMemo.version
 		s.configMemo.mu.Unlock()
 		return base
 	}
 	s.configMemo.mu.Unlock()
 
+	base.Skills = skills
+	base.Composite = composites
 	// 关卡内容进入版本哈希：运营改表后 version 变化，客户端按 if_version
 	// 能拿到新的 /config；哈希本身仍排除 version/server_time 两个易变字段。
 	// ⚠️ staticConfig() 自带一份旧的 content hash；configVersionHash 的契约是
@@ -1772,12 +1781,70 @@ func (s *Service) gameConfig(ctx context.Context) GameConfig {
 	s.configMemo.valid = true
 	s.configMemo.gen = gen
 	s.configMemo.seasonKey = seasonKey
+	s.configMemo.skillDocKey = skillDocKey
 	s.configMemo.levels = base.Levels
+	s.configMemo.skills = base.Skills
+	s.configMemo.composite = base.Composite
 	s.configMemo.version = version
 	s.configMemo.mu.Unlock()
 
 	base.Version = version
 	return base
+}
+
+func (s *Service) loadSkillDocOverlay(ctx context.Context, baseSkills, baseComposite []domain.SeedSkill) ([]domain.SeedSkill, []domain.SeedSkill, string) {
+	type skillDoc struct {
+		name  string
+		descr string
+	}
+	docs := map[int]skillDoc{}
+	// 无 DB 的纯静态配置 Service（如 /config 压缩单测）不得因读技能文案而崩溃。
+	if s.pool == nil || s.pool.Raw() == nil {
+		return baseSkills, baseComposite, ""
+	}
+	rows, err := s.pool.Query(ctx, `SELECT id, name, descr FROM skills`)
+	if err != nil {
+		return baseSkills, baseComposite, ""
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int
+		var name, descr string
+		if err := rows.Scan(&id, &name, &descr); err != nil {
+			return baseSkills, baseComposite, ""
+		}
+		docs[id] = skillDoc{name: name, descr: descr}
+	}
+	if rows.Err() != nil {
+		return baseSkills, baseComposite, ""
+	}
+	if len(docs) == 0 {
+		return baseSkills, baseComposite, ""
+	}
+	apply := func(in []domain.SeedSkill) []domain.SeedSkill {
+		out := append([]domain.SeedSkill(nil), in...)
+		for i := range out {
+			if d, ok := docs[out[i].ID]; ok {
+				out[i].Name = d.name
+				out[i].Descr = d.descr
+			}
+		}
+		return out
+	}
+	outSkills := apply(baseSkills)
+	outComposite := apply(baseComposite)
+	// 指纹只包含可被后台改动的 name/descr（按 id 排序），避免把整份静态配置重复哈希。
+	ids := make([]int, 0, len(docs))
+	for id := range docs {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	h := fnv.New64a()
+	for _, id := range ids {
+		d := docs[id]
+		fmt.Fprintf(h, "%d\x00%s\x00%s\x00", id, d.name, d.descr)
+	}
+	return outSkills, outComposite, fmt.Sprintf("%x", h.Sum64())
 }
 
 // gameConfigMemo 是 gameConfig 的记忆化槽位（零值可用）。
@@ -1787,9 +1854,13 @@ type gameConfigMemo struct {
 	valid bool
 	gen   uint64
 	// seasonKey 是赛季静态信息的指纹：赛季改了也要重算版本（gen 只看关卡）。
-	seasonKey string
-	levels    []domain.LevelSummary
-	version   string
+	seasonKey  string
+	// skillDocKey 是 DB skills.name/descr 的指纹：后台改技能文案后 /config 版本必须变化（#773）。
+	skillDocKey string
+	levels     []domain.LevelSummary
+	skills     []domain.SeedSkill
+	composite  []domain.SeedSkill
+	version    string
 }
 
 // staticConfig 是 /config 的静态部分，进程内只组装一次。

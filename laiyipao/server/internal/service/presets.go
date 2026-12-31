@@ -57,7 +57,8 @@ func lockUserForBuildWrite(ctx context.Context, tx pgx.Tx, userID int64) error {
 
 // PresetSlots 是一份阵型预设的完整构筑快照（应用时客户端逐项消费）。
 type PresetSlots struct {
-	// Skills 是已出战技能 id，按槽位升序（0..MaxActiveSlots-1）。
+	// Skills 按槽位下标存放技能 id，0 表示该槽为空；数组长度延伸到最后一个非空槽，
+	// 以便「应用预设」把 slots.skills 原样交回 SaveLoadout 时保留真实槽位。
 	Skills []int `json:"skills"`
 	// Equipment 是已装配装备 id，按槽位升序。
 	Equipment []int `json:"equipment"`
@@ -80,20 +81,29 @@ const maxPresetsPerUser = 20
 // currentPresetSlots 读取玩家当前构筑（技能槽/已装备/已佩戴宝石）。
 // 三个查询各自 fail-loud；顺序固定为 技能 → 装备 → 宝石。
 func (s *Service) currentPresetSlots(ctx context.Context, userID int64) (PresetSlots, error) {
-	var out PresetSlots
+	// 空槽位序列化为 [] 而非 null，避免客户端读 .length 崩溃。
+	out := PresetSlots{Skills: []int{}}
 
 	rows, err := s.pool.Query(ctx,
-		`SELECT skill_id FROM user_skill_slots WHERE user_id = $1 ORDER BY slot`, userID)
+		`SELECT slot, skill_id FROM user_skill_slots WHERE user_id = $1 ORDER BY slot`, userID)
 	if err != nil {
 		return out, fmt.Errorf("load preset skills: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id int
-		if err := rows.Scan(&id); err != nil {
+		var slot, id int
+		if err := rows.Scan(&slot, &id); err != nil {
 			return out, fmt.Errorf("scan preset skills: %w", err)
 		}
-		out.Skills = append(out.Skills, id)
+		if slot < 0 || slot >= MaxActiveSlots || id <= 0 {
+			return out, fmt.Errorf("%w: 非法的技能槽位 %d -> 技能 %d", ErrBadInput, slot, id)
+		}
+		if slot >= len(out.Skills) {
+			padded := make([]int, slot+1)
+			copy(padded, out.Skills)
+			out.Skills = padded
+		}
+		out.Skills[slot] = id
 	}
 	if err := rows.Err(); err != nil {
 		return out, fmt.Errorf("iterate preset skills: %w", err)

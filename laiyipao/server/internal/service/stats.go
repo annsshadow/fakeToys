@@ -1230,7 +1230,7 @@ func (s *Service) AdminListBattles(ctx context.Context, userID int64, levelID in
 	//
 	// 保留这条注释而不是删掉：下一个人很可能也会认为这里有坑，
 	// 然后为了「修」它而改动别的地方。
-	where := `($1 = 0 OR br.user_id = $1) AND ($2 = 0 OR br.level_id = $2)`
+	where := `($1::bigint = 0 OR br.user_id = $1) AND ($2::bigint = 0 OR br.level_id = $2)`
 	if onlyMismatched {
 		where += ` AND COALESCE(v.mismatched, 0) > 0`
 	}
@@ -1256,7 +1256,7 @@ func (s *Service) AdminListBattles(ctx context.Context, userID int64, levelID in
 		countArgs = append(countArgs, result)
 		listArgs = append(listArgs, result)
 	}
-	countWhere := strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(where, "$5", "$3"), "$6", "$4"), "$7", "$5")
+	countWhere := strings.NewReplacer("$5::timestamptz", "$3::timestamptz", "$6::timestamptz", "$4::timestamptz", "$7", "$5", "$5", "$3", "$6", "$4").Replace(where)
 	// R77：cursor 只进列表 WHERE（不进 COUNT），占位符取参数表下一位。
 	cursorPH := fmt.Sprintf("$%d", len(listArgs)+1)
 	listWhere := where + fmt.Sprintf(` AND (%s = 0 OR br.id < %s)`, cursorPH, cursorPH)
@@ -1386,7 +1386,7 @@ func (s *Service) AdminExportBattles(ctx context.Context, userID int64, levelID 
 	) v ON v.battle_id = br.id`
 	}
 
-	where := `($1 = 0 OR br.user_id = $1) AND ($2 = 0 OR br.level_id = $2)`
+	where := `($1::bigint = 0 OR br.user_id = $1) AND ($2::bigint = 0 OR br.level_id = $2)`
 	args := []any{userID, levelID}
 	if onlyMismatched {
 		where += ` AND COALESCE(v.mismatched, 0) > 0`

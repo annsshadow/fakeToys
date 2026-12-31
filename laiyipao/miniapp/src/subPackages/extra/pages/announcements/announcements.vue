@@ -123,7 +123,11 @@
 import { ref, computed, onMounted } from 'vue'
 import * as api from '@/api/client'
 import type { Announcement } from '@/api/client'
+import { useGameStore } from '@/store/game'
 import LoadErrorCard from '@/components/LoadErrorCard.vue'
+
+// #555：published_at 是服务端绝对时间，口径必须基于服务端时钟基准，而非本地时钟。
+const store = useGameStore()
 
 const items = ref<Announcement[]>([])
 const loading = ref(false)
@@ -167,7 +171,7 @@ const filteredItems = computed(() => {
   let list = items.value
   if (annFilter.value !== 'all') {
     const days = annFilter.value === '7d' ? 7 : 30
-    const cutoff = Date.now() - days * 86400000
+    const cutoff = store.estimateServerNowMs() - days * 86400000
     list = list.filter((a) => {
       const t = a.published_at ? new Date(a.published_at).getTime() : 0
       return t >= cutoff
@@ -205,14 +209,14 @@ function formatDate(iso: string | null): string {
 
 /** R5：近 7 日公告数与摘要，全部来自已拉取的 items / groupedByMonth。 */
 const r5AnnRecent7 = computed(() => {
-  const cutoff = Date.now() - 7 * 86400000
+  const cutoff = store.estimateServerNowMs() - 7 * 86400000
   return items.value.filter((a) => {
     const t = a.published_at ? new Date(a.published_at).getTime() : 0
     return t >= cutoff
   }).length
 })
 const r5AnnThisMonth = computed(() => {
-  const cur = monthKey(new Date().toISOString())
+  const cur = monthKey(new Date(store.estimateServerNowMs()).toISOString())
   return items.value.filter((a) => monthKey(a.published_at) === cur).length
 })
 const r5AiAnn = computed(() => {

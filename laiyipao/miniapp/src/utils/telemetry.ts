@@ -64,7 +64,23 @@ const DENIED_KEY_FRAGMENTS = [
 
 const MAX_QUEUE = 200
 const MAX_BATCH = 50
+/** 属性值字节预算（UTF-8 字节，与服务端 telemetry.go 的 64 字节截断一致）。 */
 const MAX_VALUE_LEN = 64
+const utf8Encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null
+const utf8Decoder = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8') : null
+
+/**
+ * 按 UTF-8 字节预算截断且不切开码点（对应服务端 !utf8.RuneStart(v[cut]) 回退）。
+ * 无 TextEncoder/TextDecoder 的环境退化为按码元截取，保证不崩。
+ */
+function truncateUtf8Bytes(v: string, maxBytes: number): string {
+  if (!utf8Encoder || !utf8Decoder) return v.slice(0, maxBytes)
+  const bytes = utf8Encoder.encode(v)
+  if (bytes.length <= maxBytes) return v
+  let cut = maxBytes
+  while (cut > 0 && (bytes[cut] & 0xc0) === 0x80) cut--
+  return utf8Decoder.decode(bytes.subarray(0, cut))
+}
 const STORAGE_KEY = 'lyp_events_q'
 
 export interface TelemetryEvent {
@@ -96,7 +112,7 @@ function sanitizeProps(name: TelemetryEventName, input: Record<string, unknown>)
     if (DENIED_KEY_FRAGMENTS.some((frag) => lower.includes(frag))) continue
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') continue
     const v = String(value)
-    out[key] = v.length > MAX_VALUE_LEN ? v.slice(0, MAX_VALUE_LEN) : v
+    out[key] = truncateUtf8Bytes(v, MAX_VALUE_LEN)
   }
   return out
 }

@@ -48,31 +48,86 @@ function dayText(rfc3339: string): string {
   return rfc3339 ? rfc3339.slice(0, 10) : '—'
 }
 
-async function load() {
-  loading.value = true
-  loadError.value = ''
-  try {
-    const res = await fetchSeasons()
-    rows.value = Array.isArray(res.items) ? res.items : []
-  } catch (e) {
-    loadError.value = (e as Error).message
-    ElMessage.error(`赛季加载失败：${(e as Error).message}`)
-  } finally {
-    loading.value = false
-  }
-}
-
 /** 每行的改期草稿：starts_on / ends_on 都是 YYYY-MM-DD。 */
 interface Draft {
   starts_on: string
   ends_on: string
 }
 const drafts = ref<Record<number, Draft>>({})
+// 草稿对应的服务端基线：用来判断本地是否改过，以及只提交变动的字段。
+const draftBases = ref<Record<number, Draft>>({})
+
+function serverDraft(row: SeasonView): Draft {
+  return { starts_on: dayText(row.starts_on), ends_on: dayText(row.ends_on) }
+}
+
+function sameDraft(a: Draft, b: Draft): boolean {
+  return a.starts_on === b.starts_on && a.ends_on === b.ends_on
+}
+
 function draftFor(row: SeasonView): Draft {
   if (!drafts.value[row.id]) {
-    drafts.value[row.id] = { starts_on: dayText(row.starts_on), ends_on: dayText(row.ends_on) }
+    const base = serverDraft(row)
+    drafts.value[row.id] = { ...base }
+    draftBases.value[row.id] = base
   }
   return drafts.value[row.id]!
+}
+
+/**
+ * 列表刷新后对齐草稿：
+ * - 未编辑的草稿（等于旧基线）或本地值已与新服务端一致：重建为新服务端值；
+ * - 本地已编辑且服务端基线未变：保留本地输入；
+ * - 本地已编辑但服务端基线已变：更新基线并提示冲突，保存时只提交相对最新基线变动的字段。
+ */
+function syncDrafts(nextRows: SeasonView[]) {
+  const nextIds = new Set(nextRows.map((r) => r.id))
+  for (const id of Object.keys(drafts.value)) {
+    if (!nextIds.has(Number(id))) {
+      delete drafts.value[Number(id)]
+      delete draftBases.value[Number(id)]
+    }
+  }
+  for (const row of nextRows) {
+    const base = serverDraft(row)
+    const prevDraft = drafts.value[row.id]
+    const prevBase = draftBases.value[row.id]
+    if (!prevDraft || !prevBase || sameDraft(prevDraft, prevBase) || sameDraft(prevDraft, base)) {
+      drafts.value[row.id] = { ...base }
+      draftBases.value[row.id] = base
+      continue
+    }
+    if (!sameDraft(prevBase, base)) {
+      // 冲突：未在本地改过的一端采用最新服务端值，本地改过的一端保留输入，提示核对后再保存。
+      drafts.value[row.id] = {
+        starts_on: prevDraft.starts_on === prevBase.starts_on ? base.starts_on : prevDraft.starts_on,
+        ends_on: prevDraft.ends_on === prevBase.ends_on ? base.ends_on : prevDraft.ends_on,
+      }
+      draftBases.value[row.id] = base
+      ElMessage.warning(`赛季「${row.name}」已被其他人修改，已保留你的本地输入，请核对后再保存`)
+    }
+  }
+}
+
+// 列表请求序号守卫：只认最后发起的一次加载，旧响应（成功/失败）不得覆盖新状态。
+let loadSeq = 0
+async function load() {
+  const seq = ++loadSeq
+  loading.value = true
+  loadError.value = ''
+  try {
+    const res = await fetchSeasons()
+    if (seq !== loadSeq) return
+    const nextRows = Array.isArray(res.items) ? res.items : []
+    rows.value = nextRows
+    syncDrafts(nextRows)
+  } catch (e) {
+    if (seq !== loadSeq) return
+    loadError.value = (e as Error).message
+    ElMessage.error(`赛季加载失败：${(e as Error).message}`)
+  } finally {
+    if (seq === loadSeq) loading.value = false
+  }
 }
 
 /**
@@ -107,6 +162,7 @@ async function saveDates(row: SeasonView) {
     ElMessage.error(orderError)
     return
   }
+  // 草稿已在刷新/冲突时按最新服务端基线对齐，直接提交两端日期不会用旧值覆盖另一端。
   await applyPatch(
     row,
     { starts_on: d.starts_on, ends_on: d.ends_on },

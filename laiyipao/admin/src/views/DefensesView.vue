@@ -9,7 +9,7 @@ import { fetchDefenses, fetchAdminDefenseChallenges, exportDefenseChallengesCsv,
 import { exportDateLabel, fmtTime } from '@/utils/format'
 import { cappedTotal } from '@/utils/offsetPager'
 import AiInsightCard from "@/components/AiInsightCard.vue"
-import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation } from '@/utils/recommendation'
+import { fetchAdminRecommendation, insightFromRecommendation, buildLocalRecommendation, isShieldActive } from '@/utils/recommendation'
 import type { AiInsight } from '@/utils/aiInsight'
 import { useAdminRole } from '@/utils/adminRole'
 
@@ -191,7 +191,7 @@ function shieldRemainText(r: AdminDefenseView): string {
 
 function shieldTagType(r: AdminDefenseView): 'success' | 'info' | 'danger' {
   if (!r.shielded_until) return 'info'
-  return new Date(r.shielded_until).getTime() > Date.now() ? 'success' : 'danger'
+  return isShieldActive(r.shielded_until) ? 'success' : 'danger'
 }
 
 const PAGE_SIZE = 50
@@ -219,10 +219,14 @@ async function load() {
     if (seq !== loadSeq) return
     rows.value = res.items
     total.value = res.total
-    // R6：推荐接口锦上添花，未上线/失败都不影响防线列表
+    // R6：推荐接口锦上添花，未上线/失败都不影响防线列表。
+    // 推荐响应写入前同样校验本轮序号：旧轮次的成功/失败都不得覆盖或清空最新卡片。
+    let nextInsight: AiInsight | null = null
     try {
-      recInsight.value = insightFromRecommendation(await fetchAdminRecommendation('defenses'), aiInsight.value)
-    } catch { recInsight.value = null }
+      nextInsight = insightFromRecommendation(await fetchAdminRecommendation('defenses'), aiInsight.value)
+    } catch { nextInsight = null }
+    if (seq !== loadSeq) return
+    recInsight.value = nextInsight
   } catch (e) {
     if (seq !== loadSeq) return
     loadError.value = (e as Error).message

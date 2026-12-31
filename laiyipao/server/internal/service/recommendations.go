@@ -239,34 +239,51 @@ func (s *Service) recImpactCTA(ctx context.Context, userID int64, build map[stri
 			bonus[eq.ID], slot[eq.ID], unlock[eq.ID], name[eq.ID] = eq.BaseBonusPct, eq.Slot, eq.UnlockLevel, eq.Name
 		}
 		on := map[int]bool{}
-		replacedID, replacedBonus := 0, int64(0)
 		for _, id := range equipped {
 			on[id] = true
-			if _, ok := bonus[id]; !ok {
+		}
+		// #768：先找可替换候选（任意槽位，已拥有且未装备，满足元素/解锁条件），再选收益最大的被替换装备。
+		type equipPick struct {
+			candidateID, replacedID int
+			candidateBonus, replacedBonus int64
+			candidateName, replacedName string
+		}
+		var best *equipPick
+		for _, eq := range cfg.Equipment {
+			if on[eq.ID] || eq.UnlockLevel > maxStage || !owned[eq.ID] {
 				continue
 			}
-			if replacedID == 0 || bonus[id] < replacedBonus || (bonus[id] == replacedBonus && id < replacedID) {
-				replacedID, replacedBonus = id, bonus[id]
-			}
-		}
-		if replacedID == 0 {
-			return nil, ""
-		}
-		for _, eq := range cfg.Equipment {
 			if element != "" && string(eq.Element) != element {
 				continue
 			}
-			if on[eq.ID] || eq.Slot != slot[replacedID] || eq.UnlockLevel > maxStage || eq.BaseBonusPct <= replacedBonus {
+			repID, repBonus, repName := 0, int64(0), ""
+			for _, id := range equipped {
+				if !on[id] {
+					continue
+				}
+				if slot[id] != eq.Slot || bonus[id] >= eq.BaseBonusPct {
+					continue
+				}
+				if repID == 0 || bonus[id] < repBonus || (bonus[id] == repBonus && id < repID) {
+					repID, repBonus, repName = id, bonus[id], name[id]
+				}
+			}
+			if repID == 0 {
 				continue
 			}
-			if !owned[eq.ID] {
-				continue
+			gain := eq.BaseBonusPct - repBonus
+			pick := equipPick{candidateID: eq.ID, replacedID: repID, candidateBonus: eq.BaseBonusPct, replacedBonus: repBonus, candidateName: eq.Name, replacedName: repName}
+			if best == nil || gain > (best.candidateBonus-best.replacedBonus) || (gain == (best.candidateBonus-best.replacedBonus) && (pick.candidateID < best.candidateID || (pick.candidateID == best.candidateID && pick.replacedID < best.replacedID))) {
+				b := pick
+				best = &b
 			}
-			return map[string]any{"id": eq.ID, "replace": replacedID},
-				fmt.Sprintf("候选 %s(id=%d) 已在你的已拥有装备中，同槽加成 %d‰，高于当前 %s(id=%d) 的 %d‰（配置版本 %s）",
-					eq.Name, eq.ID, eq.BaseBonusPct, name[replacedID], replacedID, replacedBonus, cfg.Version)
 		}
-		return nil, fmt.Sprintf("已拥有装备里没有同槽且加成高于当前 %s(id=%d) 的候选，未给出替换 id", name[replacedID], replacedID)
+		if best != nil {
+			return map[string]any{"id": best.candidateID, "replace": best.replacedID},
+				fmt.Sprintf("候选 %s(id=%d) 已在你的已拥有装备中，同槽加成 %d‰，高于当前 %s(id=%d) 的 %d‰（配置版本 %s）",
+					best.candidateName, best.candidateID, best.candidateBonus, best.replacedName, best.replacedID, best.replacedBonus, cfg.Version)
+		}
+		return nil, "已拥有装备里没有同槽且加成高于当前装备的候选，未给出替换 id"
 	}
 	return nil, ""
 }
@@ -383,8 +400,8 @@ func (s *Service) UserRecommendations(ctx context.Context, userID int64, rawCont
 		avgWaves = float64(st.Waves) / float64(st.Count)
 	}
 	resp.Evidence = append(resp.Evidence,
-		RecEvidence{Metric: "近 7 场胜率", Value: winRate, Unit: "%", Source: "battles", Window: "7d"},
-		RecEvidence{Metric: "近 7 场平均星级", Value: avgStars, Unit: "star", Source: "battles", Window: "7d"},
+		RecEvidence{Metric: "近 7 天胜率", Value: winRate, Unit: "%", Source: "battles", Window: "7d"},
+		RecEvidence{Metric: "近 7 天平均星级", Value: avgStars, Unit: "star", Source: "battles", Window: "7d"},
 		RecEvidence{Metric: "构筑评分", Value: float64(rating.Total), Unit: "point", Source: "profile", Window: "profile"},
 		RecEvidence{Metric: "元素反应触发数", Value: float64(st.Reactions), Unit: "count", Source: "battles", Window: "7d"},
 	)
@@ -404,11 +421,11 @@ func (s *Service) UserRecommendations(ctx context.Context, userID int64, rawCont
 	switch contextName {
 	case "home":
 		resp.Insights = append(resp.Insights, recInsight(
-			"home-form", "近 7 场胜率 "+winText+"%，平均 "+starText+" 星", "/pages/stage/stage", "去看关卡",
+			"home-form", "近 7 天胜率 "+winText+"%，平均 "+starText+" 星", "/pages/stage/stage", "去看关卡",
 			[]string{fmt.Sprintf("近 7 天共 %d 场战斗", st.Count), fmt.Sprintf("胜率 %s%% 来自 battle_records.result", winText)},
 			map[string]any{"context": "stage"}))
 	case "equipment":
-		headline := fmt.Sprintf("当前装备协同 %d/18，专精已投入 %d 点", rating.EquipmentSynergy, rating.MasteryDone)
+		headline := fmt.Sprintf("当前装备协同 %d/18，专精已投入 %d 点", rating.EquipmentSynergy, rating.MasteryPicked)
 		if weakness != "" {
 			headline = "构筑短板「" + weakness + "」：优先调整装备与专精"
 		}
@@ -443,14 +460,14 @@ func (s *Service) UserRecommendations(ctx context.Context, userID int64, rawCont
 			params[k] = v
 		}
 		resp.Insights = append(resp.Insights, recInsight(
-			"skill-tempo", "近 7 场场均击杀 "+fmt.Sprintf("%.1f", float64(st.Kills)/float64(st.Count))+"，平均推进到第 "+waveText+" 波", "/pages/skills/skills", "调整技能", basis, params))
+			"skill-tempo", "近 7 天场均击杀 "+fmt.Sprintf("%.1f", float64(st.Kills)/float64(st.Count))+"，平均推进到第 "+waveText+" 波", "/pages/skills/skills", "调整技能", basis, params))
 	case "stage":
 		failText := "0"
 		if st.Losses > 0 {
 			failText = fmt.Sprintf("%.1f", float64(st.FailWaves)/float64(st.Losses)*10/10)
 		}
 		resp.Insights = append(resp.Insights, recInsight(
-			"stage-difficulty", "近 7 场胜率 "+winText+"%，失败平均到第 "+failText+" 波", "/pages/stage/stage", "选择关卡",
+			"stage-difficulty", "近 7 天胜率 "+winText+"%，失败平均到第 "+failText+" 波", "/pages/stage/stage", "选择关卡",
 			[]string{fmt.Sprintf("失败波次来自 battle_records.wave_reached（%d 场失败）", st.Losses), fmt.Sprintf("当前最高关卡 %d", maxStage)},
 			map[string]any{"max_stage": maxStage}))
 	case "bag":
@@ -478,7 +495,7 @@ func (s *Service) UserRecommendations(ctx context.Context, userID int64, rawCont
 		}
 		resp.Insights = append(resp.Insights, recInsight(
 			"shop-gap", headline, "/pages/shop/shop", "去商店",
-			[]string{fmt.Sprintf("近 7 场胜率 %s%%，平均 %s 星", winText, starText), fmt.Sprintf("评分 %d 来自 /me 构筑快照", rating.Total)},
+			[]string{fmt.Sprintf("近 7 天胜率 %s%%，平均 %s 星", winText, starText), fmt.Sprintf("评分 %d 来自 /me 构筑快照", rating.Total)},
 			map[string]any{"context": "shop"}))
 	}
 	if len(resp.Insights) == 0 {

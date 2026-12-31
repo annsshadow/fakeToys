@@ -6,8 +6,8 @@
 // 不写第二套；AI 结论由公开 /config 的 composite_skills 确定性聚合。
 // 诚实边界：这些只是配置基值展示，不参与结算 / replay_hash / score。
 
+import { MECHANISM_EMPTY } from "@/enemyMechanicsText";
 import {
-  MECHANISM_EMPTY,
   kindText,
   type SkillMechanicsRow,
 } from "@/skillMechanicsText";

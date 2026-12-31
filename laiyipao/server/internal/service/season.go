@@ -123,9 +123,13 @@ func (s *Service) seasonsForTx(ctx context.Context, tx pgx.Tx, now time.Time) ([
 	if !s.Cfg().SeasonEnabled {
 		return nil, nil
 	}
-	if v, ok := s.seasonCache.get(now, s.Cfg().TasksCacheTTL); ok {
+	ttl := s.Cfg().TasksCacheTTL
+	if v, ok := s.seasonCache.get(now, ttl); ok {
 		return v, nil
 	}
+	// #744：记录 gen，避免 tx 读取与后台 AdminUpdateSeason 的 flush 并发时，
+	// 旧事务把已失效的赛季配置写回缓存（绕过 getOrLoad 的 gen 保护）。
+	gen := s.seasonCache.snapshotGen()
 	rows, err := tx.Query(ctx, seasonSelect)
 	if err != nil {
 		return nil, fmt.Errorf("load seasons: %w", err)
@@ -134,7 +138,7 @@ func (s *Service) seasonsForTx(ctx context.Context, tx pgx.Tx, now time.Time) ([
 	if err != nil {
 		return nil, err
 	}
-	s.seasonCache.put(out, now)
+	s.seasonCache.putIfGen(out, now, gen)
 	return out, nil
 }
 

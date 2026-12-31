@@ -154,12 +154,20 @@ func (s *Service) ResetMastery(ctx context.Context, userID int64) (int, error) {
 			return fmt.Errorf("clear mastery nodes: %w", err)
 		}
 		cleared = int(tag.RowsAffected())
+		// 清空 extra_slot 节点后专精额外槽位归零，裁掉超出基础预算的技能槽；
+		// 否则重铸后玩家仍占着 6+ 个槽位，开战时 checkSlotBudget 直接拒绝。
+		trimTag, err := tx.Exec(ctx,
+			`DELETE FROM user_skill_slots WHERE user_id = $1 AND slot >= $2`, userID, domain.BaseSkillSlots)
+		if err != nil {
+			return fmt.Errorf("trim skill slots: %w", err)
+		}
+		trimmedSlots := int(trimTag.RowsAffected())
 		// 审计：与 SaveLoadout 同一模式（admin_id=NULL，detail 是 JSONB）。
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO admin_audit_logs (admin_id, username, action, target, detail)
 			 VALUES (NULL, $1, $2, $3, $4)`,
 			fmt.Sprintf("user#%d", userID), "mastery_reset",
-			fmt.Sprintf("user#%d", userID), fmt.Sprintf("{\"cleared\":%d}", cleared)); err != nil {
+			fmt.Sprintf("user#%d", userID), fmt.Sprintf("{\"cleared\":%d,\"trimmed_slots\":%d}", cleared, trimmedSlots)); err != nil {
 			return fmt.Errorf("audit log: %w", err)
 		}
 		return nil
@@ -571,6 +579,20 @@ func (s *Service) ListDefenses(ctx context.Context, userID int64) (mine *Defense
 //
 // `ChallengeDefense` 仍走 `dailyChallengeCountersTx` 在建行语义下
 // 确保行存在（那里是 UPSERT，理由见函数头）。读路径改为行不存在即 0。
+// DailyChallengeAttempts 返回玩家今日已用/剩余防线挑战次数（纯读，不写库）。
+// 供 GET /api/v1/defenses 顶层展示，未布置防线的玩家也能看到真实额度。
+func (s *Service) DailyChallengeAttempts(ctx context.Context, userID int64) (used, remaining int, err error) {
+	attempts, _, err := s.dailyChallengeCounters(ctx, userID)
+	if err != nil {
+		return 0, 0, err
+	}
+	remaining = DefenseAttemptLimit - attempts
+	if remaining < 0 {
+		remaining = 0
+	}
+	return attempts, remaining, nil
+}
+
 func (s *Service) dailyChallengeCounters(ctx context.Context, userID int64) (attempts, stolen int, err error) {
 	// ⚠️ 第 98 轮：`challenge_date` 由 **Go** 决定，与每日任务 / 签到 / 商城同一个口径。
 	//
@@ -680,11 +702,12 @@ func (s *Service) validateDefenseOwnership(ctx context.Context, userID int64, in
 func (s *Service) requireAllOwned(
 	ctx context.Context, userID int64, table, column string, ids []int, missingFmt string,
 ) error {
-	wanted := make([]int32, 0, len(ids))
+	wanted := make([]int64, 0, len(ids))
 	for _, id := range ids {
-		if id > 0 {
-			wanted = append(wanted, int32(id))
+		if id <= 0 {
+			continue
 		}
+		wanted = append(wanted, int64(id))
 	}
 	if len(wanted) == 0 {
 		return nil
@@ -697,9 +720,9 @@ func (s *Service) requireAllOwned(
 	}
 	defer rows.Close()
 
-	owned := make(map[int32]struct{}, len(wanted))
+	owned := make(map[int64]struct{}, len(wanted))
 	for rows.Next() {
-		var id int32
+		var id int64
 		if err := rows.Scan(&id); err != nil {
 			return err
 		}
@@ -777,6 +800,7 @@ func (s *Service) SaveDefense(ctx context.Context, userID int64, in SaveDefenseI
 	// 根本不填这个字段（请求 shield_hours=24，响应却没有 shielded_until），
 	// 前端无法确认护盾是否生效。这里读回库值再回填。
 	var storedShieldedUntil *time.Time
+	var wins, losses int
 	err = s.DB.Tx(ctx, func(tx txType) error {
 		// 一个玩家一条防线，defenses.owner_id 建了唯一索引，用 upsert
 		if err := tx.QueryRow(ctx, `
@@ -788,9 +812,9 @@ func (s *Service) SaveDefense(ctx context.Context, userID int64, in SaveDefenseI
 			  element_coverage = EXCLUDED.element_coverage, mastery_done = EXCLUDED.mastery_done,
 			  snapshot = EXCLUDED.snapshot, snapshot_hash = EXCLUDED.snapshot_hash,
 			  shielded_until = EXCLUDED.shielded_until, updated_at = now()
-			RETURNING id, shielded_until`,
+			RETURNING id, wins, losses, shielded_until`,
 			userID, in.Name, power, rating.ElementCoverage, rating.MasteryDone,
-			snapshotRaw, hash, shielded).Scan(&id, &storedShieldedUntil); err != nil {
+			snapshotRaw, hash, shielded).Scan(&id, &wins, &losses, &storedShieldedUntil); err != nil {
 			return fmt.Errorf("save defense: %w", err)
 		}
 
@@ -816,6 +840,7 @@ func (s *Service) SaveDefense(ctx context.Context, userID int64, in SaveDefenseI
 	return DefenseView{
 		ID: id, OwnerID: userID, Name: in.Name, Power: power,
 		ElementCoverage: rating.ElementCoverage, MasteryDone: rating.MasteryDone,
+		Wins:          wins, Losses: losses,
 		ShieldedUntil: storedShieldedUntil,
 		Snapshot:      snapshot, SnapshotHash: hash,
 	}, nil
@@ -1157,26 +1182,22 @@ func (s *Service) ChallengeDefense(ctx context.Context, userID, defenseID int64,
 					}
 				}
 			}
-			// ⚠️ 必须带 `AND owner_id = $2`。
-			// 上面刚用 `SELECT owner_id … WHERE id = $1` 取过归属（紧接着
-			// 做 `ownerID == userID` 与护盾判定），所以当前**不是**可
-			// 利用的越权。但写成只有 `id` 的形式意味着：这条语句自己
-			// 不保证「改的是被挑战者的防线行」—— 一旦有人给它加第二个
-			// 调用点，或上面那段归属判定被挪走/短路，它就变成直接 IDOR。
-			// 归属守卫（ownership_scan_test.go）现在也覆盖 UPDATE，会盯着这里。
-			if _, err := tx.Exec(ctx,
-				`UPDATE defenses SET wins = wins + 1 WHERE id = $1 AND owner_id = $2`,
-				defenseID, ownerID); err != nil {
-				return err
-			}
 			// 记录被偷
 			if _, err := tx.Exec(ctx, `
 				UPDATE user_daily_challenges SET stolen_times = stolen_times + 1
 				 WHERE user_id = $1 AND challenge_date = $2`, ownerID, today); err != nil {
 				return err
 			}
-		} else if !in.Won {
-			// wins / losses 成对出现，两处都带 owner_id（理由见上方 wins 那段注释）。
+		}
+		// 胜负战绩与「能否偷钱」独立：被偷满每日上限后挑战者赢了，
+		// 防线仍应记 1 胜；wins / losses 两处都带 owner_id 防 IDOR。
+		if in.Won {
+			if _, err := tx.Exec(ctx,
+				`UPDATE defenses SET wins = wins + 1 WHERE id = $1 AND owner_id = $2`,
+				defenseID, ownerID); err != nil {
+				return err
+			}
+		} else {
 			if _, err := tx.Exec(ctx,
 				`UPDATE defenses SET losses = losses + 1 WHERE id = $1 AND owner_id = $2`,
 				defenseID, ownerID); err != nil {
@@ -1195,11 +1216,15 @@ func (s *Service) ChallengeDefense(ctx context.Context, userID, defenseID int64,
 		if err != nil {
 			return err
 		}
+		stolenJSON, err := json.Marshal(stolen)
+		if err != nil {
+			return fmt.Errorf("marshal stolen loot: %w", err)
+		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO defense_challenges (defense_id, challenger_id, seed, won, duration_ms,
-			                                hp_left_pct, replay_hash, settled)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,TRUE)`,
-			defenseID, userID, seedVal, in.Won, in.DurationMs, in.HPLeftPct, in.ReplayHash); err != nil {
+			                                hp_left_pct, replay_hash, settled, loot)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,TRUE,$8)`,
+			defenseID, userID, seedVal, in.Won, in.DurationMs, in.HPLeftPct, in.ReplayHash, stolenJSON); err != nil {
 			return fmt.Errorf("record challenge: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `

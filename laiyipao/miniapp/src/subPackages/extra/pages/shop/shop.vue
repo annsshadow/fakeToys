@@ -222,7 +222,19 @@ const justBoughtId = ref(0)
 const justFailedId = ref(0)
 let boughtTimer: ReturnType<typeof setTimeout> | null = null
 let failedTimer: ReturnType<typeof setTimeout> | null = null
-const wallet = ref({ coin: 0, gem: 0, energy: 0, keys: 0 })
+const wallet = ref<{ coin: number; gem: number; energy: number; keys: number; tokens?: Record<string, number> }>({ coin: 0, gem: 0, energy: 0, keys: 0, tokens: {} })
+/** #672：统一读取可用余额——普通货币读顶层字段，道具读 wallet.tokens。 */
+function availableAmount(kind: string): number {
+  const w = wallet.value as unknown as Record<string, unknown>
+  const direct = w[kind]
+  if (typeof direct === 'number' && Number.isFinite(direct)) return direct
+  const tokens = w.tokens
+  if (tokens && typeof tokens === 'object') {
+    const v = (tokens as Record<string, unknown>)[kind]
+    if (typeof v === 'number' && Number.isFinite(v)) return v
+  }
+  return 0
+}
 /** t504-3：load 请求序号，只有最后一次发起的 load 能写页面状态。 */
 let loadSeq = 0
 /** t520：钱包写入序号。load 与 retryWallet 都会拉钱包，只有最后发起的那个能写。 */
@@ -294,8 +306,8 @@ const clearCost = computed(() => {
     key: k,
     label: currencyName(k),
     cost,
-    have: wallet.value[k as keyof typeof wallet.value] ?? 0,
-    gap: Math.max(0, cost - (wallet.value[k as keyof typeof wallet.value] ?? 0)),
+    have: availableAmount(k),
+    gap: Math.max(0, cost - availableAmount(k)),
   }))
 })
 
@@ -356,14 +368,14 @@ const groups = ref<{ key: string; label: string; items: ShopItem[] }[]>([])
 
 /** 第六批 R58：确认弹窗里预判余额是否足够，不必点了才报错。 */
 function canAfford(it: ShopItem): boolean {
-  return Object.entries(it.price).every(([k, v]) => v <= 0 || (wallet.value as unknown as Record<string, number>)[k] >= v)
+  return Object.entries(it.price).every(([k, v]) => v <= 0 || availableAmount(k) >= v)
 }
 
 function affordHint(it: ShopItem): string {
   if (!walletKnown.value) return '余额未知，以实际支付结果为准'
   for (const [k, v] of Object.entries(it.price)) {
     if (v <= 0) continue
-    const have = (wallet.value as unknown as Record<string, number>)[k] ?? 0
+    const have = availableAmount(k)
     if (have < v) return `余额不足：还差 ${v - have} ${currencyName(k)}`
   }
   return '余额充足'
@@ -436,7 +448,7 @@ async function load() {
       (e: Error): { wallet: typeof wallet.value; ok: boolean; error: string } => {
         // t975：钱包失败不能静默 —— 余额条会显示 0，与真的没币不可分。
         return {
-          wallet: { coin: 0, gem: 0, energy: 0, keys: 0 },
+          wallet: { coin: 0, gem: 0, energy: 0, keys: 0, tokens: {} },
           ok: false,
           error: e?.message || '请稍后重试',
         }
@@ -537,14 +549,37 @@ async function doBuy(it: ShopItem, keyEvent?: Event) {
   // t393：键盘触发时，同一次按键的 keyup 不得当成弹层里的「确认」。
   const key = normalizeKey((keyEvent as KeyboardEvent | undefined)?.key ?? '')
   if (key === 'enter' || key === ' ') swallowNextKeyup(key)
+  // #673：一次确认对应一份确定报价；两次确认前后都重新核对服务端最新价目与发放内容，
+  // 若运营调价则中止本次交易并刷新页面，让玩家按新报价重新确认，绝不按未确认的新价扣款。
+  const offerKey = (m: Record<string, number>) =>
+    JSON.stringify(Object.entries(m ?? {}).filter(([, v]) => v > 0).sort(([a], [b]) => a.localeCompare(b)))
+  const ensureOfferUnchanged = async (): Promise<boolean> => {
+    try {
+      const fresh = await api.fetchShop()
+      const list = Array.isArray(fresh) ? fresh : (fresh?.items ?? [])
+      const current = (list as ShopItem[]).find((x: ShopItem) => x.id === it.id)
+      if (current && offerKey(current.price) === offerKey(it.price) && offerKey(current.payload) === offerKey(it.payload)) {
+        return true
+      }
+      uni.showToast({ title: '商品价格或发放内容已更新，请重新确认后购买', icon: 'none' })
+      await load()
+      return false
+    } catch {
+      uni.showToast({ title: '暂时无法核实最新价格，请稍后重试', icon: 'none' })
+      return false
+    }
+  }
   const first = await ask(
     '确认购买',
     `购买「${it.name}」？将花费 ${priceText(it)}。（${affordHint(it)}）`,
     '继续',
     '取消',
   )
-  const confirmed =
-    first && (await ask('确认支付', `再确认一次：花 ${priceText(it)} 购买「${it.name}」？`, '确认购买', '放弃'))
+  if (!first || !(await ensureOfferUnchanged())) {
+    buyingId.value = 0
+    return
+  }
+  const confirmed = await ask('确认支付', `再确认一次：花 ${priceText(it)} 购买「${it.name}」？`, '确认购买', '放弃')
   if (!confirmed) buyingId.value = 0
   if (!confirmed) return
   try {
@@ -599,7 +634,7 @@ function soldOutGroup(g: { items: ShopItem[] }): boolean {
 const r3AiShop = computed(() => {
   const available = items.value.filter((item) => !soldOut(item) && Object.values(item.payload).some((count) => count > 0))
   const free = available.find((item) => !Object.values(item.price).some((price) => price > 0))
-  const it = free ?? available.find((item) => walletKnown.value && Object.entries(item.price).every(([kind, price]) => price <= (wallet.value[kind as keyof typeof wallet.value] ?? 0)))
+  const it = free ?? available.find((item) => walletKnown.value && Object.entries(item.price).every(([kind, price]) => price <= availableAmount(kind)))
   if (!it) return null
   return {
     id: it.id,

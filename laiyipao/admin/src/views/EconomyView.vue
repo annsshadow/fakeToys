@@ -146,6 +146,12 @@ function priceText(o: AdminShopItemView): string {
   return ks.map((k) => `${CURRENCY_LABEL[k] ?? k}:${m[k]}`).join('、')
 }
 
+/** 编辑框预填文本：与解析器同格式（原始货币键 + 半角逗号），只改金额即可被识别。 */
+function priceEditText(o: AdminShopItemView): string {
+  const m = priceMap(o)
+  return Object.keys(m).map((k) => `${k}:${m[k]}`).join(', ')
+}
+
 function priceCurrencies(o: AdminShopItemView): string {
   const ks = Object.keys(priceMap(o))
   if (ks.length === 0) return '—'
@@ -293,8 +299,11 @@ function parsePriceMap(s: string): Record<string, number> | null {
     const i = p.lastIndexOf(':')
     if (i <= 0) return null
     const k = p.slice(0, i).trim()
-    const v = Number(p.slice(i + 1).trim())
-    if (!(k in CURRENCY_LABEL) || !Number.isInteger(v) || v < 0) return null
+    // 先校验原始数量文本为非空十进制整数：空串 Number('') 会变成 0（免费），不能放过。
+    const raw = p.slice(i + 1).trim()
+    if (!/^\d+$/.test(raw)) return null
+    const v = Number(raw)
+    if (!Object.prototype.hasOwnProperty.call(CURRENCY_LABEL, k) || !Number.isSafeInteger(v)) return null
     out[k] = v
   }
   return Object.keys(out).length === 0 ? null : out
@@ -308,10 +317,12 @@ async function patchShop(row: AdminShopItemView, field: string, label: string) {
     // price 当前值显示成「金币:100、钻石:5」而不是 raw JSON；
     // 限购读的是 limit_per_day（服务端字段名，修前读 limit 恒空）
     const current = field === 'price' ? priceText(row) : String(row[field as keyof AdminShopItemView] ?? '')
+    // 展示文本（中文货币名 + 顿号）只用于提示；输入框预填必须用解析器可识别的原始格式。
+    const inputValue = field === 'price' ? priceEditText(row) : current
     const { value } = await ElMessageBox.prompt(
       `修改「${row.name}」的${label}（当前 ${current}${field === 'price' ? '，格式 货币:数量, 货币:数量' : ''}）`,
       '编辑商城项',
-      { inputValue: current },
+      { inputValue },
     )
     let parsed: unknown
     if (field === 'price') {
@@ -321,8 +332,10 @@ async function patchShop(row: AdminShopItemView, field: string, label: string) {
         return
       }
     } else if (field === 'limit_per_day') {
-      const n = Number(value)
-      if (!Number.isInteger(n) || n < 0) {
+      // 清空/纯空格不能 Number('') → 0（会被保存成不限购）；只接受显式十进制整数。
+      const raw = String(value ?? '').trim()
+      const n = Number(raw)
+      if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n)) {
         ElMessage.error('限购须为非负整数（0 = 不限）')
         return
       }

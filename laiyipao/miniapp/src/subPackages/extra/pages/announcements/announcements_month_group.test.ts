@@ -13,6 +13,8 @@ import { installUniMock } from '@/test/uni-mock'
 // 否则「按月归档」的组标题会与组内卡片的日期自相矛盾。
 vi.mock('@/api/client', () => ({
   fetchAnnouncements: vi.fn(),
+  // 公告页现使用 estimateServerNowMs，store 初始化需要该导出。
+  onAuthFailure: vi.fn(() => () => {}),
 }))
 
 import * as api from '@/api/client'

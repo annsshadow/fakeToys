@@ -6,7 +6,7 @@
  * 优先消费后端 GET /api/v1/admin/recommendations/<scope>（§1E.2 契约）；
  * 后端未上线（404/401/network）时回退**本地真实数据规则**，并在证据里诚实标注
  * 「本地规则引擎」——绝不编造置信度小数、不宣称 GPT、不写死结论。
- * 所有结论同输入恒等输出，无随机/当前时间依赖。
+ * 除护盾有效期需与当前时刻比较外，所有结论同输入恒等输出，无随机依赖。
  */
 import { api } from "@/api/client"
 import type { AiInsight } from "@/utils/aiInsight"
@@ -40,6 +40,13 @@ export interface AdminRecommendationResp {
   insights: RecommendationInsight[]
   empty_reason?: { code: string; message: string } | null
   model?: { name: string; version: string; kind: string }
+}
+
+/** 护盾有效性：截止时间可解析且晚于 now 才算有效（空/过期/非法均视为无护盾）。 */
+export function isShieldActive(shieldedUntil: unknown, now: number = Date.now()): boolean {
+  if (typeof shieldedUntil !== "string" || shieldedUntil === "") return false
+  const until = new Date(shieldedUntil).getTime()
+  return Number.isFinite(until) && until > now
 }
 
 const LOCAL_TAG = "本地规则引擎"
@@ -134,12 +141,15 @@ export function buildLocalRecommendation(scope: LocalScope, payload: Loose): AiI
   if (scope === "defenses") {
     const rows: Loose[] = Array.isArray(payload.rows) ? payload.rows : []
     if (!rows.length) return emptyInsight("数据不足：暂无防线记录，无法定位薄弱防线")
-    const weakest = rows.reduce((a, b) => ((b.losses ?? 0) - (b.wins ?? 0) > (a.losses ?? 0) - (a.wins ?? 0) ? b : a))
-    const unshielded = rows.filter((r) => !r.shielded_until).length
+    // 文案口径是「败场最多」：按 losses 降序取首项（并列取先出现者）。
+    const weakest = rows.reduce((a, b) => ((b.losses ?? 0) > (a.losses ?? 0) ? b : a))
+    // 与表格同一有效性口径：过期护盾计入无护盾；一次计算使用同一个时间基准。
+    const now = Date.now()
+    const unshielded = rows.filter((r) => !isShieldActive(r.shielded_until, now)).length
     return {
       kind: "funnel",
       headline: "防线「" + (weakest.name ?? "#" + weakest.id) + "」败场 " + (weakest.losses ?? 0) + " 最多，建议优先复核布阵",
-      evidence: tag("共 " + rows.length + " 条防线，" + unshielded + " 条无护盾；依据 losses/wins/shielded_until 真实字段"),
+      evidence: tag("当前页共 " + rows.length + " 条防线，" + unshielded + " 条无护盾；依据 losses/shielded_until 真实字段"),
       ctaLabel: "复核防线", ctaPath: "/admin/defenses", asOf: "",
     }
   }

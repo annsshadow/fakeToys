@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -364,7 +365,7 @@ func (s *Service) AdminUpdateLevelWaves(ctx context.Context, levelID int,
 			return nil, fmt.Errorf("%w: 第 %d 波没有任何刷怪", ErrBadInput, w.WaveIndex)
 		}
 		for j, sp := range w.Spawns {
-			if sp.EnemyID <= 0 {
+			if sp.EnemyID <= 0 || sp.EnemyID > math.MaxInt32 {
 				return nil, fmt.Errorf("%w: 第 %d 波第 %d 组的 enemy_id 必须是正整数",
 					ErrBadInput, w.WaveIndex, j+1)
 			}
@@ -394,11 +395,11 @@ func (s *Service) AdminUpdateLevelWaves(ctx context.Context, levelID int,
 			return fmt.Errorf("%w: 关卡 %d 不存在", ErrNotFound, levelID)
 		}
 
-		ids := make([]int32, 0, len(enemyIDs))
+		ids := make([]int, 0, len(enemyIDs))
 		for id := range enemyIDs {
-			ids = append(ids, int32(id))
+			ids = append(ids, id)
 		}
-		known := make(map[int32]bool, len(ids))
+		known := make(map[int]bool, len(ids))
 		rows, err := tx.Query(ctx, `SELECT id FROM enemies WHERE id = ANY($1)`, ids)
 		if err != nil {
 			return fmt.Errorf("update waves: check enemies: %w", err)
@@ -409,14 +410,14 @@ func (s *Service) AdminUpdateLevelWaves(ctx context.Context, levelID int,
 				rows.Close()
 				return fmt.Errorf("update waves: scan enemy: %w", err)
 			}
-			known[id] = true
+			known[int(id)] = true
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {
 			return fmt.Errorf("update waves: check enemies: %w", err)
 		}
 		for id := range enemyIDs {
-			if !known[int32(id)] {
+			if !known[id] {
 				return fmt.Errorf("%w: 敌人 %d 不存在", ErrBadInput, id)
 			}
 		}
@@ -686,7 +687,7 @@ func (s *Service) AdminListDefenses(ctx context.Context, limit, offset int, keyw
 	countArgs := []any{kw, pattern, ownerID}
 	listArgs := []any{limit, offset, kw, pattern, ownerID}
 	where := `($3 = '' OR d.name ILIKE $4 OR u.nickname ILIKE $4)
-	          AND ($5 = 0 OR d.owner_id = $5)`
+	          AND ($5::bigint = 0 OR d.owner_id = $5)`
 	// 护盾状态筛选（2026-11-01 新一轮第 100 轮）：三态。
 	// 有护盾 = shielded_until 非空且未过期；nil 不过滤。
 	if shielded != nil {
@@ -814,8 +815,8 @@ func (s *Service) AdminListDefenseChallenges(ctx context.Context, limit, offset 
 	}
 	// 列表查询的 $1/$2 是 limit/offset，筛选从 $3 起；
 	// COUNT 查询没有 limit/offset，筛选映射到 $1/$2/$3/$4。
-	where := `($3 = 0 OR dc.defense_id = $3)
-	          AND ($4 = 0 OR dc.challenger_id = $4)
+	where := `($3::bigint = 0 OR dc.defense_id = $3)
+	          AND ($4::bigint = 0 OR dc.challenger_id = $4)
 	          AND ($5::timestamptz IS NULL OR dc.created_at >= $5)
 	          AND ($6::timestamptz IS NULL OR dc.created_at < $6)`
 	countArgs := []any{defenseID, challengerID, dateFrom, dateTo}
@@ -866,8 +867,8 @@ func (s *Service) AdminListDefenseChallenges(ctx context.Context, limit, offset 
 // 上限 100_000 行；UTF-8 BOM（Excel 中文兼容）。loot 转可读文本
 // （`coin:100 gem:5`），与公告/兑换码导出的 reward 格式一致。
 func (s *Service) AdminExportDefenseChallenges(ctx context.Context, defenseID, challengerID int64, dateFrom, dateTo *time.Time) ([]byte, error) {
-	where := `($1 = 0 OR dc.defense_id = $1)
-	          AND ($2 = 0 OR dc.challenger_id = $2)
+	where := `($1::bigint = 0 OR dc.defense_id = $1)
+	          AND ($2::bigint = 0 OR dc.challenger_id = $2)
 	          AND ($3::timestamptz IS NULL OR dc.created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR dc.created_at < $4)`
 	rows, err := s.pool.Query(ctx, `
@@ -1129,7 +1130,7 @@ func (s *Service) AdminListRedeemUsages(ctx context.Context, limit, offset int, 
 	pattern := "%" + escaped + "%"
 	// 列表查询的 $1/$2 是 limit/offset，筛选从 $3 起；
 	// COUNT 查询没有 limit/offset，筛选映射到 $1/$2/$3。
-	where := `($3 = '' OR rc.code ILIKE $4) AND ($5 = 0 OR ru.user_id = $5)`
+	where := `($3 = '' OR rc.code ILIKE $4) AND ($5::bigint = 0 OR ru.user_id = $5)`
 	countArgs := []any{kw, pattern, userID}
 	listArgs := []any{limit, offset, kw, pattern, userID}
 	countWhere := strings.NewReplacer(`$3`, `$1`, `$4`, `$2`, `$5`, `$3`).Replace(where)
@@ -1180,7 +1181,7 @@ func (s *Service) AdminExportRedeemUsages(ctx context.Context, codeKeyword strin
 	}
 	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(kw)
 	pattern := "%" + escaped + "%"
-	where := `($1 = '' OR rc.code ILIKE $2) AND ($3 = 0 OR ru.user_id = $3)`
+	where := `($1 = '' OR rc.code ILIKE $2) AND ($3::bigint = 0 OR ru.user_id = $3)`
 	rows, err := s.pool.Query(ctx, `
 		SELECT ru.id, rc.code, ru.user_id, COALESCE(u.nickname, ''), rc.reward, ru.created_at
 		FROM redeem_usages ru
@@ -1362,7 +1363,12 @@ func (s *Service) AdminUpdateShopItem(ctx context.Context, id int64, patch map[s
 				continue
 			}
 			for k := range m {
-				if !validWalletCurrency(k) {
+				// #675：price 只能是可扣减货币/道具；payload 额外允许 gem_instance / equipment_<id>。
+				allowed := redeemRewardCurrencyOK(k)
+				if key == "payload" {
+					allowed = allowed || k == gemInstanceKey || isEquipmentPayloadKey(k)
+				}
+				if !allowed {
 					reject(key, "未知货币 "+k+"（拼错会静默坏掉玩家购买）")
 					m = nil
 					break
@@ -1370,6 +1376,44 @@ func (s *Service) AdminUpdateShopItem(ctx context.Context, id int64, patch map[s
 			}
 			if m == nil {
 				continue
+			}
+			// #676：付费商品必须有至少一个正数可发放 payload；空/全零会扣款但不发货。
+			if key == "payload" {
+				hasPositive := false
+				for _, v := range m {
+					if v > 0 {
+						hasPositive = true
+						break
+					}
+				}
+				pricePositive := false
+				if rawPrice, hasPrice := patch["price"]; hasPrice {
+					if pm, ok := toIntMap(rawPrice); ok {
+						for _, v := range pm {
+							if v > 0 {
+								pricePositive = true
+								break
+							}
+						}
+					}
+				} else {
+					var priceRaw []byte
+					if err := s.pool.QueryRow(ctx, `SELECT price FROM shop_items WHERE id = $1`, id).Scan(&priceRaw); err == nil {
+						var pm map[string]int
+						if json.Unmarshal(priceRaw, &pm) == nil {
+							for _, v := range pm {
+								if v > 0 {
+									pricePositive = true
+									break
+								}
+							}
+						}
+					}
+				}
+				if pricePositive && !hasPositive {
+					reject(key, "付费商品必须至少包含一个数量>0的可发放奖励")
+					continue
+				}
 			}
 			raw, err := json.Marshal(m)
 			if err != nil {
@@ -2561,7 +2605,7 @@ func (s *Service) AdminListAuditLogs(ctx context.Context, limit, offset int, act
 	// （NULL 行两种写法都排除），但 COALESCE 包住列会让
 	// (admin_id, id DESC) 索引（00037）失效。
 	where := `($1 = '' OR action = $1)
-	          AND ($2 = 0 OR admin_id = $2)
+	          AND ($2::bigint = 0 OR admin_id = $2)
 	          AND ($3::timestamptz IS NULL OR created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR created_at < $4)
 	          AND ($5 = '' OR strpos(target, $5) > 0)
@@ -2634,7 +2678,7 @@ func (s *Service) AdminExportAuditLogs(ctx context.Context, action string, admin
 	// 与列表同口径的筛选（2026-10-31 新一轮第 18 轮；R74 补 target；t23 补 username 与 target 子串；
 	// t27 补 ip 精确匹配）。
 	where := `($1 = '' OR action = $1)
-	          AND ($2 = 0 OR admin_id = $2)
+	          AND ($2::bigint = 0 OR admin_id = $2)
 	          AND ($3::timestamptz IS NULL OR created_at >= $3)
 	          AND ($4::timestamptz IS NULL OR created_at < $4)
 	          AND ($5 = '' OR strpos(target, $5) > 0)
