@@ -263,7 +263,7 @@ pub async fn group_list_group_tree(
          SELECT id FROM x_org_group WHERE deleted_at IS NULL AND (id = ANY($1) OR name = ANY($1))),\
          tree AS (\
              SELECT g.id, g.name, g.parent_id, \"type\", g.unit_id FROM x_org_group g \
-             JOIN seeds ON g.id = seeds.id\
+             JOIN seeds ON g.id = seeds.id \
              UNION \
              SELECT c.id, c.name, c.parent_id, c.\"type\", c.unit_id FROM x_org_group c \
              JOIN tree t ON c.parent_id = t.id WHERE c.deleted_at IS NULL)\

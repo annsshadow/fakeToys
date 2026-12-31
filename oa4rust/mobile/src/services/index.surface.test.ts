@@ -106,7 +106,7 @@ describe('mobile services surface', () => {
     expect(calls[0]).toEqual({
       method: 'POST',
       url: '/calendar_assemble_control/calendar',
-      data: { name: '我的新日历', type: 'person' },
+      data: { name: '我的新日历', type: 'person', target: '', color: '#1462be' },
     })
   })
 

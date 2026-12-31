@@ -171,7 +171,7 @@
       </div>
     </section>
     <section class="modern-section o2-card content-panel" data-testid="attendance-leaves">
-      <div class="pt">请假申请</div>
+      <div class="pt">考勤申诉</div>
       <ListLoadError v-if="appeals.length > 0 && appealsError" mode="banner" :message="appealsError" @retry="loadAppeals" />
       <ListLoadError v-else-if="appeals.length===0 && appealsError" mode="empty" :message="appealsError" @retry="loadAppeals" />
       <EmptyState v-else-if="appeals.length===0" title="暂无请假申请" />
@@ -190,6 +190,11 @@
             <button class="br" @click="archiveAppeal(a)">归档</button>
           </div>
         </div>
+      </div>
+      <div v-if="appealPages>1" class="pagination" data-testid="attendance-appeal-pagination">
+        <button class="pgb" aria-label="上一页申诉" :disabled="appealPage<=1" @click="appealPage--">‹</button>
+        <span class="pgi">第{{appealPage}}/{{appealPages}}页</span>
+        <button class="pgb" aria-label="下一页申诉" :disabled="appealPage>=appealPages" @click="appealPage++">›</button>
       </div>
     </section>
     <section class="modern-section o2-card content-panel" data-testid="attendance-workplaces">
@@ -495,6 +500,7 @@ const advancedGroups = [
 
 interface R {
   id: string
+  personId?: string
   personName?: string
   name?: string
   date?: string
@@ -513,24 +519,39 @@ interface A {
   endDate?: string
   status?: string
 }
+const DETAIL_PAGE_SIZE = 20
+const DETAIL_MONTH_SIZE = 200
 const month = ref(businessTodayYM()),
   page = ref(1),
-  records = ref<R[]>([]),
   leaveRows = ref<Array<Record<string, unknown>>>([]),
   leaveError = ref(''),
   appeals = ref<A[]>([]),
-  loading = ref(false),
-  totalPages = ref(1),
-  totalCount = ref<number | null>(0),
   appealsError = ref(''),
-  recsError = ref(''),
   qc = useQueryClient()
+interface RecsPage {
+  month: string
+  page: number
+  rows: R[]
+  total: number | null
+}
+interface MonthDetails {
+  month: string
+  rows: R[]
+}
 /**
  * R300 P1：统计卡由当月真实明细派生，统一「人员×日期」去重口径；
  * 明细为空时四项归零，不再展示与明细不一致的固定 45/42/3/2。
  */
 function deriveAttendanceStats(rows: R[], leaves: unknown[] = []): Array<{ label: string; value: number; color: string }> {
-  const keyOf = (r: R) => `${(r.personName ?? r.name ?? r.id ?? '').trim()}|${(r.date ?? '').slice(0, 10)}`
+  // issue-615：优先按稳定人员 ID + 业务日期去重；同名不同 ID 各自计数，空姓名用明细 id 兜底不合并。
+  const keyOf = (r: R) => {
+    const date = (r.date ?? '').slice(0, 10)
+    const pid = String(r.personId ?? '').trim()
+    if (pid) return `id:${pid}|${date}`
+    const name = String(r.personName ?? r.name ?? '').trim()
+    if (name) return `name:${name}|${date}`
+    return `row:${String(r.id ?? '').trim()}|${date}`
+  }
   const unique = new Map<string, R>()
   for (const r of rows) {
     const key = keyOf(r)
@@ -574,57 +595,132 @@ function isLeaveInMonth(row: Record<string, unknown>, monthValue: string): boole
   return from <= lastDay && to >= firstDay
 }
 const leaveRowsForMonth = computed(() => leaveRows.value.filter((row) => isLeaveInMonth(row, month.value)))
-const stats = computed(() => deriveAttendanceStats(records.value, leaveRowsForMonth.value))
-useQuery({
-  queryKey: ['att', 'recs', month, page],
+// issue-614：月统计独立按整月拉全量明细聚合，与当前列表分页解耦；沿用与明细相同的人员/日期规则。
+async function fetchMonthDetails(m: string): Promise<R[]> {
+  const all: R[] = []
+  for (let p = 1; p <= 100; p++) {
+    const r: any = await attendanceService.listDetails(m, p, DETAIL_MONTH_SIZE)
+    const { rows, total } = unwrapPage<R>(r)
+    all.push(...rows)
+    if (rows.length < DETAIL_MONTH_SIZE) break
+    if (total !== null && all.length >= total) break
+  }
+  return all
+}
+const monthStatsQuery = useQuery({
+  queryKey: ['att', 'recs', month, 'all'],
   queryFn: async () => {
-    try {
-      const r: any = await attendanceService.listDetails(month.value, page.value)
-      // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
-      // 兼容历史 {list,total} 形态，统一经 unwrapPage 拆包；总数缺失时为 null，不拿页长冒充。
-      const { rows: list, total } = unwrapPage<R>(r)
-      records.value = list
-      totalPages.value = total === null ? 1 : Math.max(1, Math.ceil(total / 20))
-      // 切换月份/删除记录后结果集可能缩小，页码越过末页会显示空列表+「第N/1页」；
-      // 夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
-      const safePage = clampPage(page.value, totalPages.value)
-      if (safePage !== page.value) page.value = safePage
-      totalCount.value = total
-      recsError.value = ''
-      return r
-    } catch (e) {
-      // t982：失败保留旧记录并显式报错，不能和「确实没有记录」混成同一种空态。
-      recsError.value = describeListError('考勤记录加载失败', e)
-      return null
-    }
+    const m = month.value
+    return { month: m, rows: await fetchMonthDetails(m) }
   },
 })
+const monthRows = computed<MonthDetails['rows']>(() =>
+  monthStatsQuery.data.value?.month === month.value ? monthStatsQuery.data.value.rows : [],
+)
+const stats = computed(() => deriveAttendanceStats(monthRows.value, leaveRowsForMonth.value))
+// issue-617：queryFn 只按 queryKey 请求并返回数据，列表/总数/页数/错误全部由当前查询结果派生，
+// 不写跨页共享状态；缓存命中或请求乱序时只展示对应月份与页码的数据。
+const recsQuery = useQuery({
+  queryKey: ['att', 'recs', month, page],
+  queryFn: async () => {
+    const m = month.value
+    const p = page.value
+    const r: any = await attendanceService.listDetails(m, p)
+    // R324 D1：后端 legacy_success 返回 data 为数组、count 在信封顶层；
+    // 兼容历史 {list,total} 形态，统一经 unwrapPage 拆包；总数缺失时为 null，不拿页长冒充。
+    const { rows: list, total } = unwrapPage<R>(r)
+    return { month: m, page: p, rows: list, total }
+  },
+})
+const recsData = computed<RecsPage | null>(() => {
+  const d = recsQuery.data.value as RecsPage | null | undefined
+  return d && d.month === month.value && d.page === page.value ? d : null
+})
+const records = computed<R[]>(() => recsData.value?.rows ?? [])
+const totalCount = computed<number | null>(() => recsData.value?.total ?? null)
+const totalPages = computed(() =>
+  totalCount.value === null ? Math.max(1, page.value) : Math.max(1, Math.ceil(totalCount.value / DETAIL_PAGE_SIZE)),
+)
+const recsError = computed(() => {
+  const e = recsQuery.error?.value
+  return e ? describeListError('考勤记录加载失败', e) : ''
+})
+const loading = computed(() => Boolean(recsQuery.isFetching?.value) && !recsData.value)
+// 切换月份/删除记录后结果集可能缩小，页码越过末页会显示空列表+「第N/1页」；
+// 只对当前查询结果夹取到合法范围。clampPage 幂等，最多触发一次自纠正重取。
+watch([totalPages, page], () => {
+  if (recsData.value && page.value > totalPages.value) page.value = clampPage(page.value, totalPages.value)
+})
+const LEAVE_FETCH_SIZE = 200
+async function fetchAllLeaves(): Promise<Array<Record<string, unknown>>> {
+  // issue-616：按创建时间倒序的请假列表可能跨很多页；逐页拉取到末页再按月过滤，避免只取前 50 条漏掉历史月。
+  const all: Array<Record<string, unknown>> = []
+  for (let p = 1; p <= 100; p += 1) {
+    const r: any = await attendanceService.listLeaves(p, LEAVE_FETCH_SIZE)
+    const { rows, total } = unwrapPage<Record<string, unknown>>(r)
+    all.push(...rows)
+    if (rows.length < LEAVE_FETCH_SIZE) break
+    if (total !== null && all.length >= total) break
+  }
+  return all
+}
+let leavesSeq = 0
 // 请假统计的真实数据源：x_attendance_v2_leave（明细 status 值域里没有「3」）。
 // month 变化时 queryKey 变化自动重载；失败保留旧值并显式报错，不静默归零。
 useQuery({
   queryKey: ['att', 'leaves', month],
   queryFn: async () => {
+    const seq = ++leavesSeq
     try {
-      const r: any = await attendanceService.listLeaves(1, 50)
-      const { rows } = unwrapPage<Record<string, unknown>>(r)
+      const rows = await fetchAllLeaves()
+      if (seq !== leavesSeq) return null
       leaveRows.value = rows
       leaveError.value = ''
-      return r
+      return rows
     } catch (e) {
+      if (seq !== leavesSeq) return null
       leaveError.value = describeListError('请假列表加载失败', e)
       return null
     }
   },
 })
+const APPEAL_PAGE_SIZE = 20
+const appealPage = ref(1)
+const appealTotal = ref<number | null>(null)
+const appealPages = computed(() => {
+  const total = appealTotal.value
+  if (total === null) return Math.max(1, appealPage.value)
+  return Math.max(1, Math.ceil(total / APPEAL_PAGE_SIZE))
+})
+// issue-633：申诉行与请假字段分离，按申诉实际返回字段（personId/creator/createTime）映射展示。
+function normalizeAppeal(a: any): A {
+  const created = String(a?.createTime ?? a?.create_time ?? '')
+  return {
+    ...a,
+    id: String(a?.id ?? ''),
+    personName: a?.personName || a?.person || a?.creator || a?.personId || '—',
+    typeName: a?.typeName || a?.type || a?.appealType || '考勤申诉',
+    startDate: a?.startDate || a?.start_time || a?.startTime || created,
+    endDate: a?.endDate || a?.end_time || a?.endTime || created,
+    status: a?.status ?? a?.auditStatus ?? a?.audit_status ?? '',
+  }
+}
+let appealsSeq = 0
 useQuery({
-  queryKey: ['att', 'apps'],
+  queryKey: ['att', 'apps', appealPage],
   queryFn: async () => {
+    const seq = ++appealsSeq
     try {
-      const r: any = await attendanceService.listAppeals()
-      appeals.value = unwrapPage<A>(r).rows
+      // issue-634：按页请求并保留总数，较早的待审核申诉可翻页到达。
+      const r: any = await attendanceService.listAppeals(appealPage.value, APPEAL_PAGE_SIZE)
+      if (seq !== appealsSeq) return null
+      const { rows, total } = unwrapPage<A>(r)
+      appeals.value = rows.map(normalizeAppeal)
+      appealTotal.value = total
       appealsError.value = ''
-      return r
+      return rows
     } catch (e) {
+      if (seq !== appealsSeq) return null
       // 失败保留旧申请并显式报错，不能和「确实没有申请」混成同一种空态。
       appealsError.value = describeListError('请假申请加载失败', e)
       return null
@@ -633,7 +729,7 @@ useQuery({
   staleTime: 120000,
 })
 function loadData() {
-  void reloadListQueries(qc, ['att', 'recs', month.value, page.value])
+  void reloadListQueries(qc, ['att', 'recs', month.value])
 }
 function onMonthChange() {
   // 换月必须回到第 1 页，否则会停在越界页看到空表。
@@ -666,7 +762,7 @@ function appealClass(s?: string) {
     ? 'approved'
     : s === 'rejected'
       ? 'rejected'
-      : s === 'pending' || s === 'appealed'
+      : s === 'pending' || s === 'appealed' || s === 'processing'
         ? 'pending'
         : ''
 }
@@ -681,7 +777,9 @@ function appealStatus(s?: string) {
         ? '待审核'
         : s === 'pending'
           ? '待审批'
-          : '—'
+          : s === 'processing'
+            ? '处理中'
+            : '—'
 }
 const am = useMutation({
   onError: (e) => toast.error(mutationErrorMessage(e)),
@@ -1564,8 +1662,10 @@ async function loadRules() {
 async function loadAppeals() {
   appealsError.value = ''
   try {
-    const r: any = await attendanceService.listAppeals()
-    appeals.value = unwrapPage<A>(r).rows
+    const r: any = await attendanceService.listAppeals(appealPage.value, APPEAL_PAGE_SIZE)
+    const { rows, total } = unwrapPage<A>(r)
+    appeals.value = rows.map(normalizeAppeal)
+    appealTotal.value = total
   } catch (e) {
     // 失败保留旧请假申请并显式报错，不能和「真的没有请假申请」混成同一种空态。
     appealsError.value = describeListError('请假申请加载失败', e)
@@ -1736,14 +1836,18 @@ type MoreTabKey =
 const moreTab = ref<MoreTabKey>('schedule')
 const moreItems = ref<MoreItem[]>([])
 const moreError = ref('')
+let moreSeq = 0
 async function switchMore(t: MoreTabKey) {
+  // issue-618：每轮加载分配序号；切换时清空旧标签操作项，成功/失败只在仍是当前轮时落盘。
+  const seq = ++moreSeq
   moreTab.value = t
   moreError.value = ''
   configForm.value.kind = ''
   configForm.value.error = ''
+  moreItems.value = []
+  const stale = () => seq !== moreSeq || moreTab.value !== t
   if (t === 'cycle') {
     // 统计周期无 list/all 端点，仅支持按 id 建/删；切到该标签清空列表，由新建后展示
-    moreItems.value = []
     return
   }
   if (t === 'v2group' || t === 'v2shift') {
@@ -1752,12 +1856,14 @@ async function switchMore(t: MoreTabKey) {
         t === 'v2group'
           ? await attendanceService.listV2Groups(1, 50, { name: '' })
           : await attendanceService.listV2Shifts(1, 50, { name: '' })
+      if (stale()) return
       const rows = unwrapPage<Record<string, unknown>>(r).rows
       moreItems.value = rows.map((row) => ({
         id: String(row.id ?? ''),
         name: String(row.groupName ?? row.shiftName ?? row.name ?? row.id ?? ''),
       }))
     } catch (e) {
+      if (stale()) return
       // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
       moreError.value = describeListError('考勤组/班次列表加载失败', e)
     }
@@ -1766,12 +1872,14 @@ async function switchMore(t: MoreTabKey) {
   if (t === 'v2leave') {
     try {
       const r: any = await attendanceService.listLeaves(1, 50, {})
+      if (stale()) return
       const rows = unwrapPage<Record<string, unknown>>(r).rows
       moreItems.value = rows.map((row) => ({
         id: String(row.id ?? ''),
         name: `${String(row.leaveType ?? row.leave_type ?? '请假')} · ${String(row.person ?? '')}`,
       }))
     } catch (e) {
+      if (stale()) return
       // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
       moreError.value = describeListError('请假列表加载失败', e)
     }
@@ -1792,8 +1900,10 @@ async function switchMore(t: MoreTabKey) {
                 : t === 'statlog'
                   ? await attendanceService.listStatRequireLogs()
                   : await attendanceService.listV2WorkplacesAll()
+    if (stale()) return
     moreItems.value = unwrapPage<MoreItem>(r).rows
   } catch (e) {
+    if (stale()) return
     // 失败保留旧数据并显式报错，不能和「真的没有数据」混成同一种空态。
     moreError.value = describeListError('扩展列表加载失败', e)
   }
@@ -1842,10 +1952,26 @@ async function addLeave() {
   if (!leaveType) { configForm.value.error = '请输入请假类型'; return }
   const startTime = String(configForm.value.leaveStart ?? '')
   const endTime = String(configForm.value.leaveEnd ?? '')
+  // issue-620：起止时间均有值时校验顺序（结束不得早于开始），非法输入不发起写入并保留表单。
+  if (startTime && endTime) {
+    const parse = (v: string) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(v.trim())
+      if (!m) return Number.NaN
+      const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] ?? '0')))
+      if (dt.getUTCFullYear() !== Number(m[1]) || dt.getUTCMonth() !== Number(m[2]) - 1 || dt.getUTCDate() !== Number(m[3])) return Number.NaN
+      return dt.getTime()
+    }
+    const s = parse(startTime)
+    const e = parse(endTime)
+    if (!Number.isFinite(s) || !Number.isFinite(e)) { configForm.value.error = '时间格式不正确'; return }
+    if (e < s) { configForm.value.error = '结束时间不能早于开始时间'; return }
+  }
   try {
     await guardedWrite(attendanceService.createV2Leave({ leaveType, startTime, endTime }))
     toast.success('已新建请假')
     configForm.value.kind = ''
+    // issue-619：请假写操作成功后失效月统计查询，顶部请假计数与列表同步刷新。
+    void qc.invalidateQueries({ queryKey: ['att', 'leaves'] })
     switchMore('v2leave')
   } catch (e: any) {
     toast.error(`新建失败: ${e?.message ?? ''}`)
@@ -1857,6 +1983,17 @@ async function addLeave() {
 async function addSelfHoliday() {
   const holidayDate = String(configForm.value.holidayDate ?? '').trim()
   if (!holidayDate) { configForm.value.error = '请选择假期日期'; return }
+  // issue-628：严格校验业务日期（拒绝 2026-02-30 等不存在的日期），错误时保留表单不清空事由。
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(holidayDate)
+  let validDate = Boolean(dm)
+  if (validDate && dm) {
+    const y = Number(dm[1])
+    const mo = Number(dm[2])
+    const d = Number(dm[3])
+    const dt = new Date(Date.UTC(y, mo - 1, d))
+    validDate = dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d
+  }
+  if (!validDate) { configForm.value.error = '请输入有效日期（YYYY-MM-DD）'; return }
   const reason = String(configForm.value.holidayReason ?? '').trim()
   try {
     await guardedWrite(attendanceService.createSelfHoliday({ holidayDate, reason }))
@@ -1971,6 +2108,8 @@ async function deleteMore(it: MoreItem) {
       await guardedWrite(attendanceService.deleteV2Group(it.id))
     } else if (moreTab.value === 'v2leave') {
       await guardedWrite(attendanceService.deleteV2Leave(it.id))
+      // issue-619：删除请假后同步刷新月统计查询。
+      void qc.invalidateQueries({ queryKey: ['att', 'leaves'] })
     } else {
       await guardedWrite(attendanceService.deleteV2Shift(it.id))
     }
@@ -2200,7 +2339,6 @@ async function deleteDetail(r: R) {
   try {
     await guardedWrite(attendanceService.deleteDetail(r.id))
     toast.success('已删除')
-    records.value = records.value.filter((x) => x.id !== r.id)
     loadData() // R324 R1：删后重取，统计卡与分页 total 与真实明细即时一致
   } catch (e: any) {
     toast.error(`删除失败: ${e?.message ?? ''}`)

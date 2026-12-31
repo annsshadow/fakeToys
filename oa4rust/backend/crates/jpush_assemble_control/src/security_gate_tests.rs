@@ -88,6 +88,32 @@ mod security_gate_tests {
         );
     }
 
+    #[tokio::test]
+    async fn t566_list_jpushs_rejects_without_session() {
+        use tower::ServiceExt;
+        let app = crate::routes::router(dead_pool());
+        for uri in [
+            "/jpush_assemble_control/list/jpushs",
+            "/jpush_assemble_control/device/list/android",
+        ] {
+            let resp = app
+                .clone()
+                .oneshot(
+                    axum::http::Request::builder()
+                        .uri(uri)
+                        .body(axum::body::Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                resp.status(),
+                axum::http::StatusCode::UNAUTHORIZED,
+                "无会话推送列表端点必须 401: {uri}"
+            );
+        }
+    }
+
     /// admin 臂：群发推送非管理员 403（is_admin 对不可用库 fail-closed，离线稳健）。
     #[tokio::test]
     async fn b55_message_send_non_admin_forbidden() {

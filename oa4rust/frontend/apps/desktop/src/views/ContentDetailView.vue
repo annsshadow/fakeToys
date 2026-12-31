@@ -4,7 +4,7 @@
 import { contentCenterService } from '../../../../packages/apis/src/domainFacades'
 import { StatusTag } from '@oa4rust/ui'
 import { useQuery } from '@tanstack/vue-query'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { formatBusinessDateTime } from '../utils/date'
 
@@ -54,21 +54,33 @@ function reload(): void { void detailQuery.refetch() }
  * 门面 guardEnvelope 已把 type=error 转成 ApiError，这里再兜一层信封检查，
  * 保证错误分支显示后端真实原因，绝不把失败渲染成空列表成功态。
  */
+const auditPage = ref(1)
+const auditSize = ref(20)
+// 切换文档必须复位轨迹页码，不能把上一份文档的页码带到新文档。
+watch(articleId, () => { auditPage.value = 1 })
 const auditQuery = useQuery({
-  queryKey: computed(() => ['r485', 'content', 'review-audit', articleId.value]),
+  queryKey: computed(() => ['r485', 'content', 'review-audit', articleId.value, auditPage.value, auditSize.value]),
   enabled: computed(() => !!articleId.value && isDocumentSource.value),
   queryFn: async () => {
-    const response: any = await contentCenterService.getReviewAudit(articleId.value)
+    const response: any = await contentCenterService.getReviewAudit(articleId.value, {
+      page: auditPage.value,
+      size: auditSize.value,
+    })
     if (String(response?.type ?? '') === 'error') {
       throw new Error(String(response?.message ?? response?.prompt ?? '审核轨迹加载失败'))
     }
     const list = response?.data?.data ?? response?.data ?? response
-    return Array.isArray(list) ? (list as Record<string, unknown>[]) : []
+    const rows = Array.isArray(list) ? (list as Record<string, unknown>[]) : (Array.isArray(response) ? (response as Record<string, unknown>[]) : [])
+    const total = Number(response?.count ?? response?.data?.count ?? rows.length)
+    return { rows, total }
   },
 })
 
-const auditRows = computed<Record<string, unknown>[]>(() =>
-  Array.isArray(auditQuery.data.value) ? auditQuery.data.value : [])
+const auditRows = computed<Record<string, unknown>[]>(() => auditQuery.data.value?.rows ?? [])
+const auditTotal = computed<number>(() => auditQuery.data.value?.total ?? auditRows.value.length)
+const auditTotalPages = computed<number>(() => Math.max(1, Math.ceil(auditTotal.value / auditSize.value)))
+function prevAuditPage(): void { if (auditPage.value > 1) auditPage.value -= 1 }
+function nextAuditPage(): void { if (auditPage.value < auditTotalPages.value) auditPage.value += 1 }
 const auditError = computed(() => {
   const e = auditQuery.error.value
   return e instanceof Error ? e.message : ''
@@ -137,7 +149,10 @@ function reloadAudit(): void { void auditQuery.refetch() }
       >
         <div class="o2-panel-head">
           <h2>审核轨迹</h2>
-          <span class="o2-panel-head__meta">{{ auditRows.length }} 条记录</span>
+          <span class="o2-panel-head__meta">{{ auditTotal }} 条记录</span>
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="auditPage <= 1" @click="prevAuditPage">上一页</button>
+          <span>{{ auditPage }} / {{ auditTotalPages }}</span>
+          <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" :disabled="auditPage >= auditTotalPages" @click="nextAuditPage">下一页</button>
           <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" @click="reloadAudit">刷新轨迹</button>
         </div>
         <p v-if="auditLoading" class="state" role="status">审核轨迹加载中...</p>

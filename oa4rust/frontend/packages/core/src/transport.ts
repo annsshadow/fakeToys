@@ -62,9 +62,15 @@ export async function errorEnvelopeError(status: number, statusText?: string, re
  * 与 XHR 通道 uploadWithProgress 的 `new ApiError('malformed JSON response', status)` 同口径。
  */
 export async function parseJsonBody<T>(resp: Response): Promise<T> {
+  let payload: unknown
   try {
-    return (await resp.json()) as T
+    payload = await resp.json()
   } catch {
     throw new ApiError('malformed JSON response', resp.status)
   }
+  // S0：2xx + type:error 是后端业务失败信封，必须在传输层统一拦截；
+  // 否则直接调用 core SDK 的调用方会把失败信封当成成功数据。
+  const failure = extractErrorMessage(payload)
+  if (failure) throw new ApiError(failure, resp.status, payload)
+  return payload as T
 }

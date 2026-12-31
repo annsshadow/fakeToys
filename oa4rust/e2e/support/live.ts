@@ -62,7 +62,17 @@ export function uniqueFlag(prefix: string): string {
  * Origin 头，而 page.request（APIRequestContext）不是真实浏览器 fetch、不会自动
  * 附带 Origin → 403 forbidden。这里按当前 BASE_URL 手动补 Origin。
  */
+export function resolveOrigin(baseUrl: string = process.env.BASE_URL ?? 'http://127.0.0.1:5173'): string {
+  let parsed: URL
+  try {
+    parsed = new URL(baseUrl)
+  } catch {
+    throw new Error('BASE_URL 不是合法的绝对 URL，无法解析 apiPost 所需的 Origin：' + baseUrl)
+  }
+  // CSRF Origin 只取 scheme://host[:port]，BASE_URL 带子路径（如 /oa4rust/ 或 /api）时不能原样写入。
+  return parsed.origin
+}
+
 export function apiPost(request: APIRequestContext, path: string, data: unknown): Promise<APIResponse> {
-  const origin = process.env.BASE_URL ?? 'http://127.0.0.1:5173'
-  return request.post(path, { data, headers: { origin } })
+  return request.post(path, { data, headers: { origin: resolveOrigin() } })
 }

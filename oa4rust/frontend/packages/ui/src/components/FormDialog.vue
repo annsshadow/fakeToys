@@ -7,9 +7,22 @@ const emit = defineEmits<{ submit: []; cancel: [] }>()
 const panel = ref<HTMLElement | null>(null)
 let release: (() => void) | undefined
 function onKey(e: KeyboardEvent) { if (e.key === 'Escape' && props.open) emit('cancel') }
-watch(() => props.open, (v) => { if (v && panel.value) release = installFocusTrap(panel.value).release; else { release?.(); release = undefined } })
-onMounted(() => document.addEventListener('keydown', onKey))
-onUnmounted(() => { document.removeEventListener('keydown', onKey); release?.() })
+function activateTrap(): void {
+  if (!panel.value) return
+  release?.()
+  // 先记录打开前的触发元素，installFocusTrap 会把焦点移入面板。
+  const active = document.activeElement
+  const opener = active instanceof HTMLElement && !panel.value.contains(active) ? active : null
+  release = installFocusTrap(panel.value, opener).release
+}
+function deactivateTrap(): void { release?.(); release = undefined }
+// v-if="open" 让 panel 在更新后才挂载：必须用 flush:'post' 才能安装焦点陷阱。
+watch(() => props.open, (v) => { if (v) activateTrap(); else deactivateTrap() }, { flush: 'post' })
+onMounted(() => {
+  document.addEventListener('keydown', onKey)
+  if (props.open) activateTrap()
+})
+onUnmounted(() => { document.removeEventListener('keydown', onKey); deactivateTrap() })
 </script>
 <template>
   <div v-if="open" class="o2-dialog-backdrop" @click.self="emit('cancel')">

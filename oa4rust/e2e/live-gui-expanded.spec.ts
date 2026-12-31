@@ -41,7 +41,9 @@ test.describe('live GUI - 登录与认证', () => {
     const password = process.env.E2E_PASSWORD
     if (!username || !password) throw new Error('E2E_USERNAME and E2E_PASSWORD are required')
     await page.getByPlaceholder('请输入用户名').fill(username)
-    // 单次错误尝试（默认锁定阈值为 5 次，不会锁定账号）；错误值不来自也不写入仓库。
+    // 一次性错误口令注入（__wrong_once）：只在内存中给真实口令拼上错误后缀，
+    // 使本次登录必然失败一次（默认锁定阈值 5 次，不会锁定账号），验证行内错误可见且停留在 /login；
+    // 预期只影响本用例的这一次提交，后续用例仍用原始口令登录。错误值不来自也不写入仓库。
     await page.getByPlaceholder('请输入密码').fill(`${password}__wrong_once`)
     await page.getByRole('button', { name: '登 录' }).click()
     await expect(page.locator('.error-msg')).toBeVisible()

@@ -782,14 +782,14 @@ pub async fn code_send(
     }
     // 检查凭证是否存在（防止对任意凭据发送验证码）
     let client = shared::db::acquire(&pool).await?;
-    let exists = client
+    let person = client
         .query_opt(
-            "SELECT 1 FROM auth_person WHERE unique_id = $1 AND deleted_at IS NULL",
+            "SELECT mobile FROM auth_person WHERE unique_id = $1 AND deleted_at IS NULL",
             &[&credential],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if exists.is_none() {
+    let Some(person) = person else {
         // 返回通用成功消息，防止凭据枚举
         return Ok(Json(ActionResult::success(Value::Object(
             serde_json::Map::from_iter([(
@@ -797,8 +797,20 @@ pub async fn code_send(
                 Value::String("code sent".to_string()),
             )]),
         ))));
+    };
+    let mobile: Option<String> = person.get("mobile");
+    let mobile = mobile.unwrap_or_default();
+    // 无手机号时仍返回通用成功，避免凭据枚举；有手机号时才下发短信。
+    if mobile.trim().is_empty() {
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([(
+                "message".to_string(),
+                Value::String("code sent".to_string()),
+            )]),
+        ))));
     }
-    let _plain = code_store().issue(&credential);
+    let plain = code_store().issue(&credential);
+    crate::sms::send_login_code(mobile.trim(), &plain).await?;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([(
             "message".to_string(),
@@ -1288,6 +1300,21 @@ mod t659_enumeration_tests {
         assert!(
             !matches!(err, AppError::Unauthorized),
             "DB 错误不得伪装成 401，实得 {err:?}"
+        );
+    }
+
+    #[test]
+    fn t516_code_send_dispatches_verification_code_via_sms_gateway() {
+        let source = include_str!("lib.rs");
+        let start = source
+            .find("pub async fn code_send(")
+            .expect("code_send handler");
+        let body = &source[start..start + 1600];
+        assert!(
+            body.contains("send_verification_code")
+                || body.contains("sms_send")
+                || body.contains("send_login_code"),
+            "code_send 必须实际调用短信网关，而不是只把验证码写入内存 CodeStore"
         );
     }
 }

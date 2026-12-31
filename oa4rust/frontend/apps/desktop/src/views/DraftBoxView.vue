@@ -113,8 +113,11 @@ async function confirmDelete(): Promise<void> {
   try {
     requireSuccess(await draftService.remove(String(row.id ?? '')))
     writeNotice.value = '草稿已删除'
-    // 删掉的是本页最后一条时回退一页，避免停在空页。
-    if (page.value > 1 && rows.value.length - 1 <= (page.value - 1) * pageSize.value) page.value -= 1
+    // issue-679：按删除后的全量总数推导最后一页；只有当当前页超过最后一页才回退，
+    // 不能把当页行数当成全量总数（否则第 2 页删一条仍有余项也会跳回第 1 页）。
+    const nextTotal = Math.max(0, (total.value ?? rows.value.length) - 1)
+    const lastPage = Math.max(1, Math.ceil(nextTotal / pageSize.value))
+    if (page.value > lastPage) page.value = lastPage
     await qc.invalidateQueries({ queryKey: ['r516', 'draft', 'list'] })
   } catch (error) {
     writeError.value = describeFailure('删除草稿失败', error)

@@ -9,9 +9,17 @@ mod tests {
 
     use tower::util::ServiceExt;
 
+    fn dead_pool() -> deadpool_postgres::Pool {
+        use deadpool_postgres::tokio_postgres::{Config, NoTls};
+        deadpool_postgres::Pool::builder(deadpool_postgres::Manager::new(Config::new(), NoTls))
+            .max_size(1)
+            .build()
+            .unwrap()
+    }
+
     #[tokio::test]
     async fn test_ws_handler() {
-        let app = crate::ws_route();
+        let app = crate::ws_route(dead_pool());
         let response = app
             .oneshot(
                 Request::builder()
@@ -35,7 +43,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_ws_room_handler() {
-        let app = crate::ws_route();
+        let app = crate::ws_route(dead_pool());
         let response = app
             .oneshot(
                 Request::builder()
@@ -62,7 +70,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_ws_stats() {
-        let app = crate::ws_route();
+        let app = crate::ws_route(dead_pool());
         let response = app
             .oneshot(
                 Request::builder()

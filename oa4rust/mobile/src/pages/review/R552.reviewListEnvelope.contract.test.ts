@@ -16,7 +16,7 @@ function unpackExpression(source: string): string {
 }
 
 function unpack(source: string, payload: unknown): unknown[] {
-  const fn = new Function('payload', 'return (' + unpackExpression(source) + ')') as (p: unknown) => unknown[]
+  const fn = new Function('payload', 'const envelope = payload; return (' + unpackExpression(source) + ')') as (p: unknown) => unknown[]
   return fn(payload)
 }
 
@@ -34,8 +34,8 @@ describe('H5 内容审核页列表解包与详情时间（R552）', () => {
   it('② 旧的裸数组硬解包已移除，双兼容分支都在', () => {
     expect(review).not.toContain('Array.isArray(result)')
     expect(review).toContain('Array.isArray(payload)')
-    expect(review).toContain('Array.isArray(payload?.data)')
-    expect(review).toContain('payload.data')
+    expect(review).toContain('Array.isArray(envelope?.data)')
+    expect(review).toContain('envelope.data')
   })
 
   it('③ 空态只在真的 0 行时出现，且排在 loading/error 之后、列表之前', () => {
@@ -51,10 +51,11 @@ describe('H5 内容审核页列表解包与详情时间（R552）', () => {
     expect(review).toContain('<text class="o2-empty-hint">来源：内容中心待审列表</text>')
   })
 
-  it('④ 详情更新时间走共享 formatDateTime，不另写第三份 fmtTime', () => {
+  it('④ 详情创建时间走共享 formatDateTime，不另写第三份 fmtTime（#654）', () => {
     expect(review).toContain("import { formatDateTime } from '@/utils/datetime'")
-    expect(review).toMatch(/formatDateTime\(String\(selected\.updateTime \?\? selected\.createTime \?\? ''\)\)/)
-    expect(review).not.toContain("String(selected.updateTime ?? selected.createTime ?? '—')")
+    expect(review).toMatch(/formatDateTime\(String\(selected\.create_time \?\? selected\.createTime \?\? ''\)\)/)
+    expect(review).toContain('>创建时间<')
+    expect(review).toContain('selected.category_name ?? selected.categoryName')
     expect(review).not.toMatch(/function fmtTime/)
     expect(review).not.toContain('toLocaleString(')
     expect(formatDateTime('2026-12-10 09:12:18.500055')).toBe('2026-12-10 09:12')
@@ -70,11 +71,11 @@ describe('H5 内容审核页列表解包与详情时间（R552）', () => {
   it('反证② 详情时间改回直出：原始串带微秒，formatDateTime 输出分钟精度', () => {
     const raw = '2026-12-10 09:12:18.500055'
     const usesFormatted = (source: string): boolean =>
-      /formatDateTime\(String\(selected\.updateTime \?\? selected\.createTime \?\? ''\)\)/.test(source)
+      /formatDateTime\(String\(selected\.create_time \?\? selected\.createTime \?\? ''\)\)/.test(source)
     expect(usesFormatted(review)).toBe(true)
     const mutated = review.replace(
-      /formatDateTime\(String\(selected\.updateTime \?\? selected\.createTime \?\? ''\)\)/,
-      "String(selected.updateTime ?? selected.createTime ?? '')",
+      /formatDateTime\(String\(selected\.create_time \?\? selected\.createTime \?\? ''\)\)/,
+      "String(selected.create_time ?? selected.createTime ?? '')",
     )
     expect(mutated).not.toBe(review)
     expect(usesFormatted(mutated)).toBe(false)

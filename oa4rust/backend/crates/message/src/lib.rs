@@ -153,7 +153,7 @@ pub async fn update_single(
     let updated = !rows.is_empty();
     client
         .execute(
-            "UPDATE x_msg_message SET xconsumed = true WHERE xid = $1 AND xconsumer = $2",
+            "UPDATE x_msg_message SET xconsumed = true, is_read = true WHERE xid = $1 AND xconsumer = $2",
             &[&id, &owner],
         )
         .await
@@ -229,7 +229,7 @@ pub async fn mark_read(
         shared::middleware::require_owner(&pool, &sess, &owner).await?;
         client
             .execute(
-                "UPDATE x_msg_message SET xconsumed = true WHERE xid = $1 AND xconsumer = $2",
+                "UPDATE x_msg_message SET xconsumed = true, is_read = true WHERE xid = $1 AND xconsumer = $2",
                 &[&id, &owner],
             )
             .await
@@ -279,6 +279,21 @@ pub async fn unread_count(
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     routes::router(pool)
+}
+
+#[cfg(test)]
+mod t6_message_tests {
+    #[test]
+    fn t740_mark_read_updates_both_canonical_and_legacy_columns() {
+        let src = include_str!("lib.rs")
+            .split("#[cfg(test)]\nmod t6_message_tests")
+            .next()
+            .unwrap_or("");
+        assert!(
+            src.matches("SET xconsumed = true, is_read = true").count() >= 2,
+            "mark_read 与 update_single 必须双写规范列 is_read 与遗留列 xconsumed"
+        );
+    }
 }
 
 #[cfg(test)]

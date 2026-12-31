@@ -101,14 +101,19 @@ vi.mock('@tanstack/vue-query', async () => {
       void Promise.resolve().then(async () => {
         data.value = await opts.queryFn()
       })
-      return { data }
+      return { data, isFetching: ref(false), error: ref(null) }
     },
     useQueryClient: () => ({
       invalidateQueries: async ({ queryKey }: { queryKey: unknown[] }) => {
-        const key = keyOf(queryKey)
-        H.invalidations.push(key)
-        const fn = fns.get(key)
-        if (fn) datas.get(key)!.value = await fn()
+        const prefix = keyOf(queryKey)
+        H.invalidations.push(prefix)
+        // TanStack 部分前缀匹配：同一月份下的当前页与整月统计查询一并失效。
+        for (const [key, fn] of fns) {
+          if (key === prefix || key.startsWith(prefix.slice(0, -1) + ',')) {
+            const data = datas.get(key)
+            if (data) data.value = await fn()
+          }
+        }
       },
     }),
     useMutation: () => ({ mutate: () => {}, mutateAsync: async () => {} }),
@@ -220,7 +225,8 @@ describe('R324 考勤建删后刷新契约（R1，行为）', () => {
     const { host, unmount } = await mountApp()
     const before = H.listCalls
     await click(buttonWith(host, '新建考勤明细'))
-    expect(H.listCalls).toBe(before + 1)
+    // 双查询架构：当前页明细 + 整月统计（月统计按整月聚合，不取当前页）
+    expect(H.listCalls).toBe(before + 2)
     const post = H.calls.find((c) => c.method === 'post' && c.path === '/attendance/assemble/control/attendancedetail')
     expect(post?.body).toEqual({ personId: 'admin', date: '2026-11-21', status: 'normal' })
     unmount()
@@ -231,7 +237,7 @@ describe('R324 考勤建删后刷新契约（R1，行为）', () => {
     const { host, unmount } = await mountApp()
     const before = H.listCalls
     await click(buttonWith(host.querySelector('.tr[role="row"]')!, '删除'))
-    expect(H.listCalls).toBe(before + 1)
+    expect(H.listCalls).toBe(before + 2)
     expect(H.calls.some((c) => c.method === 'delete' && c.path === '/attendance/assemble/control/attendancedetail/d1')).toBe(true)
     unmount()
   })

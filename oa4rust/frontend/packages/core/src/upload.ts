@@ -189,7 +189,10 @@ function uploadWithProgressOnce<T>(
         return
       }
       try {
-        settleResolve(JSON.parse(xhr.responseText) as ApiResponse<T>)
+        const payload: unknown = JSON.parse(xhr.responseText)
+        const failure = extractErrorMessage(payload)
+        if (failure) settleReject(new ApiError(failure, xhr.status, payload))
+        else settleResolve(payload as ApiResponse<T>)
       } catch {
         settleReject(new ApiError('malformed JSON response', xhr.status))
       }

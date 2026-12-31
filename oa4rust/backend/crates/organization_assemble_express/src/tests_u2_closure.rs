@@ -249,8 +249,14 @@ mod closure_tests {
 
     #[test]
     fn closure_int_list_parses_and_caps_level_list() {
-        let body = serde_json::json!({"levelList": [1, 2, "x", null, 3]});
+        let body = serde_json::json!({"levelList": [1, 2, 3]});
         assert_eq!(int_list(&body, "levelList").unwrap(), vec![1, 2, 3]);
+        // #545: non-integer elements must be rejected instead of silently dropped.
+        let bad = serde_json::json!({"levelList": [1, 2, "x", null, 3]});
+        assert!(
+            int_list(&bad, "levelList").is_err(),
+            "non-integer elements must be rejected"
+        );
         let over: Vec<i64> = (0..=ID_COUNT_LIMIT as i64).collect();
         let body = serde_json::json!({"levelList": over});
         assert!(

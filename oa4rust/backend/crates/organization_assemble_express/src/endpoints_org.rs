@@ -315,9 +315,9 @@ pub async fn unit_check_unit_has_person(
                     let sup_rows = client
                         .query(
                             "WITH RECURSIVE sup AS (\
-                             SELECT id FROM x_org_unit WHERE deleted_at IS NULL AND (id = ANY($1) OR name = ANY($1)) \
+                             SELECT id, parent_id FROM x_org_unit WHERE deleted_at IS NULL AND (id = ANY($1) OR name = ANY($1)) \
                              UNION \
-                             SELECT u.id FROM x_org_unit u JOIN sup s ON u.id = s.parent_id WHERE u.deleted_at IS NULL) \
+                             SELECT u.id, u.parent_id FROM x_org_unit u JOIN sup s ON u.id = s.parent_id WHERE u.deleted_at IS NULL) \
                              SELECT id FROM sup",
                             &[&seeds],
                         )

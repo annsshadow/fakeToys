@@ -185,6 +185,13 @@ pub async fn serialnumber_id_mockputtopost(
     }
 }
 
+/// 流水号初始值必须能无损绑定 PostgreSQL int4 列。
+pub fn checked_serial_i32(serial: i64) -> Result<i32, AppError> {
+    i32::try_from(serial).map_err(|_| {
+        AppError::BadRequest("serial must fit PostgreSQL integer (int4) range".to_string())
+    })
+}
+
 #[allow(non_snake_case)]
 pub async fn serialnumber_u2_create(
     pool: Extension<Pool>,
@@ -198,7 +205,7 @@ pub async fn serialnumber_u2_create(
         return Ok(Json(ActionResult::error("process and serial are required")));
     }
     let id = uuid::Uuid::new_v4().to_string();
-    let serial_value = serial.unwrap();
+    let serial_value = checked_serial_i32(serial.unwrap())?;
     let client = shared::db::acquire(&pool).await?;
     client
         .execute(
@@ -248,6 +255,20 @@ pub async fn serialnumber_u2_generate(
         }
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn issue780_serialnumber_create_validates_int4() {
+        assert_eq!(checked_serial_i32(1).unwrap(), 1);
+        assert_eq!(checked_serial_i32(100).unwrap(), 100);
+        assert_eq!(checked_serial_i32(i32::MAX as i64).unwrap(), i32::MAX);
+        assert!(checked_serial_i32(i32::MAX as i64 + 1).is_err());
+        assert!(checked_serial_i32(i64::MIN).is_err());
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[allow(non_snake_case)]
 pub struct U2SerialNumberCreateWi {

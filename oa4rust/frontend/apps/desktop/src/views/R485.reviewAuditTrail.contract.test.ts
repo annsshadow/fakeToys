@@ -104,7 +104,7 @@ describe('R485 内容详情页审核轨迹', () => {
       { id: 'a-2', action: 'cancel', opinion: '引用来源失效，撤回', operator: 'op-2', operatorName: '李编辑', createTime: '2026-12-09 12:30:00' },
     ]
     const { host, app } = await mountView()
-    expect(H.calls.some((c) => c.path === '/document/doc-1/review/audit')).toBe(true)
+    expect(H.calls.some((c) => c.path.startsWith('/document/doc-1/review/audit'))).toBe(true)
     const items = host.querySelectorAll('[data-testid="review-audit-item"]')
     expect(items.length).toBe(2)
     const text = host.textContent ?? ''

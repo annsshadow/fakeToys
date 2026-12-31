@@ -4,6 +4,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000'
+const COLLECT_COVERAGE = process.env.COLLECT_COVERAGE === 'true'
 
 export default defineConfig({
   testDir: './e2e',
@@ -17,7 +18,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   globalSetup: './e2e/global-setup.ts',
-  reporter: process.env.COLLECT_COVERAGE
+  reporter: COLLECT_COVERAGE
     ? [
         ['list'],
         ['html', { open: 'never', outputFolder: 'playwright-coverage/html' }],
@@ -30,7 +31,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'only-on-failure',
     // Coverage collection - only enabled when COLLECT_COVERAGE=true
-    collectCoverage: process.env.COLLECT_COVERAGE === 'true',
+    collectCoverage: COLLECT_COVERAGE,
     coverageDir: 'playwright-coverage',
     coverageReporters: ['lcov', 'json', 'html'],
   },
@@ -39,7 +40,7 @@ export default defineConfig({
       name: 'live-chromium',
       use: {
         ...devices['Desktop Chrome'],
-        collectCoverage: process.env.COLLECT_COVERAGE === 'true',
+        collectCoverage: COLLECT_COVERAGE,
         baseURL: BASE_URL,
       },
     },
@@ -47,7 +48,8 @@ export default defineConfig({
       name: 'coverage-chromium',
       use: {
         ...devices['Desktop Chrome'],
-        collectCoverage: true,
+        // 与 live-chromium 同一口径：由 COLLECT_COVERAGE=true 统一驱动，不再硬编码采集。
+        collectCoverage: COLLECT_COVERAGE,
         baseURL: BASE_URL,
       },
     },

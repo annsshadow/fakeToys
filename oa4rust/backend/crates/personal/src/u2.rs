@@ -634,7 +634,7 @@ async fn empower_page(
                     .query(
                         "SELECT id, from_person, to_person, role_id, enabled FROM x_empower \
                  WHERE deleted_at IS NULL \
-                   AND (created_at, id) < (SELECT (created_at, id) FROM x_empower WHERE id = $1) \
+                   AND (created_at, id) < (SELECT created_at, id FROM x_empower WHERE id = $1) \
                  ORDER BY created_at DESC, id DESC LIMIT $2",
                         &[&aid.to_string(), &limit],
                     )
@@ -644,7 +644,7 @@ async fn empower_page(
                     .query(
                         "SELECT id, from_person, to_person, role_id, enabled FROM x_empower \
                  WHERE deleted_at IS NULL \
-                   AND (created_at, id) > (SELECT (created_at, id) FROM x_empower WHERE id = $1) \
+                   AND (created_at, id) > (SELECT created_at, id FROM x_empower WHERE id = $1) \
                  ORDER BY created_at ASC, id ASC LIMIT $2",
                         &[&aid.to_string(), &limit],
                     )
@@ -1420,5 +1420,19 @@ mod exmail_decrypt_tests {
         // receive_id 不匹配 → 显式报错
         let err = decrypt_echostr(key_str, &text, "other-corp").unwrap_err();
         assert_eq!(err, "receive_id mismatch");
+    }
+}
+
+#[cfg(test)]
+mod t749_empower_cursor_tests {
+    #[test]
+    fn anchor_subquery_returns_two_columns_for_row_comparison() {
+        let all = include_str!("u2.rs");
+        let src = all.split("mod t749_empower_cursor_tests").next().unwrap();
+        assert!(
+            !src.contains("SELECT (created_at, id) FROM x_empower"),
+            "row constructor wrapped in SELECT (...) produces a single composite column"
+        );
+        assert!(src.contains("SELECT created_at, id FROM x_empower WHERE id = $1"));
     }
 }

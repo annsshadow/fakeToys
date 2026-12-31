@@ -2,7 +2,7 @@
   <div class="approval-cc page-shell" data-testid="approval-cc-view">
     <PageHeader title="抄送我的" subtitle="这里只列出抄送给我的待阅记录，审批办理请到待我审批。" />
     <section class="o2-card overview-section" role="region" aria-label="待阅概览">
-      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">待阅 {{ totalCount ?? '—' }} 条</span></div>
+      <div class="o2-panel-head"><h2>待阅概览</h2><span class="o2-panel-head__meta">待阅 {{ pendingTotal ?? '—' }} 条</span></div>
       <p class="cc-limit">标题、应用与流程按记录真字段显示；缺失时以破折号占位；本列表只含未处理的待阅记录，标记已读后将从列表移出。</p>
     </section>
     <section class="o2-card list-section" role="region" aria-label="待阅列表">
@@ -28,7 +28,7 @@
               <span class="cc-time">记录时间：{{ formatBusinessDateTime(row.createTime ?? row.updateTime ?? '—') }}</span>
             </div>
             <div class="cc-row-actions">
-              <router-link class="o2-cta-link" :to="'/approval/detail/' + encodeURIComponent(String(row.id ?? ''))">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
+              <router-link class="o2-cta-link" :to="ccDetailTarget(row)">查看详情 <span class="o2-cta-arrow" aria-hidden="true">→</span></router-link>
               <button type="button" class="o2-btn o2-btn--ghost cc-mark" :disabled="!!markingId" @click="markRead(row)">
                 {{ markingId === row.id ? '标记中…' : '标记已读' }}
               </button>
@@ -81,8 +81,9 @@ interface DoneRow { id?: string; title?: string; applicationName?: string; proce
 const page = ref(1)
 const pageSize = ref(20)
 const query = useQuery({
-  queryKey: ['r29', 'approval', 'cc', page.value, pageSize.value],
+  queryKey: computed(() => ['r29', 'approval', 'cc', page.value, pageSize.value]),
   queryFn: async () => {
+    // 参数快照与 queryKey 同源，避免请求在途时页码变化导致缓存写错页。
     const response = requireSuccess(await approvalTaskService.listMyReads(page.value, pageSize.value))
     return unwrapPage<CcRow>(response)
   },
@@ -98,7 +99,7 @@ const tab = ref<'pending' | 'done'>('pending')
 const donePage = ref(1)
 const donePageSize = ref(20)
 const doneQuery = useQuery({
-  queryKey: ['r29', 'approval', 'cc-done', donePage.value, donePageSize.value],
+  queryKey: computed(() => ['r29', 'approval', 'cc-done', donePage.value, donePageSize.value]),
   enabled: computed(() => tab.value === 'done'),
   queryFn: async () => {
     const response = requireSuccess(await approvalTaskService.listMyReadCompleted(donePage.value, donePageSize.value))
@@ -141,7 +142,12 @@ async function markRead(row: CcRow): Promise<void> {
   try {
     const response: any = requireSuccess(await approvalTaskService.markCcRead(id))
     if (response?.data?.value !== true) throw new Error('后端未确认标记已读（value !== true）')
-    await qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] })
+    // 后端事务同时迁出 x_read 并写入 x_readcompleted：三份缓存一起失效。
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc'] }),
+      qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc-done'] }),
+      qc.invalidateQueries({ queryKey: ['r29', 'approval', 'cc-done-count'] }),
+    ])
   } catch (error) {
     markError.value = describeListError('标记已读失败', error)
   } finally {
@@ -153,6 +159,12 @@ const activePage = computed<number>(() => (tab.value === 'pending' ? page.value 
 const activePageSize = computed<number>(() => (tab.value === 'pending' ? pageSize.value : donePageSize.value))
 function onActivePageChange(next: number): void { if (tab.value === 'pending') page.value = next; else donePage.value = next }
 function onActivePageSizeChange(size: number): void { if (tab.value === 'pending') { pageSize.value = size; page.value = 1 } else { donePageSize.value = size; donePage.value = 1 } }
+/** issue-645：x_read.id 是阅读记录 ID，不是 x_task.id；详情按关联工作实例只读展示。 */
+function ccDetailTarget(row: CcRow): string {
+  const readId = encodeURIComponent(String(row.id ?? ''))
+  const workId = String((row as CcRow & { work?: string }).work ?? '').trim()
+  return workId ? `/approval/detail/${encodeURIComponent(workId)}?source=cc-read&readId=${readId}` : `/approval/detail/${readId}`
+}
 /** 标题里可能拼进实例键（如「S3 运行闭环 work-…」）：按空白切词后交给 processTitle 判据，不另写键正则。 */
 function readableTitle(title?: string, processName?: string): string {
   const kept = (String(title ?? '').match(/\S+/g) ?? []).filter((part) => !isRawProcessKey(part))

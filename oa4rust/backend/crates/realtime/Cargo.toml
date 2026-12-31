@@ -16,6 +16,8 @@ uuid.workspace = true
 tracing.workspace = true
 chrono.workspace = true
 tower.workspace = true
+shared = { path = "../shared" }
+deadpool-postgres.workspace = true
 
 [lints]
 workspace = true

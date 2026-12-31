@@ -67,8 +67,8 @@ function extractFunctionBody(src: string, marker: string): string {
 
 function runUnpack(src: string, resp: unknown): number {
   // 明细查询现为 useQuery({ queryFn: async () => { ... } })，抽取真实源码块，
-  // 去掉 await / TS 标注后同步执行，验证 totalPages 来自信封 count。
-  const block = extractFunctionBody(src, 'attendanceService.listDetails(month.value, page.value)')
+  // 去掉 await / TS 标注后同步执行，验证 queryFn 返回的总数来自信封 count 而非当前页长度。
+  const block = extractFunctionBody(src, 'const { rows: list, total } = unwrapPage<R>(r)')
     .replace(/\bawait\s+/g, '')
     .replace(/:\s*any/g, '')
     .replace(/unwrapPage<[^>]+>/g, 'unwrapPage')
@@ -76,20 +76,12 @@ function runUnpack(src: string, resp: unknown): number {
   const attendanceService = {
     listDetails: () => resp,
   }
-  const records = { value: [] as unknown[] }
-  const totalPages = { value: 0 }
-  const totalCount = { value: 0 }
-  const recsError = { value: '' }
-  const page = { value: 1 }
   const fn = new Function(
-    'month', 'monthValue', 'page', 'records', 'totalPages', 'totalCount', 'recsError', 'attendanceService', 'clampPage', 'describeListError', 'unwrapPage',
-    block,
-  ) as (...args: unknown[]) => void
-  fn(
-    { value: '2026-12' }, '2026-12', page, records, totalPages, totalCount, recsError,
-    attendanceService, (v: number, max: number) => Math.min(Math.max(1, v), max), () => 'err', unwrapPage,
-  )
-  return totalPages.value
+    'month', 'page', 'attendanceService', 'unwrapPage',
+    block + '\nreturn { month: m, page: p, rows: list, total };',
+  ) as (...args: unknown[]) => { total: number | null }
+  const result = fn({ value: '2026-12' }, { value: 1 }, attendanceService, unwrapPage)
+  return result.total === null ? 1 : Math.max(1, Math.ceil(result.total / 20))
 }
 
 type Guard = { id: string; run: (src: string) => string }
@@ -158,8 +150,8 @@ const GUARDS: Guard[] = [
       // 模板接线断言改为容忍空白/引号的正则（旧 needle 会对格式变化误报）
       if (!/data-testid\s*=\s*["']attendance-detail-total["']/.test(tpl)) return '缺少总条数展示'
       if (!/\{\{\s*totalCount\s*\}\}/.test(tpl)) return '总条数展示未使用 totalCount'
-      if (!/totalCount\.value\s*=\s*total\b/.test(src)) return '总数未写入 totalCount'
-      if (!/const stats = computed\(\(\) => deriveAttendanceStats\(records\.value,\s*leaveRowsForMonth\.value\)\)/.test(src)) return '指标卡未由当月明细派生'
+      if (!/const totalCount = computed/.test(src)) return '总条数未由当前查询结果派生'
+      if (!/const stats = computed\(\(\) => deriveAttendanceStats\(monthRows\.value,\s*leaveRowsForMonth\.value\)\)/.test(src)) return '指标卡未由整月明细派生'
       return ''
     },
   },

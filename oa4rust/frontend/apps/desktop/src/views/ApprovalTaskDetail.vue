@@ -11,10 +11,11 @@
       <router-link class="o2-btn o2-btn--ghost" :to="backTarget">返回</router-link>
     </header>
 
+    <p v-if="isCcRead" class="detail-note" role="note" data-testid="cc-read-note">抄送待阅只读视图：按关联工作实例展示审批内容，不提供审批动作。</p>
     <AsyncState
-      v-if="loadError || query.isLoading.value"
+      v-else-if="ccResolveError || loadError || query.isLoading.value"
       :loading="query.isLoading.value"
-      :error="loadError"
+      :error="ccResolveError || loadError"
       @retry="reload"
     />
     <template v-else>
@@ -60,7 +61,7 @@
         <form v-else-if="formFields.length" @submit.prevent>
           <label v-for="field in formFields" :key="field.key" class="form-field">
             <span>{{ field.label }}</span>
-            <input v-model="formValues[field.key]" :aria-label="field.label" :disabled="!actionable || submitting || approvalCommitted" />
+            <input v-model="formValues[field.key]" :aria-label="field.label" :disabled="isCcRead || !actionable || submitting || approvalCommitted" />
           </label>
           <p v-if="!actionable" class="detail-note" role="note" data-testid="task-form-readonly-note">任务不可办理时表单为只读展示。</p>
         </form>
@@ -109,13 +110,13 @@
           </button>
         </div>
         <p v-if="!actionable" class="state blocked-note" data-testid="approval-blocked-reason" role="status">{{ blockReason }}</p>
-        <div class="action-bar">
+        <div v-if="!isCcRead" class="action-bar">
           <button v-if="!revising" type="button" class="o2-btn o2-btn--danger" :disabled="submitting || !actionable || approvalCommitted" @click="submit('reject')">驳回</button>
           <button type="button" class="o2-btn o2-btn--primary" :disabled="submitting || !actionable || approvalCommitted" @click="submit('approve')">{{ revising ? '补正并重新提交' : '审批通过' }}</button>
         </div>
         <!-- t441（选项 C）：指派/转办。可见性按角色（当前办理人 / 发起人 / admin），
              目标人从人员目录选，二次确认后才发请求。 -->
-        <div v-if="canAssign && !revising" class="transfer-row">
+        <div v-if="canAssign && !revising && !isCcRead" class="transfer-row">
           <p class="transfer-current" data-testid="transfer-current-person">
             当前处理人：{{ currentPersonName || currentPersonId || '—' }}
           </p>
@@ -152,7 +153,7 @@
           @cancel="transferConfirmOpen = false"
         />
         <!-- t474：退回（回到上一节点重新审批，原意见保留）。只在可办理态显示。 -->
-        <div v-if="actionable && !revising" class="rollback-row" data-testid="task-rollback">
+        <div v-if="actionable && !revising && !isCcRead" class="rollback-row" data-testid="task-rollback">
           <button type="button" class="o2-btn o2-btn--ghost" :disabled="submitting || approvalCommitted" @click="rollbackOpen = !rollbackOpen">退回</button>
           <div v-if="rollbackOpen" class="rollback-panel">
             <label class="opinion-label" for="rollback-reason">退回原因（必填）</label>
@@ -202,7 +203,28 @@ import { describeListError } from './listQuery'
 /** P2-02：只处理单条审批任务，数据/动作全部经 approvalTaskService 门面。 */
 const route = useRoute()
 const router = useRouter()
-const taskId = computed(() => String(route.params.id ?? ''))
+/** issue-645：抄送待阅详情以 x_work.id 进入，先解析该工作实例真实任务 ID，禁止把工作/阅读 ID 当 taskId 查询。 */
+const isCcRead = computed(() => String(route.query?.source ?? '') === 'cc-read')
+const resolvedCcTaskId = ref('')
+const ccResolveError = ref('')
+const taskId = computed(() => (isCcRead.value ? resolvedCcTaskId.value : String(route.params.id ?? '')))
+watch(
+  [isCcRead, () => String(route.params.id ?? '')],
+  async ([readMode, paramId]) => {
+    resolvedCcTaskId.value = ''
+    ccResolveError.value = ''
+    if (!readMode || !paramId) return
+    try {
+      const task = await approvalTaskService.listTaskByWork(paramId)
+      const id = typeof task === 'string' ? task : String((task as { id?: unknown } | null | undefined)?.id ?? '')
+      if (!id) ccResolveError.value = '未找到该抄送记录关联的审批任务'
+      else resolvedCcTaskId.value = id
+    } catch (error) {
+      ccResolveError.value = error instanceof Error ? error.message : '关联审批任务解析失败'
+    }
+  },
+  { immediate: true },
+)
 /**
  * 「返回」与提交后的落点：有来源页就回来源页，深链直达才回待办。
  *
@@ -229,7 +251,7 @@ const qc = useQueryClient()
 
 const query = useQuery({
   queryKey: computed(() => ['r5', 'approval', 'detail', taskId.value]),
-  enabled: computed(() => !!taskId.value),
+  enabled: computed(() => !!taskId.value && !ccResolveError.value),
   queryFn: async () => {
     const response: any = requireSuccess(await approvalTaskService.getTaskDetail(taskId.value))
     return (response?.data?.data ?? response?.data ?? {}) as Record<string, unknown>

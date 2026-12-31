@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { DEFAULT_LANDING } from '@oa4rust/sdk'
+import { DEFAULT_LANDING, api } from '@oa4rust/sdk'
 import { useSession } from '@oa4rust/sdk/vue'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -35,8 +35,11 @@ onMounted(async () => {
 
   try {
     const query = new URLSearchParams({ state })
+    // 统一经 SDK 解析 /oa4rust-api 部署前缀，避免裸路径在生产子路径下 404。
     const response = await fetch(
-      `/authentication/oauth/login/${encodeURIComponent(platform.value)}/code/${encodeURIComponent(code)}?${query}`,
+      api.resolveDownloadUrl(
+        `/authentication/oauth/login/${encodeURIComponent(platform.value)}/code/${encodeURIComponent(code)}?${query}`,
+      ),
       { credentials: 'include' },
     )
     if (!response.ok) throw new Error(`OAuth 登录失败 (${response.status})`)

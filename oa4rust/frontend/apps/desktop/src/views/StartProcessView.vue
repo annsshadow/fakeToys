@@ -238,16 +238,31 @@ const runtimeDefinition = computed<XformDefinition | null>(() => {
 
 const attachments = ref<Record<string, AttachmentRef[]>>({})
 const uploadingKey = ref('')
+// issue-684：每次切换流程递增序号，旧上传成功/失败只能归属发起它的表单。
+let formGeneration = 0
+/** issue-680：从草稿表单值还原附件列表，显示占位名并保证追加上传不丢失旧 ID。 */
+function attachmentsFromValues(formValues: Record<string, FormValue>): Record<string, AttachmentRef[]> {
+  const result: Record<string, AttachmentRef[]> = {}
+  for (const module of attachmentModules.value) {
+    const key = fieldKey(module)
+    const raw = String(formValues[key] ?? '').trim()
+    if (raw) result[key] = raw.split(',').filter(Boolean).map((id) => ({ id, name: id }))
+  }
+  return result
+}
 async function uploadAttachment(module: XformModule, event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
   const key = fieldKey(module)
+  const generation = formGeneration
+  const processId = selectedProcessId.value
   uploadingKey.value = key
   try {
     const formData = new FormData()
     formData.append('file', file)
     const response = (await contentCenterService.uploadFile(formData)) as { data?: { id?: string; name?: string } }
+    if (generation !== formGeneration || selectedProcessId.value !== processId) return
     const id = String(response?.data?.id ?? '')
     if (!id) throw new Error('后端未返回附件 ID')
     const list = [...(attachments.value[key] ?? []), { id, name: String(response?.data?.name ?? file.name) }]
@@ -259,9 +274,11 @@ async function uploadAttachment(module: XformModule, event: Event): Promise<void
       errors.value = next
     }
   } catch (error) {
-    errors.value = { ...errors.value, [key]: describeFailure('附件上传失败', error) }
+    if (generation === formGeneration && selectedProcessId.value === processId) {
+      errors.value = { ...errors.value, [key]: describeFailure('附件上传失败', error) }
+    }
   } finally {
-    uploadingKey.value = ''
+    if (generation === formGeneration) uploadingKey.value = ''
     input.value = ''
   }
 }
@@ -286,6 +303,7 @@ const launchCommitted = computed(() => createdWorkId.value !== '')
 function pickProcess(p: ProcessRow): void {
   if (launchCommitted.value || submitting.value) return
   if (p.id === selectedProcessId.value) return
+  formGeneration += 1
   selectedProcessId.value = p.id
   selectedProcessName.value = p.displayName
   title.value = ''
@@ -294,9 +312,12 @@ function pickProcess(p: ProcessRow): void {
   values.value = {}
   errors.value = {}
   attachments.value = {}
+  uploadingKey.value = ''
   draftValues.value = null
   submitError.value = ''
   submitNotice.value = ''
+  // issue-686：两流程复用同一 formFlag 时 definition 不变，切换仍需按当前定义恢复默认值。
+  if (definition.value) values.value = { ...initialFormValues(definition.value) }
   // 从草稿箱继续编辑时，重新选中流程后仍保留草稿标题（表单值由 applyDraftToForm 叠加）。
   if (draftForm.value?.title) title.value = draftForm.value.title
 }
@@ -388,6 +409,8 @@ function applyDraftToForm(): void {
   const def = definition.value
   if (!draft || !def) return
   values.value = { ...initialFormValues(def), ...draft.data }
+  // issue-680：附件值与附件列表同源恢复，追加上传/移除时保留草稿已有 ID。
+  attachments.value = attachmentsFromValues(values.value)
   draftForm.value = null
 }
 
@@ -445,7 +468,10 @@ async function loadDraft(id: string): Promise<void> {
     draftValues.value = data
     if (draftTitle) title.value = draftTitle
     if (definition.value) applyDraftToForm()
-    else values.value = data
+    else {
+      values.value = data
+      attachments.value = attachmentsFromValues(data)
+    }
     draftProcessId.value = String(payload.process ?? payload.xprocess ?? '')
     draftProcessName.value = String(payload.processName ?? payload.xprocessName ?? '')
     selectDraftProcess()

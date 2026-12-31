@@ -154,17 +154,14 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn test_captcha_expired() {
-        captcha_store::captcha_store().force_insert(
+        let store = captcha_store::CaptchaStore::new();
+        store.force_insert(
             "expired-id",
             "1234",
             chrono::Utc::now() - chrono::Duration::minutes(1),
         );
-        assert_eq!(
-            captcha_store::captcha_store().verify("expired-id", "1234"),
-            VerifyResult::Expired
-        );
+        assert_eq!(store.verify("expired-id", "1234"), VerifyResult::Expired);
     }
 
     #[test]

@@ -118,7 +118,9 @@ pub fn html_blocks(html: &str) -> Vec<(u8, String)> {
                 "script" | "style" => {
                     // 跳过整块内容直到对应闭合标签
                     let close = format!("</{}", name);
-                    let lower_rest = html[j..].to_lowercase();
+                    // 标签名为 ASCII：必须用保留字节长度的 ASCII 小写匹配，
+                    // 否则 Unicode 展开（如 İ -> i + combining dot）会使偏移错位并吞掉正文。
+                    let lower_rest = html[j..].to_ascii_lowercase();
                     if let Some(pos) = lower_rest.find(&close) {
                         i = j + pos + close.len();
                         // 吃到 '>'
@@ -235,16 +237,29 @@ pub fn html_to_pdf_bytes(html: &str) -> Result<Option<Vec<u8>>, AppError> {
         ]
     };
     ops.extend(start_page());
-    for (style, text) in html_blocks(html) {
-        let font_size = match style {
-            1 => 24.0,
-            2 => 20.0,
-            3 => 17.0,
-            4 => 15.0,
-            5 => 13.0,
-            6 => 12.0,
-            _ => 11.0,
-        };
+    let font_size = |style: u8| match style {
+        1 => 24.0,
+        2 => 20.0,
+        3 => 17.0,
+        4 => 15.0,
+        5 => 13.0,
+        6 => 12.0,
+        _ => 11.0,
+    };
+    let font = match ab_glyph::FontRef::try_from_slice(&font_bytes) {
+        Ok(f) => f,
+        Err(_) => ab_glyph::FontRef::try_from_slice_and_index(&font_bytes, 0).map_err(|e| {
+            tracing::warn!(error = %e, "font parse failed");
+            AppError::Internal
+        })?,
+    };
+    let advance = |ch: char, size: f32| {
+        let scaled = font.as_scaled(size);
+        scaled.h_advance(scaled.glyph_id(ch))
+    };
+    // A4 210mm - 左右各 20mm 页边距 = 170mm，换算为 pt。
+    let max_width_pt = (170.0 / 25.4) * 72.0;
+    for (_style, size, line) in html_pdf_lines(html, font_size, advance, max_width_pt) {
         if y < 20.0 {
             ops.push(Op::EndTextSection);
             doc.pages
@@ -257,12 +272,12 @@ pub fn html_to_pdf_bytes(html: &str) -> Result<Option<Vec<u8>>, AppError> {
         });
         ops.push(Op::SetFont {
             font: PdfFontHandle::External(font_id.clone()),
-            size: Pt(font_size),
+            size: Pt(size),
         });
         ops.push(Op::ShowText {
-            items: vec![TextItem::Text(text)],
+            items: vec![TextItem::Text(line)],
         });
-        y -= font_size * 1.6 + 4.0;
+        y -= size * 1.6 + 4.0;
     }
     ops.push(Op::EndTextSection);
     doc.pages.push(PdfPage::new(Mm(210.0), Mm(297.0), ops));
@@ -376,17 +391,19 @@ pub fn html_to_image_bytes(html: &str) -> Result<Option<Vec<u8>>, AppError> {
             let mut glyph = scaled.scaled_glyph(ch);
             glyph.position = ab_glyph::point(x, y + line.size); // baseline
             if let Some(outlined) = scaled.outline_glyph(glyph) {
+                let bounds = outlined.px_bounds();
                 outlined.draw(|px, py, coverage| {
-                    let (px, py) = (px as i64, py as i64);
-                    if px < 0 || py < 0 || px >= WIDTH as i64 || py >= height as i64 {
+                    let Some((cx, cy)) =
+                        glyph_canvas_px(px, py, bounds.min.x, bounds.min.y, WIDTH, height)
+                    else {
                         return;
-                    }
+                    };
                     let a = (coverage * 255.0) as u8;
                     if a == 0 {
                         return;
                     }
                     // 黑字 alpha 合成
-                    let pixel = canvas.get_pixel_mut(px as u32, py as u32);
+                    let pixel = canvas.get_pixel_mut(cx, cy);
                     let inv = 255 - a;
                     let blend = |c: u8| ((c as u16 * inv as u16) / 255) as u8;
                     *pixel = image::Rgba([blend(255), blend(255), blend(255), 255]);
@@ -411,15 +428,15 @@ pub fn image_to_pdf_bytes(bytes: &[u8]) -> Result<Option<Vec<u8>>, AppError> {
     }
     let img = image::load_from_memory(bytes)
         .map_err(|_| AppError::BadRequest("attachment is not a decodable image".to_string()))?;
-    // 预缩放到 170mm@300dpi 内，避免巨图溢出 A4
+    // 与 XObject 嵌入采用同一 DPI，且宽/高同时受 A4 内容区 170mm × 257mm 约束；
+    // 不放大原图，避免小图定位尺寸失真或大图裁出页面。
     let rgb = img.to_rgb8();
     let (w, h) = rgb.dimensions();
-    let max_px = ((170.0 / 25.4) * 300.0) as u32;
-    let scaled = if w > max_px {
-        let ratio = max_px as f64 / w as f64;
+    let (pw, ph, dpi) = image_pdf_layout(w, h);
+    let scaled = if (pw, ph) != (w, h) {
         image::DynamicImage::ImageRgb8(rgb).resize_exact(
-            max_px,
-            ((h as f64 * ratio) as u32).max(1),
+            pw,
+            ph,
             image::imageops::FilterType::Lanczos3,
         )
     } else {
@@ -441,7 +458,7 @@ pub fn image_to_pdf_bytes(bytes: &[u8]) -> Result<Option<Vec<u8>>, AppError> {
         transform: XObjectTransform {
             translate_x: Some(Mm(20.0).into()),
             translate_y: Some(Mm(20.0).into()),
-            dpi: Some(150.0),
+            dpi: Some(dpi as f32),
             ..Default::default()
         },
     }];
@@ -451,6 +468,80 @@ pub fn image_to_pdf_bytes(bytes: &[u8]) -> Result<Option<Vec<u8>>, AppError> {
         tracing::warn!(?warnings, "pdf save emitted warnings");
     }
     Ok(Some(out))
+}
+
+/// 预览输出主名：移除最后一个扩展名（无扩展名时保留完整主名）。
+pub fn preview_base_name(name: &str) -> String {
+    match name.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => stem.to_string(),
+        _ => name.to_string(),
+    }
+}
+
+/// 图片嵌入 A4 单页的像素尺寸与 DPI（显示尺寸由 px/dpi*25.4 决定）。
+pub fn image_pdf_layout(w: u32, h: u32) -> (u32, u32, f64) {
+    const DPI: f64 = 150.0;
+    let max_w = ((170.0 / 25.4) * DPI) as u32;
+    let max_h = ((257.0 / 25.4) * DPI) as u32;
+    let scale = (max_w as f64 / w.max(1) as f64)
+        .min(max_h as f64 / h.max(1) as f64)
+        .min(1.0);
+    (
+        (w as f64 * scale).floor().max(1.0) as u32,
+        (h as f64 * scale).floor().max(1.0) as u32,
+        DPI,
+    )
+}
+
+/// ab_glyph OutlinedGlyph::draw 回调坐标（相对 px_bounds.min）映射到画布坐标。
+pub fn glyph_canvas_px(
+    px: u32,
+    py: u32,
+    bounds_min_x: f32,
+    bounds_min_y: f32,
+    width: u32,
+    height: u32,
+) -> Option<(u32, u32)> {
+    let x = (px as f64 + bounds_min_x as f64).floor() as i64;
+    let y = (py as f64 + bounds_min_y as f64).floor() as i64;
+    if x >= width as i64 || y >= height as i64 {
+        return None;
+    }
+    // 负 bearing 裁字到画布左/上边缘，而不是折回原点。
+    Some((x.max(0) as u32, y.max(0) as u32))
+}
+
+/// HTML 正文按可用宽度拆行：保留样式标记与显式换行。
+pub fn html_pdf_lines<F>(
+    html: &str,
+    font_size: F,
+    advance: impl Fn(char, f32) -> f32,
+    max_width_pt: f32,
+) -> Vec<(u8, f32, String)>
+where
+    F: Fn(u8) -> f32,
+{
+    let mut lines = Vec::new();
+    for (style, text) in html_blocks(html) {
+        let size = font_size(style);
+        for paragraph in text.split('\n') {
+            let mut current = String::new();
+            let mut width = 0.0f32;
+            for ch in paragraph.chars() {
+                let w = advance(ch, size);
+                if width + w > max_width_pt && !current.is_empty() {
+                    lines.push((style, size, std::mem::take(&mut current)));
+                    width = 0.0;
+                }
+                current.push(ch);
+                width += w;
+            }
+            if !current.is_empty() {
+                lines.push((style, size, current));
+            }
+        }
+    }
+    lines
 }
 
 #[cfg(test)]
@@ -493,6 +584,87 @@ mod tests {
         assert_eq!(blocks[1], (0, "第一段 & 实体".to_string()));
         assert_eq!(blocks[2], (0, "第二段".to_string()));
         assert_eq!(blocks.len(), 3, "script 内容被剔除");
+    }
+
+    #[test]
+    fn html_blocks_unicode_script_and_style_keep_following_text() {
+        assert_eq!(
+            html_blocks("<style>/* i */</style>正文"),
+            vec![(0, "正文".to_string())]
+        );
+        assert_eq!(
+            html_blocks("<style>/* İ */</style>正文"),
+            vec![(0, "正文".to_string())],
+            "Unicode 小写展开不得错位消费闭合标签之后的正文"
+        );
+        assert_eq!(
+            html_blocks("<p>前文<script>let x=İ;</script>后文</p>"),
+            vec![(0, "前文后文".to_string())],
+            "script 内的 İ 不应吞掉段落正文"
+        );
+        assert_eq!(
+            html_blocks("<STYLE>İİ</STYLE><p>after</p>"),
+            vec![(0, "after".to_string())],
+            "多个展开字符与大写闭合标签均需正确跳过"
+        );
+    }
+
+    #[test]
+    fn issue730_preview_base_name_keeps_stem() {
+        let cases = [
+            ("report.png", "report"),
+            ("report.pdf", "report"),
+            ("report.final.jpg", "report.final"),
+            ("attachment", "attachment"),
+            ("中文名.docx", "中文名"),
+            (".hidden", ".hidden"),
+        ];
+        for (name, expected) in cases {
+            assert_eq!(preview_base_name(name), expected, "input={name}");
+        }
+    }
+
+    #[test]
+    fn issue725_image_pdf_layout_fits_a4_content_area() {
+        for (w, h) in [(2400u32, 1200u32), (1200, 2400), (200, 200)] {
+            let (pw, ph, dpi) = image_pdf_layout(w, h);
+            let width_mm = pw as f64 / dpi * 25.4;
+            let height_mm = ph as f64 / dpi * 25.4;
+            assert!(width_mm <= 170.0 + 0.01, "{w}x{h} width_mm={width_mm}");
+            assert!(height_mm <= 257.0 + 0.01, "{w}x{h} height_mm={height_mm}");
+            assert!(pw > 0 && ph > 0);
+            if w <= 1003 && h <= 1517 {
+                assert_eq!((pw, ph), (w, h), "小图不应放大");
+            }
+        }
+    }
+
+    #[test]
+    fn issue724_glyph_canvas_px_applies_bounds_min() {
+        assert_eq!(glyph_canvas_px(0, 0, 41.0, 46.0, 1240, 200), Some((41, 46)));
+        assert_eq!(glyph_canvas_px(3, 2, -10.0, -5.0, 1240, 200), Some((0, 0)));
+        assert_eq!(glyph_canvas_px(10, 10, 1235.0, 195.0, 1240, 200), None);
+    }
+
+    #[test]
+    fn issue729_html_pdf_lines_wrap_long_paragraph() {
+        let html = format!("<p>{}</p>", "AAAA BBBB ".repeat(20));
+        let size = |style: u8| if style == 0 { 11.0 } else { 24.0 };
+        // 自造度量：A/B advance=600/1000 em，空格=300/1000 em
+        let advance = |ch: char, fs: f32| if ch == ' ' { fs * 0.3 } else { fs * 0.6 };
+        let lines = html_pdf_lines(&html, size, advance, 481.89);
+        assert!(lines.len() > 1, "长段落必须换行，实际 {} 行", lines.len());
+        let original: String = html_blocks(&html).iter().map(|(_, t)| t.clone()).collect();
+        let rendered: String = lines.iter().map(|(_, _, l)| l.clone()).collect();
+        assert_eq!(
+            rendered.replace(' ', ""),
+            original.replace(' ', ""),
+            "正文不能丢失"
+        );
+        for (_, fs, line) in &lines {
+            let width: f32 = line.chars().map(|c| advance(c, *fs)).sum();
+            assert!(width <= 481.89 + 0.01, "行宽 {width}pt 超出正文区");
+        }
     }
 
     #[test]

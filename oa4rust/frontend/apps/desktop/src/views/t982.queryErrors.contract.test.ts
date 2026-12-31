@@ -37,7 +37,8 @@ vi.mock('@oa4rust/sdk', () => ({
       }
       if (isRecs(path)) {
         H.recsAttempts++
-        if (H.failRecs && H.recsAttempts === 1) return Promise.reject(new Error('考勤服务不可用'))
+        // issue-617 后整月统计与当前页明细各自独立查询，断连期间两次请求均失败（不再是单发故障）
+        if (H.failRecs) return Promise.reject(new Error('考勤服务不可用'))
         return Promise.resolve({ type: 'success', data: [] })
       }
       if (isEvents(path)) {
@@ -94,7 +95,7 @@ vi.mock('@tanstack/vue-query', () => ({
       }
     }
     void Promise.resolve().then(run)
-    return { data, error, isLoading, isError: ref(false), refetch: run }
+    return { data, error, isLoading, isFetching: ref(false), isError: ref(false), refetch: run }
   },
   useMutation: () => ({ mutate: () => {} }),
   useQueryClient: () => ({ invalidateQueries: () => Promise.resolve() }),

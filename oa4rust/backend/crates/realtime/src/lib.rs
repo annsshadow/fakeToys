@@ -8,15 +8,16 @@ use std::time::Duration;
 use axum::{
     Router,
     extract::{
-        State,
+        Extension, State,
         ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade},
     },
-    response::Response,
+    response::{IntoResponse, Response},
     routing::get,
 };
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use shared::{error::AppError, session::Session};
 use thiserror::Error;
 use tokio::sync::{Mutex, broadcast};
 use tracing::{info, warn};
@@ -173,14 +174,8 @@ pub fn parse_uplink(room: &str, sender: &str, text: &str) -> Uplink {
                 .to_string(),
         ),
         "leave_room" => Uplink::LeaveRoom,
-        "presence" => Uplink::Presence(
-            envelope
-                .get("data")
-                .and_then(|d| d.get("sender"))
-                .and_then(Value::as_str)
-                .unwrap_or(sender)
-                .to_string(),
-        ),
+        // 身份只取服务端会话上下文，忽略客户端在 data.sender 中声明的任意身份。
+        "presence" => Uplink::Presence(sender.to_string()),
         // 心跳 / 未知类型：忽略（不广播，避免污染房间）
         _ => Uplink::Ignore,
     }
@@ -314,11 +309,32 @@ impl RealtimeManager {
     }
 }
 
+/// 房间访问授权：默认房间与本人专属房间允许；其他房间必须是会话人的会话成员。
+async fn can_access_room(pool: &shared::Pool, room: &str, person: &str) -> bool {
+    if room.is_empty() || room == "default" || room == person {
+        return true;
+    }
+    let Ok(client) = pool.get().await else {
+        return false;
+    };
+    client
+        .query_opt(
+            "SELECT 1 FROM x_message_conversation_member \
+             WHERE conversation_id = $1 AND person_id = $2 LIMIT 1",
+            &[&room, &person],
+        )
+        .await
+        .map(|row| row.is_some())
+        .unwrap_or(false)
+}
+
 async fn handle_connection(
     socket: WebSocket,
     manager: Arc<RealtimeManager>,
+    pool: shared::Pool,
     conn_id: Uuid,
     room_id: String,
+    authenticated_sender: String,
 ) {
     let (mut ws_sender, mut ws_receiver) = socket.split();
     let mut current_room = room_id.clone();
@@ -345,9 +361,8 @@ async fn handle_connection(
 
     let mut heartbeat = tokio::time::interval(Duration::from_secs(30));
     let mut last_pong = tokio::time::Instant::now();
-    // 发送者标签：初始为连接 UUID；客户端 presence 声明身份后改用声明值，
-    // 使 roster 与消息归属一致（消息 sender = 已声明身份）。
-    let mut sender_label = conn_id.to_string();
+    // 发送者标签恒为服务端会话身份，不接受客户端 presence 声明覆盖。
+    let mut sender_label = authenticated_sender.clone();
 
     loop {
         tokio::select! {
@@ -377,7 +392,7 @@ async fn handle_connection(
                 match ws_msg {
                     Some(Ok(Message::Text(text))) => {
                         last_pong = tokio::time::Instant::now();
-                        handle_uplink(&mut ws_sender, &manager, conn_id, &mut current_room, &mut rx, &mut sender_label, &text).await;
+                        handle_uplink(&mut ws_sender, &manager, &pool, &authenticated_sender, conn_id, &mut current_room, &mut rx, &mut sender_label, &text).await;
                     }
                     Some(Ok(Message::Close(_))) => {
                         break;
@@ -441,17 +456,25 @@ async fn send_presence(
 async fn handle_uplink(
     ws_sender: &mut futures_util::stream::SplitSink<WebSocket, Message>,
     manager: &Arc<RealtimeManager>,
+    pool: &shared::Pool,
+    authenticated_sender: &str,
     conn_id: Uuid,
     current_room: &mut String,
     rx: &mut broadcast::Receiver<RealtimeMessage>,
-    sender_label: &mut String,
+    sender_label: &mut str,
     text: &str,
 ) {
     let uplink = parse_uplink(current_room, sender_label, text);
     match uplink {
         Uplink::Im(msg) => {
-            // 目标房间若与当前不同则切换订阅（channel 消息 / im 事件跨房间）。
+            // 目标房间若与当前不同，必须先通过服务端房间权限校验。
             if msg.room != *current_room {
+                if !can_access_room(pool, &msg.room, authenticated_sender).await {
+                    let _ = ws_sender.send(Message::Text(
+                        serde_json::json!({ "type": "receipt", "room": current_room, "data": { "delivered": 0, "denied": true } }).to_string().into(),
+                    )).await;
+                    return;
+                }
                 manager
                     .unregister_sender(current_room, sender_label, conn_id)
                     .await;
@@ -483,6 +506,12 @@ async fn handle_uplink(
             if target == *current_room {
                 return;
             }
+            if !can_access_room(pool, &target, authenticated_sender).await {
+                let _ = ws_sender.send(Message::Text(
+                    serde_json::json!({ "type": "receipt", "room": current_room, "data": { "denied": true } }).to_string().into(),
+                )).await;
+                return;
+            }
             manager
                 .unregister_sender(current_room, sender_label, conn_id)
                 .await;
@@ -501,20 +530,11 @@ async fn handle_uplink(
             *rx = manager.join(current_room, conn_id).await;
             let _ = send_presence(ws_sender, manager, current_room).await;
         }
-        Uplink::Presence(sender) => {
-            // 声明身份：登记 roster，并作为该连接后续 IM 消息的 sender 标签。
-            if !sender.is_empty() {
-                // 先发消息后声明身份的场景：撤销此前以默认连接标签登记的 roster 项。
-                if *sender_label != sender {
-                    manager
-                        .unregister_sender(current_room, sender_label, conn_id)
-                        .await;
-                }
-                *sender_label = sender.clone();
-                manager
-                    .register_sender(current_room, &sender, conn_id)
-                    .await;
-            }
+        Uplink::Presence(_sender) => {
+            // roster 只登记会话身份；忽略客户端声明的 sender。
+            manager
+                .register_sender(current_room, authenticated_sender, conn_id)
+                .await;
             let _ = send_presence(ws_sender, manager, current_room).await;
         }
         Uplink::Ignore => {
@@ -523,14 +543,33 @@ async fn handle_uplink(
     }
 }
 
+#[derive(Clone)]
+pub struct WsState {
+    manager: Arc<RealtimeManager>,
+    pool: shared::Pool,
+}
+
 #[allow(non_snake_case)]
 pub async fn ws_handler(
     ws: WebSocketUpgrade,
-    State(manager): State<Arc<RealtimeManager>>,
+    session: Option<Extension<Session>>,
+    State(state): State<WsState>,
 ) -> Response {
-    ws.on_upgrade(|socket| async move {
+    let Some(Extension(session)) = session else {
+        return AppError::Unauthorized.into_response();
+    };
+    let sender = session.person_unique;
+    ws.on_upgrade(move |socket| async move {
         let conn_id = Uuid::new_v4();
-        handle_connection(socket, manager, conn_id, "default".to_string()).await;
+        handle_connection(
+            socket,
+            state.manager,
+            state.pool,
+            conn_id,
+            "default".to_string(),
+            sender,
+        )
+        .await;
     })
 }
 
@@ -538,20 +577,28 @@ pub async fn ws_handler(
 pub async fn ws_room_handler(
     ws: WebSocketUpgrade,
     axum::extract::Path(room_id): axum::extract::Path<String>,
-    State(manager): State<Arc<RealtimeManager>>,
+    session: Option<Extension<Session>>,
+    State(state): State<WsState>,
 ) -> Response {
-    ws.on_upgrade(|socket| async move {
+    let Some(Extension(session)) = session else {
+        return AppError::Unauthorized.into_response();
+    };
+    if !can_access_room(&state.pool, &room_id, &session.person_unique).await {
+        return AppError::Forbidden.into_response();
+    }
+    let sender = session.person_unique;
+    ws.on_upgrade(move |socket| async move {
         let conn_id = Uuid::new_v4();
-        handle_connection(socket, manager, conn_id, room_id).await;
+        handle_connection(socket, state.manager, state.pool, conn_id, room_id, sender).await;
     })
 }
 
 #[allow(non_snake_case)]
 pub async fn ws_stats(
-    State(manager): State<Arc<RealtimeManager>>,
+    State(state): State<WsState>,
     axum::extract::Path(room_id): axum::extract::Path<String>,
 ) -> axum::Json<serde_json::Value> {
-    let count = manager.room_connections(&room_id).await;
+    let count = state.manager.room_connections(&room_id).await;
     axum::Json(serde_json::json!({
         "room": room_id,
         "connections": count,
@@ -559,12 +606,15 @@ pub async fn ws_stats(
     }))
 }
 
-pub fn ws_route() -> Router {
+pub fn ws_route(pool: shared::Pool) -> Router {
     Router::new()
         .route("/ws/realtime", get(ws_handler))
         .route("/ws/realtime/room/{room_id}", get(ws_room_handler))
         .route("/ws/realtime/room/{room_id}/stats", get(ws_stats))
-        .with_state(Arc::new(RealtimeManager::new()))
+        .with_state(WsState {
+            manager: Arc::new(RealtimeManager::new()),
+            pool,
+        })
 }
 
 #[cfg(test)]
@@ -575,10 +625,25 @@ mod tests {
     use axum::http::{Request, StatusCode};
     use tower::util::ServiceExt;
 
+    fn dead_pool() -> shared::Pool {
+        use deadpool_postgres::tokio_postgres::{Config, NoTls};
+        shared::Pool::builder(deadpool_postgres::Manager::new(Config::new(), NoTls))
+            .max_size(1)
+            .build()
+            .unwrap()
+    }
+
     #[tokio::test]
     async fn test_ws_route_exists() {
         use axum::http::Version;
-        let app = ws_route();
+        let now = chrono::Utc::now().naive_utc();
+        let session = shared::session::Session {
+            token: "t503-token".to_string(),
+            person_unique: "t503-user".to_string(),
+            created_at: now,
+            expires_at: now + chrono::Duration::hours(1),
+        };
+        let app = ws_route(dead_pool()).layer(Extension(session));
         let response = app
             .oneshot(
                 Request::builder()
@@ -612,6 +677,16 @@ mod tests {
         assert_eq!(parsed.content, "hello");
         assert_eq!(parsed.msg_type, "text");
         assert!(parsed.timestamp > 0);
+    }
+
+    #[test]
+    fn t503_ws_presence_ignores_client_declared_sender() {
+        let text = serde_json::json!({ "type": "presence", "data": { "sender": "spoofed-user" } })
+            .to_string();
+        assert!(
+            matches!(parse_uplink("room-x", "authenticated-user", &text), Uplink::Presence(s) if s == "authenticated-user"),
+            "WS 身份必须来自服务端会话，不接受客户端声明的 sender"
+        );
     }
 
     #[test]
@@ -664,7 +739,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_ws_room_stats_route() {
-        let app = ws_route();
+        let app = ws_route(dead_pool());
         let response = app
             .oneshot(
                 Request::builder()
@@ -725,10 +800,10 @@ mod tests {
             ),
             Uplink::LeaveRoom
         ));
-        // presence 上行声明身份（缺省回落当前连接 sender）
+        // presence 上行忽略客户端声明，只使用服务端会话 sender
         assert!(matches!(
             parse_uplink("room-x", "p", &serde_json::json!({ "type": "presence", "data": { "sender": "alice" } }).to_string()),
-            Uplink::Presence(s) if s == "alice"
+            Uplink::Presence(s) if s == "p"
         ));
         assert!(matches!(
             parse_uplink("room-x", "p", &serde_json::json!({ "type": "presence" }).to_string()),

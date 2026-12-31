@@ -70,14 +70,14 @@ fn unit_create_sort_is_bound_as_int_not_string() {
         "sort must be bound to $4::int, got: {bind_block}"
     );
     let sort_block = source
-        .split("let sort = body")
+        .split("let sort = shared")
         .nth(1)
         .unwrap_or_default()
         .split("let creator")
         .next()
         .unwrap_or_default();
     assert!(
-        sort_block.contains("as i32"),
+        sort_block.contains("as i32") || sort_block.contains("json_i32_field"),
         "sort must be cast to i32 for the $4::int (INT4) parameter, got: {sort_block}"
     );
     assert_eq!(sort, 0i32);

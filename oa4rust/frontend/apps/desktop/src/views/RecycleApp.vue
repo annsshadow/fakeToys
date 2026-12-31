@@ -49,7 +49,7 @@
         </div>
         <div v-else class="item-table">
           <div class="table-header">
-            <span class="col-check"><input type="checkbox" data-testid="recycle-select-all" :checked="items.length>0 && selectedIds.length===items.length" @change="toggleSelectAll" /></span>
+            <span class="col-check"><input type="checkbox" data-testid="recycle-select-all" :checked="allVisibleSelected" @change="toggleSelectAll" /></span>
             <span class="col-name">名称</span>
             <span class="col-id">来源</span>
             <span class="col-date">删除时间</span>
@@ -72,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { recycleService } from '../../../../packages/apis/src/domainFacades'
 import { formatBusinessDateTime } from '../utils/date'
@@ -113,9 +113,18 @@ const typeFilter = ref('all')
 const selectedIds = ref<string[]>([])
 
 const hasItems = computed(() => allItems.value.length > 0)
+// issue-629：全选只认可见行的实际 ID；筛选变化时清理不可见选择，批量操作目标与可见勾选一致。
+const visibleIds = computed(() => items.value.map((i) => i.id))
+const allVisibleSelected = computed(
+  () => visibleIds.value.length > 0 && visibleIds.value.every((id) => selectedIds.value.includes(id)),
+)
 
 function itemType(item: RecycleItem): 'deleted' | 'active' {
   return item.deletedAt || item.deleteTime ? 'deleted' : 'active'
+}
+// issue-630：回收站接口只返回已删除行，能否恢复由删除时间判定，不再用「无删除时间」当作待恢复。
+function isRestorable(item: RecycleItem): boolean {
+  return Boolean(item.deletedAt || item.deleteTime)
 }
 
 // 来源列：后端 recycle/list 对文档域行固定回 referenceType='document'；文件域行回
@@ -138,8 +147,18 @@ const items = computed(() => {
   return allItems.value.filter((item) => {
     const matchKeyword = !kw || [item.name, item.title, item.fileName].some((v) => (v ?? '').toLowerCase().includes(kw))
     const matchType = typeFilter.value === 'all' || itemType(item) === typeFilter.value
-    return matchKeyword && matchType
+    // issue-630：待恢复态按行是否可恢复判定（回收站接口只返回已删除行），不再恒为空。
+    const effectiveMatch = typeFilter.value === 'active' ? isRestorable(item) : matchType
+    return matchKeyword && effectiveMatch
   })
+})
+
+// 筛选条件变化后，已隐藏的旧选择不得继续参与表头全选或批量提交。
+watch(items, (visible) => {
+  const ids = new Set(visible.map((i) => i.id))
+  if (selectedIds.value.some((id) => !ids.has(id))) {
+    selectedIds.value = selectedIds.value.filter((id) => ids.has(id))
+  }
 })
 
 function clearFilters() {
@@ -156,7 +175,9 @@ function toggleSelect(id: string) {
 
 function toggleSelectAll() {
   const visible = items.value.map((i) => i.id)
-  selectedIds.value = selectedIds.value.length === visible.length && visible.length > 0 ? [] : visible
+  if (visible.length === 0) return
+  const allSelected = visible.every((id) => selectedIds.value.includes(id))
+  selectedIds.value = allSelected ? selectedIds.value.filter((id) => !visible.includes(id)) : [...new Set([...selectedIds.value, ...visible])]
 }
 
 async function loadItems() {

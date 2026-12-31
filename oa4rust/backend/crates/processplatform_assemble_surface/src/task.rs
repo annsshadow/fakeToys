@@ -411,20 +411,29 @@ pub async fn task_list_id_next_count(
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -433,20 +442,29 @@ pub async fn task_list_id_next_count_application_applicationFlag(
     axum::extract::Path((id, _count, applicationFlag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 AND xapplication = $2 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1 AND xapplication = $2",
             &[&id, &applicationFlag],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) AND xapplication = $4 ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit, &applicationFlag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -455,65 +473,92 @@ pub async fn task_list_id_next_count_filter(
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
 pub async fn task_list_id_next_count_filter_manage(
     pool: Extension<Pool>,
-    axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
+    axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let row = client
+    let anchor = client
         .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1",
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("task not found"))),
+    let Some(anchor_row) = anchor else {
+        return Ok(Json(ActionResult::error("not found")));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let limit = if count <= 0 { 1_i64 } else { count };
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data = rows.iter().map(IdTimeRow::from_row).last();
+    match data {
+        Some(row) => Ok(Json(ActionResult::success(row))),
+        None => Ok(Json(ActionResult::error("not found"))),
     }
 }
 
 #[allow(non_snake_case)]
 pub async fn task_list_id_next_count_manage(
     pool: Extension<Pool>,
-    axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
+    axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let row = client
+    let anchor = client
         .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1",
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("task not found"))),
+    let Some(anchor_row) = anchor else {
+        return Ok(Json(ActionResult::error("not found")));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let limit = if count <= 0 { 1_i64 } else { count };
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data = rows.iter().map(IdTimeRow::from_row).last();
+    match data {
+        Some(row) => Ok(Json(ActionResult::success(row))),
+        None => Ok(Json(ActionResult::error("not found"))),
     }
 }
 
@@ -523,20 +568,29 @@ pub async fn task_list_id_next_count_process_processFlag(
     axum::extract::Path((id, _count, processFlag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 AND xprocess = $2 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1 AND xprocess = $2",
             &[&id, &processFlag],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) AND xprocess = $4 ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit, &processFlag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -545,20 +599,30 @@ pub async fn task_list_id_prev_count(
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
+    data.reverse();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -567,20 +631,30 @@ pub async fn task_list_id_prev_count_application_applicationFlag(
     axum::extract::Path((id, _count, applicationFlag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 AND xapplication = $2 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1 AND xapplication = $2",
             &[&id, &applicationFlag],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) AND xapplication = $4 ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit, &applicationFlag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
+    data.reverse();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -589,65 +663,93 @@ pub async fn task_list_id_prev_count_filter(
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
+    data.reverse();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
 pub async fn task_list_id_prev_count_filter_manage(
     pool: Extension<Pool>,
-    axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
+    axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let row = client
+    let anchor = client
         .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1",
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("task not found"))),
+    let Some(anchor_row) = anchor else {
+        return Ok(Json(ActionResult::error("not found")));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let limit = if count <= 0 { 1_i64 } else { count };
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data = rows.iter().map(IdTimeRow::from_row).last();
+    match data {
+        Some(row) => Ok(Json(ActionResult::success(row))),
+        None => Ok(Json(ActionResult::error("not found"))),
     }
 }
 
 #[allow(non_snake_case)]
 pub async fn task_list_id_prev_count_manage(
     pool: Extension<Pool>,
-    axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
+    axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let row = client
+    let anchor = client
         .query_opt(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1",
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match row {
-        Some(row) => {
-            let data = IdTimeRow::from_row(&row);
-            Ok(Json(ActionResult::success(data)))
-        }
-        None => Ok(Json(ActionResult::error("task not found"))),
+    let Some(anchor_row) = anchor else {
+        return Ok(Json(ActionResult::error("not found")));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let limit = if count <= 0 { 1_i64 } else { count };
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let data = rows.iter().map(IdTimeRow::from_row).last();
+    match data {
+        Some(row) => Ok(Json(ActionResult::success(row))),
+        None => Ok(Json(ActionResult::error("not found"))),
     }
 }
 
@@ -657,20 +759,30 @@ pub async fn task_list_id_prev_count_process_processFlag(
     axum::extract::Path((id, _count, processFlag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 AND xprocess = $2 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1 AND xprocess = $2",
             &[&id, &processFlag],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) AND xprocess = $4 ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit, &processFlag],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
+    data.reverse();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -753,20 +865,29 @@ pub async fn task_v2_list_create_id_next_count(
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -777,20 +898,30 @@ pub async fn task_v2_list_create_id_prev_count(
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     u4_require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
+    data.reverse();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -839,20 +970,29 @@ pub async fn task_v2_list_id_next_count(
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -861,20 +1001,30 @@ pub async fn task_v2_list_id_prev_count(
     axum::extract::Path((id, _count)): axum::extract::Path<(String, i64)>,
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE xid = $1 ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_TASK WHERE xid = $1",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_TASK WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
+    data.reverse();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -1496,7 +1646,7 @@ pub async fn task_list_date_hour_exclude_draft_manage(
             // F-8：pp_c_task."xcreateTime" 是 TEXT（032:529 建表），TO_CHAR(text, …)
             // 函数不存在——CI PG 日志实证过这个 500。改文本安全等价形式：
             // LEFT(col, 10) = $1。依据：本仓全族 "xcreateTime" 列按 ISO 前缀
-            // （'YYYY-MM-DD HH:MI:SS'）存储——多处以 ORDER BY "xcreateTime" DESC
+            // （'YYYY-MM-DD HH:MI:SS'）存储——多处以 ORDER BY \"xcreateTime\" DESC
             // 依赖字典序即时间序。不选 `"xcreateTime"::timestamp` 铸造：存量脏值
             // （空串/非时间文本）会让整条查询运行时 500，比现状更糟。
             "SELECT xid, xtitle, xperson FROM PP_C_TASK \

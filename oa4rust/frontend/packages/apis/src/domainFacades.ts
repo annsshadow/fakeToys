@@ -427,6 +427,26 @@ export const recycleService = {
   empty: () => guardEnvelope(api.delete('/recycle/empty')),
 }
 
+// #586：GET /calendar/event/list/{calendarId} 的可选时间区间与续页参数。
+// 门面使用 camelCase 入参，后端 EventListQuery 反序列化 snake_case 键名。
+export interface CalendarEventListQuery {
+  startTime?: string
+  endTime?: string
+  page?: number
+  size?: number
+}
+
+function calendarEventListQuery(query?: CalendarEventListQuery): string {
+  if (!query) return ''
+  const params = new URLSearchParams()
+  if (query.startTime) params.set('start_time', query.startTime)
+  if (query.endTime) params.set('end_time', query.endTime)
+  if (query.page !== undefined) params.set('page', String(query.page))
+  if (query.size !== undefined) params.set('size', String(query.size))
+  const qs = params.toString()
+  return qs ? `?${qs}` : ''
+}
+
 // 日历域门面：日历与事件统一走 legacy Pool 轨（/calendar/calendar/*、/calendar/event/*），
 // 月度网格与日程管理消费同一事实源；统一经 guardEnvelope 拦截 type=error 假成功。
 export const calendarService = {
@@ -438,8 +458,8 @@ export const calendarService = {
   updateCalendar: (id: string, name: string) =>
     guardEnvelope(api.post('/calendar/calendar/update', { id, name })),
   removeCalendar: (id: string) => guardEnvelope(api.post('/calendar/calendar/remove', { id })),
-  listEvents: (calendarId: string) =>
-    guardEnvelope(api.get(`/calendar/event/list/${encodeURIComponent(calendarId)}`)),
+  listEvents: (calendarId: string, query?: CalendarEventListQuery) =>
+    guardEnvelope(api.get(`/calendar/event/list/${encodeURIComponent(calendarId)}${calendarEventListQuery(query)}`)),
   createEvent: (body: Record<string, unknown>) => guardEnvelope(api.post('/calendar/event/create', body)),
   updateEvent: (id: string, status: string) => guardEnvelope(api.post('/calendar/event/update', { id, status })),
   removeEvent: (id: string) => guardEnvelope(api.post('/calendar/event/remove', { id })),

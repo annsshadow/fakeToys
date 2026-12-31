@@ -136,15 +136,32 @@ impl ResetCodeStore {
     }
 }
 
-/// 依据 UUID 字节生成 6 位数字验证码
-fn new_code() -> String {
-    let uuid = Uuid::new_v4();
-    let bytes = uuid.as_bytes();
-    let mut seed: u32 = 0;
-    for b in bytes {
-        seed = seed.wrapping_mul(31).wrapping_add(*b as u32);
+/// 2^32 中能被 1_000_000 整除的最大区间；拒绝尾部不完整区间可消除取模偏斜。
+const CODE_WORD_LIMIT: u32 = 4_294_967_000;
+
+/// 将单个 32 位随机字均匀映射到 6 位数字验证码；落在拒绝区返回 None。
+fn code_from_u32(seed: u32) -> Option<String> {
+    if seed >= CODE_WORD_LIMIT {
+        return None;
     }
-    format!("{:0width$}", seed % 1_000_000, width = CODE_LENGTH as usize)
+    Some(format!(
+        "{:0width$}",
+        seed % 1_000_000,
+        width = CODE_LENGTH as usize
+    ))
+}
+
+/// 依据 UUID v4 随机字节生成 6 位数字验证码（拒绝采样，避免取模分布偏斜）。
+fn new_code() -> String {
+    loop {
+        let bytes = Uuid::new_v4().into_bytes();
+        for chunk in bytes.chunks_exact(4) {
+            let seed = u32::from_be_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+            if let Some(code) = code_from_u32(seed) {
+                return code;
+            }
+        }
+    }
 }
 
 // --- 请求 DTO ---
@@ -317,5 +334,48 @@ async fn apply_reset(
             Ok(Json(ActionResult::success(json!({ "success": true }))))
         }
         None => Ok(Json(ActionResult::error("用户不存在或不可用"))),
+    }
+}
+
+#[cfg(test)]
+mod t548_reset_code_tests {
+    use super::*;
+
+    #[test]
+    fn rejection_sampling_maps_u32_words_uniformly_to_six_digits() {
+        // 2^32 - (2^32 % 1_000_000) = 4_294_967_000：拒绝尾部不完整区间，避免取模偏斜。
+        const LIMIT: u32 = 4_294_967_000;
+        assert_eq!(code_from_u32(0).as_deref(), Some("000000"));
+        assert_eq!(code_from_u32(1).as_deref(), Some("000001"));
+        assert_eq!(code_from_u32(LIMIT - 1).as_deref(), Some("966999"));
+        assert_eq!(code_from_u32(LIMIT), None);
+        assert_eq!(code_from_u32(u32::MAX), None);
+
+        let mut buckets = [0usize; 10];
+        let samples = 100_000u32;
+        let step = LIMIT / samples;
+        for i in 0..samples {
+            let code = code_from_u32(i * step).expect("accepted word");
+            assert_eq!(code.len(), CODE_LENGTH as usize);
+            assert!(code.chars().all(|c| c.is_ascii_digit()));
+            let bucket = (code.parse::<u32>().unwrap() / 100_000) as usize;
+            buckets[bucket] += 1;
+        }
+        for count in buckets {
+            assert!(
+                (9_500..=10_500).contains(&count),
+                "six-digit code distribution skewed: {:?}",
+                buckets
+            );
+        }
+    }
+
+    #[test]
+    fn new_code_returns_six_digits() {
+        for _ in 0..64 {
+            let code = new_code();
+            assert_eq!(code.len(), CODE_LENGTH as usize);
+            assert!(code.chars().all(|c| c.is_ascii_digit()));
+        }
     }
 }

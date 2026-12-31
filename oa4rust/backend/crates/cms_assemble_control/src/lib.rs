@@ -54,6 +54,8 @@ mod tests_generated;
 #[cfg(test)]
 mod tests_queryview_u4;
 #[cfg(test)]
+mod tests_t7_review;
+#[cfg(test)]
 mod tests_u2;
 #[cfg(test)]
 mod tests_u3;
@@ -712,32 +714,46 @@ async fn upsert_by_id(pool: &Pool, table: &str, body: &Value) -> Result<Value, A
 #[allow(non_snake_case)]
 pub async fn anonymous_document_filter_list_id_next_count(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", "deleted_at IS NULL", &[]).await
+    let session = require_session(session)?;
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    list_from_table_columns_legacy(
+        &pool,
+        "x_cms_data_document",
+        CMS_DOCUMENT_LIST_COLUMNS,
+        CMS_DOCUMENT_LIST_VISIBLE_SQL,
+        &[&caller, &admin],
+    )
+    .await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_document_filter_list_id_next_count_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", "deleted_at IS NULL", &[]).await
+    anonymous_document_filter_list_id_next_count(pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_document_filter_list_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", "deleted_at IS NULL", &[]).await
+    anonymous_document_filter_list_id_next_count(pool, session).await
 }
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
 pub async fn anonymous_document_filter_list_page_size_size_mockputtopost(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    list_from_table_filtered_legacy(&pool, "x_cms_data_document", "deleted_at IS NULL", &[]).await
+    anonymous_document_filter_list_id_next_count(pool, session).await
 }
 
 #[axum::debug_handler]
@@ -6489,13 +6505,16 @@ pub async fn script_id_mockputtopost(
         .get("scriptContent")
         .and_then(|v| v.as_str())
         .unwrap_or("");
-    client
+    let affected = client
         .execute(
-            "INSERT INTO x_cms_script (id, name, script_content) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET name = $2, script_content = $3",
+            "UPDATE x_cms_script SET name = $2, script_content = $3 WHERE id = $1 AND deleted_at IS NULL",
             &[&id, &name, &script_content],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if affected == 0 {
+        return Ok(Json(ActionResult::error("script not found")));
+    }
     let row = client
         .query_opt(
             "SELECT id, name, script_content, creator, create_time::text FROM x_cms_script WHERE id = $1 AND deleted_at IS NULL",
@@ -7619,13 +7638,16 @@ pub async fn viewfieldconfig_id_mockputtopost(
         .get("fieldConfig")
         .and_then(|v| v.as_str())
         .unwrap_or("");
-    client
+    let affected = client
         .execute(
-            "INSERT INTO x_cms_viewfieldconfig (id, field_name, field_config) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET field_name = $2, field_config = $3",
+            "UPDATE x_cms_viewfieldconfig SET field_name = $2, field_config = $3 WHERE id = $1 AND deleted_at IS NULL",
             &[&id, &field_name, &field_config],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    if affected == 0 {
+        return Ok(Json(ActionResult::error("viewfieldconfig not found")));
+    }
     let row = client
         .query_opt(
             "SELECT id, field_name, field_config, creator, create_time::text FROM x_cms_viewfieldconfig WHERE id = $1 AND deleted_at IS NULL",
@@ -9247,12 +9269,29 @@ pub async fn document_u2_update(
 
 async fn document_u2_set_status(pool: &Pool, id: &str, status: &str) -> Result<bool, AppError> {
     let client = shared::db::acquire(pool).await?;
-    let sql: &str = if status == "published" {
-        "UPDATE x_cms_data_document SET status = 'published', publish_time = NOW() \
+    document_u2_set_status_sql(&client, id, status).await
+}
+
+async fn document_u2_set_status_sql(
+    client: &deadpool_postgres::tokio_postgres::Client,
+    id: &str,
+    status: &str,
+) -> Result<bool, AppError> {
+    let sql: &str = match status {
+        "published" => {
+            "UPDATE x_cms_data_document SET status = 'published', publish_time = NOW() \
          WHERE id = $1 AND deleted_at IS NULL"
-    } else {
-        "UPDATE x_cms_data_document SET status = 'draft', publish_time = NULL \
+        }
+        // #655：带意见审核退回写 canceled，使“已退回”筛选识别；
+        // 普通撤销发布仍走 draft，保留可编辑草稿语义。
+        "canceled" => {
+            "UPDATE x_cms_data_document SET status = 'canceled', publish_time = NULL \
          WHERE id = $1 AND deleted_at IS NULL"
+        }
+        _ => {
+            "UPDATE x_cms_data_document SET status = 'draft', publish_time = NULL \
+         WHERE id = $1 AND deleted_at IS NULL"
+        }
     };
     let affected = client
         .execute(sql, &[&id])
@@ -9369,6 +9408,106 @@ pub async fn document_u2_publish(
     }
 }
 
+/// #657：审核意见、操作日志与文档状态必须在同一事务内落库。
+async fn write_operation_log_tx(
+    client: &deadpool_postgres::tokio_postgres::Client,
+    doc_id: &str,
+    person: &str,
+    level: &str,
+    operation_type: &str,
+    detail: &str,
+) -> Result<(), AppError> {
+    let document = client
+        .query_opt(
+            "SELECT app_id, category_id FROM x_cms_data_document WHERE id = $1",
+            &[&doc_id],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let app_id: Option<String> = document
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("app_id"));
+    let category_id: Option<String> = document
+        .as_ref()
+        .and_then(|row| row.get::<_, Option<String>>("category_id"));
+    client
+        .execute(
+            "INSERT INTO x_cms_log (id, doc_id, person_id, operation_level, operation_type, operation_detail, app_id, category_id) \
+             VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7)",
+            &[
+                &doc_id,
+                &person,
+                &level,
+                &operation_type,
+                &detail,
+                &app_id,
+                &category_id,
+            ],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    Ok(())
+}
+
+/// #655/#656/#657：单事务执行审核状态变更与审核轨迹。
+/// 先更新状态并检查受影响行数：0 行（不存在/并发删除）立即返回业务错误，
+/// 不写入审核意见；任一写入失败则整体回滚。
+async fn document_u2_review_apply(
+    pool: &Pool,
+    id: &str,
+    person: &str,
+    action: &str,
+    opinion: &str,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let (status, level, operation_type, log_detail, ok_key) = match action {
+        "publish" => (
+            "published",
+            "warn",
+            "review",
+            if opinion.is_empty() {
+                "review publish".to_string()
+            } else {
+                format!("review publish: {opinion}")
+            },
+            "published",
+        ),
+        // #655：带意见退回写 canceled，使“已退回”（status=canceled）筛选可找回；
+        // 普通撤销发布仍保留 draft 可编辑草稿语义。
+        _ => (
+            "canceled",
+            "warn",
+            "review_cancel",
+            if opinion.is_empty() {
+                "review cancel".to_string()
+            } else {
+                format!("review cancel: {opinion}")
+            },
+            "cancelled",
+        ),
+    };
+    let mut client = shared::db::acquire(pool).await?;
+    let tx = client
+        .transaction()
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let updated = document_u2_set_status_sql(tx.client(), id, status).await?;
+    if !updated {
+        return Ok(Json(ActionResult::error("document not found")));
+    }
+    tx.execute(
+        "INSERT INTO x_cms_review_audit (id, document_id, action, opinion, operator, create_time) \
+         VALUES ($1, $2, $3, $4, $5, NOW())",
+        &[&Uuid::new_v4().to_string(), &id, &action, &opinion, &person],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    write_operation_log_tx(tx.client(), id, person, level, operation_type, &log_detail).await?;
+    tx.commit()
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    document_u2_status_response(true, id.to_string(), ok_key).await
+}
+
 /// PUT /document/publish/{id}/review — 带审核意见的发布（按现有 u2 门禁写审计，意见不落文档正文）。
 #[axum::debug_handler]
 #[allow(non_snake_case)]
@@ -9378,7 +9517,7 @@ pub async fn document_u2_publish_review(
     axum::extract::Path(id): axum::extract::Path<String>,
     axum::extract::Json(body): axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let allowed = match u2_check_owner(
+    match u2_check_owner(
         &pool,
         "x_cms_data_document",
         "creator",
@@ -9387,48 +9526,15 @@ pub async fn document_u2_publish_review(
     )
     .await?
     {
-        U2Gate::NotFound => false,
+        U2Gate::NotFound => return Ok(Json(ActionResult::error("document not found"))),
         U2Gate::Forbidden => return Err(AppError::Forbidden),
-        U2Gate::Allowed => true,
-    };
+        U2Gate::Allowed => {}
+    }
     let opinion = u2_body_str(&body, "opinion")
         .or_else(|| u2_body_str(&body, "comment"))
         .or_else(|| u2_body_str(&body, "reviewOpinion"))
         .unwrap_or_default();
-    let mut client = shared::db::acquire(&pool).await?;
-    let tx = client.transaction().await?;
-    tx.execute(
-        "INSERT INTO x_cms_review_audit (id, document_id, action, opinion, operator, create_time) \
-         VALUES ($1, $2, $3, $4, $5, NOW())",
-        &[
-            &Uuid::new_v4().to_string(),
-            &id,
-            &"publish",
-            &opinion,
-            &session.person_unique,
-        ],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    tx.commit().await?;
-    let published = document_u2_set_status(&pool, &id, "published").await?;
-    if published {
-        let detail = if opinion.is_empty() {
-            "review publish".to_string()
-        } else {
-            format!("review publish: {opinion}")
-        };
-        write_operation_log(
-            &pool,
-            &id,
-            &session.person_unique,
-            "warn",
-            "review",
-            &detail,
-        )
-        .await?;
-    }
-    document_u2_status_response(allowed, id, "published").await
+    document_u2_review_apply(&pool, &id, &session.person_unique, "publish", &opinion).await
 }
 
 /// PUT /document/publish/{id}/cancel/review — 带审核意见的撤回（按现有 u2 门禁写审计）。
@@ -9456,23 +9562,7 @@ pub async fn document_u2_publish_cancel_review(
         .or_else(|| u2_body_str(&body, "comment"))
         .or_else(|| u2_body_str(&body, "reviewOpinion"))
         .unwrap_or_default();
-    let mut client = shared::db::acquire(&pool).await?;
-    let tx = client.transaction().await?;
-    tx.execute(
-        "INSERT INTO x_cms_review_audit (id, document_id, action, opinion, operator, create_time) \
-         VALUES ($1, $2, $3, $4, $5, NOW())",
-        &[
-            &Uuid::new_v4().to_string(),
-            &id,
-            &"cancel",
-            &opinion,
-            &session.person_unique,
-        ],
-    )
-    .await
-    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    tx.commit().await?;
-    document_u2_publish_cancel(pool, session, axum::extract::Path(id)).await
+    document_u2_review_apply(&pool, &id, &session.person_unique, "cancel", &opinion).await
 }
 
 pub async fn document_u2_publish_cancel(
@@ -9640,9 +9730,9 @@ pub async fn document_u2_commend(
     client
         .execute(
             "INSERT INTO x_cms_commend (id, doc_id, person_id) \
-             SELECT gen_random_uuid()::text, $1, $2 \
+             SELECT gen_random_uuid()::text, $1::text, $2::text \
              WHERE NOT EXISTS (\
-               SELECT 1 FROM x_cms_commend WHERE doc_id = $1 AND person_id = $2 AND deleted_at IS NULL)",
+               SELECT 1 FROM x_cms_commend WHERE doc_id = $1::text AND person_id = $2::text AND deleted_at IS NULL)",
             &[&id, &session.person_unique],
         )
         .await
@@ -9811,17 +9901,22 @@ pub async fn document_u2_document_data(
 #[allow(non_snake_case)]
 pub async fn document_u2_list_document(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     body: axum::extract::Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let session = require_session(session)?;
     let ids = u2_body_strs(&body, "ids");
     if ids.is_empty() {
         return Err(AppError::BadRequest("ids required".to_string()));
     }
-    list_from_table_filtered_legacy(
+    let caller = session.person_unique.clone();
+    let admin = shared::middleware::is_admin(&pool, &caller).await;
+    list_from_table_columns_legacy(
         &pool,
         "x_cms_data_document",
-        "deleted_at IS NULL AND id = ANY($1)",
-        &[&ids],
+        CMS_DOCUMENT_LIST_COLUMNS,
+        &format!("{} AND id = ANY($3)", CMS_DOCUMENT_LIST_VISIBLE_SQL),
+        &[&caller, &admin, &ids],
     )
     .await
 }
@@ -10835,7 +10930,9 @@ pub async fn viewfieldconfig_u2_create(
                 _ => return Err(AppError::BadRequest("fieldName required".to_string())),
             };
             let field_config = u2_body_str(&body, "fieldConfig").unwrap_or_default();
-            let sort_order = u2_body_i64(&body, "sortOrder").unwrap_or(0) as i32;
+            let sort_order = shared::input_validation::json_i32_field(&body, "sortOrder")
+                .map_err(|e| AppError::BadRequest(e.to_string()))?
+                .unwrap_or(0);
             client
                 .execute(
                     "INSERT INTO x_cms_viewfieldconfig (id, view_id, field_name, field_config, sort_order) \
@@ -10868,7 +10965,8 @@ pub async fn viewfieldconfig_u2_update(
         U2Gate::Allowed => {
             let client = shared::db::acquire(&pool).await?;
             let field_config = u2_body_str(&body, "fieldConfig");
-            let sort_order = u2_body_i64(&body, "sortOrder").map(|v| v as i32);
+            let sort_order = shared::input_validation::json_i32_field(&body, "sortOrder")
+                .map_err(|e| AppError::BadRequest(e.to_string()))?;
             let affected = client
                 .execute(
                     "UPDATE x_cms_viewfieldconfig SET \
@@ -13223,4 +13321,69 @@ pub async fn viewrecord_unread_u3(
             ("docIds".to_string(), Value::Array(unread)),
         ]),
     ))))
+}
+
+#[cfg(test)]
+mod t6_cms_tests {
+    fn src() -> &'static str {
+        include_str!("lib.rs")
+            .split("#[cfg(test)]\nmod t6_cms_tests")
+            .next()
+            .unwrap_or("")
+    }
+
+    fn fn_body(name: &str) -> &'static str {
+        let s = src();
+        let start = s.find(name).unwrap_or_else(|| panic!("missing {name}"));
+        &s[start..(start + 1800).min(s.len())]
+    }
+
+    #[test]
+    fn t568_document_list_uses_visibility_gate() {
+        for name in [
+            "pub async fn anonymous_document_filter_list_id_next_count(",
+            "pub async fn document_u2_list_document(",
+        ] {
+            assert!(
+                fn_body(name).contains("CMS_DOCUMENT_LIST_VISIBLE_SQL"),
+                "文档列表族必须使用发布状态/属主可见性过滤: {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn t549_viewfieldconfig_sort_order_bounds_i32() {
+        for name in [
+            "pub async fn viewfieldconfig_u2_create(",
+            "pub async fn viewfieldconfig_u2_update(",
+        ] {
+            let body = fn_body(name);
+            assert!(
+                body.contains("json_i32_field") || body.contains("i32::try_from"),
+                "sortOrder 必须在收窄为 i32 前校验范围: {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn t591_t592_compat_updates_do_not_insert_missing_required_columns() {
+        assert!(
+            !fn_body("pub async fn script_id_mockputtopost(").contains("INSERT INTO x_cms_script"),
+            "兼容更新不得构造缺 app_id 的 INSERT 候选行"
+        );
+        assert!(
+            !fn_body("pub async fn viewfieldconfig_id_mockputtopost(")
+                .contains("INSERT INTO x_cms_viewfieldconfig"),
+            "兼容更新不得构造缺 view_id 的 INSERT 候选行"
+        );
+    }
+
+    #[test]
+    fn t745_commend_binds_explicit_parameter_types() {
+        let body = fn_body("pub async fn document_u2_commend(");
+        assert!(
+            body.contains("$1::text") && body.contains("$2::text"),
+            "重复占位符必须显式统一类型，避免 42P08"
+        );
+    }
 }

@@ -165,7 +165,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(block, '信封 type 判定保留').toMatch(/envelopeType\(response\)/)
     expect(block, 'not found/error 判定保留').toMatch(/not found|error|fail/i)
     expect(block, '错误必须写 reviewError').toMatch(/reviewError\.value\s*=/)
-    const successIdx = block.search(/reviewMessage\.value\s*=\s*action/)
+    const successIdx = block.search(/reviewMessage\.value\s*=\s*\(action/)
     const typeIdx = block.indexOf('envelopeType(response)')
     expect(successIdx, '成功文案必须存在').toBeGreaterThan(-1)
     expect(typeIdx, '信封判定必须存在').toBeGreaterThan(-1)
@@ -174,7 +174,7 @@ describe('R15 P4-03 内容审核：待审列表 + 审核动作区一页一职责
     expect(errBranch, '错误分支必须判定 not found/error/fail').toMatch(/not found|error|fail/i)
     expect(errBranch, '错误分支必须写 reviewError').toMatch(/reviewError\.value\s*=/)
     expect(errBranch, '错误分支必须 return 阻断成功文案').toMatch(/return/)
-    expect(errBranch, '错误分支不得先写成功文案').not.toMatch(/reviewMessage\.value\s*=\s*action/)
+    expect(errBranch, '错误分支不得先写成功文案').not.toMatch(/reviewMessage\.value\s*=\s*\(action/)
   })
 
   it('/content/review 权威 component；旧别名彻底删除；login 兜底保留；ContentDocuments/Files 未改', () => {

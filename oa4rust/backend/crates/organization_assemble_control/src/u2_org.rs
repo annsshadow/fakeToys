@@ -42,10 +42,8 @@ pub async fn unit_create(
         return err("unit already exists");
     }
     let unit_type = opt(&body, &["type"]).unwrap_or_default().to_string();
-    let sort = body
-        .get("sort")
-        .and_then(|v| v.as_i64())
-        .map(|v| v as i32)
+    let sort = shared::input_validation::json_i32_field(&body, "sort")
+        .map_err(|e| AppError::BadRequest(e.to_string()))?
         .unwrap_or_default();
     let creator = session.person_unique.clone();
     let id = uuid::Uuid::new_v4().to_string();
@@ -86,11 +84,12 @@ pub async fn unit_edit(
     let pinyin = opt(&body, &["pinyinInitial"])
         .unwrap_or_default()
         .to_string();
-    let sort = body
-        .get("sort")
-        .and_then(|v| v.as_i64())
-        .map(|v| v.to_string())
-        .unwrap_or_default();
+    let sort = match shared::input_validation::json_i32_field(&body, "sort")
+        .map_err(|e| AppError::BadRequest(e.to_string()))?
+    {
+        Some(v) => v.to_string(),
+        None => String::new(),
+    };
     let updated = client
         .execute(
             "UPDATE x_org_unit SET
@@ -1740,5 +1739,21 @@ mod t210_null_level_tests {
             "NULL level 必须按 0 兜底"
         );
         drop_scratch().await;
+    }
+
+    #[test]
+    fn t546_unit_create_sort_bounds_i32() {
+        let src = include_str!("u2_org.rs")
+            .split("#[cfg(test)]\nmod t210_null_level_tests")
+            .next()
+            .unwrap_or("");
+        let start = src.find("pub async fn unit_create(").expect("unit_create");
+        let body = &src[start..(start + 1600).min(src.len())];
+        assert!(
+            body.contains("i32_in_range")
+                || body.contains("i32::try_from")
+                || body.contains("json_i32_field"),
+            "unit_create 的 sort 必须在收窄为 i32 前校验范围"
+        );
     }
 }

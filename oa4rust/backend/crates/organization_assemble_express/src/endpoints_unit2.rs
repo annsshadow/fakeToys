@@ -47,8 +47,8 @@ const SUP_CHAIN_OF_IDENTITY_UNIT: &str = "\
            AND i.unit_id IS NOT NULL ORDER BY i.id LIMIT 1),\
      sup AS (\
          SELECT u.id, u.parent_id FROM x_org_unit u \
-         JOIN base b ON u.id = b.id WHERE u.deleted_at IS NULL\
-         UNION\
+         JOIN base b ON u.id = b.id WHERE u.deleted_at IS NULL \
+         UNION \
          SELECT pu.id, pu.parent_id FROM x_org_unit pu \
          JOIN sup s ON s.parent_id = pu.id WHERE pu.deleted_at IS NULL)";
 
@@ -166,7 +166,7 @@ async fn units_of_identities(
     let sql = if objects {
         UNITS_OF_IDENTITIES_OBJ.to_string()
     } else {
-        "SELECT DISTINCT u.id FROM x_org_unit u \
+        "SELECT DISTINCT u.id, u.level FROM x_org_unit u \
          JOIN x_org_identity i ON i.unit_id = u.id AND i.deleted_at IS NULL \
          WHERE u.deleted_at IS NULL AND (i.id = ANY($1) OR i.name = ANY($1)) ORDER BY u.level, u.id"
             .to_string()
@@ -211,9 +211,9 @@ async fn sup_nested_of_units(
     let sql = format!(
         "WITH RECURSIVE seeds AS ({seeds}), \
          sup AS (\
-             SELECT u.id, u.parent_id FROM x_org_unit u JOIN seeds s ON u.parent_id = s.id \
-             WHERE u.deleted_at IS NULL\
-             UNION\
+             SELECT u.id, u.parent_id FROM x_org_unit u JOIN seeds s ON u.id = s.parent_id \
+             WHERE u.deleted_at IS NULL \
+             UNION \
              SELECT pu.id, pu.parent_id FROM x_org_unit pu JOIN sup ON sup.parent_id = pu.id \
              WHERE pu.deleted_at IS NULL) \
          SELECT {cols} FROM x_org_unit WHERE deleted_at IS NULL AND id IN (SELECT id FROM sup) \
@@ -380,7 +380,7 @@ async fn units_of_persons(
     let sql = if objects {
         UNITS_OF_PERSONS_OBJ.to_string()
     } else {
-        "SELECT DISTINCT u.id FROM x_org_unit u \
+        "SELECT DISTINCT u.id, u.level FROM x_org_unit u \
          JOIN x_org_person p ON p.unit_id = u.id AND p.deleted_at IS NULL \
          WHERE u.deleted_at IS NULL AND (p.id = ANY($1) OR p.name = ANY($1)) ORDER BY u.level, u.id"
             .to_string()
@@ -450,7 +450,11 @@ async fn attr_units(
          JOIN x_org_unit_attribute a ON a.unit_id = u.id AND a.deleted_at IS NULL \
          WHERE u.deleted_at IS NULL AND a.attribute_key = $1 \
            AND ($2::text IS NULL OR a.attribute_value = $2) ORDER BY u.id",
-        if objects { UNIT_COLS } else { "id" }
+        if objects {
+            "u.id, u.name, u.parent_id, u.level"
+        } else {
+            "u.id"
+        }
     );
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -494,7 +498,11 @@ async fn duty_units(
          JOIN x_org_duty d ON d.unit_id = u.id AND d.deleted_at IS NULL \
          WHERE u.deleted_at IS NULL AND d.name = $1 \
            AND ($2::text IS NULL OR d.identity_id = $2) ORDER BY u.id",
-        if objects { UNIT_COLS } else { "id" }
+        if objects {
+            "u.id, u.name, u.parent_id, u.level"
+        } else {
+            "u.id"
+        }
     );
     let client = shared::db::acquire(&pool).await?;
     let rows = client
@@ -679,7 +687,7 @@ pub async fn unit_list_unit_tree(
     const SQL: &str = "WITH RECURSIVE seeds AS (\
          SELECT id FROM x_org_unit WHERE deleted_at IS NULL AND (id = ANY($1) OR name = ANY($1))),\
          tree AS (\
-             SELECT u.id, u.name, u.parent_id, u.level FROM x_org_unit u JOIN seeds ON u.id = seeds.id\
+             SELECT u.id, u.name, u.parent_id, u.level FROM x_org_unit u JOIN seeds ON u.id = seeds.id \
              UNION \
              SELECT c.id, c.name, c.parent_id, c.level FROM x_org_unit c \
              JOIN tree t ON c.parent_id = t.id WHERE c.deleted_at IS NULL)\

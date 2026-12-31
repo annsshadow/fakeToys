@@ -11,6 +11,7 @@ import { installFormErrorA11y } from './utils/formErrorA11y'
 import { installGlobalSearchShortcut } from './utils/globalSearchShortcut'
 import { installLabelA11y } from './utils/labelA11y'
 import { installLoadingA11y } from './utils/loadingA11y'
+import { registerSW } from './registerSW'
 import { installViewModalManager } from './utils/modalFocus'
 import { installProgressA11y } from './utils/progressA11y'
 import { createRouteAnnouncer } from './utils/routeAnnouncer'
@@ -342,3 +343,5 @@ installSearchFieldA11y()
 // R207：顶栏搜索框宣称的 ⌘K/Ctrl+K 须在应用任意位置可用。
 installGlobalSearchShortcut()
 app.mount('#o2-app-root')
+// #530：生产环境注册 PWA Service Worker（registerSW 内部按 PROD 与浏览器能力守卫）。
+void registerSW()

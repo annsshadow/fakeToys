@@ -131,9 +131,16 @@ export const processApi = {
         discardResponse: true,
       },
     ),
-  /** 可发起的流程清单（桌面 ProcessWork「发起流程」同源端点）。 */
+  /** 可发起的流程清单：发起专用端点返回全部启用流程（不受 designer/list/all 默认 20 项限制）。 */
   startableProcesses: () =>
-    list(mapi.get<Record<string, unknown>[]>('/processplatform/assemble/designer/list/all')),
+    list(mapi.get<Record<string, unknown>[]>('/processplatform/service/processing/startable')),
+  /** 可选审批人（通用申请等流程必填）。 */
+  approvers: (name = '') =>
+    list(
+      mapi.get<Record<string, unknown>[]>('/processplatform/service/processing/approvers', {
+        params: name.trim() ? { name: name.trim() } : undefined,
+      }),
+    ),
   /** 流程定义（用于取绑定表单 flag）。 */
   getProcess: (processId: string) =>
     mapi.get<Record<string, unknown>>(`/processplatform/assemble/designer/get/${processId}`),
@@ -141,11 +148,19 @@ export const processApi = {
   getForm: (formFlag: string) => mapi.get<Record<string, unknown>>(`/form/${formFlag}`),
   /** 发起：创建工作实例，返回 work id（与桌面 submitStart 一致）。 */
   /** idempotencyKey（t31）：客户端稳定键，服务端按 (creator, key) 去重，失败重试复用同键只建一单。 */
-  startWork: (processId: string, title: string, idempotencyKey?: string) =>
+  /** #677：通用申请等需指定审批人的流程，随建单请求传入 approver。 */
+  startWork: (
+    processId: string,
+    title: string,
+    idempotencyKey?: string,
+    options?: { approver?: string; formData?: Record<string, unknown> },
+  ) =>
     mapi.post<{ id?: string }>('/processplatform/service/processing/work', {
       process: processId,
       title,
       ...(idempotencyKey ? { idempotencyKey } : {}),
+      ...(options?.approver ? { approver: options.approver } : {}),
+      ...(options?.formData ? { formData: options.formData } : {}),
     }),
   /** 填报：把表单数据写回工作实例（仅当流程绑定了表单时调用）。 */
   saveWorkData: (workId: string, values: Record<string, unknown>) =>
@@ -399,12 +414,38 @@ export interface CalendarEventRow {
   [key: string]: unknown
 }
 
+/** #586：与桌面 calendarService.listEvents 同口径的区间/续页查询参数。 */
+export interface CalendarEventListQuery {
+  startTime?: string
+  endTime?: string
+  page?: number
+  size?: number
+}
+
+function calendarEventListQuery(query?: CalendarEventListQuery): string {
+  if (!query) return ''
+  const params = new URLSearchParams()
+  if (query.startTime) params.set('start_time', query.startTime)
+  if (query.endTime) params.set('end_time', query.endTime)
+  if (query.page !== undefined) params.set('page', String(query.page))
+  if (query.size !== undefined) params.set('size', String(query.size))
+  const qs = params.toString()
+  return qs ? `?${qs}` : ''
+}
+
 export const calendarApi = {
   /** 我的日历。 */
   myCalendars: () => list(mapi.get<CalendarRow[]>('/calendar_assemble_control/calendar/list/my')),
   /** 新建个人日历（core calendar entity/create，body: name/type；后端 type 必填）。 */
   // 与 myCalendars 的 list/my 同源（均写/读 cal_calendar），避免 core entity 写 x_cal_calendar 双表漂移
-  create: (name: string) => mapi.post<CalendarRow>('/calendar_assemble_control/calendar', { name, type: 'person' }),
+  // #579：与桌面默认对齐，显式写入非空 target/color，避免后端按非可空 String 读取时 panic。
+  create: (name: string, options?: { target?: string; color?: string }) =>
+    mapi.post<CalendarRow>('/calendar_assemble_control/calendar', {
+      name,
+      type: 'person',
+      target: options?.target ?? '',
+      color: options?.color ?? '#1462be',
+    }),
   /** 公开日历。 */
   publicCalendars: () => list(mapi.get<CalendarRow[]>('/calendar_assemble_control/calendar/list/public')),
   calendarDetail: (id: string) => mapi.get<CalendarRow>(`/calendar_assemble_control/calendar/${id}`),
@@ -418,8 +459,9 @@ export const calendarApi = {
   controlConfig: () => mapi.get<Record<string, unknown>>('/calendar_assemble_control/get/control/config'),
   /** 我可见的日历清单（控制面）。 */
   controlCalendars: () => list(mapi.get<CalendarRow[]>('/calendar_assemble_control/list/control/calendars')),
-  /** 按日历取事件（core calendar 事件族）。 */
-  coreEventList: (calendarId: string) => list(mapi.get<CalendarEventRow[]>(`/calendar/event/list/${calendarId}`)),
+  /** 按日历取事件（core calendar 事件族；#586 支持区间/续页透传）。 */
+  coreEventList: (calendarId: string, query?: CalendarEventListQuery) =>
+    list(mapi.get<CalendarEventRow[]>(`/calendar/event/list/${calendarId}${calendarEventListQuery(query)}`)),
   /** 新建事件（core calendar，body: calendarId/title/startTime/endTime/location）。 */
   coreEventCreate: (payload: Record<string, unknown>) =>
     mapi.post<CalendarEventRow>('/calendar/event/create', payload),
@@ -667,14 +709,21 @@ export const draftApi = {
 
 /**
  * 内容审核门面（与桌面端 ContentReviewView 同口径）：
- * 列表 POST /document/filter/list/1/size/50/manager；
+ * 列表 POST /document/filter/list/{page}/size/{size}/manager；
  * 通过 PUT /document/publish/{id}；退回 PUT /document/publish/{id}/cancel。
  * 退回意见非空时改走 PUT /document/publish/{id}/cancel/review：后端先把 opinion
  * 写入 x_cms_review_audit 再撤回（document_u2_publish_cancel_review），避免意见被丢弃。
  */
 export const contentCenter = {
-  listForReview: () =>
-    list(mapi.post<Record<string, unknown>[]>('/document/filter/list/1/size/50/manager', {})),
+  // #641：按服务端分页/筛选参数请求，不再固定首屏 1/50。
+  listForReview: (params?: { page?: number; size?: number; keyword?: string; type?: string }) => {
+    const page = params?.page ?? 1
+    const size = params?.size ?? 50
+    const body: Record<string, unknown> = {}
+    if (params?.keyword) body.keyword = params.keyword
+    if (params?.type) body.type = params.type
+    return list(mapi.post<Record<string, unknown>[]>("/document/filter/list/" + page + "/size/" + size + "/manager", body))
+  },
   approve: (id: string) =>
     mapi.put<Record<string, unknown>>(`/document/publish/${id}`, {}),
   reject: (id: string, opinion?: string) => {

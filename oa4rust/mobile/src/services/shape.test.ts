@@ -127,7 +127,9 @@ describe('processApi request shapes', () => {
 
   it('startable/getProcess/getForm/startWork/saveWorkData pin designer+form+processing routes', async () => {
     await processApi.startableProcesses()
-    expect(last()).toMatchObject({ verb: 'get', path: '/processplatform/assemble/designer/list/all' })
+    expect(last()).toMatchObject({ verb: 'get', path: '/processplatform/service/processing/startable' })
+    await processApi.approvers('张')
+    expect(last()).toMatchObject({ verb: 'get', path: '/processplatform/service/processing/approvers' })
     await processApi.getProcess('p-1')
     expect(last()).toMatchObject({ verb: 'get', path: '/processplatform/assemble/designer/get/p-1' })
     await processApi.getForm('flag-1')
@@ -147,11 +149,11 @@ describe('processApi request shapes', () => {
   })
 
   it('startWork 带 idempotencyKey 时请求体包含该键（t31 幂等建单）', async () => {
-    await processApi.startWork('p-1', '我的流程', 'w-idem-abc')
+    await processApi.startWork('p-1', '我的流程', 'w-idem-abc', { approver: 'u-9' })
     expect(last()).toMatchObject({
       verb: 'post',
       path: '/processplatform/service/processing/work',
-      body: { process: 'p-1', title: '我的流程', idempotencyKey: 'w-idem-abc' },
+      body: { process: 'p-1', title: '我的流程', idempotencyKey: 'w-idem-abc', approver: 'u-9' },
     })
   })
 })

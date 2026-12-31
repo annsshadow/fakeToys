@@ -1453,17 +1453,25 @@ pub async fn attendancedetail_filter_list(
             let day = row.get::<_, Option<String>>("date").unwrap_or_default();
             let mut check_in_time = String::new();
             let mut check_out_time = String::new();
-            if let Some(records) = checkins.get(&(person_id.clone(), day)) {
+            if let Some(records) = checkins.get(&(person_id.clone(), day.clone())) {
                 for (kind, raw) in records {
+                    // 仅当打卡时间日期与业务日一致才采用（导入批处理写入的 NOW() 与业务日不符，
+                    // 视为无真实打卡时间，避免虚复工时 #622）
+                    if !raw.starts_with(&day) {
+                        continue;
+                    }
                     let minute = normalize_minute_time(raw);
                     if minute.is_empty() {
                         continue;
                     }
-                    if kind.eq_ignore_ascii_case("checkIn") {
+                    if kind.eq_ignore_ascii_case("checkIn") || kind.eq_ignore_ascii_case("onDuty") {
                         if check_in_time.is_empty() || minute < check_in_time {
                             check_in_time = minute;
                         }
-                    } else if kind.eq_ignore_ascii_case("checkOut") && minute > check_out_time {
+                    } else if (kind.eq_ignore_ascii_case("checkOut")
+                        || kind.eq_ignore_ascii_case("offDuty"))
+                        && minute > check_out_time
+                    {
                         check_out_time = minute;
                     }
                 }
@@ -3051,7 +3059,7 @@ pub async fn selfholidaysimple_docId_docId(
 
     let row = client
         .query_opt(
-            "SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE doc_id = $1 AND person_id = $2 LIMIT 1",
+            "SELECT id, person_id, holiday_date, reason FROM x_attendance_selfholiday WHERE (doc_id = $1 OR (doc_id IS NULL AND id = $1)) AND person_id = $2 LIMIT 1",
             &[&doc_id, &actor],
         )
         .await
@@ -4578,13 +4586,17 @@ pub async fn selfholidaysimple_create(
     if holiday_date.is_empty() {
         return Err(AppError::BadRequest("holidayDate is required".to_string()));
     }
+    // 严格 YYYY-MM-DD 日历校验（#628）
+    let normalized_date = crate::validate_calendar_date(&holiday_date).ok_or_else(|| {
+        AppError::BadRequest("holidayDate must be a valid YYYY-MM-DD date".to_string())
+    })?;
 
     let id = uuid::Uuid::new_v4().to_string();
     client
         .execute(
-            "INSERT INTO x_attendance_selfholiday (id, person_id, holiday_date, reason, creator_person, creator, create_time, update_time) \
-             VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())",
-            &[&id, &person_id, &holiday_date, &reason, &session.person_unique, &session.person_unique],
+            "INSERT INTO x_attendance_selfholiday (id, person_id, holiday_date, reason, creator_person, creator, doc_id, create_time, update_time) \
+             VALUES ($1, $2, $3, $4, $5, $6, $1, NOW(), NOW())",
+            &[&id, &person_id, &normalized_date, &reason, &session.person_unique, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -4594,7 +4606,7 @@ pub async fn selfholidaysimple_create(
             ("id".to_string(), Value::String(id.clone())),
             ("docId".to_string(), Value::String(id)),
             ("personId".to_string(), Value::String(person_id)),
-            ("holidayDate".to_string(), Value::String(holiday_date)),
+            ("holidayDate".to_string(), Value::String(normalized_date)),
             ("created".to_string(), Value::Bool(true)),
         ]),
     ))))
@@ -5286,7 +5298,7 @@ pub async fn v2_group_create(
     let work_date_list = json_str(&payload, "workDateList");
     let start_date = json_opt_str(&payload, "startDate");
     let end_date = json_opt_str(&payload, "endDate");
-    let status = payload.get("status").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
+    let status = checked_nonneg_i32(&payload, "status", 1)?;
 
     let id = uuid::Uuid::new_v4().to_string();
     client
@@ -5357,10 +5369,11 @@ pub async fn v2_group_update(
         .map(|_| json_str(&payload, "workDateList"));
     let start_date = json_opt_str(&payload, "startDate");
     let end_date = json_opt_str(&payload, "endDate");
-    let status = payload
-        .get("status")
-        .and_then(|v| v.as_i64())
-        .map(|v| v as i32);
+    let status = if payload.get("status").is_some() {
+        Some(checked_nonneg_i32(&payload, "status", 1)?)
+    } else {
+        None
+    };
 
     let client = shared::db::acquire(&pool).await?;
     let n = client
@@ -5559,10 +5572,7 @@ pub async fn v2_shift_create(
 
     let on_duty_time = json_str(&payload, "onDutyTime");
     let off_duty_time = json_str(&payload, "offDutyTime");
-    let work_time = payload
-        .get("workTime")
-        .and_then(|v| v.as_i64())
-        .unwrap_or(0) as i32;
+    let work_time = checked_nonneg_i32(&payload, "workTime", 0)?;
     let properties_json = match payload.get("properties") {
         Some(v) => v.to_string(),
         None => "{}".to_string(),
@@ -5707,11 +5717,11 @@ pub async fn v2_shift_update(
             row.get::<_, Option<String>>("off_duty_time")
                 .unwrap_or_default()
         });
-    let work_time = payload
-        .get("workTime")
-        .and_then(|v| v.as_i64())
-        .map(|v| v as i32)
-        .unwrap_or_else(|| row.get::<_, Option<i32>>("work_time").unwrap_or(0));
+    let work_time = if payload.get("workTime").is_some() {
+        checked_nonneg_i32(&payload, "workTime", 0)?
+    } else {
+        row.get::<_, Option<i32>>("work_time").unwrap_or(0)
+    };
 
     client
         .execute(
@@ -5794,6 +5804,12 @@ pub async fn v2_leave_create(
     let end_time = json_str(&payload, "endTime");
     let description = json_opt_str(&payload, "description");
     let job_id = json_opt_str(&payload, "jobId");
+
+    if !start_time.is_empty() && !end_time.is_empty() && end_time < start_time {
+        return Err(AppError::BadRequest(
+            "endTime must not be earlier than startTime".to_string(),
+        ));
+    }
 
     let id = uuid::Uuid::new_v4().to_string();
     client
@@ -5920,7 +5936,7 @@ pub async fn v2_leave_import(
     session: Extension<shared::session::Session>,
     Json(payload): Json<Value>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
+    let mut client = shared::db::acquire(&pool).await?;
 
     let flag = payload
         .get("flag")
@@ -5939,6 +5955,8 @@ pub async fn v2_leave_import(
 
     let admin = shared::middleware::is_admin(&pool, &session.person_unique).await;
     let mut inserted: i64 = 0;
+
+    let tx = client.transaction().await?;
 
     for item in rows {
         let mut person = item
@@ -5979,7 +5997,13 @@ pub async fn v2_leave_import(
         let job_id: Option<String> = None;
         let id = uuid::Uuid::new_v4().to_string();
 
-        let n = client
+        if !start_time.is_empty() && !end_time.is_empty() && end_time < start_time {
+            return Err(AppError::BadRequest(
+                "endTime must not be earlier than startTime".to_string(),
+            ));
+        }
+
+        let n = tx
             .execute(
                 "INSERT INTO x_attendance_v2_leave (id, person, leave_type, start_time, end_time, description, job_id, batch_flag, creator_person, create_time, update_time) \
                  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW(),NOW())",
@@ -5989,6 +6013,10 @@ pub async fn v2_leave_import(
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         inserted += n as i64;
     }
+
+    tx.commit()
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
@@ -6422,23 +6450,24 @@ pub async fn v2_my_statistic(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
-    // 统计月份：body 可传 year/month，缺省取当前月
+    // 统计月份：body 可传 year/month，缺省取当前月（业务日按北京时区）。
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let default_month = crate::month_prefix_from_unix(now);
+    let default_month = crate::month_prefix_from_unix(now.saturating_add(8 * 3600));
     let month = body
         .as_ref()
         .map(|Json(b)| {
             let year = b.get("year").and_then(|v| v.as_str()).unwrap_or("");
             let month = b.get("month").and_then(|v| v.as_str()).unwrap_or("");
             if year.is_empty() || month.is_empty() {
-                String::new()
+                Ok(String::new())
             } else {
-                format!("{}-{}", year, month)
+                crate::normalize_month_prefix(year, month)
             }
         })
+        .transpose()?
         .filter(|s| !s.is_empty())
         .unwrap_or(default_month);
 
@@ -6467,9 +6496,14 @@ pub async fn v2_my_statistic(
         })
         .collect();
 
+    // #788: 月计数同时覆盖旧表与 V2 导入打卡表（按业务日期前缀匹配）。
     let record_count: i64 = client
         .query_one(
-            "SELECT COUNT(*) FROM x_attendance_record WHERE user_id = $1 AND create_time LIKE $2",
+            "SELECT (
+                SELECT COUNT(*) FROM x_attendance_record WHERE user_id = $1 AND create_time LIKE $2
+            ) + (
+                SELECT COUNT(*) FROM x_attendance_v2_checkin_record WHERE user_id = $1 AND record_date_string LIKE $2
+            )",
             &[&session.person_unique, &pattern],
         )
         .await
@@ -6492,6 +6526,32 @@ pub async fn v2_my_statistic(
     ))))
 }
 
+/// 严格校验 "YYYY-MM-DD" 日历日期，返回规范化字符串（#628）。
+pub(crate) fn validate_calendar_date(s: &str) -> Option<String> {
+    let b = s.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return None;
+    }
+    let y: i32 = s[0..4].parse().ok()?;
+    let m: u32 = s[5..7].parse().ok()?;
+    let d: u32 = s[8..10].parse().ok()?;
+    if !(1..=12).contains(&m) || d == 0 {
+        return None;
+    }
+    let days_in_month = match m {
+        2 => {
+            let leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
+            if leap { 29 } else { 28 }
+        }
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    if d > days_in_month {
+        return None;
+    }
+    Some(format!("{:04}-{:02}-{:02}", y, m, d))
+}
+
 /// 由 Unix 秒计算 "YYYY-MM" 前缀（my/statistic 缺省月份用，避免引 chrono）。
 pub(crate) fn month_prefix_from_unix(secs: u64) -> String {
     // days since epoch → civil date (Howard Hinnant algorithm)
@@ -6506,6 +6566,26 @@ pub(crate) fn month_prefix_from_unix(secs: u64) -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = if m <= 2 { y + 1 } else { y };
     format!("{:04}-{:02}", year, m)
+}
+
+/// 校验并规范化统计月份为 "YYYY-MM"：年份必须 4 位数字、月份 1..=12 且补零。
+/// 直接拼接会让 '1' 变成 '2026-1%'，错误匹配 10/11/12 并漏掉 08（#794）。
+pub(crate) fn normalize_month_prefix(year: &str, month: &str) -> Result<String, AppError> {
+    if year.len() != 4 || !year.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(AppError::BadRequest(
+            "year must be a 4-digit string".to_string(),
+        ));
+    }
+    let m: u32 = month
+        .trim()
+        .parse()
+        .map_err(|_| AppError::BadRequest("month must be an integer in 1..=12".to_string()))?;
+    if !(1..=12).contains(&m) {
+        return Err(AppError::BadRequest(
+            "month must be an integer in 1..=12".to_string(),
+        ));
+    }
+    Ok(format!("{}-{:02}", year, m))
 }
 
 /// 由 Unix 秒计算 "YYYY-MM-DD"（v2 mobile/record 缺省日期用，同一历法算法）。
@@ -6591,7 +6671,8 @@ async fn ddqy_sync_start(
     let client = shared::db::acquire(pool).await?;
 
     let id = uuid::Uuid::new_v4().to_string();
-    let status = "成功";
+    // 未真正执行外部同步，仅记录请求；避免误标“成功”（#796）
+    let status = "未执行";
     client
         .execute(
             "INSERT INTO x_attendance_sync_record (id, type, status, exception_message, start_date, end_date, create_time, update_time) \
@@ -6803,7 +6884,7 @@ async fn ddqy_statistic_person_trigger(
                 d.user_id, \
                 MAX(d.group_id), \
                 $1, $2, \
-                COUNT(*), \
+                COUNT(DISTINCT SUBSTRING(d.time, 1, 10)), \
                 SUM(CASE WHEN d.checkin_type LIKE '%上%' THEN 1 ELSE 0 END), \
                 SUM(CASE WHEN d.checkin_type LIKE '%下%' THEN 1 ELSE 0 END), \
                 SUM(CASE WHEN d.location_result = 'Normal' THEN 1 ELSE 0 END), \
@@ -6921,6 +7002,20 @@ async fn ddqy_statistic_unit_day_trigger(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
+    // 清理当前月份 detail 中已不存在的考勤组月统计行，避免组被清空后残留（#792）
+    let cleanup_sql = format!(
+        "DELETE FROM {mt} WHERE statistic_year = $1 AND statistic_month = $3 \
+         AND o2_unit NOT IN (SELECT COALESCE(d.group_id, '') FROM {dt} d \
+                              WHERE SUBSTRING(d.time, 1, 4) = $1 AND SUBSTRING(d.time, 6, 2) = $2 \
+                              GROUP BY d.group_id)",
+        mt = month_table,
+        dt = detail_table,
+    );
+    client
+        .execute(&cleanup_sql, &[&year, &month, &month_key])
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
             ("value".to_string(), Value::Bool(true)),
@@ -6947,6 +7042,13 @@ async fn stat_person_month_query(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(pool).await?;
 
+    // 读侧月份统一补零，兼容 person 表存储的两位月份与前端传入的单位月份（#793）
+    let month_norm = if month.trim().len() == 1 {
+        format!("0{}", month.trim())
+    } else {
+        month.trim().to_string()
+    };
+
     let sql = format!(
         "SELECT id, o2_user, o2_unit, statistic_year, statistic_month, work_day_count, on_duty_times, off_duty_times, \
          result_normal, late_times, serious_late_times, leave_early_times, absenteeism_times, not_signed_count \
@@ -6959,7 +7061,7 @@ async fn stat_person_month_query(
     let unit = unit_filter.unwrap_or(empty);
     let owner = owner_scope.unwrap_or(empty);
     let rows = client
-        .query(&sql, &[&person_v, &year, &month, &unit, &owner])
+        .query(&sql, &[&person_v, &year, &month_norm, &unit, &owner])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -7774,7 +7876,7 @@ pub async fn v2_appeal_end_process(
     let client = shared::db::acquire(&pool).await?;
 
     // 流程结束后回填：审批结果只允许 2(通过)/3(不通过)
-    let end_status = payload.get("status").and_then(|v| v.as_i64()).unwrap_or(-1) as i32;
+    let end_status = checked_nonneg_i32(&payload, "status", -1).unwrap_or(-1);
     if end_status != 2 && end_status != 3 {
         return Err(AppError::BadRequest(
             "status must be 2 (agree) or 3 (disagree)".to_string(),
@@ -7833,16 +7935,16 @@ pub async fn v2_detail_rebuild_person_date(
         ));
     }
 
-    let client = shared::db::acquire(&pool).await?;
-    client
-        .execute(
-            "DELETE FROM x_attendance_detail WHERE person_id = $1 AND date = $2",
-            &[&person, &date],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client.transaction().await?;
+    tx.execute(
+        "DELETE FROM x_attendance_detail WHERE person_id = $1 AND date = $2",
+        &[&person, &date],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let records = client
+    let records = tx
         .query(
             "SELECT check_in_type, create_time FROM x_attendance_v2_checkin_record \
              WHERE user_id = $1 AND record_date_string = $2",
@@ -7856,13 +7958,16 @@ pub async fn v2_detail_rebuild_person_date(
         let kind: String = rec
             .get::<_, Option<String>>("check_in_type")
             .unwrap_or_default();
-        if kind.eq_ignore_ascii_case("checkIn") {
+        if kind.eq_ignore_ascii_case("checkIn") || kind.eq_ignore_ascii_case("onDuty") {
             has_check_in = true;
-        } else if kind.eq_ignore_ascii_case("checkOut") {
+        } else if kind.eq_ignore_ascii_case("checkOut") || kind.eq_ignore_ascii_case("offDuty") {
             has_check_out = true;
         }
     }
     if records.is_empty() {
+        tx.commit()
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         return Ok(Json(ActionResult::success(Value::Object(
             serde_json::Map::from_iter([
                 ("value".to_string(), Value::Bool(true)),
@@ -7883,12 +7988,16 @@ pub async fn v2_detail_rebuild_person_date(
     };
 
     let new_id = uuid::Uuid::new_v4().to_string();
-    client
+    tx
         .execute(
             "INSERT INTO x_attendance_detail (id, person_id, date, status, creator_person, creator, create_time, update_time) \
              VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())",
             &[&new_id, &person, &date, &status, &session.person_unique, &session.person_unique],
         )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    tx.commit()
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -7928,8 +8037,15 @@ pub async fn v2_detail_statistic_record_list(
     let rows = client
         .query(
             "SELECT id, user_id, check_in_time, check_out_time, status, create_time \
-             FROM x_attendance_record WHERE user_id = $1 AND check_in_time LIKE $2 ORDER BY check_in_time ASC LIMIT 100",
-            &[&person, &pattern],
+             FROM x_attendance_record WHERE user_id = $1 AND check_in_time LIKE $2 \
+             UNION ALL \
+             SELECT id, user_id, \
+                    CASE WHEN check_in_type LIKE '%上%' THEN create_time ELSE NULL END AS check_in_time, \
+                    CASE WHEN check_in_type LIKE '%下%' THEN create_time ELSE NULL END AS check_out_time, \
+                    NULL::text AS status, create_time \
+             FROM x_attendance_v2_checkin_record WHERE user_id = $1 AND record_date_string = $3 \
+             ORDER BY create_time ASC LIMIT 100",
+            &[&person, &pattern, &date],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -8675,14 +8791,28 @@ async fn mobile_check_impl(
     let group_id = json_opt_str(payload, "groupId");
     let shift_id = json_opt_str(payload, "shiftId");
 
-    client
+    let n = client
         .execute(
             "INSERT INTO x_attendance_v2_checkin_record (id, user_id, record_date_string, source_type, check_in_result, check_in_type, description, record_address, longitude, latitude, group_id, shift_id, creator_person, create_time, update_time) \
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW(),NOW())",
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW(),NOW()) \
+             ON CONFLICT (user_id, record_date_string, check_in_type) DO NOTHING",
             &[&id, &user_id, &date_str, &source_type, &result, &check_in_type, &description, &address, &longitude, &latitude, &group_id, &shift_id, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+
+    if n == 0 {
+        // 并发/重复：取已存在的记录 id
+        let row = client
+            .query_one(
+                "SELECT id FROM x_attendance_v2_checkin_record WHERE user_id = $1 AND record_date_string = $2 AND check_in_type = $3",
+                &[&user_id, &date_str, &check_in_type],
+            )
+            .await
+            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+        let exist_id: String = row.get("id");
+        return Ok((exist_id, true));
+    }
 
     Ok((id, false))
 }
@@ -9402,6 +9532,35 @@ pub async fn v2_workplace_list_ids(
         count,
         0,
     )))
+}
+
+/// 读取非负 i32 字段：拒绝负数（会绕开状态/工时语义）与超过 PostgreSQL int4 上限的值，
+/// 避免 `as i32` 无声截断（例如 4294967297 -> 1）。
+fn checked_nonneg_i32(payload: &Value, key: &str, default: i64) -> Result<i32, AppError> {
+    let raw = payload.get(key).and_then(|v| v.as_i64()).unwrap_or(default);
+    if raw < 0 {
+        return Err(AppError::BadRequest(format!("{key} must not be negative")));
+    }
+    i32::try_from(raw)
+        .map_err(|_| AppError::BadRequest(format!("{key} must be an integer in 0..=2147483647")))
+}
+
+#[cfg(test)]
+mod issue517_tests {
+    use super::checked_nonneg_i32;
+    use serde_json::json;
+
+    #[test]
+    fn issue517_rejects_i32_overflow_and_negative_values() {
+        assert_eq!(
+            checked_nonneg_i32(&json!({"status": 2}), "status", 1).unwrap(),
+            2
+        );
+        assert_eq!(checked_nonneg_i32(&json!({}), "status", 1).unwrap(), 1);
+        assert!(checked_nonneg_i32(&json!({"status": 4_294_967_297i64}), "status", 1).is_err());
+        assert!(checked_nonneg_i32(&json!({"workTime": -1}), "workTime", 0).is_err());
+        assert!(checked_nonneg_i32(&json!({"workTime": i64::MAX}), "workTime", 0).is_err());
+    }
 }
 
 #[cfg(test)]

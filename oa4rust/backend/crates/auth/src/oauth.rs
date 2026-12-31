@@ -40,22 +40,46 @@ pub const DINGDING_NAME: &str = "dingding";
 const QYWX_UNIQUE_PREFIX: &str = "qywx_";
 const DINGDING_UNIQUE_PREFIX: &str = "dingding_";
 
-static OAUTH_STATES: OnceLock<Mutex<HashMap<String, ()>>> = OnceLock::new();
+const OAUTH_STATE_TTL_MINUTES: i64 = 10;
+const OAUTH_STATE_MAX: usize = 1024;
 
-fn oauth_states() -> &'static Mutex<HashMap<String, ()>> {
+static OAUTH_STATES: OnceLock<Mutex<HashMap<String, chrono::DateTime<chrono::Utc>>>> =
+    OnceLock::new();
+
+fn oauth_states() -> &'static Mutex<HashMap<String, chrono::DateTime<chrono::Utc>>> {
     OAUTH_STATES.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 /// 生成并登记服务端 state（OAuth/OIDC 回调 CSRF 防护）。pub(crate) 供 oidc 复用同一状态库。
+/// 带 TTL 与容量上限，防止未回调授权跳转无界增长（内存型 DoS）。
 pub(crate) fn generate_state() -> String {
+    let now = chrono::Utc::now();
     let s = uuid::Uuid::new_v4().to_string();
-    oauth_states().lock().unwrap().insert(s.clone(), ());
+    let mut states = oauth_states().lock().unwrap();
+    states.retain(|_, expires_at| *expires_at > now);
+    if states.len() >= OAUTH_STATE_MAX {
+        if let Some(oldest) = states
+            .iter()
+            .min_by_key(|(_, expires_at)| **expires_at)
+            .map(|(k, _)| k.clone())
+        {
+            states.remove(&oldest);
+        }
+    }
+    states.insert(
+        s.clone(),
+        now + chrono::Duration::minutes(OAUTH_STATE_TTL_MINUTES),
+    );
     s
 }
 
-/// 校验并消费 state（一次性）。pub(crate) 供 oidc 复用。
+/// 校验并消费 state（一次性且必须在 TTL 内）。pub(crate) 供 oidc 复用。
 pub(crate) fn validate_state(s: &str) -> bool {
-    oauth_states().lock().unwrap().remove(s).is_some()
+    oauth_states()
+        .lock()
+        .unwrap()
+        .remove(s)
+        .is_some_and(|expires_at| expires_at > chrono::Utc::now())
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -592,6 +616,70 @@ async fn provider_login(
     login_or_create_user(&pool, &session_manager, format!("{prefix}{user_id}")).await
 }
 
+#[cfg(test)]
+mod oauth_security_tests {
+    use super::*;
+    use axum::extract::Extension;
+    use deadpool_postgres::tokio_postgres::{Config, NoTls};
+    use deadpool_postgres::{Manager, Pool};
+
+    fn dead_pool() -> Pool {
+        Pool::builder(Manager::new(Config::new(), NoTls))
+            .max_size(1)
+            .build()
+            .unwrap()
+    }
+
+    #[cfg(test)]
+    fn insert_expired_state_for_test(s: &str) {
+        oauth_states().lock().unwrap().insert(
+            s.to_string(),
+            chrono::Utc::now() - chrono::Duration::minutes(1),
+        );
+    }
+
+    #[test]
+    fn oauth_state_expired_is_rejected() {
+        insert_expired_state_for_test("expired-oauth-state");
+        assert!(!validate_state("expired-oauth-state"));
+    }
+
+    #[test]
+    fn oauth_state_store_is_bounded() {
+        for _ in 0..1200 {
+            let _ = generate_state();
+        }
+        assert!(
+            oauth_states().lock().unwrap().len() <= 1024,
+            "OAUTH_STATES 必须容量有界，防止未回调授权跳转导致内存耗尽"
+        );
+    }
+
+    #[tokio::test]
+    async fn oauth_callback_requires_pkce_code_verifier() {
+        let state = generate_state();
+        store_pkce(&state, "verifier-expected");
+        let res = oauth_login_name(
+            Extension(dead_pool()),
+            Extension(SessionManager::new()),
+            Path((
+                "unknown-provider".to_string(),
+                "code".to_string(),
+                oauth_redirect_base(),
+            )),
+            Query(OAuthStateQuery {
+                state,
+                code_verifier: None,
+            }),
+        )
+        .await;
+        assert!(
+            matches!(res, Err(AppError::BadRequest(ref msg)) if msg.contains("code_verifier")),
+            "缺少 code_verifier 必须显式拒绝，不得静默跳过 PKCE: {res:?}"
+        );
+    }
+}
+
 #[derive(Deserialize)]
 pub struct OAuthStateQuery {
     state: String,
@@ -609,12 +697,14 @@ pub async fn oauth_login_qywx(
     if !validate_state(&params.state) {
         return Err(AppError::BadRequest("invalid or expired state".to_string()));
     }
-    if let Some(verifier) = &params.code_verifier {
-        if !validate_and_remove_pkce(&params.state, verifier) {
-            return Err(AppError::BadRequest(
-                "invalid PKCE code_verifier".to_string(),
-            ));
-        }
+    let verifier = params
+        .code_verifier
+        .as_deref()
+        .ok_or_else(|| AppError::BadRequest("PKCE code_verifier required".to_string()))?;
+    if !validate_and_remove_pkce(&params.state, verifier) {
+        return Err(AppError::BadRequest(
+            "invalid PKCE code_verifier".to_string(),
+        ));
     }
     provider_login(pool, session_manager, QYWX_NAME, &code).await
 }
@@ -630,12 +720,14 @@ pub async fn oauth_login_dingding(
     if !validate_state(&params.state) {
         return Err(AppError::BadRequest("invalid or expired state".to_string()));
     }
-    if let Some(verifier) = &params.code_verifier {
-        if !validate_and_remove_pkce(&params.state, verifier) {
-            return Err(AppError::BadRequest(
-                "invalid PKCE code_verifier".to_string(),
-            ));
-        }
+    let verifier = params
+        .code_verifier
+        .as_deref()
+        .ok_or_else(|| AppError::BadRequest("PKCE code_verifier required".to_string()))?;
+    if !validate_and_remove_pkce(&params.state, verifier) {
+        return Err(AppError::BadRequest(
+            "invalid PKCE code_verifier".to_string(),
+        ));
     }
     provider_login(pool, session_manager, DINGDING_NAME, &code).await
 }
@@ -652,12 +744,14 @@ pub async fn oauth_login_name(
     if !validate_state(&params.state) {
         return Err(AppError::BadRequest("invalid or expired state".to_string()));
     }
-    if let Some(verifier) = &params.code_verifier {
-        if !validate_and_remove_pkce(&params.state, verifier) {
-            return Err(AppError::BadRequest(
-                "invalid PKCE code_verifier".to_string(),
-            ));
-        }
+    let verifier = params
+        .code_verifier
+        .as_deref()
+        .ok_or_else(|| AppError::BadRequest("PKCE code_verifier required".to_string()))?;
+    if !validate_and_remove_pkce(&params.state, verifier) {
+        return Err(AppError::BadRequest(
+            "invalid PKCE code_verifier".to_string(),
+        ));
     }
     provider_login(pool, session_manager, &name, &code).await
 }
@@ -678,12 +772,14 @@ pub async fn oauth_bind_name(
     if !validate_state(&params.state) {
         return Err(AppError::BadRequest("invalid or expired state".to_string()));
     }
-    if let Some(verifier) = &params.code_verifier {
-        if !validate_and_remove_pkce(&params.state, verifier) {
-            return Err(AppError::BadRequest(
-                "invalid PKCE code_verifier".to_string(),
-            ));
-        }
+    let verifier = params
+        .code_verifier
+        .as_deref()
+        .ok_or_else(|| AppError::BadRequest("PKCE code_verifier required".to_string()))?;
+    if !validate_and_remove_pkce(&params.state, verifier) {
+        return Err(AppError::BadRequest(
+            "invalid PKCE code_verifier".to_string(),
+        ));
     }
     provider_login(pool, session_manager, &name, &code).await
 }

@@ -14,6 +14,7 @@ window.addEventListener('message', (e) => {
   if (e.source !== window.parent) return
   if (!e.data?.__oa4rust_sandbox_code) return;
   var code = e.data.__oa4rust_sandbox_code;
+  var runId = e.data.__oa4rust_sandbox_run_id;
   var start = performance.now();
   let result;
   let error;
@@ -26,6 +27,7 @@ window.addEventListener('message', (e) => {
   var elapsed = performance.now() - start;
   window.parent.postMessage({
     __oa4rust_sandbox_result: true,
+    __oa4rust_sandbox_run_id: runId,
     ok: error === undefined,
     output: error === undefined ? (result !== undefined ? String(result) : '(no return value)') : undefined,
     error,

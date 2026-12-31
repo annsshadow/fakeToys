@@ -61,15 +61,21 @@ test.describe('R11 五段关键点击链', () => {
     if ((await rows.count()) === 0) {
       test.skip(true, '内容中心无待审文档：二次确认链依赖 seed 文档数据')
     }
+    const targetTitle = (await rows.first().innerText()).trim().split(/\s+/)[0]
     await rows.first().click()
     const comment = page.locator('#review-comment')
     await expect(comment).toBeVisible()
-    await comment.fill(`R11 二次确认验收 ${uniqueFlag('rev')}`)
+    const opinion = `R11 二次确认验收 ${uniqueFlag('rev')}`
+    await comment.fill(opinion)
 
-    let reviewWrites = 0
+    // 断言范围：同时核对写请求方法、路径、审核意见载荷与最终列表/回显状态，
+    // 避免仅凭「发出过 publish 请求」或「出现任意 status」给出虚假通过信号。
+    const reviewWrites: { url: string; body: string }[] = []
     const onRequest = (req: Request) => {
       const path = new URL(req.url()).pathname
-      if (req.method() === 'PUT' && path.includes('/document/publish/')) reviewWrites++
+      if (req.method() === 'PUT' && path.includes('/document/publish/')) {
+        reviewWrites.push({ url: req.url(), body: req.postData() ?? '' })
+      }
     }
     page.on('request', onRequest)
 
@@ -80,15 +86,28 @@ test.describe('R11 五段关键点击链', () => {
     await expect(confirmDialog.locator('.o2-dialog__message')).toContainText('确认通过')
     await expect(confirmDialog.locator('.o2-dialog__message'), '二次确认须提示不可撤销').toContainText('不可在本页撤销')
     await confirmDialog.getByRole('button', { name: '取消' }).click()
-    expect(reviewWrites, '取消二次确认后不得产生审核写请求').toBe(0)
+    await expect(confirmDialog).toBeHidden()
+    expect(reviewWrites, '取消二次确认后不得产生审核写请求').toEqual([])
     await expect(page.getByTestId('content-review-actions').getByRole('status')).toHaveCount(0)
 
-    // 确认分支：确认执行后走 publish 写端点并显示成功回显。
+    // 确认分支：走带审核意见的 publish /review 写端点，成功后列表 refetch 且文案/意见一致。
     const write = audit.waitForWrite((r) => new URL(r.url()).pathname.includes('/document/publish/'))
     await page.getByRole('button', { name: '通过', exact: true }).click()
     await confirmDialog.getByRole('button', { name: '确认执行' }).click()
-    await expectSuccessfulWrite(await write)
-    await expect(page.getByTestId('content-review-actions').getByRole('status')).toBeVisible()
+    await expect(confirmDialog).toBeHidden()
+    const resp = await write
+    await expectSuccessfulWrite(resp)
+    expect(new URL(resp.url()).pathname, '须调用带审核意见的 publish /review 端点').toMatch(/\/document\/publish\/[^/]+\/review$/)
+    expect(resp.request().postData() ?? '', '审核意见须随写请求提交').toContain(opinion)
+    expect(reviewWrites.length, '确认后应恰好一次审核写请求').toBe(1)
+    const actions = page.getByTestId('content-review-actions')
+    await expect(actions.getByRole('status'), '成功回显须说明已发布且带审核意见').toContainText('已发布该文档')
+    await expect(actions.getByRole('status')).toContainText(opinion)
+    await expect(actions.getByRole('alert')).toHaveCount(0)
+    await expect(comment, '成功后审核意见输入须清空').toHaveValue('')
+    // 列表 refetch 后：该文档要么从当前待审筛选消失，要么状态已变为「已发布」。
+    const matching = rows.filter({ hasText: targetTitle })
+    if ((await matching.count()) > 0) await expect(matching.first()).toContainText('已发布')
     page.off('request', onRequest)
     await assertNo404OrServerErrors(audit)
   })

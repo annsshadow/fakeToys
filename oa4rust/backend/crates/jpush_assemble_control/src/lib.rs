@@ -190,13 +190,21 @@ pub struct JpushRequest {
 
 #[axum::debug_handler]
 #[allow(non_snake_case)]
-pub async fn list_jpushs(pool: Extension<Pool>) -> Result<Json<ActionResult<Value>>, AppError> {
+pub async fn list_jpushs(
+    pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
+) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(Extension(session)) = session else {
+        return Err(AppError::Unauthorized);
+    };
+    let sql = format!(
+        "SELECT id, title, content, target, creator, create_time FROM x_jpush \
+         WHERE deleted_at IS NULL AND {} ORDER BY create_time DESC LIMIT 100",
+        jpush_read_owner_predicate("$1")
+    );
     let client = shared::db::acquire(&pool).await?;
     let rows = client
-        .query(
-            "SELECT id, title, content, target, creator, create_time FROM x_jpush WHERE deleted_at IS NULL ORDER BY create_time DESC LIMIT 100",
-            &[],
-        )
+        .query(&sql, &[&session.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -584,14 +592,20 @@ pub async fn device_config_push_type(
 #[allow(non_snake_case)]
 pub async fn device_list_pushType(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     Path(push_type): Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let Some(Extension(session)) = session else {
+        return Err(AppError::Unauthorized);
+    };
+    let sql = format!(
+        "SELECT id, title, content, target, creator, create_time FROM x_jpush \
+         WHERE target = $1 AND deleted_at IS NULL AND {} ORDER BY create_time DESC",
+        jpush_read_owner_predicate("$2")
+    );
     let client = shared::db::acquire(&pool).await?;
     let rows = client
-        .query(
-            "SELECT id, title, content, target, creator, create_time FROM x_jpush WHERE target = $1 AND deleted_at IS NULL ORDER BY create_time DESC",
-            &[&push_type],
-        )
+        .query(&sql, &[&push_type, &session.person_unique])
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 

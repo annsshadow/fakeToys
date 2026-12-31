@@ -201,7 +201,13 @@ mod dto_contract_tests {
             "work_id_relative_manage",
             "work_id_single_manage",
         ] {
-            let aliases = select_aliases(function_body(src, handler), "SELECT ", " FROM PP_C_WORK");
+            let body = function_body(src, handler);
+            // #784 为锚点分页新增了 SELECT "xcreateTime" FROM PP_C_WORK ...；
+            // 从函数体最后一个 "SELECT xid" 起截取，锚到的才是 IdTimeRow 投影。
+            let tail = &body[body
+                .rfind("SELECT xid")
+                .expect("函数体内无 IdTimeRow 投影 SELECT")..];
+            let aliases = select_aliases(tail, "SELECT ", " FROM PP_C_WORK");
             assert_fields_match_aliases(&keys, &aliases, &[]);
         }
     }

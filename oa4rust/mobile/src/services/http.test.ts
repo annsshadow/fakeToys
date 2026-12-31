@@ -377,10 +377,12 @@ describe('file upload (uni.uploadFile)', () => {
     expect(uni.uploads[0].filePath).toBe('/tmp/f.png')
   })
 
-  it('a non-JSON string body resolves as the raw string (parse-failure fallback, not an envelope)', async () => {
+  it('a non-JSON string body rejects with ApiError (upload 与 performRequest 共用 parseEnvelope)', async () => {
     uni.respondUpload((o) => uni.ok(o, 'plain-bytes'))
-    const resp = await mapi.upload('/attachment/upload/folder/f1', '/tmp/x.bin')
-    expect(resp).toBe('plain-bytes')
+    const err = await mapi.upload('/attachment/upload/folder/f1', '/tmp/x.bin').catch((e) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect((err as ApiError).status).toBe(200)
+    expect((err as ApiError).message).toBe('malformed JSON response')
   })
 
   it('defaults the multipart field name to "file"', async () => {

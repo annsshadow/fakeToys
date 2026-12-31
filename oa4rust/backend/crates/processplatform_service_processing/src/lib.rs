@@ -3140,9 +3140,15 @@ pub async fn process_id_complex(
                 ),
                 (
                     "startTime".to_string(),
-                    Value::String(row.get("start_time")),
+                    Value::String(
+                        row.get::<_, Option<String>>("start_time")
+                            .unwrap_or_default(),
+                    ),
                 ),
-                ("endTime".to_string(), Value::String(row.get("end_time"))),
+                (
+                    "endTime".to_string(),
+                    Value::String(row.get::<_, Option<String>>("end_time").unwrap_or_default()),
+                ),
             ]))
         })
         .collect();
@@ -5488,3 +5494,5 @@ mod t140_concurrency_tests;
 
 #[cfg(test)]
 mod completed_time_tests;
+#[cfg(test)]
+mod tests_t7_pp;

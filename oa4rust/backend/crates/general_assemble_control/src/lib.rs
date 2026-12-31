@@ -1453,8 +1453,10 @@ pub async fn invoice_delete_id(
 #[allow(non_snake_case)]
 pub async fn invoice_download_flag_flag(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(flag): axum::extract::Path<String>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     let row = client
@@ -1467,6 +1469,16 @@ pub async fn invoice_download_flag_flag(
 
     match row {
         Some(row) => {
+            let id: String = row.get("id");
+            owner_gate(
+                &pool,
+                &client,
+                &sess,
+                "x_general_assemble_invoice",
+                "creator",
+                &id,
+            )
+            .await?;
             let result =
                 serde_json::to_value(InvoiceRow::from_row(&row)).expect("InvoiceRow 必须可序列化");
             Ok(Json(ActionResult::success(result)))
@@ -1515,17 +1527,20 @@ pub async fn invoice_get_id(
 #[allow(non_snake_case)]
 pub async fn invoice_list_paging_page_size_size(
     pool: Extension<Pool>,
+    session: Option<Extension<shared::session::Session>>,
     axum::extract::Path((page, size)): axum::extract::Path<(i32, i32)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
+    let sess = require_session(session)?;
     let client = shared::db::acquire(&pool).await?;
 
     // LIMIT/OFFSET 参数 PG 定为 int8：size 是 i32 直绑 WrongType 客户端 500（O10 实证）。
     let (size_i64, offset) = shared::response::page_window(page as i64, size as i64)?;
 
+    // #564: creator 归属 + admin 豁免；分页列表不暴露 flag。
     let total_row = client
         .query_one(
-            "SELECT COUNT(*) as cnt FROM x_general_assemble_invoice",
-            &[],
+            "SELECT COUNT(*) as cnt FROM x_general_assemble_invoice WHERE creator = $1 OR EXISTS(SELECT 1 FROM auth_person p JOIN auth_person_role pr ON pr.person_id=p.id JOIN auth_role r ON r.id=pr.role_id WHERE p.id = $1 AND r.name='admin' AND r.deleted_at IS NULL AND r.disable=false)",
+            &[&sess.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1533,8 +1548,8 @@ pub async fn invoice_list_paging_page_size_size(
 
     let rows = client
         .query(
-            "SELECT id, name, flag, status, creator, create_time FROM x_general_assemble_invoice ORDER BY create_time DESC LIMIT $1 OFFSET $2",
-            &[&size_i64, &offset],
+            "SELECT id, name, flag, status, creator, create_time FROM x_general_assemble_invoice WHERE creator = $1 OR EXISTS(SELECT 1 FROM auth_person p JOIN auth_person_role pr ON pr.person_id=p.id JOIN auth_role r ON r.id=pr.role_id WHERE p.id = $1 AND r.name='admin' AND r.deleted_at IS NULL AND r.disable=false) ORDER BY create_time DESC LIMIT $2 OFFSET $3",
+            &[&sess.person_unique, &size_i64, &offset],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
@@ -1542,7 +1557,13 @@ pub async fn invoice_list_paging_page_size_size(
     let data: Vec<Value> = rows
         .iter()
         .map(|row| {
-            serde_json::to_value(InvoiceRow::from_row(row)).expect("InvoiceRow 必须可序列化")
+            // #564：保持 InvoiceRow 6 列投影契约，但列表响应剔除 flag 列。
+            let mut value =
+                serde_json::to_value(InvoiceRow::from_row(row)).expect("InvoiceRow 必须可序列化");
+            if let Some(obj) = value.as_object_mut() {
+                obj.remove("flag");
+            }
+            value
         })
         .collect();
 

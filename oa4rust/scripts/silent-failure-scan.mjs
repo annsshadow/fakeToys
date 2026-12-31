@@ -24,120 +24,59 @@ const ROOTS = [
   { name: 'desktop', dir: join(repoRoot, 'oa4rust/frontend/apps/desktop/src') },
 ]
 
-// 已修复清单：R105/R108/R109/R110/R111/R112 的列表加载路径，必须零 listFold。
+// 已修复清单：R105/R108–R127 收敛的列表加载路径，必须零 listFold。
+// #496：按当前代码树重钉——移除已重命名/删除的历史文件，只保留真实存在的已修文件。
 const FIXED = {
-  'oa4rust/mobile/src/pages/bbs/bbs.vue': 'R105',
-  'oa4rust/mobile/src/pages/bbs/bbsFeed.ts': 'R105',
-  'oa4rust/mobile/src/pages/chat/chat.vue': 'R108',
-  'oa4rust/mobile/src/pages/chat/chatHistory.ts': 'R108',
   'oa4rust/mobile/src/pages/process/processList.ts': 'R109',
   'oa4rust/mobile/src/pages/message/message.vue': 'R110',
-  'oa4rust/mobile/src/pages/message/messageFeed.ts': 'R110',
   'oa4rust/mobile/src/pages/collect/collect.vue': 'R111',
   'oa4rust/mobile/src/pages/collect/collectFeed.ts': 'R111',
   'oa4rust/mobile/src/pages/browse/browse.vue': 'R112',
   'oa4rust/mobile/src/pages/browse/browseFeed.ts': 'R112',
   'oa4rust/mobile/src/utils/loadList.ts': 'R113',
   'oa4rust/mobile/src/pages/contacts/contacts.vue': 'R113',
-  'oa4rust/mobile/src/pages/meeting/meeting.vue': 'R113',
   'oa4rust/mobile/src/pages/recycle/recycle.vue': 'R113',
   'oa4rust/mobile/src/pages/index/index.vue': 'R113',
   'oa4rust/mobile/src/pages/attendance/attendance.vue': 'R114',
   'oa4rust/mobile/src/pages/calendar/calendar.vue': 'R114',
   'oa4rust/mobile/src/pages/doc/doc.vue': 'R114',
   'oa4rust/mobile/src/pages/process/process.vue': 'R114',
-  'oa4rust/frontend/apps/desktop/src/views/EmptyApp.vue': 'R114',
-  // R115：桌面 32 个同构生成页 + Dashboard 接入统一失败口径（useListError / ListLoadError）。
-  'oa4rust/frontend/apps/desktop/src/views/AnnApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CmsColumnApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CmsColumnManagerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CmsDictDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CmsFormDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CmsIndexApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CmsModuleApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CmsViewDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CmsXformApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CollectApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/CommonApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/Dashboard.vue': 'R115/R117',
-  'oa4rust/frontend/apps/desktop/src/views/ConfigDesignerApp.vue': 'R116',
-  'oa4rust/frontend/apps/desktop/src/views/DeploymentApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/FaceSetApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/FtSearchApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/LogViewerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/NoteApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/PortalDictDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/PortalPageDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/PortalWidgetDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/ProcessApplicationApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/ProcessDictDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/ProcessFormDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/ProcessManagerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/ProcessTaskCenterApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/ProcessXformApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/QueryExplorerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/QueryImporterDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/QueryQueryApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/QueryStatDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/ServiceInvokeDesignerApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/TemplateApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/ThreeMemberApp.vue': 'R115',
-  'oa4rust/frontend/apps/desktop/src/views/AppInfoApp.vue': 'R118',
-  'oa4rust/frontend/apps/desktop/src/views/CategoryApp.vue': 'R118',
-  'oa4rust/frontend/apps/desktop/src/views/FileInfoApp.vue': 'R118',
-  'oa4rust/frontend/apps/desktop/src/views/RoleManager.vue': 'R118',
-  'oa4rust/frontend/apps/desktop/src/views/UnitApp.vue': 'R118/R127',
-  'oa4rust/frontend/apps/desktop/src/views/ViewApp.vue': 'R118',
-  'oa4rust/frontend/apps/desktop/src/views/BamApp.vue': 'R119',
-  'oa4rust/frontend/apps/desktop/src/views/CalendarApp.vue': 'R119',
-  'oa4rust/frontend/apps/desktop/src/views/FindDesignerApp.vue': 'R119',
-  'oa4rust/frontend/apps/desktop/src/views/HomepageApp.vue': 'R119',
-  'oa4rust/frontend/apps/desktop/src/views/QueryManager.vue': 'R119',
-  'oa4rust/frontend/apps/desktop/src/views/DocumentApp.vue': 'R120',
-  'oa4rust/frontend/apps/desktop/src/views/HotpicApp.vue': 'R120',
-  'oa4rust/frontend/apps/desktop/src/views/PortalApp.vue': 'R120',
-  'oa4rust/frontend/apps/desktop/src/views/MeetingApp.vue': 'R121',
-  'oa4rust/frontend/apps/desktop/src/views/QueryManagerDeep.vue': 'R121',
-  'oa4rust/frontend/apps/desktop/src/views/Personal.vue': 'R122',
-  'oa4rust/frontend/apps/desktop/src/views/QueryDesigner.vue': 'R122',
-  'oa4rust/frontend/apps/desktop/src/views/QueryStatementDesigner.vue': 'R122',
-  'oa4rust/frontend/apps/desktop/src/views/QueryViewApp.vue': 'R122',
-  'oa4rust/frontend/apps/desktop/src/views/AIChatApp.vue': 'R123',
-  'oa4rust/frontend/apps/desktop/src/views/FileManager.vue': 'R123',
-  'oa4rust/frontend/apps/desktop/src/views/FormApp.vue': 'R124',
-  'oa4rust/frontend/apps/desktop/src/views/FormDesigner.vue': 'R124',
-  'oa4rust/frontend/apps/desktop/src/views/JPushApp.vue': 'R124',
-  'oa4rust/frontend/apps/desktop/src/views/RecycleApp.vue': 'R126',
-  // R127：判据改为「按模板使用判定」后收紧暴露的列表状态，全部按统一口径修完。
-  'oa4rust/frontend/apps/desktop/src/views/ProcessDesigner.vue': 'R127',
-  'oa4rust/frontend/apps/desktop/src/views/ServerApp.vue': 'R127',
-  'oa4rust/frontend/apps/desktop/src/views/OrgViewer.vue': 'R127',
-  'oa4rust/frontend/apps/desktop/src/views/ProgramCenterApp.vue': 'R127',
-  'oa4rust/frontend/apps/desktop/src/views/AttendanceApp.vue': 'R127',
-  'oa4rust/mobile/src/pages/bbs/topic.vue': 'R127',
   'oa4rust/mobile/src/pages/process/start.vue': 'R125',
   'oa4rust/mobile/src/pages/search/search.vue': 'R125',
+  'oa4rust/frontend/apps/desktop/src/views/LogViewerApp.vue': 'R115',
+  'oa4rust/frontend/apps/desktop/src/views/CalendarApp.vue': 'R119',
+  'oa4rust/frontend/apps/desktop/src/views/Personal.vue': 'R122',
+  'oa4rust/frontend/apps/desktop/src/views/JPushApp.vue': 'R124',
+  'oa4rust/frontend/apps/desktop/src/views/RecycleApp.vue': 'R126',
+  'oa4rust/frontend/apps/desktop/src/views/AttendanceApp.vue': 'R127',
 }
 
-const MIN_SCANNED_FILES = 120
+const MIN_SCANNED_FILES = 140
 // 随修复推进，fold 候选数量会逐批下降；保留一个下限只用于发现「候选提取失效」。
-// R129 修完四个遮蔽/判据盲区后实测候选 18（handled 7 + other 11），取下限 16（留 2 的余量，
-// 比 R127 的 15 更紧：模板属性解析与空态判据都已收紧，再掉说明提取又坏了）。
-const MIN_FOLD_CANDIDATES = 16
+// #522：当前代码树实测扫描 145 文件，取保守下界 140（留 5 余量）；
+// fold 候选实测 12（handled 4 + other 5 + silent 3），取下限 10（留 2 余量）。
+const MIN_FOLD_CANDIDATES = 10
 
 // 首轮扫描（R113 建立）确认的待修文件；修好一个就移到 FIXED 并从这里删掉，
 // 新出现的文件必须显式登记，否则守卫失败。
-const BASELINE_PENDING = new Set([])
+// #496：以下 3 处已逐项定性并显式登记；业务源码不在本守卫脚本改动范围内。
+const BASELINE_PENDING = new Set([
+  'oa4rust/mobile/src/pages/process/pendingWork.ts', // :155 readPendingWorks：本地 storage.getStorageSync 读取失败返回 [] 兜底
+  'oa4rust/mobile/src/pages/process/startIdempotency.ts', // :63 readFresh：本地 storage 读取失败返回 [] 兜底
+  'oa4rust/frontend/apps/desktop/src/views/OrgDirectoryView.vue', // :502 loadLinkCandidates：仅 datalist 候选账号提示，失败清空不阻塞表单，手动输入仍可提交
+])
 
 // 已定性但确认不需要改的空态页：文件 → [类别, 依据]。
 //   b = 列表取数失败已有可见兜底（toast / 上层错误态，写明位置）
 //   c = 页面没有列表取数，空态来自常量或静态配置
 // 三类（a=FIXED、b/c=CLASSIFIED）都显式登记，复查时每一行都能说出「为什么不用改」。
 const CLASSIFIED = new Map([
-  // 见 R115 台账：b/c 类逐页证据在此登记。
+  // #496：按当前代码树逐页核对后登记 b 类依据。
+  ['oa4rust/frontend/apps/desktop/src/views/AccountManagementView.vue', ['b', 'AsyncState :error=accountsLoadError + @retry=reloadAccounts，失败可见可重试']],
+  ['oa4rust/frontend/apps/desktop/src/views/MyTeamView.vue', ['b', 'membersQuery/attendanceQuery 均经 AsyncState :error=membersLoadError/attendanceLoadError + @retry 展示失败并重试']],
 ])
 
-// 已定性为 a 类（有取数、列表失败会被展示成空态）但尚未修复：R115 扫描口径收紧后新发现。
+// 已定性为 a 类（有取数、列表失败会被展示成空态）但尚未修复。
 // 与 FIXED 分开计数，下一批逐个替换后从本表移到 FIXED；不允许无理由留在本表。
 const A_PENDING = new Map([])
 
@@ -529,6 +468,7 @@ if (process.argv.includes('--json')) {
     JSON.stringify(
       {
         summary,
+        problems,
         fixedHits,
         pendingHits: pendingHits.map(({ file, line, fn, detail }) => ({ file, line, fn, detail })),
         handledFold,
@@ -562,6 +502,8 @@ if (process.argv.includes('--json')) {
   if (problems.length) {
     console.log('\n== 守卫失败 ==')
     for (const p of problems) console.log(`- ${p}`)
-    process.exit(2)
   }
 }
+
+// 文本与 --json 共用同一出口：基线偏差在两种模式下均返回非 0。
+if (problems.length) process.exit(2)

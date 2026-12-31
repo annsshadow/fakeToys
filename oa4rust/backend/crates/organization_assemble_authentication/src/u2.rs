@@ -251,6 +251,7 @@ pub async fn captcha_default_alias() -> Result<Json<ActionResult<Value>>, AppErr
 /// 与 POST /sso/encrypt 同义（契约提供两种入口），复用 auth crate 的加密逻辑。
 #[allow(non_snake_case)]
 pub async fn sso_encrypt_get(
+    pool: Extension<Pool>,
     Path((client, key, credential)): Path<(String, String, String)>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let req = auth::sso::SsoEncryptRequest {
@@ -258,7 +259,7 @@ pub async fn sso_encrypt_get(
         key,
         credential,
     };
-    auth::sso::sso_encrypt(Json(req)).await
+    auth::sso::sso_encrypt(pool, Json(req)).await
 }
 
 // ── bind/list ───────────────────────────────────────────────────────────────

@@ -23,7 +23,13 @@ function appBaseUrl(): string {
 }
 
 test('会议管理页可打开，三个业务区块可见且无端点调试按钮', async ({ page }) => {
-  test.skip(true, '当前桌面端无会议管理页（main.ts 已裁撤 /app/meeting；日历亦无会议能力，待产品恢复后删除本 skip）')
+  // 当前桌面端无会议管理页（main.ts 已裁撤 /app/meeting；日历亦无会议能力）。
+  // 恢复路径：产品重新提供会议能力后设置 MEETING_BUSINESS_ENABLED=true 即可重新执行本用例，
+  // 并保留本用例作为功能恢复后的回归门禁（不再是永久 skip）。
+  test.skip(
+    process.env.MEETING_BUSINESS_ENABLED !== 'true',
+    '会议能力已裁撤：设置 MEETING_BUSINESS_ENABLED=true 在产品恢复会议页后重新启用本用例',
+  )
   const username = process.env.E2E_USERNAME
   const password = process.env.E2E_PASSWORD
   if (!username || !password) throw new Error('E2E_USERNAME 和 E2E_PASSWORD 必填')

@@ -10,6 +10,26 @@ const lines = content.split('\n')
 
 const modules: Record<string, string[]> = {}
 let currentModule: string | null = null
+let braceDepth = 0
+
+/** 统计一行里不在字符串/注释中的花括号净增量，避免单行正则误判模块结束。 */
+function braceDelta(line: string): number {
+  let delta = 0
+  let quote: string | null = null
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (quote) {
+      if (ch === '\\') i++
+      else if (ch === quote) quote = null
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch
+    else if (ch === '/' && line[i + 1] === '/') break
+    else if (ch === '{') delta++
+    else if (ch === '}') delta--
+  }
+  return delta
+}
 
 for (const line of lines) {
   const moduleMatch = line.match(/^export const (\w+) = \{/)
@@ -18,18 +38,19 @@ for (const line of lines) {
     if (!modules[currentModule]) {
       modules[currentModule] = []
     }
-    continue
+    braceDepth = 0
   }
 
   if (currentModule) {
-    const funcMatch = line.match(/^ {2}(\w+): \(/)
-    if (funcMatch) {
-      modules[currentModule].push(funcMatch[1])
+    // 只在模块顶层收集方法：嵌套对象字面量里的 '};' 不再提前截断模块。
+    if (braceDepth === 1) {
+      const funcMatch = line.match(/^ {2}(\w+): \(/)
+      if (funcMatch) {
+        modules[currentModule].push(funcMatch[1])
+      }
     }
-
-    if (line.includes('};')) {
-      currentModule = null
-    }
+    braceDepth += braceDelta(line)
+    if (braceDepth <= 0) currentModule = null
   }
 }
 

@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 
 vi.mock('@oa4rust/sdk', () => ({
+  api: { resolveDownloadUrl: (p: string) => p },
   resolveLandingPath: (p: string) => p,
   resolveSafeRedirect: (q: unknown) => q,
 }))
@@ -72,6 +73,7 @@ function captchaButton(host: HTMLElement): HTMLButtonElement {
 describe('登录验证码刷新控件键盘可达性（WCAG 2.1.1 / 4.1.2 / 1.1.1）', () => {
   beforeEach(() => {
     fetchMock = vi.fn(async () => ({
+      ok: true,
       json: async () => ({ data: { image: 'AAA', id: 'cap-1' } }),
     }))
     vi.stubGlobal('fetch', fetchMock)
