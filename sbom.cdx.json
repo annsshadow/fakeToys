@@ -15328,12 +15328,6 @@
       "version": "3.0.3"
     },
     {
-      "bom-ref": "npm:ws@8.23.0",
-      "type": "library",
-      "name": "ws",
-      "version": "8.23.0"
-    },
-    {
       "bom-ref": "npm:ws@8.23.4",
       "type": "library",
       "name": "ws",

@@ -910,7 +910,7 @@ type ShopItemView struct {
 	Bought   int            `json:"bought_today"`
 	// Owned 表示当前用户已拥有该商品对应的唯一装备（payload 含 equipment_<id> 时生效）。
 	// 非装备商品始终为 false。
-	Owned    bool           `json:"owned,omitempty"`
+	Owned bool `json:"owned,omitempty"`
 }
 
 // shopItem 是商城条目的**静态部分**（缓存用，不含 per-user 购买数）。

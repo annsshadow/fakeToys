@@ -46,8 +46,8 @@ func TestT4MailCursorPagination(t *testing.T) {
 		created := time.Now().Add(-time.Duration(55-i) * time.Minute)
 		var id int64
 		if err := e.pool.QueryRow(ctx,
-			`INSERT INTO mailboxes (user_id, code, title, body, period, reward_json, created_at)` +
-			` VALUES ($1, $2, $3, '旧奖励', 'onetime', '{}', $4) RETURNING id`,
+			`INSERT INTO mailboxes (user_id, code, title, body, period, reward_json, created_at)`+
+				` VALUES ($1, $2, $3, '旧奖励', 'onetime', '{}', $4) RETURNING id`,
 			uid, fmt.Sprintf("t4_mail_%d", i), fmt.Sprintf("邮件 %d", i), created).Scan(&id); err != nil {
 			t.Fatalf("插入第 %d 封邮件: %v", i, err)
 		}

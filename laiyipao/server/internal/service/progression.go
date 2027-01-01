@@ -840,7 +840,7 @@ func (s *Service) SaveDefense(ctx context.Context, userID int64, in SaveDefenseI
 	return DefenseView{
 		ID: id, OwnerID: userID, Name: in.Name, Power: power,
 		ElementCoverage: rating.ElementCoverage, MasteryDone: rating.MasteryDone,
-		Wins:          wins, Losses: losses,
+		Wins: wins, Losses: losses,
 		ShieldedUntil: storedShieldedUntil,
 		Snapshot:      snapshot, SnapshotHash: hash,
 	}, nil

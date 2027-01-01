@@ -257,4 +257,3 @@ func (s *Service) ClaimMail(ctx context.Context, in ClaimMailInput) (map[string]
 	}
 	return deltas, nil
 }
-

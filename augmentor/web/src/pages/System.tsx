@@ -1605,7 +1605,8 @@ export default function System() {
         )}
 
         <div className="pct-aug-mt2-fsxs-op075">
-          「触发告警」为 0 不代表质量合格；告警阈值：completeness 0.7 / diversity 0.4 / consistency 0.7。
+          「触发告警」为 0 不代表质量合格；告警阈值：completeness 0.7 / diversity 0.4 / consistency
+          0.7。
         </div>
       </Card>
 
@@ -1766,8 +1767,9 @@ export default function System() {
               </Col>
             </Row>
             <div className="pct-aug-mt2-fsxs-op075">
-              统计口径：「读入条数」是读取阶段的原始计数（跳过无效行后可能大于送交处理数）；单 JSON 值文件等读取分叉按 A147 记 0 读入、1 条送交处理。
-              「被丢掉」按送交处理 − 写出计算，不出现负数。
+              统计口径：「读入条数」是读取阶段的原始计数（跳过无效行后可能大于送交处理数）；单 JSON
+              值文件等读取分叉按 A147 记 0 读入、1 条送交处理。 「被丢掉」按送交处理 −
+              写出计算，不出现负数。
             </div>
           </>
         )}

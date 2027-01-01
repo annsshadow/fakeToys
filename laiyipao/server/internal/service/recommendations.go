@@ -244,9 +244,9 @@ func (s *Service) recImpactCTA(ctx context.Context, userID int64, build map[stri
 		}
 		// #768：先找可替换候选（任意槽位，已拥有且未装备，满足元素/解锁条件），再选收益最大的被替换装备。
 		type equipPick struct {
-			candidateID, replacedID int
+			candidateID, replacedID       int
 			candidateBonus, replacedBonus int64
-			candidateName, replacedName string
+			candidateName, replacedName   string
 		}
 		var best *equipPick
 		for _, eq := range cfg.Equipment {

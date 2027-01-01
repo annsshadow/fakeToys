@@ -377,7 +377,7 @@ pub async fn workcompleted_list_id_next_count_application_applicationFlag_filter
 #[allow(non_snake_case)]
 pub async fn workcompleted_list_id_next_count_application_applicationFlag_filter_manage(
     pool: Extension<Pool>,
-    axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
+    axum::extract::Path((id, count, _applicationFlag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let anchor = client
@@ -409,7 +409,7 @@ pub async fn workcompleted_list_id_next_count_application_applicationFlag_filter
 #[allow(non_snake_case)]
 pub async fn workcompleted_list_id_next_count_application_applicationFlag_manage(
     pool: Extension<Pool>,
-    axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
+    axum::extract::Path((id, count, _applicationFlag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let anchor = client
@@ -505,7 +505,7 @@ pub async fn workcompleted_list_id_prev_count_application_applicationFlag_filter
 #[allow(non_snake_case)]
 pub async fn workcompleted_list_id_prev_count_application_applicationFlag_manage(
     pool: Extension<Pool>,
-    axum::extract::Path((id, count)): axum::extract::Path<(String, i64)>,
+    axum::extract::Path((id, count, _applicationFlag)): axum::extract::Path<(String, i64, String)>,
 ) -> Result<Json<ActionResult<IdTimeRow>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
     let anchor = client

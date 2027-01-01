@@ -16,9 +16,7 @@ crates/attendance_assemble_control/src/tests.rs::test_post_attendance_assemble_c
 crates/attendance_assemble_control/src/tests.rs::test_rule_list_route_accessible | requires a running PostgreSQL server
 crates/attendance_assemble_control/src/tests.rs::test_rule_toggle_route_accessible | requires a running PostgreSQL server
 crates/attendance_assemble_control/src/tests.rs::v2_group_person_date_scopes_to_session_not_path | requires a running PostgreSQL server
-crates/auth/src/captcha.rs::test_captcha_expired | (bare #[ignore], 需补理由)
 crates/auth/src/lib.rs::t661_missing_user_and_wrong_password_are_indistinguishable | requires a running PostgreSQL server
-crates/auth/src/mpweixin.rs::test_enqueue_before_worker_start_returns_false | (bare #[ignore], 需补理由)
 crates/auth/src/tests.rs::test_login_ldap_connection_error_returns_500 | flaky: depends on LDAP server availability
 crates/base/src/tests.rs::test_echo_get_endpoint_returns_success | requires a running PostgreSQL server
 crates/base/src/tests.rs::test_echo_get_response_body | requires a running PostgreSQL server
@@ -67,8 +65,6 @@ crates/file_assemble_control/src/tests.rs::test_post_file_core_entity_file_updat
 crates/file_assemble_control/src/tests.rs::test_unknown_route_returns_404 | requires a running PostgreSQL server
 crates/file_assemble_control/src/tests.rs::test_upload_file_missing_path_route_exists | requires a running PostgreSQL server
 crates/file_assemble_control/src/tests.rs::test_upload_file_route_exists | requires a running PostgreSQL server
-crates/file_assemble_control/src/tests_manual.rs::test_attachment2_list_top | DB schema mismatch: create_time deserialization
-crates/file_assemble_control/src/tests_manual.rs::test_attachment_list_top | DB schema mismatch: create_time deserialization
 crates/general_assemble_control/src/tests.rs::test_get_general_assemble_control_area_id | requires a running PostgreSQL server
 crates/general_assemble_control/src/tests.rs::test_get_general_assemble_control_area_list | requires a running PostgreSQL server
 crates/general_assemble_control/src/tests.rs::test_get_general_assemble_control_attendsco | requires a running PostgreSQL server
@@ -125,6 +121,7 @@ crates/processplatform_assemble_surface/src/security_gate_tests.rs::surface_mock
 crates/processplatform_assemble_surface/src/security_gate_tests.rs::surface_mock_alias_owner_gate_lands | requires a running PostgreSQL server
 crates/processplatform_assemble_surface/src/security_gate_tests.rs::surface_ppc_alias_admin_passes_all_registrations | requires a running PostgreSQL server
 crates/processplatform_assemble_surface/src/tests_u2.rs::assigned_work_is_consumed_by_todo_done_history_and_retract | requires a running PostgreSQL server
+crates/processplatform_assemble_surface/src/tests_u2.rs::issue756_same_time_snapshot_cursor_pages_real_db | requires a running PostgreSQL server
 crates/processplatform_core_express/src/security_gate_tests.rs::work_terminate_empty_creator_is_admin_only | requires a running PostgreSQL server
 crates/processplatform_core_express/src/security_gate_tests.rs::work_terminate_forbidden_for_non_owner_non_admin | requires a running PostgreSQL server
 crates/processplatform_service_processing/src/approval_automation.rs::list_filters_enabled_rules | requires a running PostgreSQL server

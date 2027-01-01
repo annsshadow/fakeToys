@@ -55,7 +55,7 @@ func TestT4DefenseWinsCountAfterStolenCap(t *testing.T) {
 	}
 	ts.exec(t,
 		`INSERT INTO user_daily_challenges (user_id, challenge_date, attempts, stolen_times)`+
-		` VALUES ($1, $3, 0, $2) ON CONFLICT (user_id, challenge_date) DO UPDATE SET stolen_times = $2`,
+			` VALUES ($1, $3, 0, $2) ON CONFLICT (user_id, challenge_date) DO UPDATE SET stolen_times = $2`,
 		owner, DefenseStolenLimit, periodStart(nowFunc(), "daily"))
 	res, err := ts.ChallengeDefense(ctx, attacker, dv.ID, validChallenge())
 	if err != nil {
@@ -72,6 +72,7 @@ func TestT4DefenseWinsCountAfterStolenCap(t *testing.T) {
 		t.Errorf("偷满上限后胜利防线 wins=%d，期望 1", wins)
 	}
 }
+
 // #722：ResetMastery 清空 extra_slot 节点后，必须裁掉超预算的 user_skill_slots。
 func TestT4ResetMasteryTrimsOverBudgetSlots(t *testing.T) {
 	ts := openScratchService(t)
@@ -79,7 +80,10 @@ func TestT4ResetMasteryTrimsOverBudgetSlots(t *testing.T) {
 	uid := ts.newUser(t, ctx)
 	ts.grant(t, ctx, uid, map[string]int64{"mastery_reset": 1})
 	ts.exec(t, `UPDATE user_progress SET mastery_points = 30 WHERE user_id = $1`, uid)
-	type chain struct{ family string; slot int }
+	type chain struct {
+		family string
+		slot   int
+	}
 	var chains []chain
 	rows, err := ts.db.Pool.Query(ctx, `SELECT family, slot FROM mastery_nodes WHERE kind = $1 AND layer = 3 ORDER BY family LIMIT 2`, "extra_slot")
 	if err != nil {
@@ -99,7 +103,7 @@ func TestT4ResetMasteryTrimsOverBudgetSlots(t *testing.T) {
 	for _, c := range chains {
 		ts.exec(t,
 			`INSERT INTO user_mastery_nodes (user_id, node_id)`+
-			` SELECT $1, id FROM mastery_nodes WHERE family = $2 AND slot = $3 AND layer <= 3 ON CONFLICT DO NOTHING`,
+				` SELECT $1, id FROM mastery_nodes WHERE family = $2 AND slot = $3 AND layer <= 3 ON CONFLICT DO NOTHING`,
 			uid, c.family, c.slot)
 	}
 	extra, err := ts.ExtraSlots(ctx, uid)
@@ -111,8 +115,8 @@ func TestT4ResetMasteryTrimsOverBudgetSlots(t *testing.T) {
 	}
 	ts.exec(t,
 		`INSERT INTO user_skill_slots (user_id, slot, skill_id)`+
-		` SELECT $1, s.slot, k.id FROM generate_series(0, 5) s(slot)`+
-		` JOIN (SELECT id FROM skills ORDER BY id LIMIT 1) k ON true ON CONFLICT DO NOTHING`, uid)
+			` SELECT $1, s.slot, k.id FROM generate_series(0, 5) s(slot)`+
+			` JOIN (SELECT id FROM skills ORDER BY id LIMIT 1) k ON true ON CONFLICT DO NOTHING`, uid)
 	if _, err := ts.ResetMastery(ctx, uid); err != nil {
 		t.Fatalf("ResetMastery: %v", err)
 	}
@@ -164,4 +168,3 @@ func TestT4NoUnreadDailyStateRows(t *testing.T) {
 		t.Errorf("user_daily_state 新增了 %d 行无人读取且未 prune 的垃圾数据", states)
 	}
 }
-

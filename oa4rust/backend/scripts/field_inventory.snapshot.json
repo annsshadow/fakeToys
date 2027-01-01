@@ -3836,7 +3836,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_DRAFT"
       ],
@@ -3861,7 +3861,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_DRAFT"
       ],
@@ -5837,7 +5837,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -5861,7 +5861,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -5885,7 +5885,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -5909,7 +5909,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -5933,7 +5933,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -5957,7 +5957,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -5981,7 +5981,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -6005,7 +6005,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -6439,7 +6439,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -6463,7 +6463,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -6539,7 +6539,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -6563,7 +6563,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READ"
       ],
@@ -7008,7 +7008,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7032,7 +7032,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7056,7 +7056,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7080,7 +7080,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7104,7 +7104,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7128,7 +7128,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7152,7 +7152,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7176,7 +7176,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7582,7 +7582,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7606,7 +7606,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7682,7 +7682,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -7706,7 +7706,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_READCOMPLETED"
       ],
@@ -8419,7 +8419,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_REVIEW"
       ],
@@ -8443,7 +8443,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_REVIEW"
       ],
@@ -8519,7 +8519,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_REVIEW"
       ],
@@ -8543,7 +8543,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_REVIEW"
       ],
@@ -10436,7 +10436,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10460,7 +10460,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10484,7 +10484,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10508,7 +10508,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10532,7 +10532,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10556,7 +10556,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10580,7 +10580,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10604,7 +10604,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10628,7 +10628,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10652,7 +10652,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10676,7 +10676,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -10700,7 +10700,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -11238,7 +11238,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -11262,7 +11262,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -11338,7 +11338,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -11362,7 +11362,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASK"
       ],
@@ -11895,7 +11895,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -11919,7 +11919,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -11943,7 +11943,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -11967,7 +11967,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -11991,7 +11991,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -12015,7 +12015,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -12039,7 +12039,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -12063,7 +12063,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -12391,7 +12391,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -12529,7 +12529,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -12553,7 +12553,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -12629,7 +12629,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -12653,7 +12653,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_TASKCOMPLETED"
       ],
@@ -14465,7 +14465,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14489,7 +14489,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14513,7 +14513,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14537,7 +14537,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14561,7 +14561,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14585,7 +14585,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14609,7 +14609,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14633,7 +14633,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14657,7 +14657,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14681,7 +14681,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14705,7 +14705,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14729,7 +14729,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14753,7 +14753,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -14777,7 +14777,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -15207,7 +15207,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -15231,7 +15231,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORK"
       ],
@@ -15475,7 +15475,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORKCOMPLETED"
       ],
@@ -15832,7 +15832,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORKCOMPLETED"
       ],
@@ -15856,7 +15856,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORKCOMPLETED"
       ],
@@ -15880,7 +15880,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORKCOMPLETED"
       ],
@@ -15904,7 +15904,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORKCOMPLETED"
       ],
@@ -15928,7 +15928,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORKCOMPLETED"
       ],
@@ -15952,7 +15952,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORKCOMPLETED"
       ],
@@ -15976,7 +15976,7 @@
         "xid",
         "xupdateTime"
       ],
-      "select_count": 1,
+      "select_count": 2,
       "select_tables": [
         "PP_C_WORKCOMPLETED"
       ],
@@ -16253,10 +16253,10 @@
     "routes_registered": 649,
     "routes_resolved": 574,
     "routes_unresolved": 75,
-    "selects": 539,
+    "selects": 622,
     "serialized_keys": 81,
     "unbacked_keys": 98,
-    "unparsed": 199,
+    "unparsed": 207,
     "unused_columns": 67
   },
   "tool": "scripts/field_inventory_snapshot.py",
@@ -16595,6 +16595,10 @@
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "checked_serial_i32"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "chrono_now_str"
     },
     {
@@ -16631,7 +16635,15 @@
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "glyph_canvas_px"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "html_blocks"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "html_pdf_lines"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -16644,6 +16656,10 @@
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "html_to_word_binary"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "image_pdf_layout"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -16660,6 +16676,10 @@
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "percent_decode"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "preview_base_name"
     },
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
@@ -16976,6 +16996,18 @@
     {
       "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
       "scope": "u2_snap_cursor_filtered"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_snap_cursor_order"
+    },
+    {
+      "reason": "SQL 字面量不以已知语句开头",
+      "scope": "u2_snap_cursor_predicate"
+    },
+    {
+      "reason": "无可归因的数据面（无 SELECT / 序列化 / row 读取）",
+      "scope": "u2_snap_cursor_predicate"
     },
     {
       "reason": "只做行转发/序列化（无自身 SELECT），列已归因到行生产者",

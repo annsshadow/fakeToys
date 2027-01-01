@@ -322,10 +322,10 @@ func (e *BattleEngine) fire(s *EquippedSkill, target *Enemy) {
 		HitSet:      map[int64]bool{},
 		HitCounted:  false,
 		// AoeBonus 为百分比（15 = +15%），只放大技能原有溅射半径；基础半径 0（单体技能）保持 0。
-		AoeRadius:   s.AoeRadius + s.AoeRadius*int64(e.Buffs.AoeBonus)/100,
-		Dead:        false,
-		TrailLen:    0,
-		Slot:        s.Slot,
+		AoeRadius: s.AoeRadius + s.AoeRadius*int64(e.Buffs.AoeBonus)/100,
+		Dead:      false,
+		TrailLen:  0,
+		Slot:      s.Slot,
 	})
 	e.uidSeq++
 

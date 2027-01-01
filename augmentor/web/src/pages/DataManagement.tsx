@@ -857,7 +857,9 @@ export default function DataManagement() {
           message="多个数据目录下存在同名文件"
           description={`${duplicateNameCounts
             .map(([name, count]) => `${name}（${count} 份）`)
-            .join('、')}：列表只保留优先数据目录中的那一份，其余同名文件不可选择，以免加载或编辑到另一份。`}
+            .join(
+              '、',
+            )}：列表只保留优先数据目录中的那一份，其余同名文件不可选择，以免加载或编辑到另一份。`}
         />
       )}
       {/* 顶部操作条在 1264 视口下不能撑出横向滚动：外层与两组按钮都允许换行，

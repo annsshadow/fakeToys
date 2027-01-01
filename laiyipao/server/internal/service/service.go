@@ -1854,13 +1854,13 @@ type gameConfigMemo struct {
 	valid bool
 	gen   uint64
 	// seasonKey 是赛季静态信息的指纹：赛季改了也要重算版本（gen 只看关卡）。
-	seasonKey  string
+	seasonKey string
 	// skillDocKey 是 DB skills.name/descr 的指纹：后台改技能文案后 /config 版本必须变化（#773）。
 	skillDocKey string
-	levels     []domain.LevelSummary
-	skills     []domain.SeedSkill
-	composite  []domain.SeedSkill
-	version    string
+	levels      []domain.LevelSummary
+	skills      []domain.SeedSkill
+	composite   []domain.SeedSkill
+	version     string
 }
 
 // staticConfig 是 /config 的静态部分，进程内只组装一次。
