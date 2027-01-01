@@ -33,7 +33,7 @@ export default function VersionTimeline({
 
   if (!versions?.length) {
     return (
-      <Card title="版本历史">
+      <Card className="pct-reveal" title="版本历史">
         <Empty description="暂无版本记录" />
       </Card>
     )
@@ -57,7 +57,7 @@ export default function VersionTimeline({
   }
 
   return (
-    <Card title="版本历史">
+    <Card className="pct-reveal" title="版本历史">
       <Timeline
         // antd v6：mode 的 left/right 已弃用，改 start/end（left ≡ start）；items 的
         // children 已弃用，改用 content。语义不变，只是属性改名。
@@ -66,18 +66,18 @@ export default function VersionTimeline({
           color: version.version_id === currentVersion ? 'green' : 'blue',
           content: (
             <div>
-              <div style={{ fontWeight: 500 }}>
+              <div className="pct-aug-fw500">
                 {version.label}
                 {version.version_id === currentVersion && (
-                  <Tag color="green" style={{ marginLeft: 8 }}>
+                  <Tag color="green" className="pct-aug-ml8">
                     当前
                   </Tag>
                 )}
               </div>
-              <div style={{ color: '#888', fontSize: 12 }}>
+              <div className="pct-aug-ctertiary-fsxs">
                 {version.created_at} · {version.item_count} 条
               </div>
-              {version.description && <div style={{ fontSize: 12 }}>{version.description}</div>}
+              {version.description && <div className="pct-aug-fsxs">{version.description}</div>}
               {version.version_id !== currentVersion && (
                 <Popconfirm
                   title={`回滚到 ${version.version_id}？`}
@@ -89,7 +89,7 @@ export default function VersionTimeline({
                   <Button
                     size="small"
                     type="link"
-                    style={{ paddingLeft: 0 }}
+                    className="pct-aug-pl0"
                     loading={busyActions.has(rollbackKey(version.version_id))}
                     disabled={
                       busyActions.size > 0 && !busyActions.has(rollbackKey(version.version_id))

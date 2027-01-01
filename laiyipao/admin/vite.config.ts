@@ -44,6 +44,8 @@ export default defineConfig({
   server: {
     port: 5175,
     host: '127.0.0.1',
+    // 允许加载同级共享主题包的按需 FX chunk（loader.js 用 import.meta.url 生成 /@fs URL）
+    fs: { allow: [fileURLToPath(new URL('../..', import.meta.url))] },
     proxy: {
       '/api': { target: API_TARGET, changeOrigin: true },
     },

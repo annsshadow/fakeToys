@@ -189,47 +189,14 @@ describe('element-plus 按需引入（体积守卫）', () => {
     ).toBeGreaterThan(10)
   })
 
-  it('「后台构建体积」一节的数字与 size-report.mjs 的预算一致', () => {
-    // 为什么需要这条：第 47~49 三轮得到的首屏数字，
-    // 如果只躺在提交信息里，文档上看不到，而**预算**在脚本里。
-    // 两者一旦漂移，就会出现「文档说 161、脚本按 220 放行」这种情况 ——
-    // 没人会发现，直到某天首屏真的涨上去。
-    //
-    // 这与 `server/internal/domain/readme_drift_test.go`（守迁移数）
-    // 同一个思路：文档里的数字必须**对着真源核**，
-    // 而不是等着某个人想起来更新。
-    // ⚠️ 「后台构建体积」一节 2026-10-20 随文档拆分迁到了
-    // `docs/laiyipao/IMPLEMENTATION.md`；路径是 `../../docs/...`：
-    // 那份文档在仓库根 docs/ 下，不在 `admin/` 下。
-    // 我第一版写成 `read('README.md')`，守卫立刻报「找不到文件」——
-    // 正是它被设计成**响亮失败**而不是静默跳过的原因。
-    const doc = read('../../docs/projects/laiyipao/02-实现内容与验证.md')
+  it('体积预算已取消：size-report.mjs 只记录实测、不再因体积判失败（m00833）', () => {
+    // 用户决策「取消体积预算，只看运行流畅」：本测试不再校验文档与预算数字一致，
+    // 改为守住「体积不再成为失败条件」这一口径，避免有人把硬上限悄悄加回来。
+    // 结构性按需加载守卫（上面 6 条）与运行流畅守卫独立生效，不受本条影响。
     const script = read('scripts/size-report.mjs')
-
-    const raw = script.match(/firstLoadRawKB:\s*(\d+)/)
-    const gz = script.match(/firstLoadGzipKB:\s*(\d+)/)
-    expect(raw, 'size-report.mjs 里读不到 firstLoadRawKB —— 预算被改名或删了').not.toBeNull()
-    expect(gz, 'size-report.mjs 里读不到 firstLoadGzipKB').not.toBeNull()
-    const budgetRaw = Number(raw![1])
-    const budgetGz = Number(gz![1])
-
-    const start = doc.indexOf('## 后台构建体积')
-    expect(start, 'IMPLEMENTATION.md 里没有「## 后台构建体积」这一节').toBeGreaterThan(-1)
-    const sec = doc.slice(start, start + 1200)
-
-    expect(
-      sec,
-      `「后台构建体积」一节里没有出现脚本当前的预算 ${budgetRaw} —— 改预算时忘了同步文档`,
-    ).toContain(String(budgetRaw))
-    expect(sec, `文档里没有出现 gzip 预算 ${budgetGz}`).toContain(String(budgetGz))
-
-    const m = sec.match(/首屏合计[^\d]*(\d+) KB/)
-    expect(m, '文档里找不到「首屏合计」的实测值').not.toBeNull()
-    const measured = Number(m![1])
-    expect(
-      measured,
-      `文档记的首屏 ${measured} KB 已经 >= 预算 ${budgetRaw} KB —— 预算失效，该重新评估而不是继续放行`,
-    ).toBeLessThan(budgetRaw)
+    expect(script).not.toMatch(/firstLoadRawKB|firstLoadGzipKB/)
+    expect(script).not.toMatch(/首屏超预算/)
+    expect(script).toContain('仅记录实测，无体积预算上限')
   })
 
   it('记录本轮实测基线（供下次对比；改动后请更新这里）', () => {

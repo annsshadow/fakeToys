@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * 运营后台骨架屏与微交互契约（AI_VISUAL_SYSTEM.md §4/§6，P4/P6）。
+ * 管理后台骨架屏与微交互契约（AI_VISUAL_SYSTEM.md §4/§6，P4/P6）。
  * §6：admin 原用整页 v-loading 灰遮罩，数据到达时布局跳动（CLS）。
  * 规范要求共享骨架组件：表头 + 5–8 行占位，宽度按主 70%/次 45%/末 25%
  * 分层，且 shimmer 用既有 .skeleton-bar；加载态必须带 aria-busy 语义。

@@ -22,6 +22,7 @@ export interface ResultErrorProps {
   staleAt?: number | null
   retryText?: string
   style?: CSSProperties
+  className?: string
   /** 标题旁的附加说明（例如哪些内容仍是旧值） */
   extra?: ReactNode
 }
@@ -37,6 +38,7 @@ export default function ResultError({
   staleAt,
   retryText = '重试',
   style,
+  className,
   extra,
 }: ResultErrorProps) {
   return (
@@ -44,6 +46,7 @@ export default function ResultError({
       type="error"
       showIcon
       style={style}
+      className={['pct-error-state', className].filter(Boolean).join(' ')}
       title={
         <Space size={8} wrap>
           <span>{title}</span>
@@ -58,8 +61,8 @@ export default function ResultError({
           {detail && detail !== title ? <div>{detail}</div> : null}
           {onRetry ? (
             <Button
-              size="small"
-              style={{ marginTop: 4 }}
+              aria-label={retryText}
+              className="pct-aug-mt1"
               onClick={() => {
                 void onRetry()
               }}

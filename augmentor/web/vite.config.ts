@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { fileURLToPath, URL } from 'node:url'
 
 // 构建时门禁：任何未替换的 <占位符> 都不许进入产物。
 // t24 事故：VITE_API_BASE 被写成含 <YOUR_TEST_DOMAIN> 的绝对 URL 并烘进 api chunk，
@@ -20,6 +21,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
+    // 允许加载同级共享主题包的按需 FX chunk（loader.js 用 import.meta.url 生成 /@fs URL）
+    fs: { allow: [fileURLToPath(new URL('../..', import.meta.url))] },
     proxy: {
       '/api': {
         target: 'http://localhost:8000',

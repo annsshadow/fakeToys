@@ -1,0 +1,209 @@
+/* Copyright (C) 2026 annsshadow
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * laiyipao/admin 内部布局与控件密度统一（s1 §2.2 / §2.3 / §3.1 / §5.2）。
+ *
+ * 只消费共享 --pct-* 几何/密度令牌与既有 --lyp-*／--el-* 品牌语义真源，
+ * 不改 tokens.css、不改 CSP、不新增 !important、不引入 L0–L3 或降级 UI。
+ * 同源嵌入态保留子应用自己的侧栏、顶栏与命令面板（用户反馈 m01876），
+ * 仅由 data-pct-embedded 标记主题/路由握手态，不隐藏业务 chrome。
+ */
+
+/* ── 内容栅格与页头密度 ── */
+.page {
+  max-width: var(--pct-content-max);
+  gap: var(--pct-space-4);
+}
+
+.page-header {
+  gap: var(--pct-space-4);
+  margin-bottom: var(--pct-space-4);
+  padding: var(--pct-space-4) 0;
+}
+
+.page-title {
+  font-size: var(--pct-fs-xl);
+}
+
+.page-subtitle {
+  font-size: var(--pct-fs-sm);
+  color: var(--pct-text-secondary);
+}
+
+.page-actions,
+.toolbar,
+.toolbar-group {
+  gap: var(--pct-space-3);
+}
+
+/* ── 卡片 / 表格 / 表单 / 按钮：实底 + 统一控件密度 ── */
+.el-card {
+  background: var(--pct-surface-solid);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  box-shadow: var(--pct-shadow-1);
+}
+
+.el-card__body {
+  padding: var(--pct-space-4);
+}
+
+.el-table {
+  font-size: var(--pct-fs-sm);
+  --el-table-border-color: var(--pct-border-hairline);
+  --el-table-header-bg-color: var(--pct-bg-subtle);
+  --el-table-tr-bg-color: var(--pct-surface-solid);
+  --el-table-row-hover-bg-color: var(--pct-surface-hover);
+}
+
+.el-table th.el-table__cell,
+.el-table td.el-table__cell {
+  height: var(--pct-row-default);
+  padding: 0 12px;
+  font-size: var(--pct-fs-sm);
+}
+
+.el-form-item {
+  margin-bottom: var(--pct-space-4);
+}
+
+.el-form-item__label {
+  font-size: var(--pct-fs-xs);
+  font-weight: 600;
+  color: var(--pct-text-secondary);
+}
+
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  min-height: var(--pct-control-lg);
+  border-radius: var(--pct-radius-sm);
+  background: var(--pct-surface-solid);
+}
+
+.el-input__inner,
+.el-textarea__inner {
+  font-size: var(--pct-fs-sm);
+}
+
+.el-button {
+  min-height: var(--pct-control-lg);
+  padding: 0 16px;
+  border-radius: var(--pct-radius-sm);
+  font-size: var(--pct-fs-sm);
+  gap: 8px;
+}
+
+.el-tag,
+.el-radio-button__inner {
+  font-size: var(--pct-fs-xs);
+}
+
+.el-pagination {
+  font-size: var(--pct-fs-xs);
+  --el-pagination-button-width: 32px;
+  --el-pagination-button-height: 32px;
+}
+
+/* ── 弹窗 / 抽屉 / 命令面板 / 空态 ── */
+.el-dialog {
+  padding: var(--pct-space-6);
+  border-radius: var(--pct-radius-lg);
+  background: var(--pct-surface-solid);
+  box-shadow: var(--pct-shadow-2);
+}
+
+.el-drawer {
+  background: var(--pct-surface-solid);
+}
+
+.cmd-panel {
+  width: var(--pct-command-w);
+}
+
+.empty-state {
+  padding: var(--pct-space-6);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  background: var(--pct-surface-solid);
+  color: var(--pct-text-secondary);
+}
+
+/* ── 统一错误态（§5.1） ── */
+.pct-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pct-space-3);
+  width: min(520px, 100%);
+  margin: 0 auto;
+  padding: var(--pct-space-8);
+  text-align: center;
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  background: var(--pct-surface-solid);
+  box-shadow: var(--pct-shadow-1);
+}
+
+.pct-error-state__glyph {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--pct-radius-full);
+  font-size: var(--pct-fs-lg);
+}
+
+.pct-error-state__glyph--danger {
+  background: var(--pct-danger-fill);
+  color: var(--pct-on-danger);
+}
+
+.pct-error-state__glyph--warning {
+  background: var(--pct-warning-fill);
+  color: var(--pct-on-warning);
+}
+
+.pct-error-state__glyph--info {
+  background: var(--pct-info-fill);
+  color: var(--pct-on-info);
+}
+
+.pct-error-state__title {
+  margin: 0;
+  font-size: var(--pct-fs-md);
+  font-weight: 600;
+  color: var(--pct-text-primary);
+}
+
+.pct-error-state__desc,
+.pct-error-state__detail {
+  margin: 0;
+  color: var(--pct-text-secondary);
+}
+
+.pct-error-state__desc {
+  font-size: var(--pct-fs-sm);
+}
+
+.pct-error-state__detail {
+  font-size: var(--pct-fs-xs);
+  color: var(--pct-text-tertiary);
+  word-break: break-word;
+}
+
+.pct-error-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pct-space-3);
+  margin-top: var(--pct-space-2);
+}
+
+.pct-error-state__actions .el-button,
+.pct-error-state__actions .pct-btn {
+  min-height: var(--pct-control-lg);
+  padding: 0 16px;
+  border-radius: var(--pct-radius-sm);
+}

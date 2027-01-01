@@ -105,7 +105,11 @@ export default function DataList({
   ]
 
   return (
-    <Card title="数据集" extra={<Tag color="blue">共 {total} 条</Tag>} style={{ marginBottom: 16 }}>
+    <Card
+      title="数据集"
+      extra={<Tag color="blue">共 {total} 条</Tag>}
+      className="pct-aug-mb4 pct-reveal pct-glow-border"
+    >
       {!fileOptions && (
         <FileOptionsStatus
           loading={filesLoading}
@@ -114,10 +118,10 @@ export default function DataList({
           onReload={reloadFiles}
         />
       )}
-      <Space style={{ marginBottom: 16 }} wrap>
+      <Space className="pct-aug-mb4" wrap>
         <Select
           aria-label="选择数据集"
-          style={{ width: 320 }}
+          className="pct-aug-w320"
           value={value || undefined}
           onChange={onChange}
           placeholder="请选择数据集"
@@ -130,7 +134,7 @@ export default function DataList({
         {showPreview && (
           <Input.Search
             aria-label="搜索问题或回答"
-            style={{ width: 240 }}
+            className="pct-aug-w240"
             placeholder="搜索问题或回答"
             allowClear
             onSearch={setSearch}
@@ -143,12 +147,13 @@ export default function DataList({
           title="加载数据预览失败"
           detail={previewError}
           onRetry={() => setReloadKey((key) => key + 1)}
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
         />
       )}
 
       {showPreview && (
         <Table
+          className="pct-reveal"
           size="small"
           // 文件预览条目是数据记录（DataItem 无 id，内容可重复）⇒ 保留下标。
           rowKey={(_, index) => String(index)}
