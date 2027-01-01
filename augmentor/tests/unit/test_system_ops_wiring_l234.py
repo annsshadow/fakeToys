@@ -378,7 +378,8 @@ class TestTheHonestProse:
 
     @needs_web_src
     def test_the_system_page_says_processed_is_not_a_drop_count(self):
-        page = SYSTEM_TSX.read_text(encoding="utf-8")
+        # JSX 文案经 prettier 折行后空白会变化；按语义比对归一化空白后的正文。
+        page = " ".join(SYSTEM_TSX.read_text(encoding="utf-8").split())
         assert "流式的 `processed` 是送交处理器的条数，可能与 `total_input` 不同" in page
         assert "「被丢掉」按送交处理 − 写出计算，不出现负数" in page
 
@@ -390,7 +391,7 @@ class TestTheHonestProse:
     @needs_web_src
     def test_the_system_page_says_clean_rewrites_content(self):
         """HEAD 精简后的流式口径：送交处理与写出差额就是丢掉数，不计负数"""
-        page = SYSTEM_TSX.read_text(encoding="utf-8")
+        page = " ".join(SYSTEM_TSX.read_text(encoding="utf-8").split())
         assert "统计口径：「读入条数」是读取阶段的原始计数" in page
         assert "「被丢掉」按送交处理 − 写出计算，不出现负数" in page
 
