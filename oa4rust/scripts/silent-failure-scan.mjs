@@ -153,7 +153,7 @@ function maskSource(rawSrc, isVue) {
   let src = rawSrc
   if (isVue) {
     const kept = rawSrc.split('').map((c) => (c === '\n' ? '\n' : ' '))
-    const re = /<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi
+    const re = /<script\b[^>]*>([\s\S]*?)<\/script[^>]*>/gi
     for (const m of rawSrc.matchAll(re)) {
       const bodyStart = m.index + m[0].indexOf('>') + 1
       for (let i = 0; i < m[1].length; i++) kept[bodyStart + i] = rawSrc[bodyStart + i]
@@ -222,8 +222,8 @@ function maskSource(rawSrc, isVue) {
 function templateRegion(rawSrc) {
   let template = rawSrc
   for (const re of [
-    /<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,
-    /<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,
+    /<script\b[^>]*>[\s\S]*?<\/script[^>]*>/gi,
+    /<style\b[^>]*>[\s\S]*?<\/style[^>]*>/gi,
     /<!--[\s\S]*?-->/g,
   ]) {
     template = template.replace(re, (m) => m.replace(/[^\n]/g, ' '))

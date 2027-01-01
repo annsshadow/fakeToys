@@ -81,7 +81,7 @@ EXCLUDE_CRATES = {'mcp_server', 'openapi', 'shared_db', 'shared_testkit'}
 #               crate::router(pool, shared::testing::mock_db().await)
 #   test_router let pool = shared::testing::test_pool();
 #               crate::test_router(pool)   # router 需要 rate_limiter/session 等额外依赖
-#   ws          crate::ws_route()
+#   ws          crate::ws_route(dead_pool())
 #   signature_route
 #               crate::signature_route(crate::PdfSignatureService)
 #               # 路由入口带泛型 state（无 router(pool) 形态）
@@ -152,7 +152,7 @@ def entry_lines(kind: str) -> str:
         return ('        let pool = shared::testing::test_pool();\n'
                 '        let app = crate::test_router(pool);')
     if kind == 'ws':
-        return '        let app = crate::ws_route();'
+        return '        let app = crate::ws_route(dead_pool());'
     if kind == 'signature_route':
         return ('        let app = crate::signature_route(crate::PdfSignatureService);')
     if kind == 'pool_session':
@@ -898,6 +898,15 @@ def generate_test_module(crate_name: str, handlers: List[Tuple[str, str, List[st
         lines.append('    use axum::http::{Request, StatusCode};')
         lines.append('')
         lines.append('    use tower::util::ServiceExt;')
+        if 'crate::ws_route(dead_pool())' in joined:
+            lines.append('')
+            lines.append('    fn dead_pool() -> deadpool_postgres::Pool {')
+            lines.append('        use deadpool_postgres::tokio_postgres::{Config, NoTls};')
+            lines.append('        deadpool_postgres::Pool::builder(deadpool_postgres::Manager::new(Config::new(), NoTls))')
+            lines.append('            .max_size(1)')
+            lines.append('            .build()')
+            lines.append('            .unwrap()')
+            lines.append('    }')
     lines.append('')
 
     lines.append(joined)
