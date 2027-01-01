@@ -11,7 +11,6 @@ monorepo，贡献前请先读根 [README.md](README.md) 了解版图，以及
 | `oa4rust/` | Rust OA 后端 + 前端 workspace | Rust/Cargo、Node + pnpm | 后端 `cargo test`；前端 `pnpm test` / `pnpm test:mobile`（见该目录 README） |
 | `laiyipao/` | 塔防 H5 游戏 | Go、Node + pnpm | `go test ./...`；H5/admin 见各自 README |
 | `augmentor/` | AI 训练数据增强工具 | Python + Node/npm、Vite | `npm test`（web/vitest）、后端 pytest |
-| `auto-checkin/` | 自动签到面板 | Node + npm、Playwright | 见该目录 README |
 | `llm-lab/` | AI/LLM 教学实验 | Python（numpy/pytest，torch 可选） | `cd llm-lab && python -m pytest tests/ -q` |
 
 包管理器口径：前端 workspace 统一用仓库声明的 `pnpm@<version>`（见根

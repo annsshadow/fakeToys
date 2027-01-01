@@ -34,7 +34,7 @@ const routes: RouteRecordRaw[] = [
   // 玩法文档站在后台壳外，全宽展示。/config 是公开端点，
   // 但 /admin/dashboard 拿不到令牌，所以仍要求登录，避免混入 401 报错。
   { path: '/wiki', name: 'wiki', component: () => import('@/views/WikiView.vue'), meta: { title: '玩家玩法文档站' } },
-  { path: '/:pathMatch(.*)*', redirect: '/admin/dashboard' },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { title: '页面不存在' } },
 ]
 
 export const router = createRouter({
@@ -96,7 +96,7 @@ function toLogin(to: { fullPath: string }) {
  * 那里清掉令牌并改 hash 后，本守卫会在下一次导航时生效。
  * 这里只负责「已经是无令牌状态，别留垃圾」这一半。
  */
-const BASE_TITLE = '来一炮 · 运营后台'
+const BASE_TITLE = 'laiyipao-admin'
 
 /** WCAG 2.4.2：路由切换同步标签标题，多标签间可分辨当前页面。 */
 function syncDocumentTitle(to: { meta?: Record<string, unknown> }) {

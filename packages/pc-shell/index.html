@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN" data-pct-theme="dark" data-pct-scene="oa">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090D16">
+  <meta name="description" content="统一 GLASS 主壳：同源挂载 oa4rust / laiyipao-admin / augmentor / oa4rust-h5 / laiyipao-h5，统一主题与命令面板">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>统一 GLASS 主壳 · 统一工作台</title>
+  <link rel="stylesheet" href="/shared-pc-theme/tokens/tokens.css">
+  <link rel="stylesheet" href="/shared-pc-theme/effects/pc-glass.css">
+  <link rel="stylesheet" href="/shared-pc-theme/effects/effects.css">
+  <link rel="stylesheet" href="/shared-pc-theme/components/pct.css">
+  <link rel="stylesheet" href="/shell.css">
+</head>
+<body class="pct-shell-body pct-ui">
+  <div class="pct-aurora" aria-hidden="true"></div>
+  <canvas id="pct-atmos" class="pct-atmos" aria-hidden="true"></canvas>
+  <div class="pct-grid-veil" aria-hidden="true"></div>
+  <a class="pct-skip-link" href="#pct-main">跳到主要内容</a>
+
+  <header class="pct-topbar pct-glass pct-shell-topbar" role="banner">
+    <div class="pct-brand">
+      <div class="pct-brand-mark" aria-hidden="true">✦</div>
+      <div>
+        <div class="pct-brand-name">统一主壳 <span class="pct-brand-pill">2026</span></div>
+        <span class="pct-brand-sub">UNIFIED PC SHELL · GLASS</span>
+      </div>
+    </div>
+    <nav id="pct-topnav" class="pct-topnav" aria-label="五端导航"></nav>
+    <div class="pct-top-actions">
+      <button id="pct-cmd-trigger" class="pct-cmd-trigger" type="button" aria-haspopup="dialog" aria-controls="pct-command">
+        <span aria-hidden="true">⌕</span><span>搜索页面、命令或设置…</span><kbd class="pct-kbd">Ctrl K</kbd>
+      </button>
+      <button id="pct-theme-toggle" class="pct-icon-btn" type="button" title="切换暗/亮" aria-label="切换暗色与亮色主题" aria-pressed="false">◐</button>
+    </div>
+  </header>
+
+  <main id="pct-main" class="pct-main pct-shell-main" tabindex="-1">
+    <section id="pct-workbench" class="pct-shell-workbench" aria-labelledby="pct-workbench-title">
+      <div class="pct-shell-hero pct-glow-border pct-brand-moment pct-reveal">
+        <div class="pct-shell-eyebrow">UNIFIED PC SHELL · SAME ORIGIN</div>
+        <h1 id="pct-workbench-title" class="pct-shell-title">一处入口，<span class="pct-grad-text">五端同频</span></h1>
+        <p class="pct-shell-desc">同源挂载 oa4rust、laiyipao 与 augmentor，保留各自 Vite base 与业务契约；统一极光玻璃、暗亮主题、场景切换与全局命令面板。</p>
+        <div class="pct-shell-stats">
+          <span class="pct-shell-stat pct-pill"><span class="pct-status-dot" aria-hidden="true"></span> 同源隔离 · 单端故障不扩散</span>
+          <span class="pct-shell-stat pct-pill">pct-shell v1 · postMessage 主题同步</span>
+          <span class="pct-shell-stat pct-pill" id="pct-workbench-theme">GLASS · 暗色</span>
+        </div>
+      </div>
+      <div class="pct-shell-section-head pct-section-head pct-reveal">
+        <h2 class="pct-shell-section-title">PC 子应用</h2>
+        <span class="pct-shell-section-sub">同源 iframe · 保持既有 base</span>
+      </div>
+      <div id="pct-pc-grid" class="pct-shell-grid"></div>
+      <div class="pct-shell-section-head pct-section-head pct-reveal">
+        <h2 class="pct-shell-section-title">H5 入口</h2>
+        <span class="pct-shell-section-sub">顶层同源导航 · 主题由同 origin 共享</span>
+      </div>
+      <div id="pct-h5-grid" class="pct-shell-grid"></div>
+      <p class="pct-shell-hint pct-reveal">快捷键：Ctrl/⌘ + K 打开命令面板 · 1/2/3 切换三个 PC 场景 · P 暂停/继续环境动效 · Esc 关闭浮层。所有视觉效果由系统偏好与浏览器能力自动适配，不向用户暴露选项。</p>
+    </section>
+
+    <section id="pct-frame-section" class="pct-shell-active" aria-label="子应用挂载区" hidden>
+      <div class="pct-frame-shell">
+        <div class="pct-frame-toolbar">
+          <span class="pct-frame-title" id="pct-frame-title">子应用</span>
+          <span class="pct-frame-route" id="pct-frame-route" title="当前路径" aria-label="当前位置">/apps/</span>
+          <span class="pct-frame-state" id="pct-frame-state"><span class="pct-status-dot" aria-hidden="true"></span><span id="pct-frame-state-text">连接中</span></span>
+          <div class="pct-frame-actions">
+            <button id="pct-frame-retry" class="pct-btn pct-btn--sm pct-btn--ghost" type="button">重新加载</button>
+            <a id="pct-frame-open" class="pct-frame-link pct-btn pct-btn--sm pct-btn--ghost" href="#" target="_blank" rel="noopener">新窗口打开 ↗</a>
+          </div>
+        </div>
+        <div class="pct-frame-viewport">
+          <iframe id="pct-frame" class="pct-frame-iframe" title="子应用挂载" loading="eager"></iframe>
+          <div id="pct-frame-overlay" class="pct-frame-overlay pct-glass-strong" role="status" aria-live="polite" hidden>
+            <div class="pct-frame-dialog pct-dialog pct-glass-strong">
+              <div id="pct-frame-spinner" class="pct-frame-spinner pct-spinner" aria-hidden="true"></div>
+              <h3 id="pct-frame-overlay-title" class="pct-frame-title-error">正在载入子应用…</h3>
+              <p id="pct-frame-overlay-msg" class="pct-frame-msg">同源挂载中，完成后自动同步主题与场景。</p>
+              <div id="pct-frame-error-actions" class="pct-frame-error-actions" hidden>
+                <button id="pct-frame-error-retry" class="pct-btn pct-btn--primary" type="button">重试</button>
+                <a id="pct-frame-error-open" class="pct-frame-link pct-btn pct-btn--sm pct-btn--ghost" href="#" target="_blank" rel="noopener">直接打开</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="pct-command-scrim" class="pct-command-scrim" hidden>
+    <section id="pct-command" class="pct-command pct-glass-strong" role="dialog" aria-modal="true" aria-labelledby="pct-command-title" aria-hidden="true">
+      <h2 id="pct-command-title" class="pct-sr-only">全局命令面板</h2>
+      <div class="pct-command-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="pct-cmd-input" class="pct-command-input" type="text" role="combobox" aria-expanded="false" aria-controls="pct-cmd-list" aria-activedescendant="" aria-autocomplete="list" aria-label="搜索页面、命令或设置" placeholder="搜索五端入口、深链或命令…" autocomplete="off" spellcheck="false">
+        <kbd class="pct-kbd">Esc</kbd>
+      </div>
+      <ul id="pct-cmd-list" class="pct-command-list" role="listbox" aria-label="命令结果"></ul>
+      <div id="pct-cmd-empty" class="pct-command-empty">没有匹配的命令</div>
+      <footer class="pct-command-footer">
+        <span class="pct-command-hint"><kbd class="pct-kbd">↑</kbd><kbd class="pct-kbd">↓</kbd> 选择</span>
+        <span class="pct-command-hint"><kbd class="pct-kbd">Enter</kbd> 执行</span>
+        <span class="pct-command-hint"><kbd class="pct-kbd">Esc</kbd> 关闭</span>
+        <span class="pct-command-version pct-shell-card-cta">pct-shell v1</span>
+      </footer>
+    </section>
+  </div>
+
+  <div id="pct-toasts" class="pct-toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="/shell.js"></script>
+</body>
+</html>

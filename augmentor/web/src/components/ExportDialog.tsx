@@ -161,7 +161,7 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
           title="预览失败"
           detail={previewError}
           onRetry={handlePreview}
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
         />
       )}
 
@@ -171,10 +171,10 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
         <Alert
           type="warning"
           showIcon
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
           title="导出前请留意以下问题"
           description={
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
+            <ul className="pct-aug-m0-pl18">
               {preview.warnings.map((warning, index) => (
                 <li key={index}>{warning}</li>
               ))}
@@ -185,11 +185,12 @@ export default function ExportDialog({ inputFile, open, onClose }: ExportDialogP
 
       {preview && (
         <>
-          <Space style={{ marginBottom: 8 }}>
+          <Space className="pct-aug-mb2">
             <Tag color="blue">共 {preview.format_info?.total_items ?? 0} 条</Tag>
             <Tag color="green">预览 {preview.format_info?.preview_items ?? 0} 条</Tag>
           </Space>
           <Table
+            className="pct-reveal"
             size="small"
             // 转换预览的行随目标格式而变（converted_data 是开放对象），没有可证明唯一的键 ⇒ 保留下标。
             rowKey={(_, index) => String(index)}

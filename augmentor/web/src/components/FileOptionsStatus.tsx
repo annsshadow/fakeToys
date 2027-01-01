@@ -18,6 +18,7 @@ export interface FileOptionsStatusProps {
   /** 空列表时的去处指引，按页面场景定制 */
   emptyText?: ReactNode
   style?: CSSProperties
+  className?: string
 }
 
 export default function FileOptionsStatus({
@@ -27,14 +28,19 @@ export default function FileOptionsStatus({
   onReload,
   emptyText,
   style,
+  className,
 }: FileOptionsStatusProps) {
   if (loading) return null
+  const alertClass = ['pct-aug-mb3', className]
+    .filter((c, i, arr) => c && arr.indexOf(c) === i)
+    .join(' ')
   if (error) {
     return (
       <Alert
         type="error"
         showIcon
-        style={{ marginBottom: 12, ...style }}
+        className={alertClass}
+        style={style}
         title="加载文件列表失败"
         description={
           <Space wrap>
@@ -52,7 +58,8 @@ export default function FileOptionsStatus({
       <Alert
         type="info"
         showIcon
-        style={{ marginBottom: 12, ...style }}
+        className={alertClass}
+        style={style}
         title={emptyText ?? '还没有数据集：先到「数据管理」上传，再回来这里选择'}
         description={
           <Button size="small" onClick={onReload}>

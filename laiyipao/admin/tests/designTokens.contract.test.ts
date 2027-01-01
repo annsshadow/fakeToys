@@ -1,7 +1,8 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * 双端设计令牌契约守卫（AI_VISUAL_SYSTEM.md §8.1 / §8.3）。
+ * 两端共享品牌语义层 + PC 专属 GLASS 亮暗层契约守卫（AI_VISUAL_SYSTEM.md §8.1 / §8.3，
+ * docs/design/unified-pc-shell-contract.md §3.3 / §5.3 / §7.5）。
  *
  * 这块测试是「令牌唯一真源」的执法者：两端 tokens.css 的版本、五元素色值、
  * 文本四阶对比度、on-soft 派生 ink、玻璃文本、动效令牌必须与规范一致；
@@ -14,12 +15,23 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const adminRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const miniRoot = join(adminRoot, "..", "miniapp");
+const laiyipaoRoot = join(adminRoot, "..");
+const miniRoot = join(laiyipaoRoot, "miniapp");
+const sharedRoot = join(laiyipaoRoot, "..", "packages", "shared-pc-theme");
 const files = {
   adminTokens: join(adminRoot, "src", "styles", "tokens.css"),
   miniTokens: join(miniRoot, "src", "styles", "tokens.css"),
   adminCss: join(adminRoot, "src", "styles", "main.css"),
   miniCss: join(miniRoot, "src", "styles", "common.css"),
+  sharedPctTokens: join(sharedRoot, "tokens", "tokens.css"),
+  sharedH5Tokens: join(sharedRoot, "tokens", "tokens.h5.css"),
+  sharedPctEffects: join(sharedRoot, "effects", "effects.css"),
+  sharedPcGlass: join(sharedRoot, "effects", "pc-glass.css"),
+  adminLight: join(adminRoot, "src", "styles", "pct-light.css"),
+  miniLight: join(miniRoot, "src", "styles", "pct-h5-light.css"),
+  adminMain: join(adminRoot, "src", "main.ts"),
+  miniMain: join(miniRoot, "src", "main.ts"),
+  adminHtml: join(adminRoot, "index.html"),
 };
 for (const [name, path] of Object.entries(files)) {
   if (!existsSync(path)) throw new Error("令牌契约缺少文件 " + name + "：" + path);
@@ -154,5 +166,102 @@ describe("双端设计令牌契约（AI_VISUAL_SYSTEM §8.1）", () => {
   it("miniapp .dim 工具类必须走 --dim 令牌，不得回退到 --muted", () => {
     expect(miniCss).toMatch(/\.dim\s*\{\s*color:\s*var\(--dim\)/);
     expect(miniCss).not.toMatch(/\.dim\s*\{\s*color:\s*var\(--muted\)/);
+  });
+});
+
+describe("两端共享品牌语义层 + PC 专属 GLASS 亮暗层", () => {
+  const shared = read(files.sharedPctTokens);
+  const sharedH5 = read(files.sharedH5Tokens);
+  const adminLight = read(files.adminLight);
+  const miniLight = read(files.miniLight);
+  const adminMain = read(files.adminMain);
+  const miniMain = read(files.miniMain);
+
+  function blockFor(css: string, selector: string): string {
+    const i = css.indexOf(selector);
+    if (i < 0) return "";
+    const open = css.indexOf("{", i);
+    const close = css.indexOf("}", open);
+    return open < 0 || close < 0 ? "" : css.slice(open + 1, close);
+  }
+
+  it("亮色映射层全部引用共享 --pct-*，不写硬编码色", () => {
+    for (const [name, css] of [["admin", adminLight], ["miniapp", miniLight]] as const) {
+      expect(css, name + " 亮色层须绑定 data-pct-theme=light").toMatch(/:root\[data-pct-theme="light"\]/);
+      // 所有颜色与效果必须引用共享 --pct-*，禁止在亮色映射层出现裸 hex/rgb()（rgba(...,0) 渐变透明位除外）
+      const bare = css.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(/g) ?? [];
+      expect(bare, name + " 亮色层出现硬编码色").toEqual([]);
+      const values = Object.values(vars(css));
+      expect(values.length, name + " 亮色层缺少映射").toBeGreaterThan(20);
+      for (const value of values) {
+        if (value === "none") continue;
+        expect(value, name + " 亮色映射须引用 --pct-*" + "：" + value).toMatch(/var\(--pct-[a-z0-9-]+/);
+      }
+    }
+  });
+
+  it("PC 专属 GLASS 亮暗层只挂管理后台，H5 仅注入语义/几何/动效子集", () => {
+    expect(adminMain).toMatch(/packages\/shared-pc-theme\/tokens\/tokens\.css/);
+    expect(adminMain).toMatch(/packages\/shared-pc-theme\/effects\/effects\.css/);
+    expect(adminMain).toMatch(/packages\/shared-pc-theme\/adapters\/laiyipao\/theme\.css/);
+    expect(adminMain).toMatch(/styles\/pct-light\.css/);
+    expect(adminMain).toMatch(/theme\/pctTheme/);
+    expect(adminMain.replace(/\/\/[^\n]*/g, "")).not.toMatch(/app\.use\(ElementPlus\)/);
+
+    expect(miniMain).toMatch(/#ifdef H5/);
+    expect(miniMain).toMatch(/packages\/shared-pc-theme\/tokens\/tokens\.h5\.css/);
+    expect(miniMain).toMatch(/packages\/shared-pc-theme\/adapters\/h5\/theme\.css/);
+    expect(miniMain).toMatch(/styles\/pct-h5-light\.css/);
+    expect(miniMain).toMatch(/theme\/pctH5/);
+    expect(miniMain).not.toMatch(/effects\/effects\.css|effects\/pc-glass\.css|adapters\/laiyipao/);
+
+    expect(shared).toMatch(/--pct-glass-/);
+    expect(read(files.sharedPctEffects)).toMatch(/--pct-glow-accent|@property/);
+    expect(read(files.sharedPcGlass)).toMatch(/--pct-glass-|backdrop-filter/);
+    expect(sharedH5).not.toMatch(/--pct-glass-|backdrop-filter|color-mix|@property|mask-image|clip-path/);
+    expect(miniLight).not.toMatch(/--pct-glass-|backdrop-filter/);
+  });
+
+  it("共享 --pct-* 亮色文本四阶对亮色四表面 ≥4.5:1，暗色文本四阶对暗色四表面 ≥4.5:1", () => {
+    for (const mode of ["dark", "light"] as const) {
+      const v = vars(blockFor(shared, `:root[data-pct-theme="${mode}"]`));
+      const surfaces = ["--pct-bg-base", "--pct-bg-subtle", "--pct-bg-elevated", "--pct-surface"];
+      for (const key of ["--pct-text-primary", "--pct-text-secondary", "--pct-text-tertiary"]) {
+        expect(hex(key, v), mode + " " + key).toMatch(/^#[0-9a-f]{6}$/);
+        for (const surface of surfaces) {
+          expect(contrast(hex(key, v), hex(surface, v)), mode + " " + key + " on " + surface)
+            .toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      const levels = ["--pct-text-primary", "--pct-text-secondary", "--pct-text-tertiary"]
+        .map((k) => lum(hex(k, v)));
+      for (let i = 1; i < levels.length; i++) {
+        if (mode === "dark") expect(levels[i - 1], mode + " 文本层级 " + i).toBeGreaterThan(levels[i]);
+        else expect(levels[i - 1], mode + " 文本层级 " + i).toBeLessThan(levels[i]);
+      }
+    }
+  });
+
+  it("共享层令牌一致性：H5 子集与 PC 层同名的语义/几何/动效变量取值一致", () => {
+    const pcVars = vars(shared);
+    const h5Vars = vars(sharedH5);
+    const sharedSemantics = [
+      "--pct-bg-base", "--pct-surface", "--pct-bg-elevated",
+      "--pct-text-primary", "--pct-text-secondary", "--pct-text-tertiary",
+      "--pct-success", "--pct-warning-fill", "--pct-danger", "--pct-info-fill",
+      "--pct-element-fire", "--pct-element-ice", "--pct-element-lightning",
+      "--pct-element-corrosion", "--pct-element-kinetic",
+      "--pct-radius-md", "--pct-dur-fast", "--pct-grid-unit",
+    ];
+    for (const key of sharedSemantics) {
+      expect(h5Vars[key], "H5 子集缺少 " + key).toBeTruthy();
+      expect(h5Vars[key], "H5 子集与 PC 层不一致：" + key).toBe(pcVars[key]);
+    }
+  });
+
+  it("首帧属性与 CSP 锚定：admin 保留 html.dark 与 CSP，并同步写入 data-pct-*", () => {
+    const html = read(files.adminHtml);
+    expect(html).toMatch(/<html lang="zh-CN" class="dark" data-pct-theme="dark" data-pct-scene="game">/);
+    expect(html).toMatch(/Content-Security-Policy/);
   });
 });
