@@ -1469,7 +1469,10 @@ pub async fn invoice_download_flag_flag(
 
     match row {
         Some(row) => {
-            let id: String = row.get("id");
+            // id 列可空（历史表无 NOT NULL）：NULL 行无法做属主校验，按不存在处理（fail-closed）。
+            let Some(id) = row.get::<_, Option<String>>("id") else {
+                return Ok(Json(ActionResult::error("invoice not found")));
+            };
             owner_gate(
                 &pool,
                 &client,

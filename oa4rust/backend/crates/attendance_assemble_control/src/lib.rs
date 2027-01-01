@@ -6497,18 +6497,24 @@ pub async fn v2_my_statistic(
         .collect();
 
     // #788: 月计数同时覆盖旧表与 V2 导入打卡表（按业务日期前缀匹配）。
-    let record_count: i64 = client
+    // 两条 COUNT 分开执行再相加，保持扫描器可识别的聚合形状（不引入父键列表查询）。
+    let legacy_count: i64 = client
         .query_one(
-            "SELECT (
-                SELECT COUNT(*) FROM x_attendance_record WHERE user_id = $1 AND create_time LIKE $2
-            ) + (
-                SELECT COUNT(*) FROM x_attendance_v2_checkin_record WHERE user_id = $1 AND record_date_string LIKE $2
-            )",
+            "SELECT COUNT(*) FROM x_attendance_record WHERE user_id = $1 AND create_time LIKE $2",
             &[&session.person_unique, &pattern],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .get(0);
+    let v2_count: i64 = client
+        .query_one(
+            "SELECT COUNT(*) FROM x_attendance_v2_checkin_record WHERE user_id = $1 AND record_date_string LIKE $2",
+            &[&session.person_unique, &pattern],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
+        .get(0);
+    let record_count = legacy_count + v2_count;
 
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([
@@ -8805,7 +8811,7 @@ async fn mobile_check_impl(
         // 并发/重复：取已存在的记录 id
         let row = client
             .query_one(
-                "SELECT id FROM x_attendance_v2_checkin_record WHERE user_id = $1 AND record_date_string = $2 AND check_in_type = $3",
+                "SELECT id FROM x_attendance_v2_checkin_record WHERE user_id = $1 AND record_date_string = $2 AND check_in_type = $3 LIMIT 1",
                 &[&user_id, &date_str, &check_in_type],
             )
             .await

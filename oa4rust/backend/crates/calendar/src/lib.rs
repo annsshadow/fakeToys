@@ -882,36 +882,24 @@ pub async fn event_list(
     // 区间筛选与稳定排序（桌面端与移动端 'T' / 空格两种格式统一按时间先后）。
     let start_norm = query.start_time.as_ref().map(|s| s.replace(' ', "T"));
     let end_norm = query.end_time.as_ref().map(|s| s.replace(' ', "T"));
-    let mut where_extra = String::new();
-    let mut idx = 4;
-    if start_norm.is_some() {
-        where_extra.push_str(&format!(" AND replace(start_time, ' ', 'T') >= ${idx}"));
-        idx += 1;
-    }
-    if end_norm.is_some() {
-        where_extra.push_str(&format!(" AND replace(start_time, ' ', 'T') <= ${idx}"));
-        idx += 1;
-    }
-    let limit_idx = idx;
-    let offset_idx = idx + 1;
-    let sql = format!(
-        "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor \
+    // 静态 SQL + 可空区间参数：LIMIT/OFFSET 为绑定参数，区间不传时两条件自动放行。
+    let sql = "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor \
          FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' \
-         AND ($2 OR COALESCE(visibility, 'PUBLIC') <> 'PRIVATE' OR createor = $3){where_extra} \
-         ORDER BY replace(start_time, ' ', 'T') ASC, id ASC LIMIT ${limit_idx}::bigint OFFSET ${offset_idx}::bigint"
-    );
-    let mut params: Vec<&(dyn deadpool_postgres::tokio_postgres::types::ToSql + Sync)> =
-        vec![&calendar_id, &can_manage, &actor];
-    if let Some(start) = start_norm.as_ref() {
-        params.push(start);
-    }
-    if let Some(end) = end_norm.as_ref() {
-        params.push(end);
-    }
-    params.push(&size);
-    params.push(&offset);
+         AND ($2 OR COALESCE(visibility, 'PUBLIC') <> 'PRIVATE' OR createor = $3) \
+         AND ($4::text IS NULL OR replace(start_time, ' ', 'T') >= $4) \
+         AND ($5::text IS NULL OR replace(start_time, ' ', 'T') <= $5) \
+         ORDER BY replace(start_time, ' ', 'T') ASC, id ASC LIMIT $6::bigint OFFSET $7::bigint";
+    let params: Vec<&(dyn deadpool_postgres::tokio_postgres::types::ToSql + Sync)> = vec![
+        &calendar_id,
+        &can_manage,
+        &actor,
+        &start_norm,
+        &end_norm,
+        &size,
+        &offset,
+    ];
     let rows = client
-        .query(&sql, &params)
+        .query(sql, &params)
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
