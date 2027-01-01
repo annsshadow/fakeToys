@@ -23,7 +23,7 @@
     "echarts": "^6.1.0",
     "element-plus": "^2.14.10",
     "pinia": "^4.1.0",
-    "vue": "^3.5.46",
+    "vue": "^3.5.48",
     "vue-router": "^5.5.3"
   },
   "devDependencies": {
