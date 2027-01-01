@@ -675,7 +675,7 @@ mod oauth_security_tests {
         .await;
         assert!(
             matches!(res, Err(AppError::BadRequest(ref msg)) if msg.contains("code_verifier")),
-            "缺少 code_verifier 必须显式拒绝，不得静默跳过 PKCE: {res:?}"
+            "缺少 code_verifier 必须显式拒绝，不得静默跳过 PKCE"
         );
     }
 }
