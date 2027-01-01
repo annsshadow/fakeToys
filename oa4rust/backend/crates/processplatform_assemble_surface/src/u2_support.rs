@@ -120,19 +120,28 @@ pub(crate) async fn u2_snap_page_access_filtered(
     match access {
         Some((access_sql, actor)) => {
             // 占位符：$1=anchor_id，$2=limit，$3=actor（由 access_sql 中的 $1 归一而来）。
+            // 条件本身不含参数（如 "1=1"）时只绑前两个占位符；否则 PostgreSQL
+            // 会以 Parameters(3, 2) 拒绝执行。
+            let uses_actor = access_sql.contains("$1");
+            let predicate = if uses_actor {
+                access_sql.replace("$1", "$3")
+            } else {
+                access_sql.to_string()
+            };
             let sql = format!(
                 "SELECT {} FROM \"pp_c_snap\" WHERE {} \
-                 AND ({access_sql}) \
+                 AND ({predicate}) \
                  ORDER BY {} LIMIT $2",
                 U2_SNAP_COLS,
                 u2_snap_cursor_predicate(if forward { ">" } else { "<" }, 1),
                 u2_snap_cursor_order(!forward),
-                access_sql = access_sql.replace("$1", "$3"),
             );
-            client
-                .query(&sql, &[&anchor_id, &limit, &actor])
-                .await
-                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+            let result = if uses_actor {
+                client.query(&sql, &[&anchor_id, &limit, &actor]).await
+            } else {
+                client.query(&sql, &[&anchor_id, &limit]).await
+            };
+            result.map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
         }
         _ => {
             let sql = format!(

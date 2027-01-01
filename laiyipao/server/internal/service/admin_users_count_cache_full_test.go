@@ -37,8 +37,11 @@ func TestAdminUsersCountCacheFullKeepsExistingKey(t *testing.T) {
 	}
 
 	// 再请求一个已缓存的 key：命中则 loader 不该被调用。
+	// 缓存条目的 at 记录的是加载完成时刻（time.Now），不是填表时传入的 now；
+	// 推进探针时钟，避免把「时钟早于写入时刻」误当成过期。
 	called := 0
-	got, err := c.getOrLoad(ctx, now, ttl, "filter-0", func(context.Context) (int64, error) {
+	hitNow := time.Now().Add(time.Second)
+	got, err := c.getOrLoad(ctx, hitNow, ttl, "filter-0", func(context.Context) (int64, error) {
 		called++
 		return 999, nil
 	})
