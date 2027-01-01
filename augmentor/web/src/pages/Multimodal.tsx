@@ -137,7 +137,7 @@ export default function Multimodal() {
       <Alert
         type={formatsLoadError ? 'error' : 'info'}
         showIcon
-        style={{ marginBottom: 16 }}
+        className="pct-aug-mb4"
         title="多模态数据处理"
         action={
           formatsLoadError ? (
@@ -157,7 +157,7 @@ export default function Multimodal() {
 
       <Row gutter={16}>
         <Col span={12}>
-          <Card title="单条处理">
+          <Card className="pct-reveal pct-glow-border" title="单条处理">
             <Form form={form} layout="vertical" onFinish={handleProcess}>
               <Form.Item
                 name="text"
@@ -188,7 +188,7 @@ export default function Multimodal() {
 
             {processError && (
               <ResultError
-                style={{ marginTop: 12 }}
+                className="pct-aug-mt3"
                 title={processError.title}
                 detail={processError.detail}
                 onRetry={() => form.submit()}
@@ -196,7 +196,7 @@ export default function Multimodal() {
             )}
 
             {singleResult && (
-              <div style={{ marginTop: 16 }}>
+              <div className="pct-aug-mt4">
                 <Space wrap>
                   {(singleResult.modalities || []).map((item) => (
                     <Tag key={item} color="blue">
@@ -208,24 +208,24 @@ export default function Multimodal() {
                   </Tag>
                 </Space>
                 {singleResult.image && (
-                  <Card size="small" title="图像信息" style={{ marginTop: 12 }}>
+                  <Card size="small" title="图像信息" className="pct-aug-mt3 pct-reveal">
                     <Statistic
                       title="尺寸"
                       value={`${singleResult.image.width} × ${singleResult.image.height}`}
                     />
-                    <div style={{ color: '#888', fontSize: 12 }}>
+                    <div className="pct-aug-ctertiary-fsxs">
                       格式 {singleResult.image.format} · {singleResult.image.size_bytes} 字节
                     </div>
                   </Card>
                 )}
                 {singleResult.audio && (
-                  <Card size="small" title="音频信息" style={{ marginTop: 12 }}>
+                  <Card size="small" title="音频信息" className="pct-aug-mt3 pct-reveal">
                     <Statistic
                       title="时长"
                       value={singleResult.audio.duration?.toFixed?.(2) ?? 0}
                       suffix="秒"
                     />
-                    <div style={{ color: '#888', fontSize: 12 }}>
+                    <div className="pct-aug-ctertiary-fsxs">
                       采样率 {singleResult.audio.sample_rate} Hz · {singleResult.audio.channels}{' '}
                       声道
                     </div>
@@ -237,7 +237,7 @@ export default function Multimodal() {
         </Col>
 
         <Col span={12}>
-          <Card title="目录扫描">
+          <Card className="pct-reveal" title="目录扫描">
             <Form form={scanForm} layout="vertical" onFinish={handleScan}>
               <Form.Item
                 name="directory"
@@ -253,7 +253,7 @@ export default function Multimodal() {
 
             {scanError && (
               <ResultError
-                style={{ marginTop: 12 }}
+                className="pct-aug-mt3"
                 title={scanError.title}
                 detail={scanError.detail}
                 onRetry={() => scanForm.submit()}
@@ -262,7 +262,7 @@ export default function Multimodal() {
 
             {scanResult && (
               <>
-                <Row gutter={16} style={{ marginTop: 16 }}>
+                <Row gutter={16} className="pct-aug-mt4">
                   <Col span={8}>
                     <Statistic title="记录数" value={scanResult.total_records} />
                   </Col>
@@ -277,12 +277,12 @@ export default function Multimodal() {
                     各占 0 条 ⇒ 「扫了 4 只、只处理 3 只」不可见。现在逐条点名。 */}
                 {(scanResult.warning_count || 0) > 0 && (
                   <Alert
-                    style={{ marginTop: 16 }}
+                    className="pct-aug-mt4"
                     type="warning"
                     showIcon
                     title={`扫描有 ${scanResult.warning_count} 条告警`}
                     description={
-                      <ul style={{ margin: 0, paddingInlineStart: 16 }}>
+                      <ul className="pct-aug-m0-pis4">
                         {(scanResult.warnings || []).map((w, i) => (
                           <li key={i}>{w}</li>
                         ))}
@@ -294,7 +294,7 @@ export default function Multimodal() {
                     否则「表里只有 20 行」会被读成「目录里只有 20 只文件」。 */}
                 {scanResult.records_truncated && (
                   <Alert
-                    style={{ marginTop: 16 }}
+                    className="pct-aug-mt4"
                     type="info"
                     showIcon
                     title={`逐条记录被截断：共 ${scanResult.total_records} 条，表里只列了前 ${(scanResult.records || []).length} 条`}
@@ -302,7 +302,7 @@ export default function Multimodal() {
                 )}
                 <Table
                   size="small"
-                  style={{ marginTop: 16 }}
+                  className="pct-aug-mt4 pct-reveal"
                   // 扫描回执的逐条记录没有 id（text/image/audio 都可能重复）⇒ 保留下标。
                   rowKey={(_, index) => String(index)}
                   columns={recordColumns}

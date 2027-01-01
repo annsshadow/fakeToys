@@ -177,13 +177,13 @@ export default function Export() {
         fileOptions={fileOptions}
       />
 
-      <Card title="格式预览" style={{ marginBottom: 16 }}>
+      <Card title="格式预览" className="pct-aug-mb4 pct-reveal pct-glow-border">
         {/* t326：清单取数失败/为空不再只有 toast，错误面带 detail 与重试，旧清单保留 */}
         {formatsError ? (
           <Alert
             type="error"
             showIcon
-            style={{ marginBottom: 16 }}
+            className="pct-aug-mb4"
             title="导出格式清单加载失败"
             description={
               <Space wrap>
@@ -199,7 +199,7 @@ export default function Export() {
           <Alert
             type="info"
             showIcon
-            style={{ marginBottom: 16 }}
+            className="pct-aug-mb4"
             title="后端未返回可用的导出格式：预览与批量导出暂时没有可选项"
             description={
               <Button size="small" onClick={loadFormats}>
@@ -208,9 +208,9 @@ export default function Export() {
             }
           />
         ) : null}
-        <Space wrap style={{ marginBottom: 16 }}>
+        <Space wrap className="pct-aug-mb4">
           <Select
-            style={{ width: 220 }}
+            className="pct-aug-w220"
             aria-label="预览格式"
             value={previewFormat}
             onChange={handleFormatChange}
@@ -244,10 +244,10 @@ export default function Export() {
           <Alert
             type="warning"
             showIcon
-            style={{ marginBottom: 16 }}
+            className="pct-aug-mb4"
             title="导出前请留意以下问题"
             description={
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
+              <ul className="pct-aug-m0-pl18">
                 {preview.warnings.map((warning, index) => (
                   <li key={index}>{warning}</li>
                 ))}
@@ -258,11 +258,12 @@ export default function Export() {
 
         {preview && (
           <>
-            <Space style={{ marginBottom: 8 }}>
+            <Space className="pct-aug-mb2">
               <Tag color="blue">共 {preview.format_info?.total_items ?? 0} 条</Tag>
               <Tag color="green">预览 {preview.format_info?.preview_items ?? 0} 条</Tag>
             </Space>
             <Table
+              className="pct-reveal"
               size="small"
               // 转换预览的行随目标格式而变（converted_data 是开放对象），没有可证明唯一的键 ⇒ 保留下标。
               rowKey={(_, index) => String(index)}
@@ -275,7 +276,7 @@ export default function Export() {
         )}
       </Card>
 
-      <Card title="批量导出">
+      <Card className="pct-reveal" title="批量导出">
         <FileOptionsStatus
           loading={filesLoading}
           error={filesError}
@@ -287,7 +288,7 @@ export default function Export() {
           <Form.Item name="files" rules={[{ required: true, message: '请选择数据集' }]}>
             <Select
               mode="multiple"
-              style={{ minWidth: 320 }}
+              className="pct-aug-minw320"
               placeholder="选择多个数据集"
               loading={filesLoading}
               options={(file && !allFiles.includes(file) ? [file, ...allFiles] : allFiles).map(
@@ -298,7 +299,7 @@ export default function Export() {
           <Form.Item name="formats" rules={[{ required: true, message: '请选择格式' }]}>
             <Select
               mode="multiple"
-              style={{ minWidth: 260 }}
+              className="pct-aug-minw260"
               placeholder="选择导出格式"
               options={formats.map((fmt) => ({ label: fmt, value: fmt }))}
             />
@@ -323,17 +324,15 @@ export default function Export() {
         {/* t534：List → Listy（antd v6 弃用 List）。Listy 是虚拟列表 API，
             这几份回执都很小，virtual={false} 保持「全部渲染」的既有语义。 */}
         {batchResult && (
-          <div style={{ marginTop: 16 }}>
+          <div className="pct-aug-mt4">
             <strong>导出结果</strong>
-            <div style={{ marginTop: 8, border: '1px solid var(--border)', borderRadius: 8 }}>
+            <div className="pct-aug-mt2-bdcontrol-brsm">
               <Listy
                 virtual={false}
                 items={Object.entries(batchResult)}
                 rowKey={(entry) => entry[0]}
                 itemRender={([name, files]: [string, Record<string, string>]) => (
-                  <div
-                    style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-soft)' }}
-                  >
+                  <div className="pct-aug-p8px16px-bbhairline">
                     <Space wrap>
                       <Tag color="blue">{name}</Tag>
                       {Object.entries(files).map(([fmt, path]) => (

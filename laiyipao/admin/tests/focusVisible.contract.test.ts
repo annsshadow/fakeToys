@@ -1,12 +1,12 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * 运营后台键盘焦点可见守卫（WCAG 2.4.7 Focus Visible，A 级）。
+ * 管理后台键盘焦点可见守卫（WCAG 2.4.7 Focus Visible，A 级）。
  *
  * admin 用 Element Plus，且 WikiView.vue:1184 等处有 outline:none 移除浏览器
  * 原生焦点轮廓；但项目层从未提供统一的 :focus-visible 兜底，键盘用户 Tab
  * 时看不清焦点落在哪个按钮/链接/输入框上。桌面端 R184 已在全局主题层建立
- * 该标准，本测试把同一条标准钉到运营后台，保证两个前端口径一致。
+ * 该标准，本测试把同一条标准钉到管理后台，保证两个前端口径一致。
  *
  * 判据读全局样式真实声明，不是「文件里出现 focus 字样」——后者会被
  * #main-content:focus:not(:focus-visible) 这类抑制规则满足，等于没守卫。
@@ -27,7 +27,7 @@ function focusRule(): string {
   return m[0];
 }
 
-describe("运营后台键盘焦点可见标准（WCAG 2.4.7）", () => {
+describe("管理后台键盘焦点可见标准（WCAG 2.4.7）", () => {
   it("全局样式提供 :focus-visible 焦点环，兜住 outline:none", () => {
     expect(() => focusRule()).not.toThrow();
   });

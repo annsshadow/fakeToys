@@ -770,7 +770,7 @@ export default function Analysis() {
         <Alert
           type="error"
           showIcon
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
           title={loadError}
           action={
             <Button
@@ -785,9 +785,9 @@ export default function Analysis() {
           }
         />
       )}
-      <div style={{ marginBottom: 16 }}>
+      <div className="pct-aug-mb4">
         <Select
-          style={{ width: 300 }}
+          className="pct-aug-w300"
           loading={filesLoading}
           value={selectedFile}
           onChange={handleFileChange}
@@ -808,7 +808,7 @@ export default function Analysis() {
         <Alert
           type="info"
           showIcon
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
           title="还没有可分析的数据集"
           description="先到「数据管理」上传或生成数据集，再回来刷新列表。"
           action={
@@ -826,20 +826,20 @@ export default function Analysis() {
           title={entry.title}
           detail={entry.detail}
           onRetry={retryRef.current[action]}
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
         />
       ))}
 
       {analysis && (
         <>
-          <Row gutter={16} style={{ marginBottom: 16 }}>
+          <Row gutter={16} className="pct-aug-mb4">
             <Col span={6}>
-              <Card>
+              <Card className="pct-reveal pct-glow-border">
                 <Statistic title="总数据量" value={analysis.statistics?.total_items || 0} />
               </Card>
             </Col>
             <Col span={6}>
-              <Card>
+              <Card className="pct-reveal pct-glow-border">
                 <Statistic
                   title="平均长度"
                   value={analysis.statistics?.avg_length?.toFixed(1) || 0}
@@ -847,40 +847,41 @@ export default function Analysis() {
               </Card>
             </Col>
             <Col span={6}>
-              <Card>
+              <Card className="pct-reveal pct-glow-border">
                 <Statistic title="唯一词数" value={analysis.statistics?.unique_words || 0} />
               </Card>
             </Col>
             <Col span={6}>
-              <Card>
+              <Card className="pct-reveal pct-glow-border">
                 <Statistic title="去重移除数" value={analysis.dedup_report?.removed_count || 0} />
               </Card>
             </Col>
           </Row>
 
-          <Row gutter={16} style={{ marginBottom: 16 }}>
+          <Row gutter={16} className="pct-aug-mb4">
             <Col span={12}>
-              <Card>
+              <Card className="pct-chart-wrap pct-reveal pct-glow-border">
                 <ReactEChartsCore
                   echarts={echarts}
                   option={getQuestionTypeChartOption()}
-                  style={{ height: 300 }}
+                  className="pct-aug-h300"
                 />
               </Card>
             </Col>
             <Col span={12}>
-              <Card>
+              <Card className="pct-chart-wrap pct-reveal pct-glow-border">
                 <ReactEChartsCore
                   echarts={echarts}
                   option={getLengthChartOption()}
-                  style={{ height: 300 }}
+                  className="pct-aug-h300"
                 />
               </Card>
             </Col>
           </Row>
 
-          <Card title="关键词统计">
+          <Card className="pct-reveal" title="关键词统计">
             <Table
+              className="pct-reveal"
               columns={topicColumns}
               dataSource={topicData}
               rowKey="word"
@@ -888,8 +889,8 @@ export default function Analysis() {
             />
           </Card>
 
-          <Card title="质量速览" style={{ marginTop: 16 }}>
-            <Space style={{ marginBottom: 16 }}>
+          <Card title="质量速览" className="pct-aug-mt4 pct-reveal pct-glow-border">
+            <Space className="pct-aug-mb4">
               <Button loading={isBusy('clean')} onClick={handleClean}>
                 运行数据清洗
               </Button>
@@ -899,7 +900,7 @@ export default function Analysis() {
             </Space>
 
             {cleaning && (
-              <Space wrap style={{ marginBottom: 12 }}>
+              <Space wrap className="pct-aug-mb3">
                 <Tag color="blue">原始 {cleaning.original_count}</Tag>
                 <Tag color="green">清洗后 {cleaning.cleaned_count}</Tag>
                 <Tag color="red">丢弃 {cleaning.dropped_count}</Tag>
@@ -909,6 +910,7 @@ export default function Analysis() {
 
             {benchmark && (
               <Table
+                className="pct-reveal"
                 size="small"
                 rowKey="metric"
                 pagination={false}
@@ -924,14 +926,14 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="可视化图表文件" style={{ marginTop: 16 }}>
+          <Card title="可视化图表文件" className="pct-aug-mt4 pct-reveal">
             <Button loading={isBusy('visualize')} onClick={handleVisualize}>
               生成图表文件
             </Button>
             {charts && (
               <Table
                 size="small"
-                style={{ marginTop: 12 }}
+                className="pct-aug-mt3 pct-reveal"
                 rowKey="name"
                 pagination={false}
                 columns={[
@@ -943,13 +945,13 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="语言画像" style={{ marginTop: 16 }}>
+          <Card title="语言画像" className="pct-aug-mt4 pct-reveal">
             <Button loading={isBusy('profile')} onClick={handleProfile}>
               运行语言画像
             </Button>
             {profile && (
               <>
-                <Space wrap style={{ margin: '12px 0' }}>
+                <Space wrap className="pct-aug-m12px0">
                   <Tag color="blue">共 {profile.total_items} 条</Tag>
                   <Tag color="purple">支持 {profile.supported_langs.join('、')}</Tag>
                   <Tag color="cyan">默认目标语 {profile.default_target_lang}</Tag>
@@ -958,12 +960,13 @@ export default function Analysis() {
                   <Alert
                     type="info"
                     showIcon
-                    style={{ marginBottom: 12 }}
+                    className="pct-aug-mb3"
                     title={`落在支持清单之外：${profile.outside_supported.join('、')}`}
                     description="其中 mixed 是检测标签而不是语言码，出现它不构成错误。"
                   />
                 )}
                 <Table
+                  className="pct-reveal"
                   size="small"
                   rowKey="label"
                   pagination={false}
@@ -984,10 +987,10 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="生成集对比评估" style={{ marginTop: 16 }}>
-            <Space style={{ marginBottom: 16 }} wrap>
+          <Card title="生成集对比评估" className="pct-aug-mt4 pct-reveal">
+            <Space className="pct-aug-mb4" wrap>
               <Select
-                style={{ width: 260 }}
+                className="pct-aug-w260"
                 value={referenceFile}
                 onChange={setReferenceFile}
                 placeholder="选择参照集"
@@ -1004,10 +1007,11 @@ export default function Analysis() {
             </Space>
             {evaluation && (
               <>
-                <Tag color="blue" style={{ marginBottom: 12 }}>
+                <Tag color="blue" className="pct-aug-mb3">
                   对齐样本数 {evaluation.sample_count}
                 </Tag>
                 <Table
+                  className="pct-reveal"
                   size="small"
                   rowKey="metric"
                   pagination={false}
@@ -1024,17 +1028,17 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="内容检索" style={{ marginTop: 16 }}>
-            <Space style={{ marginBottom: 16 }} wrap>
+          <Card title="内容检索" className="pct-aug-mt4 pct-reveal">
+            <Space className="pct-aug-mb4" wrap>
               <Input
-                style={{ width: 260 }}
+                className="pct-aug-w260"
                 placeholder="检索词"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onPressEnter={handleSearch}
               />
               <Select
-                style={{ width: 180 }}
+                className="pct-aug-w180"
                 aria-label="检索方法"
                 value={searchMethod}
                 onChange={setSearchMethod}
@@ -1046,7 +1050,7 @@ export default function Analysis() {
             </Space>
             {searchResult && (
               <>
-                <Space wrap style={{ marginBottom: 12 }}>
+                <Space wrap className="pct-aug-mb3">
                   <Tag color="blue">命中 {searchResult.total_matches} 条</Tag>
                   {/* 命中总数与本次返回条数是两件事：limit 截断时前者大、后者小，
                       只报一个数会把「还有 900 条没回传」说成「只有 100 条命中」。 */}
@@ -1067,7 +1071,7 @@ export default function Analysis() {
                   <Alert
                     type="info"
                     showIcon
-                    style={{ marginBottom: 12 }}
+                    className="pct-aug-mb3"
                     title={`方法 ${searchResult.method} 不产出高亮片段，命中数以「命中 N 条」那个计数为准`}
                   />
                 )}
@@ -1076,6 +1080,7 @@ export default function Analysis() {
                 )}
                 {highlightRows.length > 0 && (
                   <Table
+                    className="pct-reveal"
                     size="small"
                     rowKey="key"
                     pagination={{ pageSize: 8 }}
@@ -1092,10 +1097,10 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="语义相似检索" style={{ marginTop: 16 }}>
-            <Space style={{ marginBottom: 16 }} wrap>
+          <Card title="语义相似检索" className="pct-aug-mt4 pct-reveal">
+            <Space className="pct-aug-mb4" wrap>
               <Input
-                style={{ width: 260 }}
+                className="pct-aug-w260"
                 placeholder="查询文本"
                 value={semanticQuery}
                 onChange={(e) => setSemanticQuery(e.target.value)}
@@ -1114,7 +1119,7 @@ export default function Analysis() {
               {/* 被编码字段：这一档改的是「拿什么去算相似度」，命中表里那一列文本也跟着换。
                   实测只影响回显的 `text`，排序与 `backend`/`dimension` 的回显口径不变。 */}
               <Select
-                style={{ width: 170 }}
+                className="pct-aug-w170"
                 aria-label="编码字段"
                 value={semanticTextKey}
                 onChange={setSemanticTextKey}
@@ -1129,7 +1134,7 @@ export default function Analysis() {
             </Space>
             {semanticResult && (
               <>
-                <Space wrap style={{ marginBottom: 12 }}>
+                <Space wrap className="pct-aug-mb3">
                   <Tag color="blue">命中 {semanticResult.total} 条</Tag>
                   {/* 三个「本次生效值」是契约要求回显的东西：dimension 一改排名就变，
                       不显示就等于让用户猜这一次是用什么算的。 */}
@@ -1141,6 +1146,7 @@ export default function Analysis() {
                   <Alert type="warning" showIcon title="没有命中（前 K 条取到 0 条或数据面为空）" />
                 ) : (
                   <Table
+                    className="pct-reveal"
                     size="small"
                     rowKey="index"
                     pagination={{ pageSize: 8 }}
@@ -1161,18 +1167,18 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="增强前后影响" style={{ marginTop: 16 }}>
-            <Space style={{ marginBottom: 16 }} wrap>
+          <Card title="增强前后影响" className="pct-aug-mt4 pct-reveal">
+            <Space className="pct-aug-mb4" wrap>
               <span>基线：{selectedFile || '未选'}</span>
               <Select
-                style={{ width: 220 }}
+                className="pct-aug-w220"
                 placeholder="增强后数据集"
                 value={afterFile || undefined}
                 onChange={setAfterFile}
                 options={files.map((f) => ({ value: f, label: f }))}
               />
               <Select
-                style={{ width: 180 }}
+                className="pct-aug-w180"
                 aria-label="影响评估字段"
                 value={impactField}
                 onChange={setImpactField}
@@ -1197,7 +1203,7 @@ export default function Analysis() {
             </Space>
             {impact && (
               <>
-                <Space wrap style={{ marginBottom: 12 }}>
+                <Space wrap className="pct-aug-mb3">
                   <Tag color={impact.beneficial ? 'green' : 'red'}>
                     {impact.beneficial ? '判为有增益' : '判为无增益'}
                   </Tag>
@@ -1207,7 +1213,7 @@ export default function Analysis() {
                   <Alert
                     type="info"
                     showIcon
-                    style={{ width: 'auto' }}
+                    className="pct-aug-wauto"
                     title={`判定只看两项：规模增益不低于门槛（本次 ${minScaleGain}），且去重增益不低于 −0.05`}
                   />
                 </Space>
@@ -1215,7 +1221,7 @@ export default function Analysis() {
                   size="small"
                   rowKey="key"
                   pagination={false}
-                  style={{ marginBottom: 16 }}
+                  className="pct-aug-mb4 pct-reveal"
                   columns={[
                     { title: '增益项', dataIndex: 'label' },
                     { title: '键', dataIndex: 'key', width: 180 },
@@ -1233,6 +1239,7 @@ export default function Analysis() {
                   {(['before', 'after'] as const).map((side) => (
                     <Col span={12} key={side}>
                       <Table
+                        className="pct-reveal"
                         size="small"
                         rowKey="name"
                         pagination={false}
@@ -1253,11 +1260,11 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="字段级统计" style={{ marginTop: 16 }}>
-            <Space style={{ marginBottom: 16 }} wrap>
+          <Card title="字段级统计" className="pct-aug-mt4 pct-reveal">
+            <Space className="pct-aug-mb4" wrap>
               <Select
                 mode="multiple"
-                style={{ minWidth: 260 }}
+                className="pct-aug-minw260"
                 placeholder="限定字段（留空＝全部字段）"
                 value={statsFields}
                 onChange={setStatsFields}
@@ -1273,14 +1280,14 @@ export default function Analysis() {
                 <Alert
                   type="info"
                   showIcon
-                  style={{ width: 'auto' }}
+                  className="pct-aug-wauto"
                   title="字段候选取自回执：先不限定字段跑一次，清单才会出现"
                 />
               )}
             </Space>
             {stats && (
               <>
-                <Space wrap style={{ marginBottom: 12 }}>
+                <Space wrap className="pct-aug-mb3">
                   <Tag color="blue">{stats.dataset_name}</Tag>
                   <Tag>共 {stats.total_items} 条</Tag>
                   <Tag>{Object.keys(stats.field_statistics).length} 个字段</Tag>
@@ -1289,17 +1296,17 @@ export default function Analysis() {
                   <Alert
                     type="warning"
                     showIcon
-                    style={{ marginBottom: 12 }}
+                    className="pct-aug-mb3"
                     title="空数据集：实测三个统计字典全为 {}，下面按「无内容」渲染而不补 0"
                   />
                 )}
                 {/* 后端已经排好行的摘要原样给出，重排它就是二次说谎的机会 */}
-                <div style={{ whiteSpace: 'pre-line', marginBottom: 12 }}>{stats.summary}</div>
+                <div className="pct-aug-wspreline-mb3">{stats.summary}</div>
                 <Table
                   size="small"
                   rowKey="field"
                   pagination={false}
-                  style={{ marginBottom: 16 }}
+                  className="pct-aug-mb4 pct-reveal"
                   expandable={{
                     expandedRowRender: (row) =>
                       row.top_values.length === 0 ? (
@@ -1350,7 +1357,7 @@ export default function Analysis() {
                     size="small"
                     rowKey="key"
                     pagination={false}
-                    style={{ marginBottom: 16 }}
+                    className="pct-aug-mb4 pct-reveal"
                     columns={[
                       { title: '质量指标', dataIndex: 'label' },
                       { title: '键', dataIndex: 'key', width: 160 },
@@ -1370,7 +1377,7 @@ export default function Analysis() {
                     size="small"
                     rowKey="name"
                     pagination={false}
-                    style={{ marginBottom: 16 }}
+                    className="pct-aug-mb4 pct-reveal"
                     title={() => '文本长度面（按回执的实际字段，非按页面猜的字段）'}
                     columns={[
                       { title: '指标', dataIndex: 'name' },
@@ -1389,11 +1396,12 @@ export default function Analysis() {
                 )}
                 {stats.content_statistics.vocabulary && (
                   <>
-                    <Space wrap style={{ marginBottom: 8 }}>
+                    <Space wrap className="pct-aug-mb2">
                       <Tag>词数合计 {stats.content_statistics.vocabulary.total_words}</Tag>
                       <Tag>唯一词数 {stats.content_statistics.vocabulary.unique_words}</Tag>
                     </Space>
                     <Table
+                      className="pct-reveal"
                       size="small"
                       // top_words 同样是「词 → 次数」的映射，词唯一 ⇒ 用词作稳定键；
                       // 不用下标（antd v6 已弃用下标参数）。
@@ -1414,8 +1422,8 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="特征普查" style={{ marginTop: 16 }}>
-            <Space style={{ marginBottom: 16 }} wrap>
+          <Card title="特征普查" className="pct-aug-mt4 pct-reveal">
+            <Space className="pct-aug-mb4" wrap>
               <span>当前文件：{selectedFile || '未选'}</span>
               <Button type="primary" loading={isBusy('features')} onClick={handleFeatures}>
                 运行特征普查
@@ -1426,13 +1434,13 @@ export default function Analysis() {
               <Alert
                 type="info"
                 showIcon
-                style={{ width: 'auto' }}
+                className="pct-aug-wauto"
                 title="稀疏判据为覆盖率低于 0.1，该阈值由后端固定、这只端点不接受调用方改它"
               />
             </Space>
             {features && (
               <>
-                <Space wrap style={{ marginBottom: 12 }}>
+                <Space wrap className="pct-aug-mb3">
                   <Tag>共 {features.total_items} 条</Tag>
                   <Tag>{features.field_features.length} 个字段</Tag>
                 </Space>
@@ -1440,7 +1448,7 @@ export default function Analysis() {
                   size="small"
                   rowKey="name"
                   pagination={false}
-                  style={{ marginBottom: 16 }}
+                  className="pct-aug-mb4 pct-reveal"
                   title={() => '按覆盖率升序（最稀疏的字段排在最前，这正是这张卡的用途）'}
                   columns={[
                     { title: '字段', dataIndex: 'name' },
@@ -1460,9 +1468,9 @@ export default function Analysis() {
                     }))}
                 />
                 {features.sparse_fields.length === 0 ? (
-                  <Alert type="success" showIcon style={{ marginBottom: 16 }} title="无稀疏字段" />
+                  <Alert type="success" showIcon className="pct-aug-mb4" title="无稀疏字段" />
                 ) : (
-                  <Space wrap style={{ marginBottom: 16 }}>
+                  <Space wrap className="pct-aug-mb4">
                     <span>稀疏字段：</span>
                     {features.sparse_fields.map((name) => (
                       <Tag key={name} color="orange">
@@ -1479,6 +1487,7 @@ export default function Analysis() {
                   />
                 ) : (
                   <Table
+                    className="pct-reveal"
                     size="small"
                     rowKey="intent"
                     pagination={false}
@@ -1501,11 +1510,11 @@ export default function Analysis() {
             )}
           </Card>
 
-          <Card title="双集对比" style={{ marginTop: 16 }}>
-            <Space style={{ marginBottom: 16 }} wrap>
+          <Card title="双集对比" className="pct-aug-mt4 pct-reveal">
+            <Space className="pct-aug-mb4" wrap>
               <span>A 侧：{selectedFile || '未选'}</span>
               <Select
-                style={{ width: 220 }}
+                className="pct-aug-w220"
                 placeholder="B 侧数据集"
                 value={compareFile || undefined}
                 onChange={setCompareFile}
@@ -1513,7 +1522,7 @@ export default function Analysis() {
               />
               <Select
                 mode="multiple"
-                style={{ minWidth: 240 }}
+                className="pct-aug-minw240"
                 placeholder="匹配键（留空＝后端默认）"
                 value={compareKeyFields}
                 onChange={setCompareKeyFields}
@@ -1534,7 +1543,7 @@ export default function Analysis() {
                 const diffSide = faceEntries(quality.quality_diff)
                 return (
                   <>
-                    <Space wrap style={{ marginBottom: 12 }}>
+                    <Space wrap className="pct-aug-mb3">
                       <Tag color={WINNER_PRESENTATION[quality.winner]?.color ?? 'default'}>
                         {WINNER_PRESENTATION[quality.winner]?.label ??
                           `未知判定：${quality.winner}`}
@@ -1542,7 +1551,7 @@ export default function Analysis() {
                       <Alert
                         type="info"
                         showIcon
-                        style={{ width: 'auto' }}
+                        className="pct-aug-wauto"
                         title="判决只看平均质量分（之差小于 0.01 判平手），通过率与长度面不参与"
                       />
                       {/* 幽灵匹配键比幽灵字段名更危险：实测给一个两侧都没有的键，
@@ -1559,7 +1568,7 @@ export default function Analysis() {
                       size="small"
                       rowKey="key"
                       pagination={false}
-                      style={{ marginBottom: 16 }}
+                      className="pct-aug-mb4 pct-reveal"
                       title={() =>
                         `基本信息：A ${quality.dataset_a_name}（${quality.dataset_a_count} 条） / B ${quality.dataset_b_name}（${quality.dataset_b_count} 条）`
                       }
@@ -1592,7 +1601,7 @@ export default function Analysis() {
                         key={face.a}
                         rowKey="name"
                         pagination={false}
-                        style={{ marginBottom: 16 }}
+                        className="pct-aug-mb4 pct-reveal"
                         title={() => face.title}
                         columns={[
                           { title: '指标', dataIndex: 'name' },
@@ -1614,7 +1623,7 @@ export default function Analysis() {
                       size="small"
                       rowKey="key"
                       pagination={false}
-                      style={{ marginBottom: 16 }}
+                      className="pct-aug-mb4 pct-reveal"
                       title={() => '重叠面九项指标'}
                       columns={[
                         { title: '指标', dataIndex: 'name' },
@@ -1631,7 +1640,7 @@ export default function Analysis() {
                       size="small"
                       rowKey="field"
                       pagination={false}
-                      style={{ marginBottom: 16 }}
+                      className="pct-aug-mb4 pct-reveal"
                       title={() => '字段对照（逐条值差异在行内展开）'}
                       expandable={{
                         expandedRowRender: (row) =>
@@ -1682,20 +1691,20 @@ export default function Analysis() {
                     {/* 两套摘要各自成段，不是一句话的两半：口径不同，合并渲染会把结论混起来 */}
                     <Row gutter={16}>
                       <Col span={12}>
-                        <div style={{ whiteSpace: 'pre-line' }}>
+                        <div className="pct-aug-wspreline">
                           <strong>质量面摘要</strong>
                           {quality.summary}
                         </div>
                       </Col>
                       <Col span={12}>
-                        <div style={{ whiteSpace: 'pre-line' }}>
+                        <div className="pct-aug-wspreline">
                           <strong>重叠面摘要</strong>
                           {overlap.summary}
                         </div>
                       </Col>
                     </Row>
                     {overlap.recommendations.length > 0 && (
-                      <ul style={{ marginTop: 12 }}>
+                      <ul className="pct-aug-mt3">
                         {overlap.recommendations.map((text) => (
                           <li key={text}>{text}</li>
                         ))}

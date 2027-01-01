@@ -42,7 +42,7 @@ describe('main.ts 启动引导', () => {
       () => {
         const app = document.querySelector('#app')
         expect(app?.children.length ?? 0).toBeGreaterThan(0)
-        expect(app?.textContent ?? '').toContain('运营后台')
+        expect(app?.textContent ?? '').toContain('laiyipao-admin')
         expect(app?.textContent ?? '').toContain('登录')
       },
       { timeout: 15000 },

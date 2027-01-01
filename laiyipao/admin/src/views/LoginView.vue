@@ -3,7 +3,7 @@
  * 管理员登录。
  *
  * 刻意做得极简：只有一个表单。
- * 运营后台是内部工具，登录页不需要展示任何游戏内容 ——
+ * 管理后台是内部工具，登录页不需要展示任何游戏内容 ——
  * 多一个能渲染的模块，就多一处可能泄漏信息的地方。
  */
 import { ref, onMounted } from 'vue'
@@ -84,14 +84,18 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="login-page">
-    <div class="login-card">
-      <div class="brand">
-        <div class="brand-mark">炮</div>
+  <div class="pct-login">
+    <section class="pct-login__card" aria-labelledby="pct-login-title">
+      <div class="pct-login__brand">
+        <div class="pct-login__mark" aria-hidden="true">炮</div>
         <div>
-          <div class="brand-name">来一炮</div>
-          <div class="brand-sub">运营后台</div>
+          <div class="pct-login__name">laiyipao-admin</div>
+          <div class="pct-login__sub">管理后台</div>
         </div>
+      </div>
+      <div class="pct-login__head">
+        <h1 id="pct-login-title" class="pct-login__title">管理员登录</h1>
+        <p class="pct-login__desc">使用管理员凭据进入管理后台</p>
       </div>
 
       <el-form label-position="top" @submit.prevent="submit">
@@ -117,7 +121,7 @@ onMounted(async () => {
           :title="errMsg" class="mb-2"
         />
 
-        <el-button type="primary" :loading="loading" style="width: 100%" @click="submit">
+        <el-button type="primary" class="pct-login__submit" :loading="loading" @click="submit">
           登录
         </el-button>
       </el-form>
@@ -127,63 +131,87 @@ onMounted(async () => {
         <code>BOOTSTRAP_ADMIN_PASS</code> 决定，<strong>少于 10 位会被拒绝引导</strong>。
       </p>
       <p class="ai-login-note" role="note">AI 提示：登录后可在各业务页查看「规则引擎」基于真实数据给出的运营洞察；本页不收集任何玩家数据。</p>
-    </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.login-page {
+/* s1 §5.1：统一 PC 登录骨架（无独立橙色卡，令牌唯一真源） */
+.pct-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 100vh;
+  padding: var(--pct-space-6) var(--pct-space-4);
+}
+.pct-login__card {
+  width: min(420px, 100%);
+  padding: var(--pct-space-8);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  background: var(--pct-surface-solid);
+  box-shadow: var(--pct-shadow-1);
+}
+.pct-login__brand {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 24px 20px;
-  background: radial-gradient(1200px 600px at 50% -10%, var(--lyp-login-glow) 0%, var(--lyp-bg) 60%);
+  gap: var(--pct-space-3);
+  margin-bottom: var(--pct-space-5);
 }
-.login-card {
-  width: min(368px, 100%);
-  background: var(--lyp-panel);
-  border: 1px solid var(--lyp-border);
-  border-radius: 14px;
-  padding: 28px 26px;
-  box-shadow: var(--lyp-shadow);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-.brand-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  background: var(--lyp-accent-grad);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.pct-login__mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--pct-radius-md);
+  background: var(--pct-accent-fill);
+  color: var(--pct-on-accent);
   font-weight: 700;
-  font-size: 19px;
-  color: var(--lyp-on-accent);
+  font-size: var(--pct-fs-md);
 }
-.brand-name {
+.pct-login__name {
+  font-size: var(--pct-fs-lg);
   font-weight: 600;
-  font-size: 16px;
+  color: var(--pct-text-primary);
 }
-.brand-sub {
-  font-size: 11px;
-  color: var(--lyp-muted);
+.pct-login__sub {
+  font-size: var(--pct-fs-xs);
+  color: var(--pct-text-secondary);
+}
+.pct-login__head {
+  margin-bottom: var(--pct-space-4);
+}
+.pct-login__title {
+  margin: 0;
+  font-size: var(--pct-fs-lg);
+  font-weight: 600;
+  color: var(--pct-text-primary);
+}
+.pct-login__desc {
+  margin: var(--pct-space-1) 0 0;
+  font-size: var(--pct-fs-sm);
+  color: var(--pct-text-secondary);
+}
+.pct-login__submit {
+  width: 100%;
+  min-height: var(--pct-control-lg);
 }
 .hint {
-  margin: 16px 0 0;
-  font-size: 11px;
-  color: var(--lyp-dim);
-  line-height: 1.7;
+  margin: var(--pct-space-4) 0 0;
+  font-size: var(--pct-fs-xs);
+  color: var(--pct-text-tertiary);
+  line-height: 1.6;
+}
+.ai-login-note {
+  margin: var(--pct-space-3) 0 0;
+  font-size: var(--pct-fs-xs);
+  color: var(--pct-text-secondary);
+  line-height: 1.6;
 }
 code {
-  font-family: ui-monospace, monospace;
-  background: var(--lyp-panel-2);
+  font-family: var(--pct-font-mono);
+  background: var(--pct-bg-subtle);
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: var(--pct-radius-xs);
 }
 </style>

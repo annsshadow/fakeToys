@@ -1,0 +1,33 @@
+/* Shared GLASS — v4 满档特效层（固定启用；无用户可见档位/降级开关）
+   只动 transform / opacity / color / border-color；尊重系统减少动态与用户暂停 */
+@property --pct-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+:root[data-pct-theme]{--pct-aurora-boost:1.45}
+:root[data-pct-theme="light"]{--pct-aurora-boost:1.08}
+:root[data-pct-theme="dark"][data-pct-scene="oa"]{--pct-aurora-boost:2.2}
+:root[data-pct-theme="dark"][data-pct-scene="ai"]{--pct-aurora-boost:1.75}
+.pct-grad-text{background-image:linear-gradient(100deg,var(--pct-accent-ink),var(--pct-accent-2-ink) 24%,var(--pct-text-primary) 46%,var(--pct-accent-ink) 68%,var(--pct-accent-2-ink) 86%,var(--pct-accent-ink));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:pct-gradient-flow 7s linear infinite alternate}
+.pct-spotlight{overflow:hidden;--pct-mx:50%;--pct-my:50%}
+.pct-spotlight::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(380px circle at var(--pct-mx) var(--pct-my),var(--pct-accent-soft),transparent 62%);transition:opacity var(--pct-dur-2) var(--pct-ease-out)}
+@media (hover:hover) and (pointer:fine){.pct-spotlight:hover::after{opacity:1}}
+.pct-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--pct-control-md);padding:0 14px;border:1px solid var(--pct-border-control);border-radius:var(--pct-radius-sm);background:var(--pct-bg-elevated);color:var(--pct-text-primary);font:500 var(--pct-fs-sm)/1 var(--pct-font-sans);cursor:pointer;transition:background-color var(--pct-dur-fast) var(--pct-ease-out),border-color var(--pct-dur-fast) var(--pct-ease-out),color var(--pct-dur-fast) var(--pct-ease-out)}
+.pct-btn:hover:not(:disabled){background:var(--pct-surface-hover);border-color:var(--pct-accent-ink)}
+.pct-btn--primary{background:var(--pct-accent-fill);border-color:var(--pct-accent-fill);color:var(--pct-on-accent);font-weight:600;box-shadow:var(--pct-glow-accent)}
+.pct-btn:focus-visible,.pct-focusable:focus-visible,.pct-nav-item:focus-visible,.pct-input:focus-visible{outline:var(--pct-focus-width) solid var(--pct-focus-ring);outline-offset:var(--pct-focus-offset)}
+.pct-glow-border{position:relative;border:1px solid var(--pct-accent-fill)}
+@supports (background:conic-gradient(from var(--pct-angle),red,blue)){
+  .pct-glow-border{border-color:transparent;background:linear-gradient(var(--pct-surface),var(--pct-surface)) padding-box,conic-gradient(from var(--pct-angle),var(--pct-spectrum-cyan),var(--pct-spectrum-blue),var(--pct-spectrum-violet),var(--pct-spectrum-pink),var(--pct-spectrum-cyan)) border-box;animation:pct-angle-spin 3.2s linear infinite}
+}
+.pct-reveal{opacity:1;transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .pct-reveal.pct-armed{opacity:0;transform:translate3d(0,12px,0);transition:opacity var(--pct-dur-4) var(--pct-ease-out),transform var(--pct-dur-4) var(--pct-ease-out)}
+  .pct-reveal.pct-armed.is-visible{opacity:1;transform:none}
+}
+@keyframes pct-aurora-drift{from{transform:translate3d(-3%,-2%,0) scale(1.06) rotate(0deg)}to{transform:translate3d(3%,2%,0) scale(1.12) rotate(6deg)}}
+@keyframes pct-angle-spin{to{--pct-angle:360deg}}
+@keyframes pct-gradient-flow{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes pct-spin{to{transform:rotate(360deg)}}
+/* 自动兜底与暂停总闸：仅此两处允许 !important */
+@media (prefers-reduced-motion:reduce){
+  .pct-aurora,.pct-aurora::before,.pct-aurora::after,.pct-glow-border,.pct-grad-text,.pct-reveal,.pct-spinner{animation:none!important;transition-duration:1ms!important;opacity:1!important;transform:none!important}
+}
+:root[data-pct-paused="true"] .pct-aurora,:root[data-pct-paused="true"] .pct-aurora::before,:root[data-pct-paused="true"] .pct-aurora::after,:root[data-pct-paused="true"] .pct-glow-border,:root[data-pct-paused="true"] .pct-grad-text{animation-play-state:paused!important}

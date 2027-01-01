@@ -732,7 +732,7 @@ export default function System() {
     <div>
       <Card
         title="服务状态"
-        style={{ marginBottom: 16 }}
+        className="pct-aug-mb4 pct-reveal pct-glow-border"
         extra={
           <Button onClick={refresh} loading={loading}>
             刷新
@@ -743,7 +743,7 @@ export default function System() {
           <Alert
             type="warning"
             showIcon
-            style={{ marginBottom: 16 }}
+            className="pct-aug-mb4"
             title="服务状态刷新失败，显示的是上次读数"
             description={statusError}
           />
@@ -755,7 +755,11 @@ export default function System() {
               value={
                 status?.status === 'ok' ? '正常' : status?.status === 'degraded' ? '降级' : '未知'
               }
-              styles={{ content: { color: status?.status === 'ok' ? '#3f8600' : '#cf1322' } }}
+              styles={{
+                content: {
+                  color: status?.status === 'ok' ? 'var(--pct-success)' : 'var(--pct-danger)',
+                },
+              }}
             />
           </Col>
           <Col span={6}>
@@ -770,7 +774,7 @@ export default function System() {
               value={status ? (status.model_available ? '是' : '否') : '-'}
               styles={{
                 content: {
-                  color: status?.model_available ? '#3f8600' : '#cf1322',
+                  color: status?.model_available ? 'var(--pct-success)' : 'var(--pct-danger)',
                 },
               }}
             />
@@ -784,7 +788,7 @@ export default function System() {
           而另两格会渲染出字面量 "undefined"。缺键与 null 同渲染「无后端」；
           0 仍是 0 ——「后端在、重试过 0 次」是另一句话，这里不折。
         */}
-        <Row gutter={16} style={{ marginTop: 16 }}>
+        <Row gutter={16} className="pct-aug-mt4">
           <Col span={6}>
             <Statistic
               title="模型重试次数"
@@ -822,10 +826,10 @@ export default function System() {
             />
           </Col>
         </Row>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           累计生成耗时仅计真实 API；「无后端」表示未上报。
         </div>
-        <Row gutter={16} style={{ marginTop: 16 }}>
+        <Row gutter={16} className="pct-aug-mt4">
           <Col span={6}>
             <Statistic
               title="缓存条目"
@@ -853,7 +857,7 @@ export default function System() {
             />
           </Col>
         </Row>
-        <div style={{ marginTop: 8 }}>
+        <div className="pct-aug-mt2">
           <Popconfirm
             title="清空响应缓存？"
             description="只清磁盘上的模型响应缓存，不动数据文件；清空后统计归零。"
@@ -868,12 +872,12 @@ export default function System() {
             </Button>
           </Popconfirm>
         </div>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>「无后端」为 null，非 0。</div>
+        <div className="pct-aug-mt2-fsxs-op075">「无后端」为 null，非 0。</div>
       </Card>
 
       <Card
         title="依赖诊断"
-        style={{ marginBottom: 16 }}
+        className="pct-aug-mb4 pct-reveal"
         extra={
           <Button onClick={refreshDeps} loading={depsLoading} aria-label="刷新依赖诊断">
             刷新
@@ -895,7 +899,7 @@ export default function System() {
               <Alert
                 type="warning"
                 showIcon
-                style={{ marginBottom: 16 }}
+                className="pct-aug-mb4"
                 title="综合状态没取到，这份依赖诊断来自不碰管道的那条端点"
                 description={statusError}
               />
@@ -904,7 +908,7 @@ export default function System() {
               <Alert
                 type="warning"
                 showIcon
-                style={{ marginBottom: 16 }}
+                className="pct-aug-mb4"
                 title={deps === null ? '依赖诊断未取到' : '依赖诊断刷新失败，显示的是上次读数'}
                 description={depsError}
               />
@@ -912,7 +916,7 @@ export default function System() {
             <Alert
               type={diag.all_required_present ? 'success' : 'warning'}
               showIcon
-              style={{ marginBottom: 16 }}
+              className="pct-aug-mb4"
               title={
                 diag.all_required_present
                   ? `必需依赖齐备（共 ${diag.available_count} 项可用）`
@@ -928,8 +932,9 @@ export default function System() {
             {diag && (
               <Row gutter={16}>
                 <Col span={12}>
-                  <Card title="依赖明细">
+                  <Card className="pct-reveal" title="依赖明细">
                     <Table
+                      className="pct-reveal"
                       size="small"
                       rowKey="name"
                       pagination={false}
@@ -951,7 +956,7 @@ export default function System() {
                   </Card>
                 </Col>
                 <Col span={12}>
-                  <Card title="降级功能">
+                  <Card className="pct-reveal" title="降级功能">
                     {(diag.degraded_features || []).length > 0 ? (
                       <Space wrap>
                         {diag.degraded_features.map((feature) => (
@@ -973,7 +978,7 @@ export default function System() {
 
       <Card
         title="向量库状态"
-        style={{ marginTop: 16 }}
+        className="pct-aug-mt4 pct-reveal"
         extra={
           <Button aria-label="刷新向量库状态" onClick={refreshVector} loading={vectorLoading}>
             刷新
@@ -982,7 +987,7 @@ export default function System() {
       >
         {vectorError && (
           <ResultError
-            style={{ marginBottom: 12 }}
+            className="pct-aug-mb3"
             title={vector ? '向量库状态刷新失败' : '向量库状态未取到'}
             detail={vectorError}
             staleAt={vector ? vectorLastOkAt : null}
@@ -996,14 +1001,18 @@ export default function System() {
                 <Statistic
                   title="自动建库"
                   value={vector.enabled ? '开' : '关'}
-                  styles={{ content: { color: vector.enabled ? '#3f8600' : '#cf1322' } }}
+                  styles={{
+                    content: { color: vector.enabled ? 'var(--pct-success)' : 'var(--pct-danger)' },
+                  }}
                 />
               </Col>
               <Col span={6}>
                 <Statistic
                   title="磁盘索引"
                   value={vector.exists ? '已存在' : '不存在'}
-                  styles={{ content: { color: vector.exists ? '#3f8600' : '#cf1322' } }}
+                  styles={{
+                    content: { color: vector.exists ? 'var(--pct-success)' : 'var(--pct-danger)' },
+                  }}
                 />
               </Col>
               <Col span={6}>
@@ -1013,7 +1022,7 @@ export default function System() {
                 <Statistic title="维度" value={vector.dimension} />
               </Col>
             </Row>
-            <Space wrap style={{ marginTop: 12 }}>
+            <Space wrap className="pct-aug-mt3">
               <Tag color="blue">backend: {vector.backend}</Tag>
               <Tag color="purple">collection: {vector.collection}</Tag>
               <Tag>storage_dir: {vector.storage_dir || '未配置'}</Tag>
@@ -1026,7 +1035,7 @@ export default function System() {
 
       <Card
         title="数据备份"
-        style={{ marginTop: 16 }}
+        className="pct-aug-mt4 pct-reveal"
         extra={
           <Button aria-label="刷新备份列表" onClick={refreshBackups} loading={backupsLoading}>
             刷新
@@ -1035,7 +1044,7 @@ export default function System() {
       >
         {backupsError && (
           <ResultError
-            style={{ marginBottom: 12 }}
+            className="pct-aug-mb3"
             title={backups ? '备份列表刷新失败' : '备份列表未取到'}
             detail={backupsError}
             staleAt={backups ? backupsLastOkAt : null}
@@ -1046,7 +1055,7 @@ export default function System() {
           <AutoComplete
             aria-label="备份源文件"
             placeholder="服务端数据文件路径"
-            style={{ width: 280 }}
+            className="pct-aug-w280"
             value={sourceFile}
             onChange={(value) => setSourceFile(value)}
             options={dataFiles.map((path) => ({ value: path }))}
@@ -1054,7 +1063,7 @@ export default function System() {
           <Input
             aria-label="备份名称"
             placeholder="备份名称（留空则用时间戳 id）"
-            style={{ width: 240 }}
+            className="pct-aug-w240"
             value={backupName}
             onChange={(e) => setBackupName(e.target.value)}
           />
@@ -1068,18 +1077,18 @@ export default function System() {
           </Button>
         </Space>
 
-        <Space wrap style={{ marginTop: 12 }}>
+        <Space wrap className="pct-aug-mt3">
           <Input
             aria-label="恢复目标文件名"
             placeholder="恢复目标文件名，如 restored.json"
-            style={{ width: 280 }}
+            className="pct-aug-w280"
             value={restoreTarget}
             onChange={(e) => setRestoreTarget(e.target.value)}
           />
-          <span style={{ fontSize: 12, opacity: 0.75 }}>恢复会覆盖同名目标</span>
+          <span className="pct-aug-fsxs-op075">恢复会覆盖同名目标</span>
         </Space>
 
-        <Space wrap style={{ marginTop: 12 }}>
+        <Space wrap className="pct-aug-mt3">
           <Button
             aria-label="校验备份完整性"
             loading={busyActions.has('verify')}
@@ -1091,7 +1100,7 @@ export default function System() {
             aria-label="保留备份份数"
             min={1}
             precision={0}
-            style={{ width: 96 }}
+            className="pct-aug-w96"
             value={keepCount}
             onChange={(value) => setKeepCount(value ?? 1)}
           />
@@ -1109,7 +1118,7 @@ export default function System() {
         {backups ? (
           <Table
             size="small"
-            style={{ marginTop: 12 }}
+            className="pct-aug-mt3 pct-reveal"
             // L250 之前写出的索引可以有两行同 id（同名创建两次时旧行也留着），所以行键继续拼
             // 时间戳兜住存量形状；不用 antd 那个 `index` 形参——它已被标记 deprecated
             rowKey={backupRowKey}
@@ -1182,13 +1191,13 @@ export default function System() {
             ]}
           />
         ) : backupsError ? null : (
-          <Alert type="warning" showIcon style={{ marginTop: 12 }} title="备份列表未取到" />
+          <Alert type="warning" showIcon className="pct-aug-mt3" title="备份列表未取到" />
         )}
 
         {verifyRows ? (
           <Table
             size="small"
-            style={{ marginTop: 12 }}
+            className="pct-aug-mt3 pct-reveal"
             rowKey={(row) => `${row.backup_id}#${row.timestamp}`}
             dataSource={verifyRows}
             pagination={false}
@@ -1218,14 +1227,14 @@ export default function System() {
           />
         ) : null}
 
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           源/目标受白名单管；恢复前校验 checksum，不匹配拦 409。
         </div>
       </Card>
 
       <Card
         title="数据集血缘"
-        style={{ marginTop: 16 }}
+        className="pct-aug-mt4 pct-reveal"
         extra={
           <Button onClick={refreshLineage} loading={datasetsLoading || graphLoading}>
             刷新
@@ -1236,14 +1245,14 @@ export default function System() {
           <Input
             aria-label="数据集名称"
             placeholder="数据集名称（登记 id 只由它算）"
-            style={{ width: 220 }}
+            className="pct-aug-w220"
             value={dsName}
             onChange={(e) => setDsName(e.target.value)}
           />
           <AutoComplete
             aria-label="数据集源文件"
             placeholder="服务端数据文件路径"
-            style={{ width: 280 }}
+            className="pct-aug-w280"
             value={dsFile}
             onChange={(value) => setDsFile(value)}
             options={dataFiles.map((path) => ({ value: path }))}
@@ -1251,14 +1260,14 @@ export default function System() {
           <Input
             aria-label="数据集描述"
             placeholder="描述"
-            style={{ width: 180 }}
+            className="pct-aug-w180"
             value={dsDesc}
             onChange={(e) => setDsDesc(e.target.value)}
           />
           <Input
             aria-label="数据集标签"
             placeholder="标签，逗号分隔"
-            style={{ width: 180 }}
+            className="pct-aug-w180"
             value={dsTags}
             onChange={(e) => setDsTags(e.target.value)}
           />
@@ -1272,10 +1281,10 @@ export default function System() {
           </Button>
         </Space>
 
-        <Space size="small" wrap style={{ marginTop: 12 }}>
+        <Space size="small" wrap className="pct-aug-mt3">
           <Select
             size="small"
-            style={{ width: 250 }}
+            className="pct-aug-w250"
             aria-label="源数据集"
             placeholder="源数据集（从已登记的里选）"
             value={edgeSource || undefined}
@@ -1284,7 +1293,7 @@ export default function System() {
           />
           <Select
             size="small"
-            style={{ width: 250 }}
+            className="pct-aug-w250"
             aria-label="目标数据集"
             placeholder="目标数据集（从已登记的里选）"
             value={edgeTarget || undefined}
@@ -1293,7 +1302,7 @@ export default function System() {
           />
           <Select
             size="small"
-            style={{ width: 170 }}
+            className="pct-aug-w170"
             aria-label="依赖类型"
             value={edgeType}
             options={DEPENDENCY_TYPE_OPTIONS}
@@ -1307,7 +1316,7 @@ export default function System() {
         {datasets || datasetsLoading ? (
           <Table
             size="small"
-            style={{ marginTop: 12 }}
+            className="pct-aug-mt3 pct-reveal"
             rowKey="dataset_id"
             loading={datasetsLoading}
             dataSource={datasets ?? []}
@@ -1320,7 +1329,7 @@ export default function System() {
                 title: '描述',
                 dataIndex: 'description',
                 render: (description: string) =>
-                  description || <span style={{ opacity: 0.45 }}>（空）</span>,
+                  description || <span className="pct-aug-op045">（空）</span>,
               },
               {
                 title: '标签',
@@ -1330,7 +1339,7 @@ export default function System() {
                   tags.length > 0 ? (
                     tags.map((tag) => <Tag key={tag}>{tag}</Tag>)
                   ) : (
-                    <span style={{ opacity: 0.45 }}>（无）</span>
+                    <span className="pct-aug-op045">（无）</span>
                   ),
               },
               { title: '服务端路径', dataIndex: 'path', ellipsis: true },
@@ -1364,25 +1373,25 @@ export default function System() {
           <Alert
             type="error"
             showIcon
-            style={{ marginTop: 12 }}
+            className="pct-aug-mt3"
             title="已登记数据集未取到"
             description={datasetsError || '请稍后重试'}
           />
         )}
 
         {graphLoading && !graph ? (
-          <Alert type="info" showIcon style={{ marginTop: 12 }} title="正在加载数据集依赖图…" />
+          <Alert type="info" showIcon className="pct-aug-mt3" title="正在加载数据集依赖图…" />
         ) : !graph ? (
           <Alert
             type="error"
             showIcon
-            style={{ marginTop: 12 }}
+            className="pct-aug-mt3"
             title="数据集依赖图未取到"
             description={graphError || '请稍后重试'}
           />
         ) : (
           <>
-            <Row gutter={16} style={{ marginTop: 12 }}>
+            <Row gutter={16} className="pct-aug-mt3">
               <Col span={6}>
                 <Statistic title="图中节点" value={graph.nodes.length} />
               </Col>
@@ -1395,7 +1404,7 @@ export default function System() {
                   value={graph.issues.length}
                   styles={{
                     content: {
-                      color: graph.issues.length > 0 ? '#cf1322' : undefined,
+                      color: graph.issues.length > 0 ? 'var(--pct-danger)' : undefined,
                     },
                   }}
                 />
@@ -1405,7 +1414,7 @@ export default function System() {
             {graph.edges.length > 0 && (
               <Table
                 size="small"
-                style={{ marginTop: 12 }}
+                className="pct-aug-mt3 pct-reveal"
                 rowKey={(edge) => `${edge.source}->${edge.target}:${edge.type}`}
                 pagination={false}
                 dataSource={graph.edges}
@@ -1448,10 +1457,10 @@ export default function System() {
           <Alert
             type="error"
             showIcon
-            style={{ marginTop: 12 }}
+            className="pct-aug-mt3"
             title={`依赖关系上有 ${graph.issues.length} 处问题`}
             description={
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
+              <ul className="pct-aug-m0-pl18">
                 {graph.issues.slice(0, GRAPH_ISSUE_PREVIEW_LIMIT).map((issue) => (
                   <li key={`${issue.type}:${issue.message}`}>
                     {issue.type}：{issue.message}
@@ -1468,17 +1477,15 @@ export default function System() {
           />
         )}
 
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
-          登记 id 由名称生成；写操作需 X-API-Key。
-        </div>
+        <div className="pct-aug-mt2-fsxs-op075">登记 id 由名称生成；写操作需 X-API-Key。</div>
       </Card>
 
-      <Card title="质量监控与自测" style={{ marginTop: 16 }}>
+      <Card title="质量监控与自测" className="pct-aug-mt4 pct-reveal">
         <Space wrap>
           <AutoComplete
             aria-label="监控数据文件"
             placeholder="服务端数据文件路径"
-            style={{ width: 300 }}
+            className="pct-aug-w300"
             value={qaFile}
             onChange={(value) => setQaFile(value)}
             options={dataFiles.map((path) => ({ value: path }))}
@@ -1501,7 +1508,7 @@ export default function System() {
 
         {snapshot && (
           <>
-            <Row gutter={16} style={{ marginTop: 12 }}>
+            <Row gutter={16} className="pct-aug-mt3">
               <Col span={6}>
                 <Statistic title="完整度" value={snapshot.metrics.completeness ?? '-'} />
               </Col>
@@ -1517,7 +1524,7 @@ export default function System() {
                   value={snapshot.alerts.length}
                   styles={{
                     content: {
-                      color: snapshot.alerts.length > 0 ? '#cf1322' : undefined,
+                      color: snapshot.alerts.length > 0 ? 'var(--pct-danger)' : undefined,
                     },
                   }}
                 />
@@ -1527,10 +1534,10 @@ export default function System() {
               <Alert
                 type="error"
                 showIcon
-                style={{ marginTop: 12 }}
+                className="pct-aug-mt3"
                 title={`快照 ${snapshot.snapshot_id} 触发 ${snapshot.alerts.length} 条告警`}
                 description={
-                  <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  <ul className="pct-aug-m0-pl18">
                     {snapshot.alerts.map((alert) => (
                       <li key={alert.alert_id}>
                         <Tag color="red">{alert.severity}</Tag>
@@ -1546,7 +1553,7 @@ export default function System() {
 
         {suiteResult && (
           <>
-            <Row gutter={16} style={{ marginTop: 12 }}>
+            <Row gutter={16} className="pct-aug-mt3">
               <Col span={6}>
                 <Statistic
                   title="通过率"
@@ -1555,7 +1562,7 @@ export default function System() {
                   suffix="%"
                   styles={{
                     content: {
-                      color: suiteResult.failed_tests > 0 ? '#cf1322' : undefined,
+                      color: suiteResult.failed_tests > 0 ? 'var(--pct-danger)' : undefined,
                     },
                   }}
                 />
@@ -1572,7 +1579,7 @@ export default function System() {
             </Row>
             <Table
               size="small"
-              style={{ marginTop: 12 }}
+              className="pct-aug-mt3 pct-reveal"
               rowKey="test_id"
               pagination={false}
               dataSource={suiteResult.results}
@@ -1597,28 +1604,28 @@ export default function System() {
           </>
         )}
 
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           「触发告警」为 0 不代表质量合格；告警阈值：completeness 0.7 / diversity 0.4 / consistency 0.7。
         </div>
       </Card>
 
-      <Card title="迁移与流式处理" style={{ marginTop: 16 }}>
+      <Card title="迁移与流式处理" className="pct-aug-mt4 pct-reveal">
         <Space wrap>
           <AutoComplete
             aria-label="源数据文件"
             placeholder="服务端数据文件路径（两支共用）"
-            style={{ width: 300 }}
+            className="pct-aug-w300"
             value={wsIn}
             onChange={(value) => setWsIn(value)}
             options={dataFiles.map((path) => ({ value: path }))}
           />
         </Space>
 
-        <Space wrap style={{ marginTop: 8 }}>
+        <Space wrap className="pct-aug-mt2">
           <AutoComplete
             aria-label="迁移产物文件"
             placeholder="迁移产物文件名"
-            style={{ width: 240 }}
+            className="pct-aug-w240"
             value={migOut}
             onChange={(value) => setMigOut(value)}
             options={dataFiles.map((path) => ({ value: path }))}
@@ -1626,7 +1633,7 @@ export default function System() {
           <Select
             aria-label="迁移规则"
             mode="multiple"
-            style={{ minWidth: 320 }}
+            className="pct-aug-minw320"
             placeholder="服务端默认（三条全用）"
             value={migRules}
             onChange={(value) => setMigRules(value)}
@@ -1662,7 +1669,7 @@ export default function System() {
 
         {migration && (
           <>
-            <Row gutter={16} style={{ marginTop: 12 }}>
+            <Row gutter={16} className="pct-aug-mt3">
               <Col span={6}>
                 <Statistic title="读入条数" value={migration.total_items} />
               </Col>
@@ -1675,7 +1682,7 @@ export default function System() {
                   value={migration.failed_items}
                   styles={{
                     content: {
-                      color: migration.failed_items > 0 ? '#cf1322' : undefined,
+                      color: migration.failed_items > 0 ? 'var(--pct-danger)' : undefined,
                     },
                   }}
                 />
@@ -1684,31 +1691,31 @@ export default function System() {
                 <Statistic title="迁移 id" value={migration.migration_id} />
               </Col>
             </Row>
-            <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+            <div className="pct-aug-mt2-fsxs-op075">
               规则：{migration.rules_applied.join(' / ') || '默认'} · 产物：{migration.target_path}
             </div>
           </>
         )}
 
-        <Space wrap style={{ marginTop: 8 }}>
+        <Space wrap className="pct-aug-mt2">
           <AutoComplete
             aria-label="流式产物文件"
             placeholder="流式产物文件名"
-            style={{ width: 240 }}
+            className="pct-aug-w240"
             value={stOut}
             onChange={(value) => setStOut(value)}
             options={dataFiles.map((path) => ({ value: path }))}
           />
           <Select
             aria-label="流式操作"
-            style={{ width: 220 }}
+            className="pct-aug-w220"
             value={stOp}
             onChange={(value) => setStOp(value)}
             options={STREAM_OPERATION_OPTIONS}
           />
           <Select
             aria-label="产物格式"
-            style={{ width: 200 }}
+            className="pct-aug-w200"
             value={stFmt}
             onChange={(value) => setStFmt(value)}
             options={STREAM_FORMAT_OPTIONS}
@@ -1717,7 +1724,7 @@ export default function System() {
             aria-label="分块大小"
             min={1}
             placeholder="分块大小（默认 1000）"
-            style={{ width: 180 }}
+            className="pct-aug-w180"
             value={stChunk}
             onChange={(value) => setStChunk(value)}
           />
@@ -1733,7 +1740,7 @@ export default function System() {
 
         {streamReport && (
           <>
-            <Row gutter={16} style={{ marginTop: 12 }}>
+            <Row gutter={16} className="pct-aug-mt3">
               <Col span={6}>
                 <Statistic title="读入条数" value={streamReport.total_input} />
               </Col>
@@ -1751,21 +1758,21 @@ export default function System() {
                     content: {
                       color:
                         Math.max(0, streamReport.processed - streamReport.total_output) > 0
-                          ? '#cf1322'
+                          ? 'var(--pct-danger)'
                           : undefined,
                     },
                   }}
                 />
               </Col>
             </Row>
-            <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+            <div className="pct-aug-mt2-fsxs-op075">
               统计口径：「读入条数」是读取阶段的原始计数（跳过无效行后可能大于送交处理数）；单 JSON 值文件等读取分叉按 A147 记 0 读入、1 条送交处理。
               「被丢掉」按送交处理 − 写出计算，不出现负数。
             </div>
           </>
         )}
 
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           两支写盘、挂鉴权；产物已存在时覆盖；dedup 按阈值跨块保留首次出现，结果不随块大小变化。
         </div>
       </Card>

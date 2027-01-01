@@ -166,7 +166,7 @@ function FileGuard({
 }) {
   return (
     <Tooltip title={blocked ? hint : undefined}>
-      <span style={{ display: 'inline-block' }}>{children}</span>
+      <span className="pct-aug-dinlineblock">{children}</span>
     </Tooltip>
   )
 }
@@ -837,7 +837,7 @@ export default function DataManagement() {
 
   return (
     <div>
-      <div style={{ marginBottom: 12, fontSize: 12, opacity: 0.75 }}>
+      <div className="pct-aug-mb3-fsxs-op075">
         批量翻译与向量库启用见 <a href="/system">系统状态页</a>。
       </div>
       {/* t235：文件列表三态 —— 失败不再冒充「没有数据」，空列表给出上传指引 */}
@@ -847,13 +847,13 @@ export default function DataManagement() {
         empty={selectableFiles.length === 0}
         onReload={loadFiles}
         emptyText="还没有数据集：上传第一份数据后即可在这里选择"
-        style={{ marginBottom: 12 }}
+        className="pct-aug-mb3"
       />
       {duplicateNameCounts.length > 0 && (
         <Alert
           type="warning"
           showIcon
-          style={{ marginBottom: 12 }}
+          className="pct-aug-mb3"
           message="多个数据目录下存在同名文件"
           description={`${duplicateNameCounts
             .map(([name, count]) => `${name}（${count} 份）`)
@@ -862,15 +862,7 @@ export default function DataManagement() {
       )}
       {/* 顶部操作条在 1264 视口下不能撑出横向滚动：外层与两组按钮都允许换行，
           导出按钮宁可落到第二行完整可见，也不被右侧裁切。 */}
-      <div
-        style={{
-          marginBottom: 16,
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 8,
-        }}
-      >
+      <div className="pct-aug-mb4-dflex-fwwrap-aicenter-gap8">
         <Space wrap>
           <select
             aria-label="选择数据文件"
@@ -882,7 +874,7 @@ export default function DataManagement() {
               // 用户主动切换：push 一条历史，后退能回到上一份文件（t121）。
               url.set({ dataset: e.target.value, page: null })
             }}
-            style={{ padding: '4px 8px', borderRadius: 4 }}
+            className="pct-aug-p4px8px-br4"
           >
             {selectableFiles.map((file) => (
               <option key={file.name} value={file.name}>
@@ -900,14 +892,14 @@ export default function DataManagement() {
               // 搜索动作留历史（t121）。
               url.set({ page: null }, { replace: true })
             }}
-            style={{ width: 300 }}
+            className="pct-aug-w300"
           />
         </Space>
         <Space wrap>
           <select
             value={uploadFormat}
             onChange={(e) => setUploadFormat(e.target.value)}
-            style={{ padding: '4px 8px', borderRadius: 4 }}
+            className="pct-aug-p4px8px-br4"
             aria-label="上传源格式"
             title="显式声明源格式；选「自动」则按文件扩展名推断"
           >
@@ -979,6 +971,7 @@ export default function DataManagement() {
       </div>
 
       <Table
+        className="pct-reveal"
         columns={columns}
         // 渲染窗口硬上限（t627）：正常分页下 data 就是当前页（≤100 条），slice 不改变
         // 任何东西；只有后端异常回传超大列表时才截断到 200 行，避免一次渲染打爆堆。
@@ -997,11 +990,11 @@ export default function DataManagement() {
           title="加载数据失败"
           detail={dataError}
           onRetry={loadDataList}
-          style={{ marginTop: 12 }}
+          className="pct-aug-mt3"
         />
       ) : null}
 
-      <div style={{ marginTop: 16, textAlign: 'right' }}>
+      <div className="pct-aug-mt4-taright">
         <Pagination
           current={page}
           pageSize={pageSize}
@@ -1031,7 +1024,7 @@ export default function DataManagement() {
       >
         {editingItem && (
           <div>
-            <div style={{ marginBottom: 12 }}>
+            <div className="pct-aug-mb3">
               <label>问题 (instruction):</label>
               <Input.TextArea
                 aria-label="问题内容"
@@ -1040,7 +1033,7 @@ export default function DataManagement() {
                 onChange={(e) => setEditingItem({ ...editingItem, instruction: e.target.value })}
               />
             </div>
-            <div style={{ marginBottom: 12 }}>
+            <div className="pct-aug-mb3">
               <label>回答 (output):</label>
               <Input.TextArea
                 aria-label="回答内容"
@@ -1053,7 +1046,7 @@ export default function DataManagement() {
         )}
       </Modal>
 
-      <Card title="格式转换" size="small" style={{ marginTop: 16 }}>
+      <Card title="格式转换" size="small" className="pct-aug-mt4 pct-reveal pct-glow-border">
         <Space wrap>
           <label>
             目标格式
@@ -1061,7 +1054,7 @@ export default function DataManagement() {
               value={convertTarget}
               onChange={(e) => setConvertTarget(e.target.value)}
               aria-label="转换目标格式"
-              style={{ marginLeft: 6, padding: '4px 8px', borderRadius: 4 }}
+              className="pct-aug-ml6-p4px8px-br4"
             >
               {CONVERT_TARGET_FORMATS.map((fmt) => (
                 <option key={fmt} value={fmt}>
@@ -1076,7 +1069,7 @@ export default function DataManagement() {
               value={convertSource}
               onChange={(e) => setConvertSource(e.target.value)}
               aria-label="转换源格式"
-              style={{ marginLeft: 6, padding: '4px 8px', borderRadius: 4 }}
+              className="pct-aug-ml6-p4px8px-br4"
             >
               <option value="">自动（按扩展名）</option>
               {UPLOAD_FORMAT_CHOICES.map((fmt) => (
@@ -1091,7 +1084,7 @@ export default function DataManagement() {
             aria-label="转换输出文件名"
             value={convertOut}
             onChange={(e) => setConvertOut(e.target.value)}
-            style={{ width: 220 }}
+            className="pct-aug-w220"
           />
           <FileGuard blocked={noFileSelected}>
             <Button
@@ -1103,11 +1096,11 @@ export default function DataManagement() {
             </Button>
           </FileGuard>
         </Space>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           <code>xls</code> 读边认它，写边刻意不认。
         </div>
         {convertResult && (
-          <div aria-label="转换回执" style={{ marginTop: 8 }}>
+          <div aria-label="转换回执" className="pct-aug-mt2">
             按 <code>{convertResult.source_format}</code> 读入，落成{' '}
             <code>{convertResult.target_format}</code>：{convertResult.input_count} 条进 /{' '}
             {convertResult.output_count} 条出 ⇒ {convertResult.output_file}（源{' '}
@@ -1116,7 +1109,7 @@ export default function DataManagement() {
         )}
       </Card>
 
-      <Card title="合并数据集" size="small" style={{ marginTop: 16 }}>
+      <Card title="合并数据集" size="small" className="pct-aug-mt4 pct-reveal">
         <Space wrap orientation="vertical" align="start">
           <Space wrap>
             {selectableFiles.map((file) => (
@@ -1141,7 +1134,7 @@ export default function DataManagement() {
               aria-label="合并输出文件名"
               value={mergeOut}
               onChange={(e) => setMergeOut(e.target.value)}
-              style={{ width: 220 }}
+              className="pct-aug-w220"
             />
             <Checkbox checked={mergeDedup} onChange={(e) => setMergeDedup(e.target.checked)}>
               去重
@@ -1157,10 +1150,10 @@ export default function DataManagement() {
             </FileGuard>
           </Space>
         </Space>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           <span
             title="A290：去重阈值 dedup_threshold、顺序保留与最大条数四档全可调（改前只控开 / 关）"
-            style={{ cursor: 'help' }}
+            className="pct-aug-curhelp"
           >
             口径
           </span>{' '}
@@ -1168,7 +1161,7 @@ export default function DataManagement() {
           、顺序保留与最大条数四档全可调；回执分别报去重删除与截断条数。
         </div>
         {mergeResult && (
-          <div aria-label="合并回执" style={{ marginTop: 8 }}>
+          <div aria-label="合并回执" className="pct-aug-mt2">
             {mergeResult.input_files} 份输入共 {mergeResult.total_input} 条 ⇒{' '}
             {mergeResult.total_output} 条出，其中去重删掉 {mergeResult.removed_duplicates} 条、
             max_items 截断 {mergeResult.truncated_by_max_items} 条 ⇒ {mergeResult.output_file}
@@ -1176,7 +1169,7 @@ export default function DataManagement() {
         )}
       </Card>
 
-      <Card title="训练 / 验证 / 测试分割" size="small" style={{ marginTop: 16 }}>
+      <Card title="训练 / 验证 / 测试分割" size="small" className="pct-aug-mt4 pct-reveal">
         <Space wrap orientation="vertical" align="start">
           <Space wrap>
             <Input
@@ -1184,7 +1177,7 @@ export default function DataManagement() {
               aria-label="分割输出目录"
               value={splitOutDir}
               onChange={(e) => setSplitOutDir(e.target.value)}
-              style={{ width: 180 }}
+              className="pct-aug-w180"
             />
             <label>
               train
@@ -1193,7 +1186,7 @@ export default function DataManagement() {
                 value={trainRatio}
                 onChange={setTrainRatio}
                 step={0.05}
-                style={{ marginLeft: 6, width: 90 }}
+                className="pct-aug-ml6-w90"
               />
             </label>
             <label>
@@ -1203,7 +1196,7 @@ export default function DataManagement() {
                 value={valRatio}
                 onChange={setValRatio}
                 step={0.05}
-                style={{ marginLeft: 6, width: 90 }}
+                className="pct-aug-ml6-w90"
               />
             </label>
             <label>
@@ -1213,7 +1206,7 @@ export default function DataManagement() {
                 value={testRatio}
                 onChange={setTestRatio}
                 step={0.05}
-                style={{ marginLeft: 6, width: 90 }}
+                className="pct-aug-ml6-w90"
               />
             </label>
             <label>
@@ -1222,7 +1215,7 @@ export default function DataManagement() {
                 aria-label="分割随机种子"
                 value={splitSeed}
                 onChange={setSplitSeed}
-                style={{ marginLeft: 6, width: 90 }}
+                className="pct-aug-ml6-w90"
               />
             </label>
           </Space>
@@ -1234,7 +1227,7 @@ export default function DataManagement() {
               aria-label="分层字段名"
               value={stratifyKey}
               onChange={(e) => setStratifyKey(e.target.value)}
-              style={{ width: 160 }}
+              className="pct-aug-w160"
             />
             <Checkbox checked={splitShuffle} onChange={(e) => setSplitShuffle(e.target.checked)}>
               先打乱
@@ -1250,10 +1243,10 @@ export default function DataManagement() {
             </FileGuard>
           </Space>
         </Space>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           <span
             title="默认支是 0.01、分层支是 1e-6；负数只有分层支会拦；分层字段不存在时全部条目塌成一个分组。"
-            style={{ cursor: 'help' }}
+            className="pct-aug-curhelp"
           >
             口径
           </span>{' '}
@@ -1263,7 +1256,7 @@ export default function DataManagement() {
           <Table
             aria-label="分割回执"
             size="small"
-            style={{ marginTop: 8 }}
+            className="pct-aug-mt2 pct-reveal"
             pagination={false}
             rowKey="name"
             dataSource={Object.entries(splitResult.splits).map(([name, part]) => ({
@@ -1279,13 +1272,13 @@ export default function DataManagement() {
           />
         )}
         {splitResult && (
-          <div style={{ marginTop: 4, fontSize: 12 }}>
+          <div className="pct-aug-mt1-fsxs">
             目录：{splitResult.output_dir}（输入 {splitResult.input_file}）
           </div>
         )}
       </Card>
 
-      <Card title="采样" size="small" style={{ marginTop: 16 }}>
+      <Card title="采样" size="small" className="pct-aug-mt4 pct-reveal">
         <Space wrap>
           <label>
             方法
@@ -1293,7 +1286,7 @@ export default function DataManagement() {
               value={sampleMethod}
               onChange={(e) => setSampleMethod(e.target.value)}
               aria-label="采样方法"
-              style={{ marginLeft: 6, padding: '4px 8px', borderRadius: 4 }}
+              className="pct-aug-ml6-p4px8px-br4"
             >
               {SAMPLE_METHODS.map((method) => (
                 <option key={method} value={method}>
@@ -1308,7 +1301,7 @@ export default function DataManagement() {
               aria-label="采样条数"
               value={sampleSize}
               onChange={setSampleSize}
-              style={{ marginLeft: 6, width: 90 }}
+              className="pct-aug-ml6-w90"
             />
           </label>
           <label>
@@ -1318,7 +1311,7 @@ export default function DataManagement() {
               value={sampleRatio}
               onChange={setSampleRatio}
               step={0.05}
-              style={{ marginLeft: 6, width: 90 }}
+              className="pct-aug-ml6-w90"
             />
           </label>
           <label>
@@ -1327,7 +1320,7 @@ export default function DataManagement() {
               aria-label="采样随机种子"
               value={sampleSeed}
               onChange={setSampleSeed}
-              style={{ marginLeft: 6, width: 90 }}
+              className="pct-aug-ml6-w90"
             />
           </label>
           <label>
@@ -1336,7 +1329,7 @@ export default function DataManagement() {
               aria-label="采样分层字段名"
               value={sampleKey}
               onChange={(e) => setSampleKey(e.target.value)}
-              style={{ marginLeft: 6, width: 140 }}
+              className="pct-aug-ml6-w140"
             />
           </label>
           <Input
@@ -1344,7 +1337,7 @@ export default function DataManagement() {
             aria-label="采样输出文件名"
             value={sampleOut}
             onChange={(e) => setSampleOut(e.target.value)}
-            style={{ width: 220 }}
+            className="pct-aug-w220"
           />
           <FileGuard blocked={noFileSelected}>
             <Button
@@ -1356,20 +1349,20 @@ export default function DataManagement() {
             </Button>
           </FileGuard>
         </Space>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           <span
             title="A292 / A296：条数与比例同给时条数赢，比例越界一律 400、不落盘，只这一种结局；负数切片仅作改前取证；不再按前 10 个字符折叠，按全值分组，分层字段不存在时全部塌成一个分组。"
-            style={{ cursor: 'help' }}
+            className="pct-aug-curhelp"
           >
             口径
           </span>{' '}
           条数与比例同给时以条数为准；seed 留空则每次采样结果不同。
         </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt1-fsxs-op075">
           比例越界一律 400、不落盘；分层字段不存在时不报错，全部并成一组。
         </div>
         {sampleResult && (
-          <div aria-label="采样回执" style={{ marginTop: 8 }}>
+          <div aria-label="采样回执" className="pct-aug-mt2">
             {sampleResult.input_count} 条进 / {sampleResult.output_count} 条出 ⇒{' '}
             {sampleResult.output_file}（源 {sampleResult.input_file}）
             {sampleResult.stratify_group_count > 0 &&
@@ -1378,14 +1371,11 @@ export default function DataManagement() {
         )}
       </Card>
 
-      <Card title="多源聚合" size="small" style={{ marginTop: 16 }}>
+      <Card title="多源聚合" size="small" className="pct-aug-mt4 pct-reveal">
         <Space wrap orientation="vertical" align="start">
           <Space wrap>
             {selectableFiles.map((file) => (
-              <span
-                key={file.name}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-              >
+              <span key={file.name} className="pct-aug-dinlineflex-aicenter-gap4">
                 <Checkbox
                   aria-label={`聚合来源 ${file.name}`}
                   checked={aggSelected.includes(file.name)}
@@ -1398,7 +1388,7 @@ export default function DataManagement() {
                     aria-label={`来源名 ${file.name}`}
                     value={aggNames[file.name]}
                     onChange={(e) => setAggNames({ ...aggNames, [file.name]: e.target.value })}
-                    style={{ width: 120 }}
+                    className="pct-aug-w120"
                   />
                 )}
               </span>
@@ -1411,7 +1401,7 @@ export default function DataManagement() {
                 value={aggStrategy}
                 onChange={(e) => setAggStrategy(e.target.value)}
                 aria-label="聚合策略"
-                style={{ marginLeft: 6, padding: '4px 8px', borderRadius: 4 }}
+                className="pct-aug-ml6-p4px8px-br4"
               >
                 {AGGREGATE_STRATEGIES.map((strategy) => (
                   <option key={strategy} value={strategy}>
@@ -1426,7 +1416,7 @@ export default function DataManagement() {
                 aria-label="聚合目标条数"
                 value={aggTargetSize}
                 onChange={setAggTargetSize}
-                style={{ marginLeft: 6, width: 100 }}
+                className="pct-aug-ml6-w100"
               />
             </label>
             <Input
@@ -1434,7 +1424,7 @@ export default function DataManagement() {
               aria-label="聚合输出文件名"
               value={aggOut}
               onChange={(e) => setAggOut(e.target.value)}
-              style={{ width: 220 }}
+              className="pct-aug-w220"
             />
             <FileGuard
               blocked={noFileSelected || aggSelected.length === 0}
@@ -1450,32 +1440,32 @@ export default function DataManagement() {
             </FileGuard>
           </Space>
         </Space>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           <span
             title="A293 / A294 / A297：来源名由**页面**起；key_fields 与 random_state 静默忽略、不可复现；union 的 target_size 完全空转；consistent 连同一个源内部的冲突也算，冲突条目不落盘。"
-            style={{ cursor: 'help' }}
+            className="pct-aug-curhelp"
           >
             口径
           </span>{' '}
           来源名默认取文件名（可改）；指定 random_state 后 weighted 可复现；冲突明细最多显示 20 条。
         </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt1-fsxs-op075">
           目标条数仅对 weighted 生效；consistent 连同一来源内的冲突也算，冲突条目不落盘。
         </div>
         {aggResult && (
-          <div aria-label="聚合回执" style={{ marginTop: 8 }}>
+          <div aria-label="聚合回执" className="pct-aug-mt2">
             落盘 {aggResult.aggregated_count} 条，去重删掉 {aggResult.removed_duplicates} 条 ⇒{' '}
             {aggResult.output_file}；冲突 {aggResult.conflict_count} 处（明细收窄{' '}
             {aggResult.conflicts_truncated} 条）
             {/* L334/A293：conflict_count 与 conflicts_truncated 都是回执真读数 */}
-            <div style={{ marginTop: 4, fontSize: 12 }}>
+            <div className="pct-aug-mt1-fsxs">
               各源读入：
               {Object.entries(aggResult.source_counts)
                 .map(([name, count]) => `${name} ${count} 条`)
                 .join(' / ')}
             </div>
             {aggResult.conflicts.length > 0 && (
-              <div style={{ marginTop: 4, fontSize: 12 }}>
+              <div className="pct-aug-mt1-fsxs">
                 一致性冲突 {aggResult.conflicts.length} 处（这些条目**没有**落盘）：
                 {aggResult.conflicts.map((conflict) => (
                   <div key={conflict.key}>
@@ -1493,7 +1483,7 @@ export default function DataManagement() {
         )}
       </Card>
 
-      <Card title="转成 RAG 检索格式" size="small" style={{ marginTop: 16 }}>
+      <Card title="转成 RAG 检索格式" size="small" className="pct-aug-mt4 pct-reveal">
         <Space wrap>
           <label>
             格式
@@ -1501,7 +1491,7 @@ export default function DataManagement() {
               value={ragFormat}
               onChange={(e) => setRagFormat(e.target.value)}
               aria-label="RAG 格式"
-              style={{ marginLeft: 6, padding: '4px 8px', borderRadius: 4 }}
+              className="pct-aug-ml6-p4px8px-br4"
             >
               <option value="">服务端默认（config.rag.default_format）</option>
               {RAG_FORMATS.map((fmt) => (
@@ -1516,7 +1506,7 @@ export default function DataManagement() {
             aria-label="RAG 输出文件名"
             value={ragOut}
             onChange={(e) => setRagOut(e.target.value)}
-            style={{ width: 220 }}
+            className="pct-aug-w220"
           />
           <FileGuard blocked={noFileSelected}>
             <Button onClick={handleRag} loading={busyActions.has('rag')} disabled={noFileSelected}>
@@ -1524,30 +1514,34 @@ export default function DataManagement() {
             </Button>
           </FileGuard>
         </Space>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           <span
             title="A295：第四份默认字面量只从服务端配置读，页面传的切块参数静默忽略。"
-            style={{ cursor: 'help' }}
+            className="pct-aug-curhelp"
           >
             口径
           </span>{' '}
           格式留空用服务端默认；切块参数只从服务端配置读取。
         </div>
         {ragResult && (
-          <div aria-label="RAG 回执" style={{ marginTop: 8 }}>
+          <div aria-label="RAG 回执" className="pct-aug-mt2">
             按 <code>{ragResult.format}</code> 落 {ragResult.record_count} 条记录 （输入{' '}
             {ragResult.input_count} 条）⇒ {ragResult.output_file}
           </div>
         )}
       </Card>
 
-      <Card title="批量翻译（逐条调模型，按 token 计费）" size="small" style={{ marginTop: 16 }}>
+      <Card
+        title="批量翻译（逐条调模型，按 token 计费）"
+        size="small"
+        className="pct-aug-mt4 pct-reveal"
+      >
         {/* 出厂 multilingual.enabled=false：先说清为什么点不了，而不是点完收一句 400 */}
         {multilingualEnabled === false && (
           <Alert
             type="warning"
             showIcon
-            style={{ marginBottom: 12 }}
+            className="pct-aug-mb3"
             title="多语言功能未启用，翻译按钮已禁用"
             description="需在设置中启用多语言并配置模型，或编辑 config.yaml 的 multilingual.enabled 后重启服务。"
           />
@@ -1558,20 +1552,20 @@ export default function DataManagement() {
             aria-label="翻译输出文件名"
             value={trOut}
             onChange={(e) => setTrOut(e.target.value)}
-            style={{ width: 220 }}
+            className="pct-aug-w220"
           />
           <Input
             placeholder="目标语言，留空即服务端默认"
             aria-label="翻译目标语言"
             value={trLang}
             onChange={(e) => setTrLang(e.target.value)}
-            style={{ width: 200 }}
+            className="pct-aug-w200"
           />
           <Input
             aria-label="翻译字段名"
             value={trTextKey}
             onChange={(e) => setTrTextKey(e.target.value)}
-            style={{ width: 140 }}
+            className="pct-aug-w140"
           />
           <Checkbox checked={trKeep} onChange={(e) => setTrKeep(e.target.checked)}>
             保留原文到 字段_original
@@ -1589,28 +1583,28 @@ export default function DataManagement() {
             </Button>
           </FileGuard>
         </Space>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           <span
             title="别把「200 且 failed=0」读成翻成了：空字段后端判三档，一次模型都不调（A322）。"
-            style={{ cursor: 'help' }}
+            className="pct-aug-curhelp"
           >
             口径
           </span>{' '}
           落盘文件名留空即不落盘；越界回 403。翻译字段必填；未翻成条目回退原文，errors 仅前 20 条。
         </div>
         {trError && (
-          <div aria-label="翻译失败回执" style={{ marginTop: 8, color: '#cf1322' }}>
+          <div aria-label="翻译失败回执" className="pct-aug-mt2-cdanger">
             {trError}
           </div>
         )}
         {trResult && (
-          <div aria-label="翻译回执" style={{ marginTop: 8 }}>
+          <div aria-label="翻译回执" className="pct-aug-mt2">
             共 {trResult.total} 条、分 {trResult.batches} 批（批宽 {trResult.batch_size}）、
             目标语言 <code>{trResult.target_lang}</code>
             {trResult.output_file
               ? ` ⇒ 落盘 ${trResult.output_file}`
               : ' ⇒ 未落盘（只在本次响应里）'}
-            <div aria-label="token 账本" style={{ marginTop: 4 }}>
+            <div aria-label="token 账本" className="pct-aug-mt1">
               Token 账本：调用 {trResult.token_usage?.calls ?? 0} 次、prompt{' '}
               {trResult.token_usage?.prompt_tokens ?? 0} + completion{' '}
               {trResult.token_usage?.completion_tokens ?? 0} = 合计{' '}
@@ -1619,14 +1613,14 @@ export default function DataManagement() {
               {trResult.token_usage?.estimated === false ? '' : '（估算值，单价未配置时费用为 0）'}
             </div>
             {trResult.failed > 0 && (
-              <div aria-label="翻译失败回执" style={{ marginTop: 4, color: '#cf1322' }}>
+              <div aria-label="翻译失败回执" className="pct-aug-mt1-cdanger">
                 {trResult.failed} 条没翻成（下标 {trResult.failed_indices.slice(0, 10).join('、')}
                 {trResult.failed_indices.length > 10 ? ' …' : ''}）——产物里回退原文；错误样本{' '}
                 {trResult.errors.length} 条{trResult.errors_truncated ? '（已收窄）' : ''}
               </div>
             )}
             {trResult.skipped > 0 && (
-              <div style={{ marginTop: 4, color: '#8c8c8c' }}>
+              <div className="pct-aug-mt1-ctertiary">
                 {trResult.skipped} 条未调用模型（源文本为空/已是目标语言），实际经模型翻译{' '}
                 {trResult.total - trResult.failed - trResult.skipped} 条
               </div>

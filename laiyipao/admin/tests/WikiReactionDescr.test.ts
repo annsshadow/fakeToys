@@ -11,7 +11,7 @@ import { resolve } from 'node:path'
  *
  * 服务端 `ReactionSpec.Descr` 的注释写着：
  *
- * > 运营后台的玩法文档站直接展示它，因此必须由服务端下发
+ * > 管理后台的玩法文档站直接展示它，因此必须由服务端下发
  *
  * 而 admin 的 `WikiView.vue` 里：
  *
