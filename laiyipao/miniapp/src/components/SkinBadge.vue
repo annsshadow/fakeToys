@@ -1,5 +1,5 @@
 <template>
-  <view class="skin-badge" :style="{ color: tint }" role="img" :aria-label="name + '徽章'">
+  <view class="skin-badge pct-badge" :style="{ color: tint }" role="img" :aria-label="name + '徽章'">
     <DefIcon :name="element ? 'elem:' + element : 'enemy:boss'" :size="44" />
   </view>
 </template>
@@ -24,9 +24,9 @@ const tint = computed(() => element.value ? ELEMENT_COLOR[element.value] : 'var(
   box-sizing: border-box;
   width: 72rpx;
   height: 72rpx;
-  border: 2rpx solid currentColor;
-  border-radius: 20rpx;
-  background: linear-gradient(145deg, var(--panel-3), var(--bg));
+  border: 2rpx solid var(--pct-border-control);
+  border-radius: var(--pct-radius-md);
+  background: var(--pct-surface);
   box-shadow: inset 0 -4rpx currentColor;
 }
 </style>

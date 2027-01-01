@@ -166,24 +166,17 @@ class DatasetStatisticsCalculator:
         Returns:
             字段统计信息
         """
-        # `values` 收集的是**已转成 str** 的非空值。原先这里塞的是原始对象，
-        # 后面「唯一值数量」与「热门值」各用一个推导式 `str(v) for v in values if v`
-        # 重新转换一遍 —— 同一个值的 `str()` 算 3 次（长度、唯一值、热门值各一次）、
-        # 全表多扫 2 遍。真实 6902 条 3 字段实测 6.77 ms → 5.22 ms。
+        # 先按原始行序校验整列，避免把 0、False 等误计为空值或丢失错误索引。
         values: List[str] = []
         lengths = []
-        filled_count = 0
-        
-        for item in self._items:
-            value = item.get(field_name, "")
-
-            if value:
-                filled_count += 1
-                text = require_item_text([{field_name: value}], field_name, label="数据集")[0][field_name]  # L335/A358
+        for item in require_item_text(self._items, field_name, label="数据集"):  # L335/A358
+            text = item.get(field_name, "")
+            if text:
                 lengths.append(len(text))
                 values.append(text)
         
         total_count = len(self._items)
+        filled_count = len(values)
         empty_count = total_count - filled_count
         
         # 计算长度统计

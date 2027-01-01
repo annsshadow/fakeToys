@@ -62,7 +62,6 @@ UNWIRED_CHECKS: dict[str, str] = {
     "go": "由 laiyipao-ci.yml 的 `go vet`、`gofmt`、`go test` 覆盖",
     "admin": "由 laiyipao-ci.yml 的 admin `pnpm build` 覆盖",
     "miniapp": "由 laiyipao-ci.yml 的 miniapp `pnpm build:h5` 覆盖",
-    "auto-checkin": "由 auto-checkin-ci.yml 的 `tsc --noEmit` + `npm test` 覆盖",
     "augmentor": "由 ai-platform-ci.yml 的 `python -W error::SyntaxWarning -m compileall` 覆盖",
     "llm-lab-tests": "由 llm-lab-ci.yml 的 numpy-gate pytest 覆盖（带 skip 基线断言与 ruff 门禁），避免与 warnings-gate 重复调度同一套 pytest",
 }

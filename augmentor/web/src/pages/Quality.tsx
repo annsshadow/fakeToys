@@ -254,16 +254,12 @@ export default function Quality() {
   // virtual={false} 保持「全部渲染」的既有语义；rowKey 用内容键（建议文本可重复时退化为
   // 下标复合键，见下）。
   const suggestionList = (
-    <div style={{ border: '1px solid var(--border)', borderRadius: 8 }}>
+    <div className="pct-aug-bdcontrol-brsm">
       <Listy
         virtual={false}
         items={report?.improvement_suggestions || []}
         rowKey={(item: string, index: number) => `${index}:${item}`}
-        itemRender={(item: string) => (
-          <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-soft)' }}>
-            {item}
-          </div>
-        )}
+        itemRender={(item: string) => <div className="pct-aug-p8px16px-bbhairline">{item}</div>}
       />
     </div>
   )
@@ -373,7 +369,7 @@ export default function Quality() {
     <div>
       <DataList value={file} onChange={handleFileChange} previewSize={3} />
 
-      <Card style={{ marginBottom: 16 }}>
+      <Card className="pct-aug-mb4 pct-reveal pct-glow-border">
         <Space wrap>
           <span>质量阈值</span>
           <InputNumber
@@ -446,13 +442,13 @@ export default function Quality() {
             质量基准
           </Button>
         </Space>
-        <Space wrap style={{ marginTop: 12 }}>
+        <Space wrap className="pct-aug-mt3">
           <span>离群点方法</span>
           <Select
             value={outlierMethod}
             onChange={setOutlierMethod}
             options={OUTLIER_METHODS}
-            style={{ width: 240 }}
+            className="pct-aug-w240"
           />
           <span>离群阈值</span>
           <InputNumber
@@ -487,7 +483,7 @@ export default function Quality() {
             value={validationPreset}
             onChange={setValidationPreset}
             options={VALIDATION_PRESET_OPTIONS}
-            style={{ width: 260 }}
+            className="pct-aug-w260"
           />
           <Button
             loading={busyActions.has('validate')}
@@ -512,29 +508,29 @@ export default function Quality() {
           title={entry.title}
           detail={entry.detail}
           onRetry={retryRef.current[action]}
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
         />
       ))}
 
       {evaluation && (
-        <Row gutter={16} style={{ marginBottom: 16 }}>
+        <Row gutter={16} className="pct-aug-mb4">
           <Col span={6}>
-            <Card>
+            <Card className="pct-reveal">
               <Statistic title="样本总数" value={evaluation.total_samples} />
             </Card>
           </Col>
           <Col span={6}>
-            <Card>
+            <Card className="pct-reveal">
               <Statistic title="通过样本" value={evaluation.passed_samples} />
             </Card>
           </Col>
           <Col span={6}>
-            <Card>
+            <Card className="pct-reveal">
               <Statistic title="过滤样本" value={evaluation.filtered_samples} />
             </Card>
           </Col>
           <Col span={6}>
-            <Card>
+            <Card className="pct-reveal">
               <Statistic
                 title="通过率"
                 value={(evaluation.pass_rate * 100).toFixed(2)}
@@ -545,9 +541,9 @@ export default function Quality() {
         </Row>
       )}
 
-      <Card title="健康门禁" style={{ marginBottom: 16 }}>
+      <Card title="健康门禁" className="pct-aug-mb4 pct-reveal pct-glow-border">
         <Alert
-          style={{ marginBottom: 12 }}
+          className="pct-aug-mb3"
           type="info"
           showIcon
           title="这份数据能不能进下游训练：先打健康分，再用三条默认规则判定"
@@ -559,7 +555,7 @@ export default function Quality() {
             aria-label="门禁文本字段"
             value={gateTextField}
             onChange={(e) => setGateTextField(e.target.value)}
-            style={{ width: 160 }}
+            className="pct-aug-w160"
           />
           <span>通过率</span>
           <InputNumber
@@ -570,7 +566,7 @@ export default function Quality() {
             value={gatePassRate}
             onChange={(value) => setGatePassRate(value)}
             placeholder="留空＝不判这一项"
-            style={{ width: 180 }}
+            className="pct-aug-w180"
           />
           <Button
             disabled={!evaluation}
@@ -611,7 +607,7 @@ export default function Quality() {
             全部 200，判决随阈值单调变化）。前端夹一个范围就等于替后端发明一条它没有的规则，
             还会把「我就想看极端阈值下的判决」这件事挡掉。只有 pass_rate 那一格有 [0,1] 的闸
             （越界是 400「pass_rate 必须在 [0, 1] 区间内」），所以只有它设了 min/max。 */}
-        <Space wrap style={{ marginTop: 12 }}>
+        <Space wrap className="pct-aug-mt3">
           <span>pass_rate ≥</span>
           <InputNumber
             aria-label="pass_rate 下限"
@@ -640,7 +636,7 @@ export default function Quality() {
             onChange={setGateBlockOnWarning}
           />
         </Space>
-        <Space wrap style={{ marginTop: 12 }}>
+        <Space wrap className="pct-aug-mt3">
           <span>健康分权重</span>
           {HEALTH_WEIGHT_LABELS.map((label, i) => (
             <span key={label}>
@@ -655,14 +651,14 @@ export default function Quality() {
                   setGateWeights((prev) => prev.map((w, j) => (j === i ? value : w)))
                 }
                 placeholder="留空＝后端默认"
-                style={{ width: 140, marginLeft: 4 }}
+                className="pct-aug-w140-ml4"
               />
             </span>
           ))}
         </Space>
         {gateWeightsPartial && (
           <Alert
-            style={{ marginTop: 12 }}
+            className="pct-aug-mt3"
             type="warning"
             showIcon
             title={`权重已填 ${gateWeightsFilled.length} / ${HEALTH_WEIGHT_LABELS.length} 个`}
@@ -679,19 +675,19 @@ export default function Quality() {
             children: report ? (
               <>
                 <QualityChart report={report} />
-                <Card title="改进建议" style={{ marginTop: 16 }}>
+                <Card title="改进建议" className="pct-aug-mt4 pct-reveal pct-glow-border">
                   {suggestionList}
                 </Card>
               </>
             ) : (
-              <Card>点击「生成报告」查看评分分布与改进建议</Card>
+              <Card className="pct-reveal">点击「生成报告」查看评分分布与改进建议</Card>
             ),
           },
           {
             key: 'dedup',
             label: '去重结果',
             children: dedup ? (
-              <Card>
+              <Card className="pct-reveal">
                 <Space size="large" wrap>
                   <Tag color="blue">原始 {dedup.original_count}</Tag>
                   <Tag color="green">去重后 {dedup.deduplicated_count}</Tag>
@@ -700,21 +696,21 @@ export default function Quality() {
                 </Space>
               </Card>
             ) : (
-              <Card>点击「智能去重」查看重复统计</Card>
+              <Card className="pct-reveal">点击「智能去重」查看重复统计</Card>
             ),
           },
           {
             key: 'clean',
             label: '清洗结果',
             children: cleaning ? (
-              <Card>
+              <Card className="pct-reveal">
                 <Space size="large" wrap>
                   <Tag color="blue">原始 {cleaning.original_count}</Tag>
                   <Tag color="green">清洗后 {cleaning.cleaned_count}</Tag>
                   <Tag color="red">丢弃 {cleaning.dropped_count}</Tag>
                   <Tag color="orange">变更 {cleaning.changed_count}</Tag>
                 </Space>
-                <div style={{ marginTop: 12 }}>
+                <div className="pct-aug-mt3">
                   语言分布：
                   {Object.entries(cleaning.language_distribution || {}).map(([lang, count]) => (
                     <Tag key={lang} color="purple">
@@ -724,7 +720,7 @@ export default function Quality() {
                 </div>
               </Card>
             ) : (
-              <Card>点击「数据清洗」查看去噪与标准化结果</Card>
+              <Card className="pct-reveal">点击「数据清洗」查看去噪与标准化结果</Card>
             ),
           },
           {
@@ -733,8 +729,9 @@ export default function Quality() {
             children: annotation ? (
               <Row gutter={16}>
                 <Col span={12}>
-                  <Card title="意图分布">
+                  <Card className="pct-reveal" title="意图分布">
                     <Table
+                      className="pct-reveal"
                       size="small"
                       rowKey="intent"
                       pagination={false}
@@ -747,8 +744,9 @@ export default function Quality() {
                   </Card>
                 </Col>
                 <Col span={12}>
-                  <Card title="情感分布">
+                  <Card className="pct-reveal" title="情感分布">
                     <Table
+                      className="pct-reveal"
                       size="small"
                       rowKey="sentiment"
                       pagination={false}
@@ -762,15 +760,16 @@ export default function Quality() {
                 </Col>
               </Row>
             ) : (
-              <Card>点击「自动标注」查看实体、意图与情感分布</Card>
+              <Card className="pct-reveal">点击「自动标注」查看实体、意图与情感分布</Card>
             ),
           },
           {
             key: 'benchmark',
             label: '质量基准',
             children: benchmark ? (
-              <Card>
+              <Card className="pct-reveal">
                 <Table
+                  className="pct-reveal"
                   size="small"
                   rowKey="metric"
                   pagination={false}
@@ -782,7 +781,7 @@ export default function Quality() {
                 />
               </Card>
             ) : (
-              <Card>点击「质量基准」运行标准化评估指标</Card>
+              <Card className="pct-reveal">点击「质量基准」运行标准化评估指标</Card>
             ),
           },
           {
@@ -790,19 +789,19 @@ export default function Quality() {
             label: '离群点检测',
             children: outliers ? (
               <>
-                <Row gutter={16} style={{ marginBottom: 16 }}>
+                <Row gutter={16} className="pct-aug-mb4">
                   <Col span={8}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic title="样本总数" value={outliers.total_items} />
                     </Card>
                   </Col>
                   <Col span={8}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic title="离群样本" value={outliers.outlier_count} />
                     </Card>
                   </Col>
                   <Col span={8}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic
                         title="离群比例"
                         value={(outliers.outlier_rate * 100).toFixed(2)}
@@ -812,9 +811,11 @@ export default function Quality() {
                   </Col>
                 </Row>
                 <Card
+                  className="pct-reveal"
                   title={`离群样本（${outliers.method} · 阈值 ${outliers.threshold} · 字段 ${outliers.field}）`}
                 >
                   <Table
+                    className="pct-reveal"
                     size="small"
                     rowKey="index"
                     columns={[
@@ -827,7 +828,7 @@ export default function Quality() {
                 </Card>
               </>
             ) : (
-              <Card>点击「离群点检测」找出长度异常的样本</Card>
+              <Card className="pct-reveal">点击「离群点检测」找出长度异常的样本</Card>
             ),
           },
           {
@@ -835,14 +836,14 @@ export default function Quality() {
             label: '数据画像',
             children: profiling ? (
               <>
-                <Row gutter={16} style={{ marginBottom: 16 }}>
+                <Row gutter={16} className="pct-aug-mb4">
                   <Col span={8}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic title="样本总数" value={profiling.total_items} />
                     </Card>
                   </Col>
                   <Col span={8}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic
                         title="重复率"
                         value={(profiling.duplicate_rate * 100).toFixed(2)}
@@ -851,7 +852,7 @@ export default function Quality() {
                     </Card>
                   </Col>
                   <Col span={8}>
-                    <Card>
+                    <Card className="pct-reveal">
                       {/* 空数据集时 length_stats 是 {}，所以这里逐项兜底成 "-" */}
                       <Statistic
                         title="平均长度"
@@ -862,8 +863,9 @@ export default function Quality() {
                 </Row>
                 <Row gutter={16}>
                   <Col span={8}>
-                    <Card title="字段完整度">
+                    <Card className="pct-reveal" title="字段完整度">
                       <Table
+                        className="pct-reveal"
                         size="small"
                         rowKey="field"
                         pagination={false}
@@ -880,14 +882,14 @@ export default function Quality() {
                     </Card>
                   </Col>
                   <Col span={8}>
-                    <Card title="长度分布">
+                    <Card className="pct-reveal" title="长度分布">
                       <Space orientation="vertical">
                         <span>最短：{profiling.length_stats.min ?? '-'}</span>
                         <span>最长：{profiling.length_stats.max ?? '-'}</span>
                         <span>平均：{profiling.length_stats.avg?.toFixed(1) ?? '-'}</span>
                         <span>中位：{profiling.length_stats.median ?? '-'}</span>
                       </Space>
-                      <div style={{ marginTop: 12 }}>
+                      <div className="pct-aug-mt3">
                         语言分布：
                         {Object.entries(profiling.language_distribution || {}).map(
                           ([lang, count]) => (
@@ -900,8 +902,9 @@ export default function Quality() {
                     </Card>
                   </Col>
                   <Col span={8}>
-                    <Card title="高频关键词">
+                    <Card className="pct-reveal" title="高频关键词">
                       <Table
+                        className="pct-reveal"
                         size="small"
                         rowKey="keyword"
                         pagination={{ pageSize: 8 }}
@@ -916,7 +919,9 @@ export default function Quality() {
                 </Row>
               </>
             ) : (
-              <Card>点击「数据画像」查看字段完整度、长度分布与高频关键词</Card>
+              <Card className="pct-reveal">
+                点击「数据画像」查看字段完整度、长度分布与高频关键词
+              </Card>
             ),
           },
           {
@@ -924,24 +929,24 @@ export default function Quality() {
             label: '结构校验',
             children: validation ? (
               <>
-                <Row gutter={16} style={{ marginBottom: 16 }}>
+                <Row gutter={16} className="pct-aug-mb4">
                   <Col span={6}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic title="条目总数" value={validation.total_items} />
                     </Card>
                   </Col>
                   <Col span={6}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic title="合格条目" value={validation.valid_items} />
                     </Card>
                   </Col>
                   <Col span={6}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic title="错误" value={validation.error_count} />
                     </Card>
                   </Col>
                   <Col span={6}>
-                    <Card>
+                    <Card className="pct-reveal">
                       <Statistic title="警告" value={validation.warning_count} />
                     </Card>
                   </Col>
@@ -950,7 +955,7 @@ export default function Quality() {
                     （实测 strict 预设下 warning_count=3 而 is_valid 仍为 true）⇒
                     「通过」和「干净」是两句话，这里分开说。 */}
                 <Alert
-                  style={{ marginBottom: 16 }}
+                  className="pct-aug-mb4"
                   showIcon
                   type={
                     validation.is_valid
@@ -974,9 +979,11 @@ export default function Quality() {
                 />
                 {validationRows.length > 0 ? (
                   <Card
+                    className="pct-reveal"
                     title={`问题清单（列出 ${validationRows.length} 条；SDK 单次最多回 100 条样本，计数按全量算）`}
                   >
                     <Table
+                      className="pct-reveal"
                       size="small"
                       pagination={{ pageSize: 10 }}
                       rowKey="key"
@@ -1006,7 +1013,9 @@ export default function Quality() {
                 )}
               </>
             ) : (
-              <Card>点击「结构校验」按预设规则检查必填字段、长度上下限与禁用片段</Card>
+              <Card className="pct-reveal">
+                点击「结构校验」按预设规则检查必填字段、长度上下限与禁用片段
+              </Card>
             ),
           },
           {
@@ -1016,20 +1025,20 @@ export default function Quality() {
               gate && gateVerdictCopy ? (
                 <div aria-label="健康门禁回执">
                   <Alert
-                    style={{ marginBottom: 16 }}
+                    className="pct-aug-mb4"
                     showIcon
                     type={gateVerdictCopy.type}
                     title={`门禁判定：${gate.gate.verdict}（passed = ${String(gate.gate.passed)}）`}
                     description={gateVerdictCopy.text}
                   />
-                  <Row gutter={16} style={{ marginBottom: 16 }}>
+                  <Row gutter={16} className="pct-aug-mb4">
                     <Col span={6}>
-                      <Card>
+                      <Card className="pct-reveal">
                         <Statistic title="健康分" value={gate.health.health_score.toFixed(3)} />
                       </Card>
                     </Col>
                     <Col span={6}>
-                      <Card>
+                      <Card className="pct-reveal">
                         <Statistic
                           title="等级（≥0.7 healthy / ≥0.4 moderate / 否则 poor）"
                           value={gate.health.level}
@@ -1037,12 +1046,12 @@ export default function Quality() {
                       </Card>
                     </Col>
                     <Col span={6}>
-                      <Card>
+                      <Card className="pct-reveal">
                         <Statistic title="样本总数" value={gate.health.total_samples} />
                       </Card>
                     </Col>
                     <Col span={6}>
-                      <Card>
+                      <Card className="pct-reveal">
                         <Statistic
                           title="生效权重（完整性 / 多样性 / 质量均衡 / 覆盖率）"
                           value={gate.health.weights.join(' / ')}
@@ -1052,9 +1061,10 @@ export default function Quality() {
                   </Row>
                   <Card
                     title="指标：健康分那四项 + 门禁实际看到的那一份"
-                    style={{ marginBottom: 16 }}
+                    className="pct-aug-mb4 pct-reveal"
                   >
                     <Table
+                      className="pct-reveal"
                       size="small"
                       pagination={false}
                       rowKey="key"
@@ -1070,13 +1080,13 @@ export default function Quality() {
                       dataSource={gateMetricRows}
                     />
                   </Card>
-                  <Card title="规则名单（四个名单是四种不同的坏，不合并）">
+                  <Card className="pct-reveal" title="规则名单（四个名单是四种不同的坏，不合并）">
                     <Listy
                       virtual={false}
                       items={gateRuleRows}
                       rowKey={(row) => row.key}
                       itemRender={(row) => (
-                        <div style={{ padding: '8px 16px' }}>
+                        <div className="pct-aug-p8px16px">
                           <Space wrap>
                             <Tag color={row.color}>{row.label}</Tag>
                             {row.names.length > 0 ? (
@@ -1090,12 +1100,12 @@ export default function Quality() {
                     />
                   </Card>
                   <Alert
-                    style={{ marginTop: 16 }}
+                    className="pct-aug-mt4"
                     type="info"
                     showIcon
                     title="读这一页之前要知道的六件事"
                     description={
-                      <ul style={{ margin: 0, paddingLeft: 18 }}>
+                      <ul className="pct-aug-m0-pl18">
                         <li>
                           「skipped_rules」里出现 pass_rate 表示这一项没参与判决（通过率留空时），
                           不是判负。端点这么做是因为 GateRule.evaluate() 对缺失的指标键返回
@@ -1137,7 +1147,7 @@ export default function Quality() {
                   />
                 </div>
               ) : (
-                <Card>
+                <Card className="pct-reveal">
                   在上方填好文本字段、阈值与权重（通过率可留空，或点「用上面那次评估的通过率填入」），
                   点「健康门禁」查看健康分、verdict 与四个规则名单
                 </Card>

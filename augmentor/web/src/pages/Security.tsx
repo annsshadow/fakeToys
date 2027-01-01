@@ -205,7 +205,7 @@ export default function Security() {
         emptyText="还没有数据集：先到「数据管理」上传，再回来做脱敏 / 泄漏检测 / 审计"
       />
 
-      <Card style={{ marginBottom: 16 }}>
+      <Card className="pct-aug-mb4 pct-reveal pct-glow-border">
         <Space wrap>
           <span>泄漏模糊阈值</span>
           <InputNumber
@@ -223,7 +223,7 @@ export default function Security() {
             启用增强脱敏模式（误伤率更高）
           </Checkbox>
         </Space>
-        <div style={{ marginTop: 12 }}>
+        <div className="pct-aug-mt3">
           <Space wrap>
             <Button
               type="primary"
@@ -241,7 +241,7 @@ export default function Security() {
               就绪审计
             </Button>
           </Space>
-          {!file && <div style={{ marginTop: 8 }}>先在顶部选择数据集，脱敏 / 审计按钮才可用。</div>}
+          {!file && <div className="pct-aug-mt2">先在顶部选择数据集，脱敏 / 审计按钮才可用。</div>}
         </div>
       </Card>
 
@@ -254,7 +254,7 @@ export default function Security() {
               <>
                 <Card
                   title="可用的 PII 模式"
-                  style={{ marginBottom: 16 }}
+                  className="pct-aug-mb4 pct-reveal pct-glow-border"
                   extra={
                     <Space>
                       <Tag color="blue">
@@ -272,7 +272,7 @@ export default function Security() {
                     <Alert
                       type="error"
                       showIcon
-                      style={{ marginBottom: 12 }}
+                      className="pct-aug-mb3"
                       title="PII 模式清单加载失败"
                       description={
                         <Space wrap>
@@ -288,7 +288,7 @@ export default function Security() {
                     <Alert
                       type="info"
                       showIcon
-                      style={{ marginBottom: 12 }}
+                      className="pct-aug-mb3"
                       title="后端未返回 PII 模式清单"
                       description={
                         <Button size="small" onClick={loadPatterns}>
@@ -302,7 +302,7 @@ export default function Security() {
                     <Alert
                       type="info"
                       showIcon
-                      style={{ marginBottom: 12 }}
+                      className="pct-aug-mb3"
                       title="当前没有可用的 PII 模式"
                     />
                   ) : null}
@@ -313,8 +313,8 @@ export default function Security() {
                       </Tag>
                     ))}
                   </Space>
-                  <div style={{ marginTop: 12 }}>
-                    <span style={{ marginRight: 8 }}>增强模式：</span>
+                  <div className="pct-aug-mt3">
+                    <span className="pct-aug-mr2">增强模式：</span>
                     <Space wrap>
                       {(patterns?.extra || []).map((name) => (
                         <Tag key={name} color="orange">
@@ -331,32 +331,33 @@ export default function Security() {
                     detail={actionErrors.sanitize}
                     onRetry={runSanitize}
                     staleAt={sanitized ? actionDoneAt.sanitize : null}
-                    style={{ marginBottom: 16 }}
+                    className="pct-aug-mb4"
                   />
                 )}
                 {sanitized ? (
                   <>
-                    <Row gutter={16} style={{ marginBottom: 16 }}>
+                    <Row gutter={16} className="pct-aug-mb4">
                       <Col span={8}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="样本总数" value={sanitized.report.total_items} />
                         </Card>
                       </Col>
                       <Col span={8}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="命中样本" value={sanitized.report.touched_items} />
                         </Card>
                       </Col>
                       <Col span={8}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="命中次数" value={sanitized.report.total_matches} />
                         </Card>
                       </Col>
                     </Row>
                     <Row gutter={16}>
                       <Col span={12}>
-                        <Card title="按模式统计">
+                        <Card className="pct-reveal" title="按模式统计">
                           <Table
+                            className="pct-reveal"
                             size="small"
                             rowKey="pattern"
                             pagination={false}
@@ -369,8 +370,9 @@ export default function Security() {
                         </Card>
                       </Col>
                       <Col span={12}>
-                        <Card title="脱敏结果预览（前 5 条）">
+                        <Card className="pct-reveal" title="脱敏结果预览（前 5 条）">
                           <Table
+                            className="pct-reveal"
                             size="small"
                             // 脱敏预览是数据条目（instruction/output），无 id 且内容可重复 ⇒ 保留下标。
                             rowKey={(_, index) => String(index)}
@@ -386,7 +388,9 @@ export default function Security() {
                     </Row>
                   </>
                 ) : (
-                  <Card>选择数据集后点击「隐私脱敏」，查看命中明细与脱敏后的数据</Card>
+                  <Card className="pct-reveal">
+                    选择数据集后点击「隐私脱敏」，查看命中明细与脱敏后的数据
+                  </Card>
                 )}
               </>
             ),
@@ -396,11 +400,11 @@ export default function Security() {
             label: '泄漏检测',
             children: (
               <>
-                <Card style={{ marginBottom: 16 }}>
+                <Card className="pct-aug-mb4 pct-reveal">
                   <Space wrap>
                     <span>训练集</span>
                     <Select
-                      style={{ width: 260 }}
+                      className="pct-aug-w260"
                       value={trainFile || undefined}
                       onChange={setTrainFile}
                       placeholder="请选择训练集"
@@ -409,7 +413,7 @@ export default function Security() {
                     />
                     <span>测试集</span>
                     <Select
-                      style={{ width: 260 }}
+                      className="pct-aug-w260"
                       value={testFile || undefined}
                       onChange={setTestFile}
                       placeholder="请选择测试集"
@@ -426,7 +430,7 @@ export default function Security() {
                     </Button>
                   </Space>
                   {(!trainFile || !testFile) && (
-                    <div style={{ marginTop: 8 }}>
+                    <div className="pct-aug-mt2">
                       先选择训练集与测试集两个数据集，检测按钮才可用。
                     </div>
                   )}
@@ -438,7 +442,7 @@ export default function Security() {
                     detail={actionErrors.leakage}
                     onRetry={runLeakage}
                     staleAt={leakage ? actionDoneAt.leakage : null}
-                    style={{ marginBottom: 16 }}
+                    className="pct-aug-mb4"
                   />
                 )}
                 {leakage ? (
@@ -446,41 +450,41 @@ export default function Security() {
                     <Alert
                       type={leakage.is_clean ? 'success' : 'warning'}
                       showIcon
-                      style={{ marginBottom: 16 }}
+                      className="pct-aug-mb4"
                       title={
                         leakage.is_clean
                           ? '未检出泄漏，训练集与测试集互不重叠'
                           : `检出 ${leakage.total_leaks} 处泄漏，评测结果可能被高估`
                       }
                     />
-                    <Row gutter={16} style={{ marginBottom: 16 }}>
+                    <Row gutter={16} className="pct-aug-mb4">
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="训练集" value={leakage.train_size} />
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="测试集" value={leakage.test_size} />
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="完全重复" value={leakage.exact_leaks} />
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="模糊重复" value={leakage.fuzzy_leaks} />
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="泄漏总数" value={leakage.total_leaks} />
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic
                             title="泄漏率"
                             value={(leakage.leak_rate * 100).toFixed(2)}
@@ -489,19 +493,22 @@ export default function Security() {
                         </Card>
                       </Col>
                     </Row>
-                    <Card title={`泄漏样本（${leakage.leaked_examples.length} 条）`}>
+                    <Card
+                      className="pct-reveal"
+                      title={`泄漏样本（${leakage.leaked_examples.length} 条）`}
+                    >
                       {/*
                         `leaked_examples` 的键随检测配置（fields / 命中类型）而变，
                         不在类型层建模，因此这里直接渲染 JSON —— 比发明一套
                         可能不存在的列名更诚实。
                       */}
-                      <pre style={{ maxHeight: 320, overflow: 'auto', margin: 0 }}>
+                      <pre className="pct-aug-maxh320-ovauto-m0">
                         {JSON.stringify(leakage.leaked_examples, null, 2)}
                       </pre>
                     </Card>
                   </>
                 ) : (
-                  <Card>选择训练集与测试集后点击「检测泄漏」</Card>
+                  <Card className="pct-reveal">选择训练集与测试集后点击「检测泄漏」</Card>
                 )}
               </>
             ),
@@ -511,11 +518,11 @@ export default function Security() {
             label: '就绪审计',
             children: (
               <>
-                <Card style={{ marginBottom: 16 }}>
+                <Card className="pct-aug-mb4 pct-reveal">
                   <Space wrap>
                     <span>参照集（可选）</span>
                     <Select
-                      style={{ width: 260 }}
+                      className="pct-aug-w260"
                       value={referenceFile || undefined}
                       onChange={setReferenceFile}
                       placeholder="不选则不对比参照集"
@@ -523,7 +530,7 @@ export default function Security() {
                       loading={filesLoading}
                       options={fileOptions}
                     />
-                    <span style={{ color: '#888' }}>当前数据集：{file || '未选择'}</span>
+                    <span className="pct-aug-ctertiary">当前数据集：{file || '未选择'}</span>
                   </Space>
                 </Card>
 
@@ -533,7 +540,7 @@ export default function Security() {
                     detail={actionErrors.audit}
                     onRetry={runAudit}
                     staleAt={audit ? actionDoneAt.audit : null}
-                    style={{ marginBottom: 16 }}
+                    className="pct-aug-mb4"
                   />
                 )}
                 {audit ? (
@@ -541,22 +548,22 @@ export default function Security() {
                     <Alert
                       type={audit.ready ? 'success' : 'warning'}
                       showIcon
-                      style={{ marginBottom: 16 }}
+                      className="pct-aug-mb4"
                       title={audit.ready ? '数据集已就绪' : '数据集尚未就绪，请先处理下列问题'}
                     />
-                    <Row gutter={16} style={{ marginBottom: 16 }}>
+                    <Row gutter={16} className="pct-aug-mb4">
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="样本总数" value={audit.total_items} />
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="PII 命中" value={audit.pii_matches} />
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic
                             title="重复率"
                             value={(audit.duplicate_rate * 100).toFixed(2)}
@@ -565,7 +572,7 @@ export default function Security() {
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic
                             title="空字段率"
                             value={(audit.empty_field_rate * 100).toFixed(2)}
@@ -574,12 +581,12 @@ export default function Security() {
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic title="泄漏数" value={audit.leak_count} />
                         </Card>
                       </Col>
                       <Col span={4}>
-                        <Card>
+                        <Card className="pct-reveal">
                           <Statistic
                             title="泄漏率"
                             value={(audit.leak_rate * 100).toFixed(2)}
@@ -588,9 +595,10 @@ export default function Security() {
                         </Card>
                       </Col>
                     </Row>
-                    <Card title={`审计发现（${auditFindings.length} 条）`}>
+                    <Card className="pct-reveal" title={`审计发现（${auditFindings.length} 条）`}>
                       {auditFindings.length > 0 ? (
                         <Table
+                          className="pct-reveal"
                           size="small"
                           rowKey="finding"
                           pagination={false}
@@ -603,7 +611,9 @@ export default function Security() {
                     </Card>
                   </>
                 ) : (
-                  <Card>点击「就绪审计」把脱敏、重复、空字段与泄漏信号合成一个判定</Card>
+                  <Card className="pct-reveal">
+                    点击「就绪审计」把脱敏、重复、空字段与泄漏信号合成一个判定
+                  </Card>
                 )}
               </>
             ),
