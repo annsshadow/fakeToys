@@ -46,7 +46,9 @@ function applyTheme(theme: unknown): void {
     if (head && (changed || (stale && navRetryBudget < 1))) {
       navRetryBudget += 1
       if (typeof uni.setNavigationBarColor === 'function') {
-        uni.setNavigationBarColor({ ...NAV_BAR_COLORS[currentTheme] })
+        // H5 运行时该 API 可能返回 rejected Promise；同步 try/catch 接不住，需显式吞掉，
+        // 避免每次页面切换产生未处理 Promise 拒绝（导航条样式仍由下方内联覆写兜底）。
+        Promise.resolve(uni.setNavigationBarColor({ ...NAV_BAR_COLORS[currentTheme] })).catch(() => {})
       }
       // H5 运行时没有实现 setNavigationBarColor（globalThis.uni 上不存在该方法）：
       // 调用无效时直接写 uni-page-head 的内联样式，暗色下不再出现白底黑字。
@@ -679,4 +681,12 @@ body .ai-surface-gradient.ai-surface-gradient {
 [data-theme='dark'] .uni-input-placeholder {
   color: var(--color-placeholder);
 }
+/* #ifdef H5 */
+/* t2 §4.2：桌面视口下 H5 内容收束为 480px 居中列，移动端小屏仍占满宽度。 */
+.page {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+/* #endif */
 </style>

@@ -10,9 +10,6 @@ ai-platform-cd.yml:
 ai-platform-ci.yml:
   always_on: [changes]
   gated: [backend-test, frontend-build, docker-build]
-auto-checkin-ci.yml:
-  always_on: [changes]
-  gated: [test]
 docs.yml:
   always_on: [build, deploy]
   gated: []

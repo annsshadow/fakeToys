@@ -56,7 +56,7 @@ function DiffItemList({ items, count }: { items?: VersionDiffItem[]; count: numb
     return <Typography.Text type="secondary">无条目摘要</Typography.Text>
   }
   return (
-    <Space orientation="vertical" size={4} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={4} className="pct-aug-w100pct">
       {shown.map((item, index) => (
         <div key={index} data-testid="diff-item">
           <Typography.Text strong>{item.instruction || '（空 instruction）'}</Typography.Text>
@@ -533,7 +533,7 @@ export default function Versions() {
 
   return (
     <div>
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <div className="pct-aug-mb4-dflex-jcspacebetween">
         <Space>
           <Button
             type="primary"
@@ -551,7 +551,13 @@ export default function Versions() {
         </Space>
       </div>
 
-      <Table columns={columns} dataSource={versions} rowKey="version_id" loading={tableLoading} />
+      <Table
+        className="pct-reveal"
+        columns={columns}
+        dataSource={versions}
+        rowKey="version_id"
+        loading={tableLoading}
+      />
 
       {listError && (
         <ResultError
@@ -570,7 +576,7 @@ export default function Versions() {
         okButtonProps={{ loading: creating }}
         onCancel={() => setCreateModalVisible(false)}
       >
-        <Space orientation="vertical" style={{ width: '100%' }}>
+        <Space orientation="vertical" className="pct-aug-w100pct">
           <div>
             <label>选择文件：</label>
             <FileOptionsStatus
@@ -585,7 +591,7 @@ export default function Versions() {
               value={selectedFile}
               onChange={(e) => setSelectedFile(e.target.value)}
               disabled={filesLoading}
-              style={{ width: '100%', padding: '4px 8px', borderRadius: 4 }}
+              className="pct-aug-w100pct-p4px8px-br4"
             >
               <option value="">请选择文件</option>
               {files.map((file) => (
@@ -635,14 +641,14 @@ export default function Versions() {
         }}
         width={600}
       >
-        <Space orientation="vertical" style={{ width: '100%' }}>
+        <Space orientation="vertical" className="pct-aug-w100pct">
           <div>
             <label>版本 1：</label>
             <select
               aria-label="版本 1"
               value={diffVersion1}
               onChange={(e) => setDiffVersion1(e.target.value)}
-              style={{ width: '100%', padding: '4px 8px', borderRadius: 4 }}
+              className="pct-aug-w100pct-p4px8px-br4"
             >
               <option value="">请选择版本</option>
               {versions.map((v) => (
@@ -658,7 +664,7 @@ export default function Versions() {
               aria-label="版本 2"
               value={diffVersion2}
               onChange={(e) => setDiffVersion2(e.target.value)}
-              style={{ width: '100%', padding: '4px 8px', borderRadius: 4 }}
+              className="pct-aug-w100pct-p4px8px-br4"
             >
               <option value="">请选择版本</option>
               {versions.map((v) => (
@@ -669,7 +675,7 @@ export default function Versions() {
             </select>
           </div>
           {diffResult && (
-            <Card size="small" title="对比结果">
+            <Card className="pct-reveal pct-glow-border" size="small" title="对比结果">
               <Space orientation="vertical">
                 <div>
                   新增: <Tag color="green">{diffResult.added_count}</Tag>
@@ -684,7 +690,7 @@ export default function Versions() {
               {diffSections.length > 0 && (
                 <Collapse
                   size="small"
-                  style={{ marginTop: 8 }}
+                  className="pct-aug-mt2"
                   defaultActiveKey={diffSections.map((section) => section.key)}
                   items={diffSections.map((section) => ({
                     key: section.key,
@@ -708,7 +714,7 @@ export default function Versions() {
         cancelButtonProps={{ style: { display: 'none' } }}
       >
         {detail && (
-          <Space orientation="vertical" style={{ width: '100%' }}>
+          <Space orientation="vertical" className="pct-aug-w100pct">
             <div>标签：{detail.label}</div>
             <div>描述：{detail.description}</div>
             <div>创建时间：{detail.created_at}</div>
@@ -721,12 +727,13 @@ export default function Versions() {
             </div>
             <div>
               元数据：
-              <pre data-testid="version-metadata" style={{ maxHeight: 160, overflow: 'auto' }}>
+              <pre data-testid="version-metadata" className="pct-aug-maxh160-ovauto">
                 {JSON.stringify(detail.metadata, null, 2)}
               </pre>
             </div>
             {detailItems.length > 0 && (
               <Table
+                className="pct-reveal"
                 size="small"
                 // 版本快照里的条目是任意数据记录（DataItem 只有 instruction/input/output，
                 // 没有 id），重复内容是合法数据；没有可证明唯一的业务键，保留下标
@@ -759,6 +766,7 @@ export default function Versions() {
         cancelButtonProps={{ style: { display: 'none' } }}
       >
         <Table
+          className="pct-reveal"
           size="small"
           rowKey={historyRowKey}
           pagination={{ pageSize: 10 }}

@@ -16,7 +16,7 @@ assignees: ''
 
 ## 涉及的子项目
 
-<!-- oa4rust / laiyipao / augmentor / auto-checkin / llm-lab / 平台 -->
+<!-- oa4rust / laiyipao / augmentor / llm-lab / 平台 -->
 
 ## 替代方案与代价
 

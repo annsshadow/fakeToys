@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 /**
- * WCAG 2.4.1 Bypass Blocks：运营后台跳转到主要内容链接契约。
+ * WCAG 2.4.1 Bypass Blocks：管理后台跳转到主要内容链接契约。
  *
  * 后台有完整侧栏导航，键盘用户每次进页面都要 Tab 穿过整条导航
  * 才能到主内容区。这里把「首个可聚焦元素是跳转链接、点击把焦点
@@ -40,7 +40,7 @@ async function setup() {
   }
 }
 
-describe('WCAG 2.4.1 运营后台跳转到主要内容', () => {
+describe('WCAG 2.4.1 管理后台跳转到主要内容', () => {
   let stop: () => void = () => {}
 
   beforeEach(() => {
