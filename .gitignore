@@ -810,3 +810,8 @@ docs/work/**/*.jpg
 docs/work/**/*.jpeg
 docs/work/**/*.gif
 docs/work/**/*.webp
+
+# 子项目临时目录（各项目自行约定）：不入库
+augmentor/tmp/
+oa4rust/tmp/
+oa4rust/mobile/tmp/
