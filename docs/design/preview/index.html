@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN" data-pct-theme="dark" data-pct-scene="oa" data-pct-mode="dark" data-pct-motion="3" data-pct-material="aurora" data-pct-zone="oa" data-pct-tier="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ff6b3d'/%3E%3Cstop offset='.5' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M32 12l5.2 13.6L51 31l-13.8 5.4L32 50l-5.2-13.6L13 31l13.8-5.4z' fill='%23fff'/%3E%3C/svg%3E">
+<title>极光流体 × 静谧玻璃 · 2026 统一 PC 主题交互示例</title>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./effects.css">
+<link rel="stylesheet" href="./layout.css">
+</head>
+<body>
+<div class="pct-aurora" aria-hidden="true"></div>
+<canvas id="pct-atmos" class="pct-atmos" aria-hidden="true"></canvas>
+<div class="pct-grid-veil" aria-hidden="true"></div>
+<a class="pct-skip-link" href="#pct-main">跳到主要内容</a>
+
+<header class="pct-topbar pct-glass" role="banner">
+  <div class="pct-brand">
+    <div class="pct-brand-mark" aria-hidden="true">✦</div>
+    <div>
+      <div class="pct-brand-name">Aurora Glass <span class="pct-brand-pill">2026</span></div>
+      <span class="pct-brand-sub">SHARED PC THEME · LIVE LAB</span>
+    </div>
+  </div>
+  <nav class="pct-topnav" aria-label="示例场景">
+    <button class="pct-nav-item" type="button" data-go-scene="oa" aria-current="page"><span class="pct-nav-glyph">◈</span> oa4rust · 工作台</button>
+    <button class="pct-nav-item" type="button" data-go-scene="game"><span class="pct-nav-glyph">✧</span> laiyipao · 数据看板</button>
+    <button class="pct-nav-item" type="button" data-go-scene="ai"><span class="pct-nav-glyph">⌘</span> augmentor · 编辑台</button>
+  </nav>
+  <div class="pct-top-actions">
+    <button id="pct-cmd-trigger" class="pct-cmd-trigger" type="button" aria-haspopup="dialog" aria-controls="pct-command">
+      <span aria-hidden="true">⌕</span><span>搜索页面、命令或设置…</span><kbd class="pct-kbd">Ctrl K</kbd>
+    </button>
+    <button id="pct-theme-toggle" class="pct-icon-btn" type="button" title="切换暗/亮" aria-label="切换暗色与亮色主题">◐</button>
+    <button id="pct-inspect-toggle" class="pct-icon-btn" type="button" title="检查面板" aria-label="打开主题检查面板" aria-expanded="false" aria-pressed="false" aria-controls="pct-inspect">◎</button>
+  </div>
+</header>
+
+<main id="pct-main" class="pct-main" tabindex="-1">
+
+<!-- ============================ OA4RUST ============================ -->
+<section class="pct-scene-view is-active" data-scene="oa" aria-labelledby="pct-oa-title">
+<div class="pct-page">
+  <div class="pct-page-head pct-reveal">
+    <div>
+      <div class="pct-eyebrow">OA4RUST · 协作工作流</div>
+      <h1 id="pct-oa-title" class="pct-page-title">早安，今天的<span class="pct-grad-text">审批与协作</span></h1>
+      <p class="pct-page-desc">静谧靛紫的克制表达：实色卡片、发丝线边界、极光仅作远景氛围；高频表格与审批操作保持稳定、零干扰。</p>
+    </div>
+    <div class="pct-head-actions">
+      <span class="pct-zone-chip"><span class="pct-status-dot" style="color:var(--pct-success)"></span> 服务正常 · 99.98%</span>
+      <button class="pct-btn pct-btn--primary" type="button" data-toast="已创建新的审批流程草稿">＋ 发起审批</button>
+      <button class="pct-btn" type="button" data-toast="已导出本周报表 CSV">导出报表</button>
+    </div>
+  </div>
+
+  <div class="pct-kpi-row">
+    <article class="pct-card pct-kpi pct-spotlight">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">待我审批</span><span class="pct-kpi-icon" aria-hidden="true">✓</span></div>
+      <div class="pct-kpi-value pct-num" data-count="12">12<span class="pct-kpi-unit">件</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ 3 今日新增</span>
+        <svg class="pct-spark" viewBox="0 0 88 28" aria-hidden="true"><path class="pct-chart-line" d="M2 22 L14 18 L26 20 L38 12 L50 15 L62 8 L74 10 L86 4"/></svg>
+      </div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">本月流程完成率</span><span class="pct-kpi-icon" aria-hidden="true">◈</span></div>
+      <div class="pct-kpi-value pct-num" data-count="94.6" data-decimals="1">94.6<span class="pct-kpi-unit">%</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ +2.4pp</span>
+        <svg class="pct-spark" viewBox="0 0 88 28" aria-hidden="true"><path class="pct-chart-line" d="M2 24 L16 21 L30 15 L44 17 L58 10 L72 9 L86 3"/></svg>
+      </div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">平均处理时长</span><span class="pct-kpi-icon" aria-hidden="true">◷</span></div>
+      <div class="pct-kpi-value pct-num" data-count="2.4" data-decimals="1">2.4<span class="pct-kpi-unit">h</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta pct-delta--down">↘ -18min</span>
+        <svg class="pct-spark" viewBox="0 0 88 28" aria-hidden="true"><path class="pct-chart-line" d="M2 6 L16 11 L30 9 L44 16 L58 14 L72 21 L86 23"/></svg>
+      </div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">跨部门协作</span><span class="pct-kpi-icon" aria-hidden="true">◎</span></div>
+      <div class="pct-kpi-value pct-num" data-count="38">38<span class="pct-kpi-unit">项</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta pct-delta--neutral">● 5 个团队</span>
+        <svg class="pct-spark" viewBox="0 0 88 28" aria-hidden="true"><path class="pct-chart-line" d="M2 18 L16 15 L30 17 L44 11 L58 13 L72 7 L86 8"/></svg>
+      </div>
+    </article>
+  </div>
+
+  <div class="pct-grid-main">
+    <article class="pct-card pct-panel pct-spotlight">
+      <div class="pct-panel-head">
+        <div><h2 class="pct-panel-title">审批流管道</h2><p class="pct-panel-sub">实时流转 · 今日 24 笔申请</p></div>
+        <div class="pct-panel-tools"><span class="pct-badge pct-badge--accent">Live</span><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-toast="审批列表已刷新">刷新</button></div>
+      </div>
+      <div class="pct-pipeline">
+        <div class="pct-stage pct-stage--active"><div class="pct-stage-name">待提交</div><div class="pct-stage-val">6</div></div>
+        <div class="pct-stage pct-stage--active"><div class="pct-stage-name">直属审批</div><div class="pct-stage-val">12</div></div>
+        <div class="pct-stage"><div class="pct-stage-name">财务复核</div><div class="pct-stage-val">4</div></div>
+        <div class="pct-stage"><div class="pct-stage-name">已归档</div><div class="pct-stage-val">2</div></div>
+      </div>
+      <div class="pct-bar-meta"><span>本周 SLA 达成进度</span><strong>86%</strong></div>
+      <div class="pct-progress-glow" role="progressbar" aria-label="本周 SLA 达成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="86" style="--pct-progress:86%"><div class="pct-progress-fill"></div></div>
+      <div class="pct-divider"></div>
+      <div class="pct-list" id="pct-approval-list">
+        <div class="pct-row" data-approval>
+          <span class="pct-avatar">林</span>
+          <div class="pct-row-main"><div class="pct-row-title">Q4 云服务扩容采购 <span class="pct-badge pct-badge--warn">高优先</span></div><div class="pct-row-sub">林叙白 · 基础架构 · 12 分钟前 · ¥ 48,600</div></div>
+          <div class="pct-row-end pct-approval-actions"><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-approve>通过</button><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-reject>驳回</button></div>
+        </div>
+        <div class="pct-row" data-approval>
+          <span class="pct-avatar pct-avatar--alt">周</span>
+          <div class="pct-row-main"><div class="pct-row-title">年度休假申请（3 天） <span class="pct-badge">常规</span></div><div class="pct-row-sub">周以宁 · 设计中心 · 42 分钟前</div></div>
+          <div class="pct-row-end pct-approval-actions"><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-approve>通过</button><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-reject>驳回</button></div>
+        </div>
+        <div class="pct-row" data-approval>
+          <span class="pct-avatar">陈</span>
+          <div class="pct-row-main"><div class="pct-row-title">生产环境发布窗口变更 <span class="pct-badge pct-badge--accent">需复核</span></div><div class="pct-row-sub">陈砚 · 平台工程 · 1 小时前 · 变更单 #2841</div></div>
+          <div class="pct-row-end pct-approval-actions"><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-approve>通过</button><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-reject>驳回</button></div>
+        </div>
+        <div class="pct-row" data-approval>
+          <span class="pct-avatar pct-avatar--alt">苏</span>
+          <div class="pct-row-main"><div class="pct-row-title">差旅报销 · 上海技术峰会 <span class="pct-badge">常规</span></div><div class="pct-row-sub">苏禾 · 产品部 · 2 小时前 · ¥ 3,240</div></div>
+          <div class="pct-row-end pct-approval-actions"><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-approve>通过</button><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-reject>驳回</button></div>
+        </div>
+      </div>
+    </article>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <article class="pct-card pct-panel pct-spotlight">
+        <div class="pct-panel-head">
+          <div><h2 class="pct-panel-title">流程吞吐趋势</h2><p class="pct-panel-sub">近 12 周 · 提交 vs 完成</p></div>
+          <div class="pct-legend"><span><i style="background:var(--pct-accent-fill)"></i>完成</span><span><i style="background:var(--pct-spectrum-cyan)"></i>提交</span></div>
+        </div>
+        <div class="pct-chart-wrap">
+          <svg class="pct-chart" viewBox="0 0 420 168" role="img" aria-label="近 12 周流程完成与提交趋势折线图">
+            <defs><linearGradient id="pct-area-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--pct-accent-fill)" stop-opacity=".30"/><stop offset="100%" stop-color="var(--pct-accent-fill)" stop-opacity="0"/></linearGradient></defs>
+            <path class="pct-chart-grid" d="M28 24H408 M28 64H408 M28 104H408 M28 144H408"/>
+            <path class="pct-chart-area" d="M30 130 L64 118 L98 122 L132 98 L166 104 L200 82 L234 88 L268 66 L302 72 L336 50 L370 56 L404 36 L404 144 L30 144Z"/>
+            <path class="pct-chart-line pct-chart-draw" d="M30 130 L64 118 L98 122 L132 98 L166 104 L200 82 L234 88 L268 66 L302 72 L336 50 L370 56 L404 36"/>
+            <path class="pct-chart-line pct-chart-line--alt" d="M30 120 L64 126 L98 110 L132 114 L166 94 L200 98 L234 78 L268 84 L302 62 L336 68 L370 46 L404 48"/>
+            <text class="pct-chart-axis" x="30" y="160">W1</text><text class="pct-chart-axis" x="196" y="160">W6</text><text class="pct-chart-axis" x="370" y="160">W12</text>
+          </svg>
+        </div>
+      </article>
+      <article class="pct-card pct-panel pct-spotlight">
+        <div class="pct-panel-head"><div><h2 class="pct-panel-title">快捷入口</h2><p class="pct-panel-sub">高频协作动作</p></div></div>
+        <div class="pct-quick-grid">
+          <button class="pct-quick-tile" type="button" data-toast="已打开：请假与考勤"><span class="pct-quick-ico">◷</span><strong>考勤假期</strong><span>4 项待办</span></button>
+          <button class="pct-quick-tile" type="button" data-toast="已打开：费用报销"><span class="pct-quick-ico">¥</span><strong>费用报销</strong><span>本月 12 笔</span></button>
+          <button class="pct-quick-tile" type="button" data-toast="已打开：知识库"><span class="pct-quick-ico">▤</span><strong>团队文档</strong><span>3 篇更新</span></button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <article class="pct-card pct-panel">
+    <div class="pct-panel-head"><div><h2 class="pct-panel-title">部门合同台账</h2><p class="pct-panel-sub">表格密集场景：实底 + 1px 发丝线，无背景模糊</p></div><span class="pct-badge pct-badge--success">已同步</span></div>
+    <div style="overflow-x:auto"><table class="pct-table">
+      <thead><tr><th>编号</th><th>合作方</th><th>归属</th><th>金额</th><th>状态</th><th>更新时间</th></tr></thead>
+      <tbody>
+        <tr><td class="pct-mono">CT-2026-084</td><td>星澜云科技</td><td>基础架构</td><td class="pct-mono">¥ 186,000</td><td><span class="pct-badge pct-badge--success">生效中</span></td><td class="pct-mono pct-tertiary">10-28</td></tr>
+        <tr><td class="pct-mono">CT-2026-081</td><td>北辰数据服务</td><td>数据平台</td><td class="pct-mono">¥ 92,400</td><td><span class="pct-badge pct-badge--warn">待签署</span></td><td class="pct-mono pct-tertiary">10-27</td></tr>
+        <tr><td class="pct-mono">CT-2026-079</td><td>青岚设计事务所</td><td>品牌中心</td><td class="pct-mono">¥ 54,000</td><td><span class="pct-badge pct-badge--success">生效中</span></td><td class="pct-mono pct-tertiary">10-25</td></tr>
+        <tr><td class="pct-mono">CT-2026-076</td><td>远景安全实验室</td><td>安全合规</td><td class="pct-mono">¥ 240,000</td><td><span class="pct-badge pct-badge--danger">即将到期</span></td><td class="pct-mono pct-tertiary">10-24</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+</div>
+</section>
+
+<!-- ============================ LAIYIPAO ============================ -->
+<section class="pct-scene-view" data-scene="game" aria-labelledby="pct-game-title">
+<div class="pct-page">
+  <div class="pct-page-head pct-reveal">
+    <div>
+      <div class="pct-eyebrow">LAIYIPAO · 赛季运营指挥台</div>
+      <h1 id="pct-game-title" class="pct-page-title"><span class="pct-grad-text">S9「熔光纪元」</span>实时战报</h1>
+      <p class="pct-page-desc">品牌时刻：极光亮度抬升、熔金与霓虹光谱、稀有度光晕与旋转描边；数据主体仍落在实色卡片上，保证可读性。</p>
+    </div>
+    <div class="pct-head-actions">
+      <span class="pct-zone-chip"><span class="pct-status-dot" style="color:var(--pct-success)"></span> 3 个区服在线</span>
+      <button class="pct-btn pct-btn--primary" type="button" data-fx="boost" aria-pressed="false">✦ 点亮品牌时刻</button>
+    </div>
+  </div>
+
+  <div class="pct-hero pct-glow-border">
+    <div class="pct-hero-copy">
+      <div class="pct-hero-kicker">SEASON 09 · LIVE EVENT</div>
+      <h2><span class="pct-grad-text">熔光远征 · 限时联动开启</span></h2>
+      <p>今日 20:00 开启「星陨回廊」团队副本，SSR 角色「烬羽」概率提升，参与即可领取赛季限定光效头像框。</p>
+      <div class="pct-hero-cta">
+        <button class="pct-btn pct-btn--primary pct-btn--lg" type="button" data-toast="已预约 20:00 熔光远征">立即预约</button>
+        <button class="pct-btn pct-btn--lg pct-btn--ghost" type="button" data-toast="已打开活动详情页">活动详情 ↗</button>
+        <span class="pct-rarity pct-rarity--ssr">SSR · 烬羽</span>
+        <span class="pct-rarity pct-rarity--sr">SR · 霜弦</span>
+      </div>
+    </div>
+    <div class="pct-hero-orb pct-float-gentle" aria-hidden="true">
+      <div class="pct-hero-ring pct-orbit"></div>
+      <div class="pct-hero-core">S9</div>
+    </div>
+  </div>
+
+  <div class="pct-kpi-row">
+    <article class="pct-card pct-kpi pct-spotlight pct-tilt">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">同时在线 (CCU)</span><span class="pct-kpi-icon" aria-hidden="true">⚡</span></div>
+      <div class="pct-kpi-value pct-num" data-count="128450">128,450</div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ +14.2%</span><span class="pct-pixel pct-tertiary" style="font-size:10px">PEAK 19:40</span></div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight pct-tilt">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">日活跃 (DAU)</span><span class="pct-kpi-icon" aria-hidden="true">◈</span></div>
+      <div class="pct-kpi-value pct-num" data-count="392.8" data-decimals="1">392.8<span class="pct-kpi-unit">k</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ +6.8%</span><span class="pct-pixel pct-tertiary" style="font-size:10px">RETENTION 41%</span></div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight pct-tilt">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">今日付费转化</span><span class="pct-kpi-icon" aria-hidden="true">✦</span></div>
+      <div class="pct-kpi-value pct-num" data-count="8.74" data-decimals="2">8.74<span class="pct-kpi-unit">%</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ +0.9pp</span><span class="pct-pixel pct-tertiary" style="font-size:10px">ARPPU ¥ 168</span></div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight pct-tilt">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">卡池抽取</span><span class="pct-kpi-icon" aria-hidden="true">✧</span></div>
+      <div class="pct-kpi-value pct-num" data-count="64.2" data-decimals="1">64.2<span class="pct-kpi-unit">k</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta pct-delta--neutral">● 稳定</span><span class="pct-pixel pct-tertiary" style="font-size:10px">SSR 1.8%</span></div>
+    </article>
+  </div>
+
+  <div class="pct-grid-main">
+    <article class="pct-card pct-panel pct-spotlight">
+      <div class="pct-panel-head">
+        <div><h2 class="pct-panel-title">在线与活跃曲线</h2><p class="pct-panel-sub">过去 24 小时 · 分服汇总</p></div>
+        <div class="pct-seg" role="group" aria-label="时间粒度"><button type="button" aria-pressed="true">24H</button><button type="button" aria-pressed="false" data-toast="已切换至 7 日视图">7D</button><button type="button" aria-pressed="false" data-toast="已切换至 30 日视图">30D</button></div>
+      </div>
+      <div class="pct-chart-wrap">
+        <svg class="pct-chart" viewBox="0 0 620 210" role="img" aria-label="过去 24 小时在线与活跃曲线">
+          <defs><linearGradient id="pct-area-game" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--pct-accent-fill)" stop-opacity=".42"/><stop offset="100%" stop-color="var(--pct-accent-fill)" stop-opacity="0"/></linearGradient></defs>
+          <path class="pct-chart-grid" d="M40 24H600 M40 68H600 M40 112H600 M40 156H600"/>
+          <path d="M40 150 L88 138 L136 142 L184 118 L232 126 L280 96 L328 84 L376 92 L424 54 L472 44 L520 62 L568 30 L600 22 L600 180 L40 180Z" fill="url(#pct-area-game)"/>
+          <path class="pct-chart-line pct-chart-draw" d="M40 150 L88 138 L136 142 L184 118 L232 126 L280 96 L328 84 L376 92 L424 54 L472 44 L520 62 L568 30 L600 22"/>
+          <path class="pct-chart-line pct-chart-line--alt" d="M40 166 L88 160 L136 154 L184 148 L232 140 L280 134 L328 126 L376 118 L424 108 L472 100 L520 92 L568 84 L600 78"/>
+          <text class="pct-chart-axis" x="40" y="198">00:00</text><text class="pct-chart-axis" x="290" y="198">12:00</text><text class="pct-chart-axis" x="550" y="198">23:00</text>
+        </svg>
+      </div>
+      <div class="pct-divider"></div>
+      <div class="pct-bar-meta"><span>服务器负载 · 华东一区</span><strong>72%</strong></div>
+      <div class="pct-progress-glow" role="progressbar" aria-label="服务器负载" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72" style="--pct-progress:72%"><div class="pct-progress-fill"></div></div>
+    </article>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <article class="pct-card pct-panel pct-spotlight">
+        <div class="pct-panel-head"><div><h2 class="pct-panel-title">卡池稀有度分布</h2><p class="pct-panel-sub">S9 熔光祈愿 · 今日</p></div><span class="pct-badge pct-badge--accent">概率公示</span></div>
+        <div class="pct-rarity-list">
+          <div class="pct-rarity-row"><div class="pct-rarity-thumb">✦</div><div class="pct-row-main"><div class="pct-row-title">烬羽 · 赤焰剑士</div><div class="pct-row-sub">SSR · 1.8% · 新登场</div></div><span class="pct-rarity pct-rarity--ssr">SSR</span></div>
+          <div class="pct-rarity-row"><div class="pct-rarity-thumb">✧</div><div class="pct-row-main"><div class="pct-row-title">霜弦 · 极夜弓手</div><div class="pct-row-sub">SR · 12.2%</div></div><span class="pct-rarity pct-rarity--sr">SR</span></div>
+          <div class="pct-rarity-row"><div class="pct-rarity-thumb">◈</div><div class="pct-row-main"><div class="pct-row-title">苍岚 · 潮汐守卫</div><div class="pct-row-sub">R · 36.0%</div></div><span class="pct-rarity pct-rarity--r">R</span></div>
+          <div class="pct-rarity-row"><div class="pct-rarity-thumb">·</div><div class="pct-row-main"><div class="pct-row-title">制式装备与素材</div><div class="pct-row-sub">N · 50.0%</div></div><span class="pct-rarity pct-rarity--n">N</span></div>
+        </div>
+      </article>
+      <article class="pct-card pct-panel">
+        <div class="pct-panel-head"><div><h2 class="pct-panel-title">实时事件流</h2><p class="pct-panel-sub">FX-16 流式光标示例</p></div><span class="pct-status-dot" style="color:var(--pct-success)"></span></div>
+        <div class="pct-event-log" id="pct-event-log" aria-live="off">
+          <div class="pct-event-line"><time>20:41:08</time><span>玩家「夜航」抽出 SSR 烬羽 <span class="pct-stream-cursor"></span></span></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================ AUGMENTOR ============================ -->
+<section class="pct-scene-view" data-scene="ai" aria-labelledby="pct-ai-title">
+<div class="pct-page">
+  <div class="pct-page-head pct-reveal">
+    <div>
+      <div class="pct-eyebrow">AUGMENTOR · AI 原生编辑台</div>
+      <h1 id="pct-ai-title" class="pct-page-title"><span class="pct-grad-text">代码生成与审查</span>工作区</h1>
+      <p class="pct-page-desc">电竞蓝的高对比专注态：IDE 三栏、语法与 diff 语义色、流式输出光标与可解释的工具调用；A 层极光仅在边缘低亮呼吸。</p>
+    </div>
+    <div class="pct-head-actions">
+      <span class="pct-zone-chip pct-mono">model: aurora-coder-v4</span>
+      <button class="pct-btn pct-btn--primary" type="button" data-toast="已应用 3 处建议修改">应用全部修改</button>
+      <button class="pct-btn" type="button" data-toast="已发起代码审查">提交审查</button>
+    </div>
+  </div>
+
+  <div class="pct-ai-grid">
+    <aside style="display:flex;flex-direction:column;gap:14px;">
+      <article class="pct-card pct-panel">
+        <div class="pct-panel-head"><h2 class="pct-panel-title">工作区文件</h2><span class="pct-badge pct-badge--accent">src/</span></div>
+        <div class="pct-tree" role="tree" aria-label="工作区文件树">
+          <div class="pct-tree-item" role="treeitem" aria-selected="false">▾ theme/</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-current="true"><span class="pct-tree-dot"></span>tokens.css</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-selected="false">effects.css</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-selected="false">runtime.ts</div>
+          <div class="pct-tree-item" role="treeitem" aria-selected="false">▾ components/</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-selected="false">CommandPalette.tsx</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-selected="false">Dock.tsx</div>
+        </div>
+      </article>
+      <article class="pct-card pct-panel">
+        <div class="pct-panel-head"><h2 class="pct-panel-title">会话上下文</h2></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="pct-chat-bubble pct-chat-bubble--me">为三项目设计统一极光玻璃氛围，要求不改变现有业务变量。</div>
+          <div class="pct-chat-bubble">已生成 <span class="pct-mono">--pct-*</span> 公共层与玻璃令牌；建议将持续动画限制在每页 ≤1 个 canvas。</div>
+        </div>
+      </article>
+    </aside>
+
+    <article class="pct-card pct-workbench pct-spotlight">
+      <div class="pct-workbench-bar">
+        <div class="pct-file-tabs" role="tablist" aria-label="打开的文件">
+          <button class="pct-file-tab" role="tab" type="button" aria-selected="true">tokens.css</button>
+          <button class="pct-file-tab" role="tab" type="button" aria-selected="false">effects.css</button>
+          <button class="pct-file-tab" role="tab" type="button" aria-selected="false">runtime.ts</button>
+        </div>
+        <span class="pct-badge pct-badge--warn">▲ 3 处建议</span>
+      </div>
+      <pre class="pct-code"><code><span class="c"><span class="ln">01</span>/* 公共层只加令牌，不覆写业务变量 */</span>
+<span class="k"><span class="ln">02</span>:root</span> {
+<span class="ln">03</span>  <span class="f">--pct-dur-ambient</span>: 28s;
+<span class="ln">04</span>  <span class="f">--pct-glow-strength</span>: 1;
+<span class="del"><span class="ln">05</span>  --pct-glass-blur: blur(30px) saturate(180%);</span>
+<span class="add"><span class="ln">05</span>  --pct-glass-blur: blur(18px) saturate(140%);</span>
+<span class="add"><span class="ln">06</span>  --pct-border-control: #64748B;</span>
+<span class="ln">07</span>}
+<span class="ln">08</span>
+<span class="k"><span class="ln">09</span>@media</span> (<span class="f">prefers-reduced-motion</span>: reduce) {
+<span class="ln">10</span>  <span class="f">:root</span>[data-pct-motion] {
+<span class="add"><span class="ln">11</span>    --pct-motion-effective: 0;</span>
+<span class="ln">12</span>  }
+<span class="ln">13</span>}
+<span class="ln">14</span>
+<span class="k"><span class="ln">15</span>export function</span> <span class="f">resolveMotion</span>(pref: Level): Level {
+<span class="ln">16</span>  <span class="k">if</span> (matchMedia(<span class="s">'(prefers-reduced-motion: reduce)'</span>).matches)
+<span class="ln">17</span>    <span class="k">return</span> <span class="s">'L0'</span>;
+<span class="ln">18</span>  <span class="k">return</span> pref;
+<span class="ln">19</span>} <span class="pct-stream-cursor" aria-hidden="true"></span></code></pre>
+      <div class="pct-workbench-bar" style="border-bottom:0;border-top:1px solid var(--pct-border-hairline);height:40px;">
+        <span id="pct-workbench-status" class="pct-mono pct-tertiary" style="font-size:11px">UTF-8 · CSS · Ln 19, Col 34</span>
+        <div style="display:flex;gap:8px;"><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-toast="已取消建议">拒绝</button><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-toast="已应用建议补丁">采纳建议</button></div>
+      </div>
+    </article>
+
+    <aside style="display:flex;flex-direction:column;gap:14px;">
+      <article class="pct-card pct-panel pct-spotlight">
+        <div class="pct-panel-head"><h2 class="pct-panel-title">模型参数</h2><span class="pct-badge pct-badge--accent">AUTO</span></div>
+        <div class="pct-inspector-group">
+          <div class="pct-field"><label for="pct-temp">Temperature <span class="pct-mono" data-out="pct-temp">0.20</span></label><input id="pct-temp" type="range" min="0" max="1" step="0.05" value="0.2"></div>
+          <div class="pct-field"><label for="pct-topp">Top-P <span class="pct-mono" data-out="pct-topp">0.95</span></label><input id="pct-topp" type="range" min="0.1" max="1" step="0.05" value="0.95"></div>
+          <div class="pct-field"><label for="pct-ctx">上下文窗口 <span class="pct-mono" data-out="pct-ctx">128k</span></label><input id="pct-ctx" type="range" min="8" max="256" step="8" value="128"></div>
+        </div>
+        <div class="pct-divider"></div>
+        <div class="pct-bar-meta"><span>上下文占用</span><strong>62%</strong></div>
+        <div class="pct-progress-glow" role="progressbar" aria-label="上下文占用" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" style="--pct-progress:62%"><div class="pct-progress-fill"></div></div>
+      </article>
+      <article class="pct-card pct-panel">
+        <div class="pct-panel-head"><h2 class="pct-panel-title">工具调用</h2><span class="pct-badge pct-badge--success">3 / 3</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="pct-toolcall"><span class="pct-status-dot"></span><span>read_file · tokens.css</span></div>
+          <div class="pct-toolcall"><span class="pct-status-dot"></span><span>diff_patch · 3 hunks</span></div>
+          <div class="pct-toolcall"><span class="pct-status-dot"></span><span>a11y_check · AA pass</span></div>
+        </div>
+      </article>
+    </aside>
+  </div>
+</div>
+</section>
+
+</main>
+
+<!-- 全局常驻控制条 -->
+<aside id="pct-dock" class="pct-dock pct-glass-strong" aria-label="主题控制条">
+  <div class="pct-dock-group"><span class="pct-dock-label">SCENE</span>
+    <button class="pct-dock-btn" type="button" data-set-scene="oa" aria-pressed="true">OA</button>
+    <button class="pct-dock-btn" type="button" data-set-scene="game" aria-pressed="false">GAME</button>
+    <button class="pct-dock-btn" type="button" data-set-scene="ai" aria-pressed="false">AI</button>
+  </div>
+  <span class="pct-dock-sep" aria-hidden="true"></span>
+  <div class="pct-dock-group"><span class="pct-dock-label">MODE</span>
+    <button class="pct-dock-btn" type="button" data-set-mode="dark" aria-pressed="true">暗</button>
+    <button class="pct-dock-btn" type="button" data-set-mode="light" aria-pressed="false">亮</button>
+  </div>
+  <span class="pct-dock-sep" aria-hidden="true"></span>
+  <div class="pct-dock-group">
+    <button id="pct-pause-btn" class="pct-dock-btn pct-dock-btn--icon" type="button" title="暂停 / 继续 A 层环境动效" aria-label="暂停环境动效" aria-pressed="false">⏸</button>
+    <span class="pct-dock-badge"><span class="pct-status-dot"></span>GLASS</span>
+  </div>
+</aside>
+
+<!-- 检查面板 -->
+<section id="pct-inspect" class="pct-inspect pct-glass-strong" aria-label="主题检查面板" aria-hidden="true">
+  <h3>主题运行检查</h3>
+  <p class="pct-tertiary" style="margin:0;font-size:11px">实时读取计算样式与运行状态</p>
+  <dl class="pct-kv" id="pct-inspect-kv"></dl>
+  <div class="pct-swatch-row" id="pct-inspect-swatches"></div>
+  <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="oa,dark,3">OA 暗</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="oa,light,3">OA 亮</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="game,dark,3">Game 暗</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="game,light,3">Game 亮</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="ai,dark,3">AI 暗</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="ai,light,3">AI 亮</button>
+  </div>
+</section>
+
+<!-- 命令面板（§7.8 完整契约） -->
+<div id="pct-command-scrim" class="pct-command-scrim" hidden>
+  <div id="pct-command" class="pct-command pct-glass-strong" role="dialog" aria-modal="true" aria-labelledby="pct-cmd-title">
+    <h2 id="pct-cmd-title" class="pct-sr-only">命令面板</h2>
+    <div class="pct-command-search">
+      <span aria-hidden="true">⌕</span>
+      <input id="pct-cmd-input" type="text" role="combobox" aria-expanded="false" aria-controls="pct-cmd-list" aria-activedescendant="" aria-autocomplete="list" aria-label="搜索页面、命令或设置" placeholder="搜索页面、命令或设置…" autocomplete="off" spellcheck="false">
+      <kbd class="pct-kbd">Esc</kbd>
+    </div>
+    <ul id="pct-cmd-list" class="pct-command-list" role="listbox" aria-label="命令结果"></ul>
+    <div class="pct-command-empty" id="pct-cmd-empty"></div>
+    <footer class="pct-command-footer">
+      <span><kbd class="pct-kbd">↑</kbd><kbd class="pct-kbd">↓</kbd> 选择</span>
+      <span><kbd class="pct-kbd">↵</kbd> 打开</span>
+      <span><kbd class="pct-kbd">Esc</kbd> 关闭</span>
+      <span id="pct-cmd-count" aria-live="polite" style="margin-left:auto"></span>
+    </footer>
+  </div>
+</div>
+
+<div id="pct-toasts" class="pct-toasts" aria-live="polite" aria-atomic="false"></div>
+<script src="./demo.js"></script>
+</body>
+</html>

@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, Suspense, lazy } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
-import { Layout, Menu, theme, Spin } from 'antd'
+import { Layout, Menu, Spin } from 'antd'
 import RouteErrorBoundary from './RouteErrorBoundary'
 import NotFound from './pages/NotFound'
 import { UrlStateProvider } from './components/UrlStateProvider'
+import { isPctEmbedded } from './theme/pctTheme'
 import {
   DashboardOutlined,
   DatabaseOutlined,
@@ -96,30 +97,24 @@ function AppLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  const {
-    token: { colorBgContainer, borderRadiusLG },
-  } = theme.useToken()
+  const embedded = isPctEmbedded()
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={(value) => setCollapsed(value)}>
-        <div
-          style={{
-            height: 32,
-            margin: 16,
-            background: 'rgba(255, 255, 255, 0.2)',
-            borderRadius: 6,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'white',
-            fontWeight: 'bold',
-          }}
-        >
-          {collapsed ? 'AI' : 'AI 数据平台'}
+    <Layout className="pct-aug-layout">
+      <Sider
+        width={240}
+        collapsedWidth={64}
+        theme="light"
+        collapsible
+        collapsed={collapsed}
+        onCollapse={(value) => setCollapsed(value)}
+        inert={!embedded}
+      >
+        <div className="pct-aug-brand pct-glow-border">
+          <span className="pct-grad-text">{collapsed ? 'AI' : 'AI 数据平台'}</span>
         </div>
         <Menu
-          theme="dark"
+          theme="light"
           mode="inline"
           selectedKeys={[location.pathname]}
           items={menuItems}
@@ -127,30 +122,18 @@ function AppLayout() {
         />
       </Sider>
       <Layout>
-        <Header
-          style={{
-            padding: '0 16px',
-            background: colorBgContainer,
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <h2 style={{ margin: 0 }}>企业级 AI 训练数据平台</h2>
+        <Header className="pct-aug-header" inert={!embedded}>
+          <h2 className="pct-aug-header-title">
+            <span className="pct-grad-text">企业级 AI 训练数据平台</span>
+          </h2>
         </Header>
-        <Content style={{ margin: 24 }}>
-          <div
-            style={{
-              padding: 24,
-              minHeight: 360,
-              background: colorBgContainer,
-              borderRadius: borderRadiusLG,
-            }}
-          >
+        <Content className="pct-aug-content">
+          <div className="pct-aug-content-panel pct-card pct-reveal pct-glow-border">
             <Suspense
               fallback={
                 // P4（t121）：加载态给屏幕阅读器一个可播报的状态，而不是只有转圈图形。
                 <div role="status" aria-live="polite" aria-label="页面加载中">
-                  <Spin style={{ display: 'block', margin: '40px auto' }} />
+                  <Spin className="pct-aug-spin" />
                 </div>
               }
             >

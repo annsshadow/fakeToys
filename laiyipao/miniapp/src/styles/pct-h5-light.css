@@ -1,0 +1,88 @@
+/* Copyright (C) 2026 annsshadow */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/**
+ * laiyipao miniapp H5 亮色映射层（仅 :root[data-pct-theme="light"] 生效）。
+ * 暗色仍由 src/styles/tokens.css 唯一真源承载；本文件不引入 PC 专属玻璃层、
+ * 不写硬编码色值、不触碰 tokens.css 版本与文本四阶对比度，全部引用共享 --pct-*。
+ */
+:root[data-pct-theme="light"] {
+  --bg: var(--pct-bg-base);
+  --panel: var(--pct-surface);
+  --panel-2: var(--pct-bg-subtle);
+  --panel-3: var(--pct-bg-elevated);
+  --border: var(--pct-border-strong);
+  --border-soft: var(--pct-border-hairline);
+  --shadow-1: var(--pct-shadow-1);
+  --shadow-2: var(--pct-shadow-2);
+
+  --text: var(--pct-text-primary);
+  --text-2: var(--pct-text-secondary);
+  --muted: var(--pct-text-tertiary);
+  --dim: var(--pct-text-tertiary);
+
+  --accent: var(--pct-accent-fill);
+  --accent-2: var(--pct-accent-2);
+  --accent-grad: linear-gradient(135deg, var(--pct-accent-fill), var(--pct-accent-2));
+  --accent-soft: var(--pct-accent-soft);
+  --accent-ink: var(--pct-accent-ink);
+  --ok: var(--pct-success);
+  --warn: var(--pct-warning-fill);
+  --bad: var(--pct-danger);
+
+  --fire: var(--pct-element-fire);
+  --ice: var(--pct-element-ice);
+  --lightning: var(--pct-element-lightning);
+  --corrosion: var(--pct-element-corrosion);
+  --kinetic: var(--pct-element-kinetic);
+  --fire-ink: var(--pct-element-fire);
+  --ice-ink: var(--pct-element-ice);
+  --lightning-ink: var(--pct-element-lightning);
+  --corrosion-ink: var(--pct-element-corrosion);
+  --kinetic-ink: var(--pct-element-kinetic);
+  --fire-soft: var(--pct-accent-soft);
+  --ice-soft: var(--pct-info-soft);
+  --lightning-soft: var(--pct-warning-soft);
+  --corrosion-soft: var(--pct-success-soft);
+  --kinetic-soft: var(--pct-accent-soft);
+  --neutral-soft: var(--pct-skeleton-base);
+
+  --glass-bg: var(--pct-surface);
+  --glass-border: var(--pct-border-hairline);
+  --glass-blur: none;
+  --glass-text-muted: var(--pct-text-secondary);
+  --glass-text-dim: var(--pct-text-tertiary);
+  --rank-gold: var(--pct-spectrum-amber);
+  --rank-silver: var(--pct-rarity-common);
+  --rank-bronze: var(--pct-element-fire);
+  --rare: var(--pct-rarity-rare);
+  --epic: var(--pct-rarity-epic);
+  --legendary: var(--pct-rarity-legendary);
+  --rare-soft: var(--pct-info-soft);
+  --epic-soft: var(--pct-accent-soft);
+  --legendary-soft: var(--pct-warning-soft);
+  --ai-accent: var(--pct-spectrum-violet);
+  --ai-ink: var(--pct-spectrum-violet);
+  --ai-halo: var(--pct-accent-soft);
+  --ai-glow: none;
+  --progress-track: var(--pct-skeleton-base);
+  --polish-glow: none;
+  --polish-glow-gold: none;
+  --polish-sheen: var(--pct-shimmer-shine);
+}
+
+/* 返回主壳入口：仅 H5 薄适配器注入的 DOM，使用共享语义色，不参与小程序端 */
+:root[data-pct-theme] .pct-return-shell {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 2000;
+  padding: 6px 12px;
+  border: 1px solid var(--pct-border-strong);
+  border-radius: var(--pct-radius-full, 9999px);
+  background: var(--pct-surface-solid, var(--panel));
+  color: var(--pct-text-primary, var(--text));
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+  text-decoration: none;
+}

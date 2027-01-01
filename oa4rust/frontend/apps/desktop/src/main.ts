@@ -8,6 +8,8 @@ import { createPinia } from 'pinia'
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import { installFormErrorA11y } from './utils/formErrorA11y'
+import { installDesktopPctShell } from './adapters/pctShell'
+import { installDesktopPctFx } from './adapters/pctFx'
 import { installGlobalSearchShortcut } from './utils/globalSearchShortcut'
 import { installLabelA11y } from './utils/labelA11y'
 import { installLoadingA11y } from './utils/loadingA11y'
@@ -23,8 +25,11 @@ import '@oa4rust/ui'
 import AppShell from '@oa4rust/ui/components/AppShell.vue'
 import LoginScreen from '@oa4rust/ui/components/LoginScreen.vue'
 import OAuthCallback from '@oa4rust/ui/views/OAuthCallback.vue'
+import NotFoundView from './views/NotFoundView.vue'
 // 统一设计系统：Tailwind v4 令牌 + 语义色 + Inter；必须在组件样式之前加载。
 import './styles/o2-design.css'
+// 统一 GLASS 公共层：反向别名读取 o2 既有令牌，必须位于 o2-design.css 之后。
+import './styles/pct-bridge.css'
 
 // 测试服子路径部署：API / WS 走独立前缀，由 nginx 反代到后端服务。
 // 前端代码里的 API 与 WS 路径字面量保持不变，只在入口统一注入前缀。
@@ -252,11 +257,23 @@ const router = createRouter({
       component: OAuthCallback,
       meta: { requiresAuth: false },
     },
+    {
+      path: '/404',
+      name: 'NotFound',
+      component: NotFoundView,
+      meta: { requiresAuth: false, title: '页面未找到' },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/login' },
   ],
 })
 
 router.beforeEach(async (to) => {
+  // 未知路径由 catch-all 兜到 /login 时重定向到真实 404 页，而非静默跳登录；
+  // 保留 catch-all 字面量以兼容既有路由表契约与登录守卫。
+  const fromCatchAll = to.redirectedFrom?.matched?.some((record) => record.path === '/:pathMatch(.*)*')
+  if (to.name === 'Login' && fromCatchAll) {
+    return { name: 'NotFound', query: { from: to.redirectedFrom?.fullPath ?? to.fullPath } }
+  }
   if (to.meta.requiresAuth !== false) {
     const session = useSession()
     await session.init()
@@ -300,6 +317,8 @@ const queryClient = new QueryClient({
 
 const themeProvider = createThemeProvider()
 themeProvider.init()
+installDesktopPctShell(themeProvider, router)
+installDesktopPctFx()
 
 const app = createApp({ render: () => h(RouterView) })
 // 全局兜底：未捕获渲染/Promise 错误进 console 与用户可见 toast，不静默吞。

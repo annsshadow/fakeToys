@@ -18,11 +18,15 @@ export default defineConfig({
       '@oa4rust/sdk': resolve(import.meta.dirname, '../../packages/sdk/src'),
       '@oa4rust/ui': resolve(import.meta.dirname, '../../packages/ui/src'),
       '@oa4rust/locales': resolve(import.meta.dirname, '../../packages/locales/src'),
+      // 五端共享 GLASS 公共层（不新增 package.json 依赖与 lockfile 变更）。
+      '@shared-pc/theme': resolve(import.meta.dirname, '../../../../packages/shared-pc-theme'),
     },
   },
   server: {
     port: 5173,
     host: true,
+    // 允许 Vite dev server 读取仓库根的共享主题包。
+    fs: { allow: [resolve(import.meta.dirname, '../../../../')] },
     // Inject Content-Security-Policy-Report-Only header for safe debugging.
     // When ready to enforce, switch to 'Content-Security-Policy' and tighten.
     headers: {

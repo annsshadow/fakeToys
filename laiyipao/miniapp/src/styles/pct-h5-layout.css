@@ -1,0 +1,110 @@
+/* Copyright (C) 2026 annsshadow */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/*
+ * s1 §2.2 / §4.2 / §5.1：H5 内部布局、密度与错误态统一（仅 H5 编译产物引入，
+ * 不改 src/uni.scss、common.css 与小程序端；不新增业务令牌，全部消费既有 --pct-*）。
+ * 仅几何与实底，不引入 L0–L3 或降级 UI。
+ */
+page {
+  background: var(--pct-bg-base);
+  color: var(--pct-text-primary);
+}
+
+/* 桌面视口不拉伸：480px 居中列，手机视口自然铺满（§4.2） */
+.page-root {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.pad {
+  padding: 24px 16px 32px;
+}
+
+/* 卡片与标题统一密度（§2.2 卡片 padding 16px、圆角 16px、实底） */
+.card,
+.pct-card {
+  padding: var(--pct-space-4);
+  margin-bottom: var(--pct-space-3);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  background: var(--pct-surface-solid);
+}
+
+.card-title {
+  font-size: var(--pct-fs-md);
+  margin-bottom: var(--pct-space-3);
+}
+
+/* 表单与交互控件：触控目标 ≥44px，圆角 8px（§4.2） */
+.inp,
+.search-inp,
+.pct-input,
+input,
+textarea {
+  min-height: 44px;
+  border-radius: var(--pct-radius-sm);
+  border-color: var(--pct-border-control);
+  background: var(--pct-surface-solid);
+  color: var(--pct-text-primary);
+  font-size: var(--pct-fs-sm);
+}
+
+.btn,
+.pct-btn,
+.tab,
+.chip,
+.pct-pill {
+  min-height: 44px;
+  border-radius: var(--pct-radius-sm);
+}
+
+/* 内容栅格与块间距（§2.2 gap 16px / 大区块 24px） */
+.pct-h5-head,
+.pct-h5-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pct-space-3);
+}
+
+.pct-h5-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--pct-space-3);
+}
+
+.pct-h5-section {
+  margin-bottom: var(--pct-space-6);
+}
+
+/* 统一错误态密度（§5.1：H5 内边距 20px、按钮 44px） */
+.pct-h5-error {
+  width: min(520px, 100%);
+  margin: 0 auto;
+  padding: 20px;
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  background: var(--pct-surface-solid);
+}
+
+.pct-h5-error .load-error-retry {
+  min-height: 44px;
+}
+
+/* §3.2：嵌入态隐藏主壳已提供的「返回主壳」入口；独立态保留 */
+:root[data-pct-embedded="true"] .pct-return-shell {
+  display: none;
+}
+
+.pct-return-shell {
+  min-height: 44px;
+  border-radius: var(--pct-radius-sm);
+}
+
+/* 独立态放在右下角，避免 fixed 右上角与玩家资源栏重叠（嵌入态由上方规则隐藏） */
+:root[data-pct-embedded="false"] .pct-return-shell {
+  top: auto;
+  bottom: 16px;
+  right: 16px;
+}
