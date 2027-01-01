@@ -14,6 +14,7 @@ export default defineConfig({
     alias: {
       '@': resolve(__dirname, 'src'),
       '@oa4rust/sdk': resolve(__dirname, '../frontend/packages/sdk/src'),
+      '@shared-pc/theme': resolve(__dirname, '../../packages/shared-pc-theme'),
     },
   },
   test: {

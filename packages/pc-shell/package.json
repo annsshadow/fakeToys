@@ -1,0 +1,17 @@
+{
+  "name": "@shared-pc/shell",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "单一入口统一 GLASS PC 主壳（同源子应用挂载、全局命令面板、postMessage 主题同步）",
+  "scripts": {
+    "dev": "node server.mjs --dev",
+    "preview": "node server.mjs --preview",
+    "start:all": "node scripts/start-all.mjs",
+    "check": "node scripts/check-shell.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

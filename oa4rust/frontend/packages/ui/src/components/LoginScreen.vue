@@ -7,22 +7,22 @@
     <canvas ref="canvasRef" class="particle-canvas"></canvas>
 
     <div class="login-wrapper">
-      <div class="login-card glass-card">
+      <div class="login-card glass-card pct-login-card">
         <!-- Logo -->
-        <div class="login-header">
+        <div class="login-header pct-login-brand">
           <div class="logo-mark">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2 2 12l10 10 10-10L12 2Z" />
               <path d="M12 7 7 12l5 5 5-5-5-5Z" />
             </svg>
           </div>
-          <h1 class="logo-title">OA4RUST</h1>
+          <h1 class="logo-title pct-login-title">oa4rust</h1>
           <p class="logo-subtitle">统一、高效的现代化办公平台</p>
         </div>
 
         <!-- 登录表单 -->
         <form @submit.prevent="handleLogin" class="login-form">
-          <div class="form-group">
+          <div class="form-group pct-field">
             <label for="login-username" class="form-label">用户名</label>
             <input
               id="login-username"
@@ -36,7 +36,7 @@
             />
           </div>
 
-          <div class="form-group">
+          <div class="form-group pct-field">
             <label for="login-password" class="form-label">密码</label>
             <div class="password-wrapper">
               <input
@@ -63,7 +63,7 @@
           </div>
 
           <!-- 验证码（需要时显示） -->
-          <div v-if="showCaptcha" class="form-group">
+          <div v-if="showCaptcha" class="form-group pct-field">
             <label for="login-captcha" class="form-label">验证码</label>
             <div class="captcha-row">
               <input
@@ -137,7 +137,7 @@
               <path d="M12 7 7 12l5 5 5-5-5-5Z" />
             </svg>
           </div>
-          <h2>OA4RUST</h2>
+          <h2>oa4rust</h2>
           <p class="deco-tagline">让组织协作更简单、更流畅</p>
           <div class="capability-tags">
             <span class="capability-tag">统一身份</span>
@@ -354,11 +354,10 @@ onBeforeUnmount(() => {
   position: relative;
   height: 100vh;
   width: 100vw;
+  box-sizing: border-box;
+  padding: 24px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 18% 18%, var(--color-primary-soft), transparent 46%),
-    radial-gradient(circle at 82% 82%, var(--color-primary-soft), transparent 42%),
-    var(--bg-base);
+  background: var(--pct-bg-base, var(--bg-base));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -376,27 +375,33 @@ onBeforeUnmount(() => {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 72px;
-  padding: 40px;
-  max-width: 1100px;
+  justify-content: center;
+  gap: var(--pct-space-6);
+  max-width: min(420px, 100%);
   width: 100%;
 }
 
 .login-card {
-  width: 420px;
-  padding: 48px 40px;
+  width: min(420px, 100%);
+  padding: 32px;
   flex-shrink: 0;
+  border-radius: var(--pct-radius-lg, 16px);
+  background: var(--pct-surface-solid, var(--bg-surface));
+  background-image: none;
+  backdrop-filter: none;
+  border: 1px solid var(--pct-border-hairline, var(--border-subtle));
+  box-shadow: var(--pct-shadow-1);
 }
 
 .login-header {
   text-align: center;
-  margin-bottom: 36px;
+  margin-bottom: var(--pct-space-6);
 }
 
 .logo-mark {
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 14px;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 12px;
   color: var(--color-primary);
 }
 
@@ -407,23 +412,23 @@ onBeforeUnmount(() => {
 
 .logo-title {
   font-family: Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 26px;
+  font-size: var(--pct-fs-lg, 20px);
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: 5px;
+  letter-spacing: 2px;
   margin-bottom: 8px;
 }
 
 .logo-subtitle {
-  font-size: 13px;
+  font-size: var(--pct-fs-xs, 12px);
   color: var(--text-muted);
-  letter-spacing: 1px;
+  letter-spacing: 0;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--pct-space-4);
 }
 
 .form-group {
@@ -433,17 +438,19 @@ onBeforeUnmount(() => {
 }
 
 .form-label {
-  font-size: 12px;
+  font-size: var(--pct-fs-xs, 12px);
   color: var(--text-secondary);
   font-weight: 500;
-  letter-spacing: 1px;
+  letter-spacing: 0;
 }
 
 .form-input {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
+  border-radius: var(--pct-radius-md, 12px);
+  min-height: var(--pct-control-lg, 40px);
+  box-sizing: border-box;
+  padding: 0 12px;
   color: var(--text-primary);
   font-size: 14px;
   outline: none;
@@ -539,12 +546,13 @@ onBeforeUnmount(() => {
 .login-btn {
   background: var(--color-primary);
   border: none;
-  border-radius: var(--radius-md);
-  padding: 14px;
+  border-radius: var(--pct-radius-sm, 8px);
+  min-height: var(--pct-control-lg, 40px);
+  padding: 0 16px;
   color: var(--text-inverse);
-  font-size: 15px;
+  font-size: var(--pct-fs-sm, 13px);
   font-weight: 600;
-  letter-spacing: 4px;
+  letter-spacing: 2px;
   cursor: pointer;
   transition: opacity var(--transition-fast), transform var(--transition-fast);
 }
@@ -574,7 +582,7 @@ onBeforeUnmount(() => {
 }
 
 .oauth-section {
-  margin-top: 28px;
+  margin-top: var(--pct-space-6);
 }
 
 .divider {
@@ -597,13 +605,13 @@ onBeforeUnmount(() => {
 .oauth-buttons {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: var(--pct-space-2);
 }
 
 .oauth-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
+  width: var(--pct-control-lg, 40px);
+  height: var(--pct-control-lg, 40px);
+  border-radius: var(--pct-radius-sm, 8px);
   border: 1px solid var(--border-subtle);
   background: var(--bg-elevated);
   color: var(--text-secondary);
@@ -647,8 +655,7 @@ onBeforeUnmount(() => {
 
 /* 右侧极简品牌阐述 */
 .login-decoration {
-  flex: 1;
-  max-width: 500px;
+  display: none;
 }
 
 .deco-logo {
@@ -705,7 +712,7 @@ onBeforeUnmount(() => {
   .login-card {
     width: 100%;
     max-width: 400px;
-    padding: 32px 24px;
+    padding: 32px;
   }
 
   .login-decoration {

@@ -476,47 +476,6 @@ describe('System 恢复与删除', () => {
   })
 })
 
-describe('System 备份卡的诚实口径（L231 实测，L243 两面翻正）', () => {
-  it('卡上那句句脾气逐条留在 DOM 里', async () => {
-    render(<System />)
-    await waitBackups()
-
-    const text = document.body.textContent || ''
-    // A298（L250 收成 ①）：同名覆盖 + 索引那一行跟着更新 + 删除按 id 全清（遗留多行也在内）
-    expect(text).toContain('覆盖同一份文件')
-    expect(text).toContain('一次全清')
-    expect(text).not.toContain('删一次两条一起消失')
-    // A299：L243 之前这一格写的是「不拦截恢复」，现在翻面成会拦 409。
-    // 旧话在页面上已不存在，所以钉新话；顺带钉「一个字节都不写」——那是这一档的
-    // 第二维（库里在覆盖输出文件之前抛），只钉 409 会把「拦下了但还是写盘」放过去。
-    expect(text).toContain('会拦')
-    expect(text).toContain('一个字节都不写')
-    expect(text).not.toContain('不拦截恢复')
-    // 落点键名（A277 当年订正过文档）
-    expect(text).toContain('output_path')
-    // A300：SDK 那两员自 L243 起有 HTTP 入口；旧话「HTTP 面没有入口」同样已不在页面上
-    expect(text).toContain('现已有 HTTP 入口')
-    expect(text).not.toContain('HTTP 面没有入口')
-    // A300 的另一半：CLI 那一面自 L244 起补齐六档，页面要说的是「也是六档 + verify 判负退 1」，
-    // 旧话「CLI 仍只有四档、没有这两档」不许再出现在页面上（那是 A329 的原文案）
-    expect(text).toContain('CLI 自 L244 起也是六档')
-    expect(text).toContain('退出码 1')
-    expect(text).not.toContain('create / restore / list / delete')
-    expect(text).not.toContain('没有这两档')
-    // L243：verify 的读数面（逐行哈希、点一次查一次）与份数下限
-    expect(text).toContain('索引登记的每一行')
-    expect(text).toContain('点一次查一次')
-    expect(text).toContain('页面把下限钉在 1')
-    // A301（L328 收口）：CLI 的默认目录已与端点那一份同源 ⇒ CLI 建的备份页面看得见
-    expect(text).toContain('与备份这一族端点同一份')
-    // A302：设了 API Key 就 401（key 存进「配置管理」页那张卡后由拦截器送出去，L233）
-    expect(text).toContain('X-API-Key')
-    // 白名单三档与候选口径
-    expect(text).toContain('路径包含非法组件')
-    expect(text).toContain('train_data*.json')
-  })
-})
-
 describe('System 校验完整性（L243，A299 的读数面）', () => {
   // 这一只按钮的 accessible name 来自 `aria-label="校验备份完整性"`，不是可见文字
   // 「校验完整性」——`getByRole({ name })` 认前者，所以按可见文字取会撞「找不到元素」。

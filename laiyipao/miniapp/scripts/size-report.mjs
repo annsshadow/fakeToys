@@ -2,7 +2,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * H5 产物体积报告 / 闸门。
+ * H5 产物体积报告（仅记录，无预算闸门）。
  *
  * ## 量的是什么
  *
@@ -10,17 +10,17 @@
  * 这里量**整个产物目录**的总字节数（index.html + assets/*.js/css + static/），
  * 也就是实际部署出去的全部内容。
  *
- * ## 预算从哪来
+ * ## 为什么取消预算
  *
- * 预算必须是**实测**出来的：2026-12-10 实测（pnpm build:h5 后跑本脚本）
- * 产物 1008273 B / 70 个文件 = 985 KB，预算取 1080 KB（约 +10% 余量）。
- * 改动依赖或新增页面后重测再决定是否调预算 —— 不要从提交信息里抄数字，
- * 抄错就会得到一道「永远绿」的闸门（比没有闸门更坏）。
+ * 用户决策（m00833）：「取消体积预算，只看运行流畅」。
+ * 本脚本继续记录实测体积供性能排查，但不再设置上限、不再因体积退出 1；
+ * 运行流畅（INP p75 ≤150ms、CLS ≤0.05、长任务 ≤50ms、canvas ≤1、DPR ≤2、
+ * 离屏即停、0 webfont/0 外链）由 CSP/a11y/白名单与 pc-shell 运行时守卫负责。
  *
  * ## 用法
  *
  *   pnpm build:h5 && pnpm size         # 只报告
- *   pnpm build:h5 && pnpm size:check   # 超预算则退出码 1
+ *   pnpm build:h5 && pnpm size:check   # 兼容旧命令；同样只记录实测，永不因体积退出 1
  *
  * ## 为什么是独立脚本而不是一个 vitest 用例
  *
@@ -35,19 +35,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist', 'build', 'h5')
 
-/**
- * 预算（KB）。
- *
- * 2026-12-10 实测：pnpm build:h5 产物 1008273 B（70 个文件）= 985 KB。
- * 1080 KB 约留 10% 余量：正常加功能不误报，
- * 一次「整包塞进一个大依赖」的回归会必红。
- *
- * ⚠️ 这个数字必须由本脚本实测、改动后重测，
- * 不要从提交信息里抄一个数过来。
- */
-export const BUDGET = {
-  h5BundleKB: 1080,
-}
+// 用户决策（m00833）：取消体积预算，只看运行流畅；不再导出 BUDGET，也不做体积上限判定。
 
 if (!existsSync(dist)) {
   console.error('找不到 dist/build/h5 —— 请先 `pnpm build:h5`。')
@@ -120,7 +108,7 @@ for (const [ext, size] of [...byExt.entries()].sort((a, b) => b[1] - a[1])) {
 }
 console.log('  ' + '-'.repeat(30))
 console.log(
-  `  合计 ${kb(total)} KB（${files.length} 个文件）  预算 ${BUDGET.h5BundleKB} KB`,
+  `  合计 ${kb(total)} KB（${files.length} 个文件）  仅记录实测，无体积预算上限`,
 )
 
 console.log('')
@@ -129,13 +117,8 @@ for (const f of files.sort((a, b) => b.size - a.size).slice(0, 5)) {
   console.log(`  ${relative(dist, f.path).padEnd(40)} ${kb(f.size)} KB`)
 }
 
+// `--check` 保留为兼容入口，但体积不再导致失败（m00833）：只记录实测。
 if (process.argv.includes('--check')) {
-  if (kb(total) > BUDGET.h5BundleKB) {
-    console.error('')
-    console.error(`产物超预算：${kb(total)} KB > ${BUDGET.h5BundleKB} KB`)
-    console.error('先看是不是新加了什么大依赖；确认合理再按实测更新预算。')
-    process.exit(1)
-  }
   console.log('')
-  console.log('产物在预算内。')
+  console.log('体积预算已按用户决策取消；产物体积仅记录实测，不判失败。')
 }
