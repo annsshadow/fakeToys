@@ -7180,9 +7180,9 @@
       "version": "0.1.0"
     },
     {
-      "bom-ref": "npm/root:dsh-1df2d021-06da",
+      "bom-ref": "npm/root:fakeToys",
       "type": "application",
-      "name": "dsh-1df2d021-06da",
+      "name": "fakeToys",
       "version": "0.0.0"
     },
     {
