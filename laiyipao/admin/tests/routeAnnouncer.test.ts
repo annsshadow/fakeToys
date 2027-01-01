@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 /**
- * WCAG 2.4.3 / 4.1.3：运营后台 SPA 路由切换后须播报新页面并迁移焦点。
+ * WCAG 2.4.3 / 4.1.3：管理后台 SPA 路由切换后须播报新页面并迁移焦点。
  * 此前 afterEach 只同步 document.title，键盘焦点仍停在侧栏导航项，
  * 读屏器不会播报「已切换页面」。本测试钉住播报 live region 与焦点迁移。
  */
@@ -15,7 +15,7 @@ function resetDom() {
 
 afterEach(resetDom)
 
-describe('运营后台路由导航播报与焦点迁移（第85轮）', () => {
+describe('管理后台路由导航播报与焦点迁移（第85轮）', () => {
   it('播报写入 role=status / aria-live=polite 的 sr-only 区域', () => {
     const a = createRouteAnnouncer(document)
     a.announce({ meta: { title: '用户管理' } } as never)

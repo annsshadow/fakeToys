@@ -42,7 +42,7 @@
 # oa4rust / augmentor / admin / server 的更新全部关掉 —— 一个没人要求的副作用。
 #
 # 目录按 lockfile 判定（没有 lockfile 的目录不是真正的依赖树）：
-#   npm   · 仓库根 · augmentor/web · auto-checkin · laiyipao/admin
+#   npm   · 仓库根 · augmentor/web · laiyipao/admin
 #         · laiyipao/miniapp · oa4rust（含 pnpm workspace 的子包）
 #   pip   · augmentor · llm-lab
 #   gomod · laiyipao/server · docs/site（文档站的 Hugo module，见 go.mod）
@@ -147,7 +147,6 @@ updates:
   - package-ecosystem: "npm"
     directories:
       - "/"
-      - "/auto-checkin"
       - "/laiyipao/admin"
     schedule:
       interval: "weekly"

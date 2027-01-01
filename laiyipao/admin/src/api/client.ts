@@ -131,7 +131,7 @@ function handleUnauthorized(): void {
  * 2026-10-21（P2-5）：玩家向的文档站（`/wiki`）会拉一个**管理员**端点
  * （`/admin/dashboard`）来做「实战分布」。匿名访客拿到 401 →
  * `handleUnauthorized()` 把 `location.hash` 改成 `#/admin/login`
- * —— 一个公开页面把访客踢去了运营后台。
+ * —— 一个公开页面把访客踢去了管理后台。
  *
  * `soft: true` 时：401 **不**跳转、**不**清令牌（那是「有效登录被误清」，
  * 比不跳转更糟），但仍然抛错，让调用方自己决定怎么显示。

@@ -269,7 +269,7 @@ export const fetchAdminBattleEfficiency = getBattleEfficiency
  *
  * 2026-10-21（P2-5）：玩家向的文档站用这个版本。
  * 匿名访客拿到 401 时，页面照常显示 —— 之前那次 401 会把
- * `location.hash` 改成 `#/admin/login`，把访客踢去了运营后台。
+ * `location.hash` 改成 `#/admin/login`，把访客踢去了管理后台。
  */
 export function fetchDashboardSoft() {
   return api.get<Dashboard>('/admin/dashboard', { soft: true })

@@ -29,23 +29,25 @@ interface State {
 function ErrorFallback({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const navigate = useNavigate()
   return (
-    <Result
-      status="error"
-      title="页面加载失败"
-      subTitle="页面渲染或资源加载时发生错误。重试会整页刷新；仍失败请检查网络或稍后再试。"
-      extra={
-        <Space>
-          <Button type="primary" onClick={onRetry}>
-            重试
-          </Button>
-          <Button onClick={() => navigate('/')}>返回首页</Button>
-        </Space>
-      }
-    >
-      <Typography.Paragraph type="secondary" data-testid="route-error-detail">
-        {error.message}
-      </Typography.Paragraph>
-    </Result>
+    <div className="pct-error-state" role="alert">
+      <Result
+        status="error"
+        title="页面加载失败"
+        subTitle="页面渲染或资源加载时发生错误。重试会整页刷新；仍失败请检查网络或稍后再试。"
+        extra={
+          <Space>
+            <Button type="primary" aria-label="重试" onClick={onRetry}>
+              重试
+            </Button>
+            <Button onClick={() => navigate('/')}>返回首页</Button>
+          </Space>
+        }
+      >
+        <Typography.Paragraph type="secondary" data-testid="route-error-detail">
+          {error.message}
+        </Typography.Paragraph>
+      </Result>
+    </div>
   )
 }
 

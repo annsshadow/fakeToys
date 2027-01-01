@@ -57,11 +57,11 @@
         </div>
 
         <div v-if="activeSection==='about'" class="s-panel about-panel">
-          <h2>关于 OA4Rust</h2>
+          <h2>关于 oa4rust</h2>
           <div class="about-info">
             <div class="logo-box">◆</div>
             <div class="ai-text">
-              <div class="ai-name">OA4Rust</div>
+              <div class="ai-name">oa4rust</div>
               <div class="ai-version">版本 0.1.0</div>
               <div class="ai-desc">基于 Rust + Axum + SeaORM 构建的企业级 OA 平台前端</div>
               <div class="ai-tech">Vue 3.5 · TypeScript · Vite 5 · Naive UI · TanStack Query</div>
@@ -92,7 +92,7 @@ const sections = [
 const activeSectionLabel = computed(() => sections.find((item) => item.id === activeSection.value)?.label ?? '')
 
 const cfg = ref({
-  systemName: 'OA4Rust',
+  systemName: 'oa4rust',
   logoUrl: '',
   timezone: 'Asia/Shanghai',
   locale: 'zh-cn',
