@@ -31,8 +31,10 @@ detail 逐字「缺少或无效的 X-API-Key」；错值 ⇒ 同样 **401**；�
    一条写操作，都会红 —— 那一格正是「页面上有多少动作会被鉴权掐死」的真值。
 2. **通道形状**（`TestTheChannelShape`）：头名的带引号字面量在前端**只有一处**
    （`api.ts` 的 `API_KEY_HEADER`），拦截器用它；写操作口令只保存在前端**当前标签页内存，
-   不落 localStorage**，空值等于清内存而不是存空串，前端源码里也不该再出现
-   `localStorage.getItem/setItem/removeItem`。第二处头名字面量就等于第二条各自为政的通道
+   不落 localStorage**，空值等于清内存而不是存空串。前端源码不得用
+   `localStorage.getItem/setItem/removeItem` 存取 key；唯一豁免是 GLASS 主题初始化
+   `theme/pctTheme.ts` 只读主题偏好 `getItem('pct-theme')`（不写回、不涉及 key）。
+   第二处头名字面量就等于第二条各自为政的通道
    （两处送法不一致时，一处配置清不掉另一处）。
 3. **口径**（`TestTheHonestProse`）：页面与文档不许再说「前端没有送这个头的通道」——
    那句在 L233 之后是假话，而假话比没有话更糟。
@@ -284,10 +286,23 @@ class TestTheChannelShape:
             f"空输入必须清空内存 key，否则「留空即不送头」变成「送一个空头」：{body}")
         reads = code.split("export const getApiKey", 1)[1].split("\n}", 1)[0]
         assert "localStorage" not in reads, "getApiKey 不得再从 localStorage 读 key"
+        def is_theme_preference_read_only(path):
+            """GLASS 主题初始化只允许读 `pct-theme` 偏好，不得写回或存取其它键。"""
+            if path.relative_to(SRC).as_posix() != "theme/pctTheme.ts":
+                return False
+            text = strip_comments(path.read_text(encoding="utf-8"))
+            calls = re.findall(
+                r"localStorage\.(get|set|remove)Item\s*\(\s*(['\"])(.*?)\2\s*\)", text)
+            mentions = re.findall(r"localStorage\.(?:get|set|remove)Item\b", text)
+            return (bool(calls) and len(calls) == len(mentions)
+                    and all(op == "get" and key == "pct-theme"
+                            for op, _quote, key in calls))
         others = [p.relative_to(SRC).as_posix() for p in _corpus()
                   if re.search(r"localStorage\.(?:get|set|remove)Item",
-                               strip_comments(p.read_text(encoding="utf-8")))]
-        assert not others, f"前端任何地方都不许用 localStorage 存取 key：{others}"
+                               strip_comments(p.read_text(encoding="utf-8")))
+                  and not is_theme_preference_read_only(p)]
+        assert not others, (
+            f"前端除 theme/pctTheme.ts 只读主题偏好外，不许用 localStorage 存取 key：{others}")
 
     @needs_web_src
     def test_the_settings_page_is_the_one_input(self):

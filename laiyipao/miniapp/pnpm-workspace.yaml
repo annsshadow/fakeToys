@@ -3,6 +3,10 @@ allowBuilds:
   core-js-pure: true
   esbuild: true
   vue-demi: true
+minimumReleaseAgeExclude:
+  - '@isaacs/nonrecursive-glob-match@1.1.15'
+  - glob@15.0.21
+  - minimatch@11.0.33
 # pnpm 11 起 onlyBuiltDependencies 从 package.json 的 pnpm 字段迁移到本文件。
 # esbuild / vue-demi / core-js 的 postinstall 必须执行，否则 vite 无法启动。
 # pnpm 11.25 以 allowBuilds（每包布尔审批）决定 build 脚本是否执行；
@@ -53,7 +57,8 @@ overrides:
   # 跨大版本，已用 vitest 全量（1045 passed）验过 jsdom 没被打坏。
   # 2026-12-10（t77）：8.21.0 命中无界自动 pong 响应的内存耗尽 DoS
   # （GHSA-37g9-w4hg-h9qr / CVE-2026-140009），补丁线 8.23.0。
-  "ws": 8.23.0
+  # 2027-01-01：8.23.0 再命中新公告，补丁线升到 8.23.4。
+  "ws": 8.23.4
   # postcss-selector-parser：<7.1.6 的二次复杂度 DoS（GHSA-rj75）+ 6.1.0~6.1.2
   # 的 AST 递归 DoS（GHSA-w9m9）。7.1.6 同时满足两条。
   "postcss-selector-parser": 7.1.8
@@ -159,8 +164,14 @@ overrides:
   # 区间内，故取最新 11.0.12（同 minor 线）。
   # glob 14.0.2 命中 ignore 模式绕过（GHSA-qxr8-q827-836c、GHSA-c6wh-w8c3-cv3g，
   # 均 moderate），补丁线 14.0.6。
-  "minimatch": 11.0.12
-  "glob": 14.0.6
+  # 2027-01-01：minimatch 11.0.12 与 glob 14.0.6 再命中新公告，补丁线升至
+  # 11.0.33 / 15.0.21（glob 15 要求 Node 20+，CI 与开发环境均为 Node 22+）。
+  # 二者仍只挂在构建/测试链，不进小程序或 H5 产物。
+  "minimatch": 11.0.33
+  "glob": 15.0.21
+  # js-yaml 3.15.2（@istanbuljs/load-nyc-config → babel-plugin-istanbul 测试链）
+  # 命中原型污染公告，3.x 补丁线 3.15.3；按主版本收敛，避免影响 4.x 消费者。
+  "js-yaml@3": 3.15.3
 
   # ── 2026-12-10：第二轮依赖治理（t77） ─────────────────────────────────
   # cross-spawn 7.0.6 命中 3 条 Windows 参数拼接问题：
