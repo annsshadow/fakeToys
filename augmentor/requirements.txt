@@ -22,7 +22,7 @@ wordcloud>=1.9.6,<2.0.0
 matplotlib>=3.11.2,<4.0.0
 
 # ============ Web UI / API ============
-fastapi>=0.168.4,<1.0.0
+fastapi>=0.168.5,<1.0.0
 uvicorn>=0.58.0,<1.0.0
 # 平台代码使用 pydantic v2 的 model_dump()，必须锁 v2
 pydantic>=2.14.4,<3.0.0
@@ -35,7 +35,7 @@ python-multipart>=0.0.37
 # ============ 多模型后端 (可选) ============
 # 注意：gemini 后端走 httpx REST（augmentor/models/gemini.py），不 import
 # google-generativeai —— 该依赖已从清单移除（零消费，第 36 轮）。
-anthropic>=2.24.0
+anthropic>=2.25.0
 
 # ============ 向量数据库 (可选) ============
 # chromadb 1.x 仍提供 PersistentClient/Client 入口（源码调用面未变）。
@@ -49,7 +49,7 @@ soundfile>=0.14.0
 # ============ LLM 框架集成 (可选) ============
 # langchain-core 1.x 保留 langchain_core.documents.Document；llama-index-core 0.14 保留 TextNode。
 langchain>=1.7.1
-langchain-core>=1.9.6
+langchain-core>=1.9.7
 llama-index-core>=0.14.26
 
 # ============ 测试 ============
