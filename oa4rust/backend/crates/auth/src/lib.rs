@@ -1271,7 +1271,24 @@ mod t659_enumeration_tests {
         let (s2, b2, t2) = call(&pool, &manager, "t661-user", "wrong-pass").await;
         assert_eq!(s1, s2, "不存在用户与错误口令的状态码必须相同");
         assert_eq!(s1, axum::http::StatusCode::OK, "必须是 200 通用信封");
-        assert_eq!(b1, b2, "响应体必须逐字段相同：{b1} vs {b2}");
+        // date 是响应生成时刻的秒级时间戳，两次 bcrypt 请求可能跨秒；
+        // 排除该易变字段后逐字段比对，避免时间边界导致枚举测试假红。
+        let mut b1_normalized = b1.clone();
+        let mut b2_normalized = b2.clone();
+        assert!(
+            b1_normalized.get("date").is_some() && b2_normalized.get("date").is_some(),
+            "错误信封必须带 date 字段：{b1} vs {b2}"
+        );
+        if let Some(obj) = b1_normalized.as_object_mut() {
+            obj.remove("date");
+        }
+        if let Some(obj) = b2_normalized.as_object_mut() {
+            obj.remove("date");
+        }
+        assert_eq!(
+            b1_normalized, b2_normalized,
+            "响应体除 date 时间戳外必须逐字段相同：{b1} vs {b2}"
+        );
         assert!(
             b1.get("data").is_none_or(|v| v.is_null()),
             "不得带 data：{b1}"
