@@ -112,9 +112,16 @@ pub(crate) fn int_list(body: &Value, key: &str) -> Result<Vec<i32>, AppError> {
         .and_then(|v| v.as_array())
         .map(|arr| {
             arr.iter()
-                .filter_map(|x| x.as_i64().map(|n| n as i32))
-                .collect()
+                .map(|x| {
+                    let n = x.as_i64().ok_or_else(|| {
+                        AppError::BadRequest(format!("{key} must contain integers"))
+                    })?;
+                    shared::input_validation::i32_in_range(n, "int_list item")
+                        .map_err(|e| AppError::BadRequest(e.to_string()))
+                })
+                .collect::<Result<Vec<i32>, AppError>>()
         })
+        .transpose()?
         .unwrap_or_default();
     capped(&raw.iter().map(|i| i.to_string()).collect::<Vec<_>>())?;
     Ok(raw)
@@ -719,7 +726,7 @@ pub async fn identity_list_unit_sub_nested(
 
 #[cfg(test)]
 mod row_to_map_tests {
-    use super::{CellKind, cell_kind, json_key};
+    use super::{CellKind, cell_kind, int_list, json_key};
     use deadpool_postgres::tokio_postgres::types::Type;
 
     /// 证伪点：旧实现把任何非 bool 列都当 Option<String> 读，TIMESTAMP 列会 panic。
@@ -795,5 +802,19 @@ mod row_to_map_tests {
             );
         }
         assert_eq!(obj.len(), 8, "unexpected keys in {map}");
+    }
+
+    #[test]
+    fn t545_int_list_rejects_non_integer_and_out_of_range() {
+        let non_int = serde_json::json!({ "levelList": [1, "x"] });
+        assert!(
+            int_list(&non_int, "levelList").is_err(),
+            "非整数元素不得静默丢弃"
+        );
+        let overflow = serde_json::json!({ "levelList": [2_147_483_648i64] });
+        assert!(
+            int_list(&overflow, "levelList").is_err(),
+            "超 i32 范围不得环绕"
+        );
     }
 }

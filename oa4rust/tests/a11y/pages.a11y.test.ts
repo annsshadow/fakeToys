@@ -30,6 +30,13 @@ import WorkbenchTodo from '../../frontend/apps/desktop/src/views/WorkbenchTodo.v
 import LoginScreen from '../../frontend/packages/ui/src/components/LoginScreen.vue'
 import exemptions from './a11y-exemptions.json'
 
+/**
+ * 豁免基线可以为空：空对象表示当前没有已登记的已知违规（新违规仍必须红）。
+ * 不允许用 "//" 之类的注释键占位；只把 <page>::<axe rule id> 形状的键当作豁免条目。
+ */
+const exemptionMap = exemptions as Record<string, string>
+const exemptionKeys = Object.keys(exemptionMap).filter((k) => k.includes('::'))
+
 // 页面里用到 useRoute/useRouter + <router-link>；门禁只关心静态可访问性，给最小桩。
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: {}, query: {}, path: '/', name: 'a11y-probe' }),
@@ -134,9 +141,9 @@ describe('a11y: 真实页面组件（jsdom + axe-core）', () => {
         const key = `${page.name}::${v.id}`
         const line = describeViolation(page.name, v)
         if (IMPACTS_TO_FAIL.includes(v.impact ?? 'minor')) {
-          if (key in exemptions) {
+          if (exemptionKeys.includes(key)) {
             seen.add(key)
-            console.log(`[exempt] ${line}\n         理由: ${(exemptions as Record<string, string>)[key]}`)
+            console.log(`[exempt] ${line}\n         理由: ${exemptionMap[key]}`)
           } else {
             failures.push(line)
           }
@@ -145,7 +152,7 @@ describe('a11y: 真实页面组件（jsdom + axe-core）', () => {
         }
       }
 
-      const stale = Object.keys(exemptions).filter((k) => k.startsWith(`${page.name}::`) && !seen.has(k))
+      const stale = exemptionKeys.filter((k) => k.startsWith(`${page.name}::`) && !seen.has(k))
 
       expect(
         failures,

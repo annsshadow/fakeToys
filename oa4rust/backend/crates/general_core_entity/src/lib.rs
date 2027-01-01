@@ -532,8 +532,15 @@ pub async fn dict_item_delete(
 #[allow(non_snake_case)]
 pub async fn file_list(
     db: Extension<DatabaseConnection>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let models = general_file::Entity::find()
+    let actor = require_session(session)?.person_unique;
+    let admin = is_admin_db(&db.0, &actor).await;
+    let mut query = general_file::Entity::find();
+    if !admin {
+        query = query.filter(general_file::Column::Creator.eq(Some(actor)));
+    }
+    let models = query
         .order_by_desc(general_file::Column::CreateTime)
         .limit(20)
         .all(&db.0)
@@ -567,8 +574,15 @@ pub async fn file_list(
 #[allow(non_snake_case)]
 pub async fn invoice_list(
     db: Extension<DatabaseConnection>,
+    session: Option<Extension<shared::session::Session>>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let models = general_invoice::Entity::find()
+    let actor = require_session(session)?.person_unique;
+    let admin = is_admin_db(&db.0, &actor).await;
+    let mut query = general_invoice::Entity::find();
+    if !admin {
+        query = query.filter(general_invoice::Column::Creator.eq(Some(actor)));
+    }
+    let models = query
         .order_by_desc(general_invoice::Column::CreateTime)
         .limit(20)
         .all(&db.0)

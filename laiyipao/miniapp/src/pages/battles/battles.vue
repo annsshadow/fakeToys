@@ -61,7 +61,8 @@
           <view class="total-item"><text class="mono total-val">{{ battleTotals.avgScore }}</text><text class="dim">均分</text></view>
         </view>
         <!-- G140 连胜/连败 -->
-        <text v-if="streak.count > 0" class="streak-note">
+        <!-- #576：单一结果筛选下列表不是完整时间序列，连续胜负指标仅在「全部」展示 -->
+        <text v-if="streak.count > 0 && filter === 'all'" class="streak-note">
           当前{{ streak.type === 'win' ? '连胜' : '连败' }} {{ streak.count }} 场 · 最长连胜 {{ streak.maxWin }}
         </text>
       </view>
@@ -487,6 +488,10 @@ async function reload(): Promise<void> {
   // 因 seq 已过期不会复位忙标志，按钮会永久停在「加载中…」且后续无法再翻页。
   loadingMore.value = false
   loadMoreError.value = false
+  // #577：新筛选第一页成功之前，旧筛选的分页位置立即失效（游标/hasMore 清空），
+  // 避免首屏未返回时仍可点旧的「加载更多」把首屏请求作废。
+  hasMore.value = false
+  nextCursor.value = 0
   loading.value = true
   loadError.value = ''
   try {
@@ -992,11 +997,16 @@ const r4AiBattle = computed(() => {
   const streakText = streak.value.count
     ? `当前${streak.value.type === 'win' ? '连胜' : '连败'} ${streak.value.count} 场`
     : '暂无连胜连败'
+  // #576：单一结果筛选下（胜利/失败）列表删掉了中间的另一种结果，
+  // 不是未过滤的连续时间序列，诊断不得据此推断连胜/连败。
+  const basis = filter.value === 'all'
+    ? `依据：战绩总账 ${t.kills} 杀 / ${t.leaked} 漏 · ${streakText}`
+    : `依据：战绩总账 ${t.kills} 杀 / ${t.leaked} 漏 · 当前为筛选视图，不统计连续战绩`
   return {
     leakPct,
     grade,
     conclusion: `${grade}：${t.count} 场共漏 ${t.leaked}/${denom} 只（${leakPct}%），均分 ${t.avgScore}`,
-    basis: `依据：战绩总账 ${t.kills} 杀 / ${t.leaked} 漏 · ${streakText}`,
+    basis,
   }
 })
 
@@ -1037,7 +1047,9 @@ function copyHash(hash: string) {
  * 翻页途中新插入的战报不会把旧行挤到下一页造成重复/漏行。
  */
 async function loadMore() {
-  if (loadingMore.value || !hasMore.value) return
+  // #577：首屏加载中、筛选已切换但首屏尚未成功、无有效游标时都不得翻页。
+  if (loading.value || loadingMore.value || !hasMore.value || nextCursor.value <= 0) return
+  if (loadedFilter !== filter.value) return
   const seq = ++listReqSeq
   loadingMore.value = true
   try {
@@ -1051,6 +1063,8 @@ async function loadMore() {
     nextCursor.value = res.next_cursor ?? 0
     loadMoreError.value = false
   } catch {
+    // #578：过期请求（筛选已切换/已有更新请求）的失败不得写入当前筛选的错误态。
+    if (seq !== listReqSeq) return
     // t226 L3：失败给列表尾部持久行（含重试），不再只靠会消失的 toast。
     loadMoreError.value = true
   } finally {

@@ -8,7 +8,7 @@
 // heading and an isolated focus context, so every family needs the same dialog
 // semantics (WCAG 2.1.2 / 2.4.3 / 4.1.2).
 const OVERLAY_SELECTOR =
-  '.modal-overlay,.upload-overlay,.paging-overlay,.modal-mask,.preview-overlay,.mo,.detail-drawer,.o2-drawer-panel'
+  '.modal-overlay,.upload-overlay,.paging-overlay,.modal-mask,.preview-overlay,.mo,.detail-drawer,.o2-drawer-panel,.o2-dialog-backdrop'
 const CONFIRM_OVERLAY_ID = 'oa4-confirm-overlay'
 const FOCUSABLE_SELECTOR = [
   'a[href]',

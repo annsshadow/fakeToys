@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// R666：读邮件时的周期补足合并成一条语句后，仍然必须：
-// 两封周期邮件各一封、当日状态行一行，且重复读不产生重复数据。
+// R666 / #559：读邮件时的周期补足仍然必须两封周期邮件各一封、重复读不产生重复数据；
+// user_daily_state 已退役（无读者），断言不再写入。
 func TestListMailsEnsuresPeriodicMailOnce(t *testing.T) {
 	ts := openScratchService(t)
 	ctx := context.Background()
@@ -55,7 +55,7 @@ func TestListMailsEnsuresPeriodicMailOnce(t *testing.T) {
 		`SELECT count(*) FROM user_daily_state WHERE user_id = $1`, uid).Scan(&states); err != nil {
 		t.Fatalf("查日状态失败：%v", err)
 	}
-	if states != 1 {
-		t.Fatalf("当日状态行应只有 1 行，实际 %d 行", states)
+	if states != 0 {
+		t.Fatalf("user_daily_state 已退役，不应再写入，实际 %d 行", states)
 	}
 }

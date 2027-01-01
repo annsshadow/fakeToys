@@ -100,20 +100,29 @@ pub async fn draft_list_id_next_count(
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &id).await?;
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE (\"xcreateTime\" < $1 OR (\"xcreateTime\" = $1 AND xid < $2)) AND deleted_at IS NULL ORDER BY \"xcreateTime\" DESC, xid DESC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]
@@ -124,20 +133,30 @@ pub async fn draft_list_id_prev_count(
 ) -> Result<Json<ActionResult<Vec<IdTimeRow>>>, AppError> {
     u4_require_ppc_person(&pool.0, session, "PP_C_DRAFT", &id).await?;
     let client = shared::db::acquire(&pool).await?;
-    let rows = client
-        .query(
-            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL ORDER BY \"xcreateTime\" DESC",
+    let limit = if _count <= 0 { 0i64 } else { _count };
+    let anchor = client
+        .query_opt(
+            "SELECT \"xcreateTime\" FROM PP_C_DRAFT WHERE xid = $1 AND deleted_at IS NULL",
             &[&id],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
-
-    {
-        let count = data.len() as i64;
-        Ok(Json(ActionResult::legacy_success(data, count, 0)))
-    }
+    let Some(anchor_row) = anchor else {
+        let empty: Vec<IdTimeRow> = Vec::new();
+        return Ok(Json(ActionResult::success(empty)));
+    };
+    let anchor_time: Option<String> = anchor_row.get("xcreateTime");
+    let rows = client
+        .query(
+            "SELECT xid, \"xcreateTime\", \"xupdateTime\" FROM PP_C_DRAFT WHERE (\"xcreateTime\" > $1 OR (\"xcreateTime\" = $1 AND xid > $2)) AND deleted_at IS NULL ORDER BY \"xcreateTime\" ASC, xid ASC LIMIT $3",
+            &[&anchor_time, &id, &limit],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let mut data: Vec<IdTimeRow> = rows.iter().map(IdTimeRow::from_row).collect();
+    data.reverse();
+    let count = data.len() as i64;
+    Ok(Json(ActionResult::legacy_success(data, count, 0)))
 }
 
 #[allow(non_snake_case)]

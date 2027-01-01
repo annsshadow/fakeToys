@@ -18,7 +18,7 @@ import hashlib
 from .exceptions import DataValidationError
 from .validation import require_count, require_item_text, require_ratio, require_ratio_list, require_within_dir
 from .allocation import largest_remainder
-from .data_splitter import DataSplitter
+from .data_splitter import DataSplitter, stratify_key_of
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +149,9 @@ class DatasetOperations:
             `(合并后的数据集, 去重删除条数)`；`config.deduplicate` 为假时第二部分是 0
         """
         config = config or MergeConfig()
+        # max_items 只接受非负整数或 None：负数落进 merged[:max_items] 会变成
+        # 「从尾部丢掉若干条」的负切片，必须在合并之前就判掉（L440）。
+        require_count("max_items", config.max_items)
 
         # 合并数据（保序与否只差在末尾那次洗牌）
         merged = []
@@ -263,6 +266,10 @@ class DatasetOperations:
         unique_items = []
         
         for item in require_item_text(items, "instruction"):
+            # 缺失去重键的异构记录不构成重复证据：跳过按键去重，原样保留
+            if "instruction" not in item:
+                unique_items.append(item)
+                continue
             # 使用instruction字段生成哈希
             text = item.get("instruction", "")
             item_hash = hashlib.md5(text.encode('utf-8')).hexdigest()
@@ -294,6 +301,14 @@ class DatasetOperations:
             采样后的数据列表
         """
         config = config or SampleConfig()
+        # 方法枚举与分层字段的合法性独立于实际抽取条数：即使 size=0 或 ratio 小到
+        # 折算成 0，错误配置也必须照常报错，不能靠提前返回写出空结果（t613）。
+        if config.method not in ("random", "systematic", "stratified"):
+            raise DataValidationError(f"不支持的采样方法: {config.method}")
+        if not config.stratify_key and config.method in ("stratified",):
+            raise DataValidationError("分层采样需要非空的 stratify_key")
+        # 每次采样只描述本次分组：复用同一实例时不能沿用上一轮分层采样的组数（t606）
+        self._last_stratify_group_count = 0
         
         # 先判参，再区分「没给 size」与「给的是 0」：`if config.size:` 把 0 读成前者，
         # 于是「采 0 条」交付整份数据集（真实 6902 条实测 size=0 → 6902 条）。
@@ -330,8 +345,6 @@ class DatasetOperations:
         elif config.method == "stratified":
             sampled = self._stratified_sample(
                 items, sample_size, config.stratify_key, rng)
-        else:
-            raise DataValidationError(f"不支持的采样方法: {config.method}")
         
         logger.info(f"采样完成: {len(items)} -> {len(sampled)} 条数据")
         return sampled
@@ -352,18 +365,11 @@ class DatasetOperations:
         Returns:
             采样后的数据列表
         """
-        # 空键不得静默退化成随机采样：`item.get("", "")` 对每条都交出 ""，于是全部
-        # 落进同一个 "empty" 组，配额等于全量池子的一次 `rng.sample`（实测 4 类 × 5 条
-        # 取 8 条，正常键给 2/2/2/2，空键给 5/2/1）。判据与 `_stratified` 同一条。
-        if not key:
-            raise DataValidationError("分层采样需要非空的 stratify_key")
-
-        # 按字段值分组
+        # 按字段值分组：用类型感知的键区分 0 / False / 空值 / 字面 "empty"，
+        # 数组或对象字段在构造分组前就报出字段与行号（t610 / t612）。
         groups = {}
-        for item in items:
-            value = item.get(key, "")
-            # L336/A296：分组键取全值，不再按前缀折叠不同类
-            group_key = value if value else "empty"
+        for index, item in enumerate(items):
+            group_key = stratify_key_of(item.get(key), index, key)
             if group_key not in groups:
                 groups[group_key] = []
             groups[group_key].append(item)
@@ -513,10 +519,23 @@ class DatasetOperations:
         output_path = Path(output_dir)
         output_path.mkdir(parents=True, exist_ok=True)
         
+        # 写入前一次性规划并核对三个目标路径：前缀数量不对或不同前缀解析到同一
+        # 文件（如 ("train", "train", "test")）必须在任何写入之前拒绝，否则后写
+        # 的分片会悄悄覆盖先写好的训练集（t605）。
+        if len(prefixes) != 3:
+            raise DataValidationError(
+                f"split_file 需要恰好 3 个输出前缀，当前 {len(prefixes)} 个"
+            )
+        targets = [
+            require_within_dir("分片前缀", f"{prefix}.json", output_path)
+            for prefix in prefixes
+        ]
+        if len(set(targets)) != 3:
+            raise DataValidationError("split_file 的 3 个分片前缀必须指向互不相同的文件")
+
         # 保存各部分
         results = {}
-        for prefix, data in zip(prefixes, [train, val, test]):
-            file_path = require_within_dir("分片前缀", f"{prefix}.json", output_path)
+        for prefix, file_path, data in zip(prefixes, targets, [train, val, test]):
             atomic_write_json(file_path, data)
             results[prefix] = {
                 "file": str(file_path),

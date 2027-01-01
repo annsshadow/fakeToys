@@ -676,8 +676,11 @@ class TestRulerSeesTheRealSurface:
         # 34 → 36（t241 按现量重钉）：新增 hooks/useAsyncResource.ts（只读取数信封）、
         # components/ResultError.tsx（统一错误面）2 只产品文件，不是测试替身；
         # 同期新增的 *.test.tsx 落进替身集，未借测试抬数。
-        assert len(front_source_files()) == 36, \
-            f"前端产品语料现量 36 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
+        # 36 → 40（2026-12-31 GLASS 统一主题）：新增 @shared-pc-theme.d.ts（共享主题类型）、
+        # theme/PctThemeProvider.tsx、theme/pctTheme.ts、theme/pctThemeContext.ts 4 只产品文件；
+        # 同期新增的 theme/pctTheme.contract.test.ts 落进替身集，未借测试抬数。
+        assert len(front_source_files()) == 40, \
+            f"前端产品语料现量 40 只，实得 {len(front_source_files())} 只 ⇒ 口径变了"
         assert API_TS in front_source_files(), "服务层那一份必须在这把尺子的语料里"
         # t600：不再钉「替身有几只」的绝对数（每来一支并行 web 测试就红一次），
         # 改判**划分关系**：产品集 + 替身集恰好覆盖全部前端源码、互不相交、

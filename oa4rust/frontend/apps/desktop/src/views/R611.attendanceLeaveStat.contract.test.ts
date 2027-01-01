@@ -52,7 +52,7 @@ function leaveInMonthFn(src: string): ((row: Record<string, unknown>, m: string)
 const LEAVE_ROWS_REF_RE = /leaveRows\s*=\s*ref\s*<[^\n]*?>\s*\(\s*\[\s*\]\s*\)/
 const LEAVE_ENDPOINT_RE = /attendanceService\.listLeaves\s*\(\s*1\s*,\s*50\s*,?\s*\{\s*\}\s*\)/
 const LEAVE_QUERY_KEY_RE = /queryKey\s*:\s*\[\s*['"]att['"]\s*,\s*['"]leaves['"]\s*,\s*month\s*\]/
-const LEAVE_STATS_WIRING_RE = /deriveAttendanceStats\s*\(\s*records\.value\s*,\s*leaveRowsForMonth\.value\s*\)/
+const LEAVE_STATS_WIRING_RE = /deriveAttendanceStats\s*\(\s*monthRows\.value\s*,\s*leaveRowsForMonth\.value\s*\)/
 
 type Guard = { id: string; run: (src: string) => string }
 

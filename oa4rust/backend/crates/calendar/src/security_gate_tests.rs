@@ -388,6 +388,7 @@ mod security_gate_tests {
                     Extension(pool),
                     Some(Extension(build_session(&who))),
                     axum::extract::Path(id),
+                    axum::extract::Query(Default::default()),
                 )
                 .await
             }
@@ -609,7 +610,8 @@ mod security_gate_tests {
                     event_list(
                         Extension(pool.clone()),
                         Some(Extension(build_session("t155-bob"))),
-                        axum::extract::Path(id.clone())
+                        axum::extract::Path(id.clone()),
+                        axum::extract::Query(Default::default()),
                     )
                     .await,
                     Err(AppError::NotFound)
@@ -622,7 +624,8 @@ mod security_gate_tests {
                 event_list(
                     Extension(pool.clone()),
                     Some(Extension(build_session("t155-bob"))),
-                    axum::extract::Path(private.clone())
+                    axum::extract::Path(private.clone()),
+                    axum::extract::Query(Default::default()),
                 )
                 .await,
                 Err(AppError::NotFound)
@@ -635,6 +638,7 @@ mod security_gate_tests {
                 Extension(pool.clone()),
                 None,
                 axum::extract::Path(public.clone()),
+                axum::extract::Query(Default::default()),
             )
             .await,
         );
@@ -645,6 +649,7 @@ mod security_gate_tests {
                 Extension(pool.clone()),
                 Some(Extension(build_session("t155-carol"))),
                 axum::extract::Path(public.clone()),
+                axum::extract::Query(Default::default()),
             )
             .await,
         );
@@ -655,6 +660,7 @@ mod security_gate_tests {
                 Extension(pool.clone()),
                 Some(Extension(build_session("t155-bob"))),
                 axum::extract::Path(public.clone()),
+                axum::extract::Query(Default::default()),
             )
             .await,
         );
@@ -668,6 +674,7 @@ mod security_gate_tests {
                 Extension(pool.clone()),
                 Some(Extension(build_session("t155-alice"))),
                 axum::extract::Path(public.clone()),
+                axum::extract::Query(Default::default()),
             )
             .await,
         );
@@ -883,6 +890,7 @@ mod security_gate_tests {
                 Extension(pool.clone()),
                 Some(Extension(build_session("t155-alice"))),
                 axum::extract::Path(cal.clone()),
+                axum::extract::Query(Default::default()),
             )
             .await,
         );

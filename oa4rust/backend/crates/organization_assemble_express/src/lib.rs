@@ -30,6 +30,8 @@ mod tests;
 #[cfg(test)]
 mod tests_generated;
 #[cfg(test)]
+mod tests_t7_org_sql_tests;
+#[cfg(test)]
 mod tests_u2;
 #[cfg(test)]
 mod tests_u2_closure;

@@ -2710,12 +2710,52 @@ _JSON_KEY_INJECT_FILES = {
 }
 
 
+def _cfg_test_module_ranges(tokens: list[Token]) -> list[tuple[int, int]]:
+    """返回源码中内联 #[cfg(test)] mod ... { ... } 的 token 下标区间。
+
+    内联测试模块不在字段清单扫描范围内：注入器若命中其中的 json!，改写会被
+    scanner 整段跳过，自检就会变成「改了但 --check 仍然绿」的假阴性。
+    """
+    ranges: list[tuple[int, int]] = []
+    i = 0
+    cfg_test = False
+    while i < len(tokens):
+        t = tokens[i]
+        if t.kind == "punct" and t.value == "#" and i + 1 < len(tokens) and tokens[i + 1].value == "[":
+            close = _match_group(tokens, i + 1)
+            attr = _join_tokens(tokens[i + 2:close])
+            if "cfg" in attr and "test" in attr:
+                cfg_test = True
+            i = close + 1
+            continue
+        if cfg_test and t.kind == "ident" and t.value == "mod":
+            j = i + 1
+            while j < len(tokens) and tokens[j].value not in ("{", ";"):
+                j += 1
+            if j < len(tokens) and tokens[j].value == "{":
+                close = _match_group(tokens, j)
+                ranges.append((i, close))
+                i = close + 1
+                cfg_test = False
+                continue
+        cfg_test = False
+        i += 1
+    return ranges
+
+
 def _inject_json_dynamic_key(path: Path, source: str) -> tuple[str, int]:
-    """在 json!({...}) 的对象开头插入一个动态键；旧实现会静默忽略它。"""
+    """在 handler 源文件里首个非测试模块的 json!({...}) 插入一个动态键。"""
     if path.name not in _JSON_KEY_INJECT_FILES:
         raise ScanError("不是可注入 json! 动态键的 handler 源文件")
     toks = tokenize(source)
+    test_ranges = _cfg_test_module_ranges(toks)
+
+    def in_test_module(idx: int) -> bool:
+        return any(start <= idx <= end for start, end in test_ranges)
+
     for i, t in enumerate(toks):
+        if in_test_module(i):
+            continue
         if t.kind != "ident" or t.value != "json":
             continue
         j = i + 1
@@ -2729,7 +2769,7 @@ def _inject_json_dynamic_key(path: Path, source: str) -> tuple[str, int]:
         pos = toks[j].end
         line = source.count("\n", 0, pos) + 1
         return source[:pos] + "[__self_test_dyn_key]: 1, " + source[pos:], line
-    raise ScanError("没有找到 json!({...}) 注入点")
+    raise ScanError("没有找到测试模块之外的 json!({...}) 注入点")
 
 
 def _inject_select_column(source: str) -> tuple[str, int]:

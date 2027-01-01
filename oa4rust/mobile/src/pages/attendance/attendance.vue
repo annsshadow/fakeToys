@@ -101,6 +101,20 @@ async function applyLeave(): Promise<void> {
     uni.showToast({ title: '请选择假期日期', icon: 'none' })
     return
   }
+  // issue-628：假期日期必须是真实存在的业务日（拒绝 2026-02-30 / 普通文字），错误保留表单与事由。
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(leaveDate.value.trim())
+  let validDate = Boolean(dm)
+  if (validDate && dm) {
+    const y = Number(dm[1])
+    const mo = Number(dm[2])
+    const d = Number(dm[3])
+    const dt = new Date(Date.UTC(y, mo - 1, d))
+    validDate = dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d
+  }
+  if (!validDate) {
+    uni.showToast({ title: '请输入有效日期（YYYY-MM-DD）', icon: 'none' })
+    return
+  }
   leaveBusy.value = true
   try {
     await attendanceApi.selfHolidayApply({ holidayDate: leaveDate.value, reason: leaveReason.value })
@@ -133,8 +147,14 @@ async function loadMine(): Promise<void> {
   myLoading.value = true
   mineError.value = ''
   try {
+    // issue-624：显式传入 UTC+8 业务年月的年/月，与打卡业务日同口径，避免月初 0-8 点回落到上一 UTC 月。
+    const shifted = new Date(Date.now() + 8 * 60 * 60 * 1000)
+    const statPayload = {
+      year: String(shifted.getUTCFullYear()),
+      month: String(shifted.getUTCMonth() + 1).padStart(2, '0'),
+    }
     const [statResp, detailResp, verResp] = await Promise.allSettled([
-      attendanceApi.myStatistic(),
+      attendanceApi.myStatistic(statPayload),
       attendanceApi.myDetailList(),
       attendanceApi.myVersion(),
     ])

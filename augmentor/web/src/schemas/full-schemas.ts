@@ -55,7 +55,7 @@ export const autoConfigResponseSchema = z.object({
   source_stats: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/system_ops.py:816` → BackupCleanupResponse */
+/** `api/routes/system_ops.py:810` → BackupCleanupResponse */
 export const backupCleanupResponseSchema = z.object({
   deleted_count: z.number(),
   max_backups: z.number(),
@@ -79,7 +79,7 @@ export const backupListResponseSchema = z.object({
   backups: z.array(backupInfoResponseSchema),
 })
 
-/** `api/routes/system_ops.py:792` → BackupVerifyEntryResponse */
+/** `api/routes/system_ops.py:786` → BackupVerifyEntryResponse */
 export const backupVerifyEntryResponseSchema = z.object({
   backup_id: z.string(),
   exists: z.boolean(),
@@ -88,7 +88,7 @@ export const backupVerifyEntryResponseSchema = z.object({
   timestamp: z.string(),
 })
 
-/** `api/routes/system_ops.py:806` → BackupVerifyResponse */
+/** `api/routes/system_ops.py:800` → BackupVerifyResponse */
 export const backupVerifyResponseSchema = z.object({
   results: z.array(backupVerifyEntryResponseSchema),
 })
@@ -189,7 +189,7 @@ export const datasetInfoResponseSchema = z.object({
   metadata: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/data.py:100` → DemoItem */
+/** `api/routes/data.py:101` → DemoItem */
 export const demoItemSchema = z.object({
   instruction: z.string(),
   input: z.string(),
@@ -687,18 +687,18 @@ export const versionHistoryResponseSchema = z.object({
   history: z.array(z.record(z.string(), z.unknown())),
 })
 
-/** `api/routes/system_ops.py:917` → DependencyDeleteResponse */
+/** `api/routes/system_ops.py:911` → DependencyDeleteResponse */
 export const dependencyDeleteResponseSchema = z.object({
   deleted: z.boolean(),
   dataset_id: z.string(),
 })
 
-/** `api/routes/system_ops.py:923` → DependencyEdgeResponse */
+/** `api/routes/system_ops.py:917` → DependencyEdgeResponse */
 export const dependencyEdgeResponseSchema = z.object({
   edge: z.record(z.string(), z.unknown()),
 })
 
-/** `api/routes/system_ops.py:979` → DependencyEdgeDeleteResponse */
+/** `api/routes/system_ops.py:973` → DependencyEdgeDeleteResponse */
 export const dependencyEdgeDeleteResponseSchema = z.object({
   deleted: z.boolean(),
   source_dataset: z.string(),

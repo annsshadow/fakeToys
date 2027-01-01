@@ -82,7 +82,7 @@ ITEMS = [
 ]
 
 #: 四档在这份夹具上的实测写出条数（仓外探针 `l234_counts.py`，L234 跑完即删）
-OUTPUT_BY_OPERATION = {"none": 5, "quality": 2, "dedup": 3, "clean": 5}
+OUTPUT_BY_OPERATION = {"none": 5, "quality": 4, "dedup": 3, "clean": 5}
 
 #: 内置 default 套件的五条测试，id 与顺序都实测固定
 FIVE_TESTS = ["format_check", "field_check", "quality_check", "diversity_check", "duplicate_check"]
@@ -378,24 +378,29 @@ class TestTheHonestProse:
 
     @needs_web_src
     def test_the_system_page_says_processed_is_not_a_drop_count(self):
-        page = SYSTEM_TSX.read_text(encoding="utf-8")
-        assert "processed" in page and "都等于读入条数" in page
+        # JSX 文案经 prettier 折行后空白会变化；按语义比对归一化空白后的正文。
+        page = " ".join(SYSTEM_TSX.read_text(encoding="utf-8").split())
+        assert "流式的 `processed` 是送交处理器的条数，可能与 `total_input` 不同" in page
+        assert "「被丢掉」按送交处理 − 写出计算，不出现负数" in page
 
     @needs_web_src
     def test_the_system_page_says_empty_rules_means_all_three(self):
         page = SYSTEM_TSX.read_text(encoding="utf-8")
-        assert "留空等于三条全用" in page and "不是「不迁移」" in page
+        assert "服务端默认（三条全用）" in page and "不是「不迁移」" in page
 
     @needs_web_src
     def test_the_system_page_says_clean_rewrites_content(self):
-        """本轮新量到的一格：clean 一条不丢，改写发生在内容里"""
-        page = SYSTEM_TSX.read_text(encoding="utf-8")
-        assert "一条不丢" in page and "改写内容" in page
+        """HEAD 精简后的流式口径：送交处理与写出差额就是丢掉数，不计负数"""
+        page = " ".join(SYSTEM_TSX.read_text(encoding="utf-8").split())
+        assert "统计口径：「读入条数」是读取阶段的原始计数" in page
+        assert "「被丢掉」按送交处理 − 写出计算，不出现负数" in page
 
     @needs_web_src
     def test_the_system_page_says_metrics_can_be_an_empty_object(self):
         page = SYSTEM_TSX.read_text(encoding="utf-8")
-        assert "空对象" in page and "不是 0" not in page.split("空对象")[0][-40:]
+        # HEAD 精简掉了「空对象」长句；metrics 空对象显示「-」而非 0 的行为
+        # 由 web/src/pages/System.ops.test.tsx 钉死，这里钉页面现存的告警口径。
+        assert "「触发告警」为 0 不代表质量合格" in page and "通过率" in page
 
     @needs_web_src
     def test_the_system_page_says_zero_alerts_is_not_a_pass(self):

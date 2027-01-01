@@ -10,7 +10,7 @@ import time
 import hashlib
 import threading
 import copy
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Callable
 from pathlib import Path
 
 from .atomic_write import atomic_write_json
@@ -419,7 +419,8 @@ class AugmentorPipeline:
                                items: List[Dict],
                                use_quality_check: bool,
                                errors: List[Dict],
-                               concurrency: int) -> List[tuple]:
+                               concurrency: int,
+                               should_cancel: Optional[Callable[[], bool]] = None) -> List[tuple]:
         """并发跑一批，返回**与 `remaining_indices` 同序**的 `(idx, ok, variants)`。
 
         `gather` 保序 ⇒ 后面的进度与断点按原下标推进，不会出现「结果记到别人名下」。
@@ -427,13 +428,17 @@ class AugmentorPipeline:
         """
         sem = asyncio.Semaphore(max(1, concurrency))
 
-        async def _one(idx: int) -> tuple:
+        async def _one(idx: int) -> Optional[tuple]:
+            if should_cancel is not None and should_cancel():
+                return None
             async with sem:
                 return await self._process_single_item_async(
                     idx, items[idx], use_quality_check, errors
                 )
 
-        return list(await asyncio.gather(*(_one(idx) for idx in remaining_indices)))
+        return [outcome for outcome in await asyncio.gather(
+            *(_one(idx) for idx in remaining_indices)
+        ) if outcome is not None]
 
     def _supports_native_async(self) -> bool:
         """当前后端有没有**原生**异步实现（覆写了 `_acall_api`）。
@@ -542,7 +547,8 @@ class AugmentorPipeline:
                        use_quality_check: Optional[bool] = None,
                        use_dedup: Optional[bool] = None,
                        use_parallel: bool = True,
-                       use_async: bool = False) -> Dict:
+                       use_async: bool = False,
+                       should_cancel: Optional[Callable[[], bool]] = None) -> Dict:
         """增强整个数据集 - 优化版
         
         Args:
@@ -680,8 +686,20 @@ class AugmentorPipeline:
                 f"任务: {len(remaining_indices)}；核心数不再参与封顶）"
             )
 
+            # 同步入口与事件循环边界显式分流：已在循环中时不允许嵌套 asyncio.run，
+            # 让调用方改用 await augment_async(...)，而不是撞上含糊的运行时错误。
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                pass
+            else:
+                raise DataValidationError(
+                    "augment_dataset 是同步入口，不能在已运行的事件循环中调用；"
+                    "请在 async 上下文中改用 await augment_async(...)"
+                )
             outcomes = asyncio.run(self._run_batch_async(
-                remaining_indices, items, use_quality_check, errors, concurrency
+                remaining_indices, items, use_quality_check, errors, concurrency,
+                should_cancel=should_cancel,
             ))
             processed = 0
             for idx, success, variants in outcomes:
@@ -721,6 +739,9 @@ class AugmentorPipeline:
                 # 提交所有任务
                 futures = {}
                 for idx in remaining_indices:
+                    if should_cancel is not None and should_cancel():
+                        logger.info("收到取消信号，停止提交其余条目")
+                        break
                     item = items[idx]
                     future = executor.submit(
                         self._process_single_item,
@@ -728,8 +749,11 @@ class AugmentorPipeline:
                     )
                     futures[future] = idx
                 
-                # 收集结果
+                # 消费侧仍按 as_completed + futures[future] 逐笔配对（A365 / L276）；
+                # 先收集到 collected，再按 idx 提交序归并，与异步 gather 同序 ⇒
+                # 两条路径 all_results 顺序与断点推进次序一致（#541）。
                 processed = 0
+                collected: Dict[int, tuple] = {}
                 for future in as_completed(futures):
                     idx = futures[future]
                     # ②出声：worker 里逃出本方法的异常不再被吞掉（本方法自己 catch
@@ -754,7 +778,12 @@ class AugmentorPipeline:
                             "item_preview": str(items[idx])[:100] if items[idx] else ""
                         })
                         success, variants = False, []
-                    
+                    collected[idx] = (success, variants)
+                
+                for idx in remaining_indices:
+                    if idx not in collected:
+                        continue
+                    success, variants = collected[idx]
                     existing_generated, processed, dropped = self._absorb_outcome(
                         idx, success, variants,
                         all_results=all_results,
@@ -769,6 +798,9 @@ class AugmentorPipeline:
         else:
             # 串行处理
             for idx in remaining_indices:
+                if should_cancel is not None and should_cancel():
+                    logger.info("收到取消信号，提前收尾并保存断点")
+                    break
                 item = items[idx]
                 logger.info(f"处理 {idx + 1}/{len(items)}: {item.get('instruction', '')[:50]}...")
                 
@@ -871,7 +903,7 @@ class AugmentorPipeline:
             # 一起，`progress` / `memory_monitor` 是运行期诊断，错误是结果。
             # L275：取本批局部清单，不再取共享的实例属性。
             "errors": list(errors),
-            "progress": self.checkpoint_manager.get_progress(ckpt) if use_checkpoint else None,
+            "progress": self._finalize_progress(ckpt) if use_checkpoint else None,
             "memory_monitor": {
                 "peak_usage_mb": memory_monitor.get_peak_usage_mb(),
                 "trend": memory_monitor.get_trend(),
@@ -984,8 +1016,11 @@ class AugmentorPipeline:
                 # 归一化为字符串：ExportFormat 成员直接进 f-string 会渲染成
                 # "ExportFormat.OPENAI"，把枚举类名写进文件名与返回值的键。
                 name = fmt.value if isinstance(fmt, ExportFormat) else fmt
+                # #719：显式 formats 分支必须与默认分支使用同一套扩展名规则，
+                # 否则 CSV/TSV 表格内容会被写成 .json 文件。
+                ext = self.exporter.format_extension(name)
                 output_path = require_within_dir(
-                    "导出格式名", f"train_data_{name}.json", output_dir_path)
+                    "导出格式名", f"train_data_{name}{ext}", output_dir_path)
                 self.exporter.export_stream(
                     _iter_export_items(input_file), str(output_path), name)
                 results[name] = str(output_path)
@@ -1117,6 +1152,8 @@ class AugmentorPipeline:
         ckpt = None
         remaining_indices = list(range(len(items)))
         all_results = []
+        max_existing_window = 500  # 与同步入口同一滑动窗口大小
+        existing_generated: List[str] = []
         if use_checkpoint:
             ckpt = self.checkpoint_manager.load_checkpoint(task_id)
             if ckpt is None:
@@ -1131,6 +1168,11 @@ class AugmentorPipeline:
                 if output_path.exists():
                     with open(output_path, 'r', encoding='utf-8') as f:
                         all_results = json.load(f)
+                    # 与同步入口一致：把上一轮产物回填进多样性参照窗
+                    existing_generated = [
+                        r.get("instruction", "")
+                        for r in all_results[-max_existing_window:]
+                    ]
                 else:
                     ckpt, remaining_indices, skipped = self._recover_missing_output(
                         task_id, ckpt, items, remaining_indices, skipped)
@@ -1147,15 +1189,27 @@ class AugmentorPipeline:
         # 失败的那一笔记进断点而不是只留一行日志
         # T199：本运行被质量闸挡下的条数，只在本方法的局部累计
         quality_filtered = 0
+        processed = 0
         for idx, ok, variants in outcomes:
-            if not ok:
-                if use_checkpoint:
-                    self.checkpoint_manager.update_progress(idx, False, checkpoint=ckpt)
-                continue
-            quality_filtered += getattr(variants, "filtered_count", 0)
-            all_results.extend(variants)
+            existing_generated, processed, dropped = self._absorb_outcome(
+                idx, ok, variants,
+                all_results=all_results,
+                existing_generated=existing_generated,
+                max_existing_window=max_existing_window,
+                use_checkpoint=False,
+                ckpt=ckpt,
+                processed=processed,
+                total=len(remaining_indices),
+            )
+            quality_filtered += dropped
             if use_checkpoint:
-                self.checkpoint_manager.update_progress(idx, True, quality_score=getattr(variants, "avg_quality_score", None), checkpoint=ckpt)
+                if ok:
+                    self.checkpoint_manager.update_progress(
+                        idx, True,
+                        quality_score=getattr(variants, "avg_quality_score", None),
+                        checkpoint=ckpt)
+                else:
+                    self.checkpoint_manager.update_progress(idx, False, checkpoint=ckpt)
         
         if use_checkpoint:
             self.checkpoint_manager.save_checkpoint(ckpt)
@@ -1190,8 +1244,15 @@ class AugmentorPipeline:
             # T199：与同步入口同一组键（退化标记对两条入口必须一致）
             **self._quality_report_fields(use_quality_check, quality_filtered),
             "dedup": use_dedup,
-            "vector_index": vector_index
+            "vector_index": vector_index,
+            # 与同步入口同一组失败明细与进度出口（#502/#540）
+            "errors": list(errors),
+            "progress": self._finalize_progress(ckpt) if use_checkpoint else None,
         }
+
+    def _finalize_progress(self, ckpt):
+        """两条入口共用的进度读数出口（身份参数显式传递，见 L275）"""
+        return self.checkpoint_manager.get_progress(ckpt)
 
     def _recover_missing_output(self, task_id, ckpt, items, remaining_indices, skipped):
         """断点声称全部完成、产物却不存在时，丢弃陈旧断点并从头重跑。

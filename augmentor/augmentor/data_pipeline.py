@@ -132,12 +132,13 @@ class DataPipeline:
                 duration_ms=0.0,
             )
             try:
-                current = stage["func"](current, context)
-                if not isinstance(current, list):
+                next_items = stage["func"](current, context)
+                if not isinstance(next_items, list):
                     raise PipelineError(
                         f"阶段 {stage['name']} 必须返回列表，"
-                        f"实际返回 {type(current).__name__}"
+                        f"实际返回 {type(next_items).__name__}"
                     )
+                current = next_items
                 result.output_count = len(current)
             except Exception as e:
                 result.error = str(e)
@@ -174,9 +175,10 @@ class DataPipeline:
             PipelineError: 任一阶段抛异常，或返回了非列表
         """
         current = list(items) if items is not None else []
+        context = context if context is not None else {}
         for stage in self._stages:
             try:
-                current = stage["func"](current, context or {})
+                current = stage["func"](current, context)
             except Exception as e:
                 raise PipelineError(
                     f"阶段 {stage['name']} 执行失败: {e}"

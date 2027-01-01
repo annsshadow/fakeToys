@@ -4,33 +4,30 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 )
 
-func TestMailboxContractRejectsInvalidReward(t *testing.T) {
-	in := MailSendInput{
-		Code:       "DAILY_LOGIN",
-		Title:      "每日邮件",
-		Body:       "欢迎回来",
-		Period:     "daily",
-		RewardJSON: `{"coin":7,"device_id":"abc"}`,
-	}
-	if err := validateMailSendInput(in); err == nil {
-		t.Fatal("reward JSON 只能包含钱包白名单键，含 device_id 的输入必须失败")
-	}
-}
-
-func TestMailboxContractRejectsUnsupportedPeriod(t *testing.T) {
-	in := MailSendInput{
-		Code:       "HOURLY",
-		Title:      "邮件",
-		Body:       "内容",
-		Period:     "hourly",
-		RewardJSON: `{}`,
-	}
-	if err := validateMailSendInput(in); err == nil {
-		t.Fatal("只支持 daily/weekly/onetime 周期")
+// #559 收敛后的守卫：固定周期模板奖励只允许钱包白名单键、正整数值。
+func TestPeriodicMailTemplatesRewardWhitelist(t *testing.T) {
+	for _, tpl := range periodicMailTemplates {
+		if strings.TrimSpace(tpl.Code) == "" || strings.TrimSpace(tpl.Title) == "" || strings.TrimSpace(tpl.Body) == "" {
+			t.Fatalf("模板 %+v 缺少 code/title/body", tpl)
+		}
+		var raw map[string]any
+		if err := json.Unmarshal([]byte(tpl.RewardJSON), &raw); err != nil || len(raw) == 0 {
+			t.Fatalf("模板 %s reward_json 必须是非空 JSON 对象", tpl.Code)
+		}
+		for k, v := range raw {
+			if !isWalletKey(k) {
+				t.Fatalf("模板 %s reward_json 含非钱包键 %q", tpl.Code, k)
+			}
+			n, ok := v.(float64)
+			if !ok || n <= 0 || n != float64(int64(n)) {
+				t.Fatalf("模板 %s 奖励值必须是正整数，实际 %v", tpl.Code, v)
+			}
+		}
 	}
 }
 

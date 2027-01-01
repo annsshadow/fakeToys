@@ -76,7 +76,15 @@ static QUEUE_WORKER_STARTED: OnceLock<()> = OnceLock::new();
 
 /// 入队一条模板消息发送任务。队列满或 worker 未启动时返回 false。
 pub fn enqueue_template_message(task: TemplateMessageTask) -> bool {
-    match TEMPLATE_QUEUE.get() {
+    enqueue_template_message_with(TEMPLATE_QUEUE.get(), task)
+}
+
+/// 可注入队列的入队实现：None 代表 worker 未启动，供降级契约确定性断言。
+fn enqueue_template_message_with(
+    queue: Option<&mpsc::Sender<TemplateMessageTask>>,
+    task: TemplateMessageTask,
+) -> bool {
+    match queue {
         Some(tx) => tx.try_send(task).is_ok(),
         None => false,
     }
@@ -677,16 +685,24 @@ mod queue_tests {
     use super::*;
 
     #[test]
-    #[ignore]
     fn test_enqueue_before_worker_start_returns_false() {
-        // 全局队列未初始化（worker 未启动）时入队必须失败，
+        // worker 未启动（队列为 None）时入队必须失败，
         // 调用方据此降级为同步发送——这是降级契约的核心。
         let task = TemplateMessageTask {
             touser: "user-1".into(),
             template_id: "tpl-1".into(),
             content: "hello".into(),
         };
-        assert!(!enqueue_template_message(task));
+        assert!(!enqueue_template_message_with(None, task));
+        let (tx, _rx) = mpsc::channel(1);
+        assert!(enqueue_template_message_with(
+            Some(&tx),
+            TemplateMessageTask {
+                touser: "user-2".into(),
+                template_id: "tpl-2".into(),
+                content: "world".into(),
+            }
+        ));
     }
 
     #[tokio::test]

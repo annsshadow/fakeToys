@@ -78,18 +78,35 @@ class VectorDB(ABC):
         if len(vectors) != len(metadata):
             raise VectorError("vectors 与 metadata 长度不一致")
 
+    def _existing_ids_for_generation(self) -> set:
+        """返回已占用的 ID 全集（子类可覆写以纳入底层集合里已有的 ID）"""
+        return set(self._ids)
+
     def _generate_ids(self, count: int, start: Optional[int] = None) -> List[str]:
-        """生成自增 ID
+        """生成未占用的自增 ID
+
+        记录数不能代表尚未用过的编号：删除中间记录后剩余 ID 不再连续，
+        用 `len(self._ids)` 当下一个编号会撞上已有 ID。这里从起点逐个
+        跳过已占用的编号，保证省略 ids 的追加总能拿到空闲编号。
 
         Args:
             count: 数量
-            start: 起始序号，为 None 时接续已有数量
+            start: 起始序号，为 None 时从 0 起找空位
 
         Returns:
             ID 列表
         """
-        base = len(self._ids) if start is None else start
-        return [f"{self.collection}-{base + i}" for i in range(count)]
+        used = self._existing_ids_for_generation()
+        candidate = 0 if start is None else start
+        ids: List[str] = []
+        while len(ids) < count:
+            vid = f"{self.collection}-{candidate}"
+            candidate += 1
+            if vid in used:
+                continue
+            used.add(vid)
+            ids.append(vid)
+        return ids
 
     @abstractmethod
     def add_vectors(self,

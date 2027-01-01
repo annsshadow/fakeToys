@@ -136,6 +136,22 @@ def _require_persistence_surface(backend: str) -> None:
         )
 
 
+def _embed_hash(texts: List[str], dimension: int,
+                degraded_reasons: Tuple[str, ...]) -> EmbeddedVectors:
+    """按确定性字符二元组哈希生成 `dimension` 维归一化向量"""
+    rows = np.zeros((len(texts), dimension), dtype=np.float32)
+    assert_model_dimension(rows.shape[1], dimension)  # L340/A268
+    for i, text in enumerate(texts):
+        # crc32 而非 hash()：后者每进程随机化，同一份数据两次构建会出两套向量。
+        for ngram in _ngrams(text):
+            rows[i, zlib.crc32(ngram.encode("utf-8")) % dimension] += 1.0
+    if not len(texts):
+        return EmbeddedVectors([], _HASH_BACKEND, dimension, degraded_reasons)
+    return EmbeddedVectors(
+        list(normalize_vectors(rows)), _HASH_BACKEND, dimension, degraded_reasons
+    )
+
+
 def embed_texts_with_mode(texts: List[str], dimension: int) -> Tuple[EmbeddedVectors, str]:
     """把文本嵌入成 `dimension` 维的 L2 归一化向量，并带后端/降级标记。
 
@@ -173,20 +189,7 @@ def embed_texts_with_mode(texts: List[str], dimension: int) -> Tuple[EmbeddedVec
     else:
         degraded_reasons = _hash_degrade("model_unavailable")
 
-    rows = np.zeros((len(texts), dimension), dtype=np.float32)
-    assert_model_dimension(rows.shape[1], dimension)  # L340/A268：写出的矩阵宽度必须等于配置
-    for i, text in enumerate(texts):
-        # crc32 而非 hash()：后者每进程随机化，同一份数据两次构建会出两套向量。
-        for ngram in _ngrams(text):
-            rows[i, zlib.crc32(ngram.encode("utf-8")) % dimension] += 1.0
-    if not len(texts):
-        return EmbeddedVectors([], _HASH_BACKEND, dimension, degraded_reasons), backend
-    return (
-        EmbeddedVectors(
-            list(normalize_vectors(rows)), _HASH_BACKEND, dimension, degraded_reasons
-        ),
-        backend,
-    )
+    return _embed_hash(texts, dimension, degraded_reasons), backend
 
 
 def embed_texts(texts: List[str], dimension: int) -> List[np.ndarray]:
@@ -209,7 +212,8 @@ def build_index(items: List[Dict],
                 dimension: int,
                 collection: str,
                 storage_dir: Optional[str] = None,
-                text_key: str = "instruction"):
+                text_key: str = "instruction",
+                embedded: Optional[EmbeddedVectors] = None):
     """由数据条目构建向量库
 
     Args:
@@ -221,7 +225,8 @@ def build_index(items: List[Dict],
         已写入全部条目的 `VectorDB` 实例
     """
     texts = _texts_of(items, text_key)
-    embedded, _mode = embed_texts_with_mode(texts, dimension)
+    if embedded is None:
+        embedded, _mode = embed_texts_with_mode(texts, dimension)
     vectors = embedded.vectors
     db = create_vector_db(
         backend=backend,
@@ -257,6 +262,15 @@ def search_similar(query: str,
         按相似度降序的结果清单，每项形如
         `{"index": 原条目下标, "score": 相似度, "text": 命中文本, "item": 原条目}`
     """
+    texts = _texts_of(items, text_key)
+    docs_embedded, _mode = embed_texts_with_mode(texts, dimension)
+    query_embedded, _mode = embed_texts_with_mode([query], dimension)
+    if docs_embedded.backend != query_embedded.backend:
+        # 语料与查询仅一侧降级时两套坐标含义不同（宽度相等也会点积出错误的满分排名）。
+        # 统一按同一套哈希空间重编码双方，禁止跨后端比较。
+        reason = ("backend_mismatch",)
+        docs_embedded = _embed_hash(texts, dimension, reason)
+        query_embedded = _embed_hash([query], dimension, reason)
     db = build_index(
         items,
         backend=backend,
@@ -264,8 +278,8 @@ def search_similar(query: str,
         collection=collection,
         storage_dir=None,
         text_key=text_key,
+        embedded=docs_embedded,
     )
-    query_embedded, _mode = embed_texts_with_mode([query], dimension)
     query_vector = query_embedded.vectors[0]
     results = []
     for hit in db.search(query_vector, top_k=top_k):

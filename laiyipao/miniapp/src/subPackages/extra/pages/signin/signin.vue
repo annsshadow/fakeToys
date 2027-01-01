@@ -79,17 +79,17 @@
         </view>
         <view
           class="btn btn-primary"
-          :class="{ 'btn-disabled': !canSign || signingIn }"
-          :aria-disabled="!canSign || signingIn"
+          :class="{ 'btn-disabled': !canSign || signingIn || !statusLoaded }"
+          :aria-disabled="!canSign || signingIn || !statusLoaded"
           style="margin-top: 20rpx"
           @click="doSignIn"
           role="button"
           tabindex="0"
-          :aria-label="canSign ? '领取今日奖励' : signedToday ? '今日已签到' : cycleCompleteText"
+          :aria-label="!statusLoaded ? '签到状态加载中' : canSign ? '领取今日奖励' : signedToday ? '今日已签到' : cycleCompleteText"
           @keydown.enter="doSignIn"
           @keydown.space.prevent="doSignIn"
         >
-          {{ signingIn ? '签到中…' : canSign ? '领取今日奖励' : signedToday ? '✓ 今日已签到' : `✓ ${cycleCompleteText}` }}
+          {{ !statusLoaded ? '状态加载中…' : signingIn ? '签到中…' : canSign ? '领取今日奖励' : signedToday ? '✓ 今日已签到' : `✓ ${cycleCompleteText}` }}
         </view>
         <text
           v-if="lastResult"
@@ -298,6 +298,8 @@ const tasksError = ref('')
 const claimedCount = ref(0)
 const canSign = ref(true)
 const signedToday = ref(false)
+// #649：把「状态尚未加载」与「可以签到」分开，避免POST先返回 already 时凭默认值伪造今日已签。
+const statusLoaded = ref(false)
 const lastResult = ref('')
 const code = ref('')
 const redeemMsg = ref('')
@@ -347,16 +349,20 @@ async function loadCalendar() {
 // 第 141 轮：签到初始态以服务端为准。修前 claimedCount=0 / canSign=true 写死，
 // 当天已签到（或周期签完）后重进页面仍显示「可领取」，点了才报错。
 let statusLoadSeq = 0
-async function loadStatus() {
+async function loadStatus(): Promise<boolean> {
   const seq = ++statusLoadSeq
   try {
     const res = await api.fetchSignInStatus()
-    if (seq !== statusLoadSeq) return
+    if (seq !== statusLoadSeq) return false
     claimedCount.value = res.claimed_count
     signedToday.value = res.signed_today
     canSign.value = res.can_sign
+    statusLoaded.value = true
+    return true
   } catch {
     /* 拉取失败保持缺省（可点，点了由 POST 的权威结果兜底） */
+    if (seq === statusLoadSeq) statusLoaded.value = true
+    return false
   }
 }
 
@@ -514,14 +520,21 @@ const signingIn = ref(false)
 
 async function doSignIn() {
   if (signingIn.value || !canSign.value) return
+  if (!statusLoaded.value) return
   signingIn.value = true
   try {
     const res = await api.signIn()
-    statusLoadSeq++
     if (res.already) {
+      // #649：already 同时覆盖「今日已签」与「周期已签满」；丢弃在途状态查询并重新回读权威状态，
+      // 不能无条件写「今日已签到」而把已签满 7/7 的累计天数留在 0。
       canSign.value = false
-      signedToday.value = true
-      lastResult.value = '今日已签到'
+      const ok = await loadStatus()
+      if (ok) {
+        lastResult.value = signedToday.value ? '今日已签到' : cycleCompleteText.value
+      } else {
+        signedToday.value = true
+        lastResult.value = '今日已签到'
+      }
     } else {
       claimedCount.value = res.day_index
       canSign.value = false

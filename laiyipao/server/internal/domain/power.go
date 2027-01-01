@@ -132,6 +132,7 @@ const BaseSkillSlots = 5
 type MasteryEffect struct {
 	ElementCapBonus   int64
 	ReactionMultBonus int64 // 千分比
+	ReactionMultNodes int   // reaction_mult 节点的实际个数（不同层权重不同，不能由 bonus 反推）
 	HeatCapBonus      int64
 	ExtraSlots        int64
 	SkillDamageBonus  int64 // 千分比
@@ -195,6 +196,7 @@ func EvaluateMastery(allNodes []MasteryNode, selectedIDs map[int]bool, points in
 			effect.ElementCapBonus += v
 		case "reaction_mult":
 			effect.ReactionMultBonus += v
+			effect.ReactionMultNodes++
 		case "heat_cap":
 			// ⚠️ 必须 ×10 换算成**千分比**。
 			//
@@ -302,6 +304,7 @@ type RatingInput struct {
 	// 专精树的 reaction_mult / crit / element_cap / armor 节点
 	// 全部变成「只写不读」的空节点，玩家投入后看不到任何效果。
 	ReactionMultBonus int64 // 千分比
+	ReactionMultNodes int   // reaction_mult 节点的实际个数
 	CritBonus         int64 // 千分比
 	ElementCapBonus   int64 // 层数
 	ArmorBonus        int64 // 千分比
@@ -362,8 +365,10 @@ func ComputeBuildRating(in RatingInput, w RatingWeights) BuildRating {
 		CritBonus:         in.CritBonus,
 		ElementCapBonus:   in.ElementCapBonus,
 		ArmorBonus:        in.ArmorBonus,
-		// 每 3 个 reaction_mult 节点提升 1 阶（封顶由 service 层处理）
-		ReactionMultNodes: int(in.ReactionMultBonus / MasteryReactionMultPerNode),
+		// 每 3 个 reaction_mult 节点提升 1 阶（封顶由 service 层处理）。
+		// 节点数直接取 EvaluateMastery 的实际计数，不用 bonus/perNode 反推：
+		// 不同层权重不同，同样的累计倍率可能来自不同节点数。
+		ReactionMultNodes: in.ReactionMultNodes,
 	}
 	r.Total = len(elemSet)*w.ElementCoverage +
 		reactions*w.ReactionCoverage +

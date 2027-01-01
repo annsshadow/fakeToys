@@ -120,29 +120,36 @@ pub(crate) async fn u2_snap_page_access_filtered(
     match access {
         Some((access_sql, actor)) => {
             // 占位符：$1=anchor_id，$2=limit，$3=actor（由 access_sql 中的 $1 归一而来）。
+            // 条件本身不含参数（如 "1=1"）时只绑前两个占位符；否则 PostgreSQL
+            // 会以 Parameters(3, 2) 拒绝执行。
+            let uses_actor = access_sql.contains("$1");
+            let predicate = if uses_actor {
+                access_sql.replace("$1", "$3")
+            } else {
+                access_sql.to_string()
+            };
             let sql = format!(
-                "SELECT {} FROM \"pp_c_snap\" WHERE \"xcreateTime\" {} \
-                 (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $1 AND \"xcreateTime\" IS NOT NULL) \
-                 AND ({access_sql}) \
-                 ORDER BY \"xcreateTime\" {} LIMIT $2",
+                "SELECT {} FROM \"pp_c_snap\" WHERE {} \
+                 AND ({predicate}) \
+                 ORDER BY {} LIMIT $2",
                 U2_SNAP_COLS,
-                if forward { ">" } else { "<" },
-                if forward { "ASC" } else { "DESC" },
-                access_sql = access_sql.replace("$1", "$3"),
+                u2_snap_cursor_predicate(if forward { ">" } else { "<" }, 1),
+                u2_snap_cursor_order(!forward),
             );
-            client
-                .query(&sql, &[&anchor_id, &limit, &actor])
-                .await
-                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
+            let result = if uses_actor {
+                client.query(&sql, &[&anchor_id, &limit, &actor]).await
+            } else {
+                client.query(&sql, &[&anchor_id, &limit]).await
+            };
+            result.map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))
         }
         _ => {
             let sql = format!(
-                "SELECT {} FROM \"pp_c_snap\" WHERE \"xcreateTime\" {} \
-                 (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $1 AND \"xcreateTime\" IS NOT NULL) \
-                 ORDER BY \"xcreateTime\" {} LIMIT $2",
+                "SELECT {} FROM \"pp_c_snap\" WHERE {} \
+                 ORDER BY {} LIMIT $2",
                 U2_SNAP_COLS,
-                if forward { ">" } else { "<" },
-                if forward { "ASC" } else { "DESC" },
+                u2_snap_cursor_predicate(if forward { ">" } else { "<" }, 1),
+                u2_snap_cursor_order(!forward),
             );
             client
                 .query(&sql, &[&anchor_id, &limit])
@@ -161,12 +168,11 @@ pub(crate) async fn u2_snap_page_all(
     let limit = count.clamp(1, 500);
     let client = shared::db::acquire(pool).await?;
     let sql = format!(
-        "SELECT {}, \"xdata\" FROM \"pp_c_snap\" WHERE \"xcreateTime\" {} \
-         (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $1 AND \"xcreateTime\" IS NOT NULL) \
-         ORDER BY \"xcreateTime\" {} LIMIT $2",
+        "SELECT {}, \"xdata\" FROM \"pp_c_snap\" WHERE {} \
+         ORDER BY {} LIMIT $2",
         U2_SNAP_COLS,
-        if forward { ">" } else { "<" },
-        if forward { "ASC" } else { "DESC" },
+        u2_snap_cursor_predicate(if forward { ">" } else { "<" }, 1),
+        u2_snap_cursor_order(!forward),
     );
     client
         .query(&sql, &[&anchor_id, &limit])
@@ -190,7 +196,7 @@ pub(crate) async fn u2_snap_by_type(
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     let client = shared::db::acquire(pool).await?;
     let sql = format!(
-        "SELECT {} FROM \"pp_c_snap\" WHERE {} = $1 AND \"xtype\" = $2 ORDER BY \"xcreateTime\" DESC",
+        "SELECT {} FROM \"pp_c_snap\" WHERE {} = $1 AND \"xtype\" = $2 ORDER BY \"xcreateTime\" DESC, \"id\" DESC",
         U2_SNAP_COLS, work_col
     );
     let rows = client
@@ -465,7 +471,7 @@ pub(crate) async fn u2_snap_list_offset(
     match where_extra {
         None => {
             let sql = format!(
-                "SELECT {} FROM \"pp_c_snap\" ORDER BY \"xcreateTime\" DESC LIMIT $1 OFFSET $2",
+                "SELECT {} FROM \"pp_c_snap\" ORDER BY \"xcreateTime\" DESC, \"id\" DESC LIMIT $1 OFFSET $2",
                 U2_SNAP_COLS
             );
             client
@@ -476,7 +482,7 @@ pub(crate) async fn u2_snap_list_offset(
         Some((col, val)) => {
             let sql = format!(
                 "SELECT {} FROM \"pp_c_snap\" WHERE {col} = $1 \
-                 ORDER BY \"xcreateTime\" DESC LIMIT $2 OFFSET $3",
+                 ORDER BY \"xcreateTime\" DESC, \"id\" DESC LIMIT $2 OFFSET $3",
                 U2_SNAP_COLS,
                 col = col
             );
@@ -514,13 +520,12 @@ pub(crate) async fn u2_snap_cursor_filtered_access_filtered(
         Some((access_sql, actor)) => {
             // 占位符：$1=col 过滤值，$2=anchor_id，$3=limit，$4=actor（access_sql 中 $1 归一）。
             let sql = format!(
-                "SELECT {} FROM \"pp_c_snap\" WHERE ({col} = $1) AND \"xcreateTime\" {} \
-                 (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $2 AND \"xcreateTime\" IS NOT NULL) \
+                "SELECT {} FROM \"pp_c_snap\" WHERE ({col} = $1) AND {} \
                  AND ({access_sql}) \
-                 ORDER BY \"xcreateTime\" {} LIMIT $3",
+                 ORDER BY {} LIMIT $3",
                 U2_SNAP_COLS,
-                if forward { ">" } else { "<" },
-                if forward { "ASC" } else { "DESC" },
+                u2_snap_cursor_predicate(if forward { ">" } else { "<" }, 2),
+                u2_snap_cursor_order(!forward),
                 col = col,
                 access_sql = access_sql.replace("$1", "$4"),
             );
@@ -531,12 +536,11 @@ pub(crate) async fn u2_snap_cursor_filtered_access_filtered(
         }
         _ => {
             let sql = format!(
-                "SELECT {} FROM \"pp_c_snap\" WHERE ({col} = $1) AND \"xcreateTime\" {} \
-                 (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = $2 AND \"xcreateTime\" IS NOT NULL) \
-                 ORDER BY \"xcreateTime\" {} LIMIT $3",
+                "SELECT {} FROM \"pp_c_snap\" WHERE ({col} = $1) AND {} \
+                 ORDER BY {} LIMIT $3",
                 U2_SNAP_COLS,
-                if forward { ">" } else { "<" },
-                if forward { "ASC" } else { "DESC" },
+                u2_snap_cursor_predicate(if forward { ">" } else { "<" }, 2),
+                u2_snap_cursor_order(!forward),
                 col = col
             );
             client
@@ -557,6 +561,25 @@ pub(crate) fn u2_snap_cursor_response(
     let data: Vec<SnapRow> = rows.iter().map(SnapRow::from_row).collect();
     let count = data.len() as i64;
     Json(ActionResult::legacy_success(data, count, 0))
+}
+
+/// #756: stable total cursor order (xcreateTime, id). Same-time rows are never
+/// skipped as a group; anchor subquery projects both columns with the same
+/// parameter index used to bind anchor_id.
+pub(crate) fn u2_snap_cursor_predicate(op: &str, anchor_idx: usize) -> String {
+    format!(
+        "(\"xcreateTime\", \"id\") {} (SELECT \"xcreateTime\", \"id\" FROM \"pp_c_snap\" \
+         WHERE id = ${} AND \"xcreateTime\" IS NOT NULL)",
+        op, anchor_idx
+    )
+}
+
+pub(crate) fn u2_snap_cursor_order(desc: bool) -> &'static str {
+    if desc {
+        "\"xcreateTime\" DESC, \"id\" DESC"
+    } else {
+        "\"xcreateTime\" ASC, \"id\" ASC"
+    }
 }
 
 pub(crate) fn u2_capability_unavailable(capability: &'static str) -> AppError {
@@ -1114,12 +1137,11 @@ pub(crate) async fn u2_snap_manage_cursor(
     let anchor_idx = fs.params.len() + 1;
     let limit_idx = anchor_idx + 1;
     let sql = format!(
-        "SELECT {U2_SNAP_MANAGE_COLS} FROM \"pp_c_snap\" WHERE {} AND \"xcreateTime\" {} \
-         (SELECT \"xcreateTime\" FROM \"pp_c_snap\" WHERE id = ${anchor_idx} AND \"xcreateTime\" IS NOT NULL) \
-         ORDER BY \"xcreateTime\" {} LIMIT ${limit_idx}",
+        "SELECT {U2_SNAP_MANAGE_COLS} FROM \"pp_c_snap\" WHERE {} AND {} \
+         ORDER BY {} LIMIT ${limit_idx}",
         fs.where_sql(),
-        if forward { "<" } else { ">" },
-        if forward { "DESC" } else { "ASC" },
+        u2_snap_cursor_predicate(if forward { "<" } else { ">" }, anchor_idx),
+        u2_snap_cursor_order(forward),
     );
     let rows = client
         .query(

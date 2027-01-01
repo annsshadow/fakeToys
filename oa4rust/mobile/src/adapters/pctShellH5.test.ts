@@ -119,6 +119,38 @@ describe('oa4rust H5 pct-shell 薄适配器', () => {
     expect(page.dataset.pctScene).toBe('oa')
   })
 
+  it('父窗口 location 不可读时按独立运行处理，不注入返回主壳入口', () => {
+    const parent = {
+      postMessage: vi.fn(),
+      get location(): { origin: string } {
+        throw new Error('cross-origin')
+      },
+    }
+    Object.defineProperty(window, 'parent', { value: parent, configurable: true })
+    cleanup = installMobilePctShell()
+    expect(document.documentElement.dataset.pctEmbedded).toBe('false')
+    expect(document.querySelector('.pct-back-to-shell')).toBeNull()
+  })
+
+  it('H5 顶栏内联色随主题同步，不残留白底黑字', async () => {
+    const head = document.createElement('div')
+    head.className = 'uni-page-head'
+    const title = document.createElement('span')
+    title.className = 'uni-page-head__title'
+    head.appendChild(title)
+    document.body.appendChild(head)
+    const parent = stubHost(true)
+    cleanup = installMobilePctShell()
+    expect(head.style.backgroundColor).toBe('rgb(255, 255, 255)')
+    expect(head.style.color).toBe('rgb(0, 0, 0)')
+    expect(title.style.color).toBe('rgb(0, 0, 0)')
+    emit(msg('pct:command', { action: 'set-theme', value: 'dark' }), parent)
+    await Promise.resolve()
+    expect(head.style.backgroundColor).toBe('rgb(8, 11, 18)')
+    expect(head.style.color).toBe('rgb(255, 255, 255)')
+    expect(title.style.color).toBe('rgb(255, 255, 255)')
+  })
+
   it('卸载时清理返回主壳入口', () => {
     stubHost(true)
     cleanup = installMobilePctShell()

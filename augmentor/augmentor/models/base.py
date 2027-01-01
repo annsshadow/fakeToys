@@ -291,12 +291,17 @@ class ModelBackend(ABC):
         还有一条同重的：**同一份语义只能有一个键**（比例两键走 `_ratio_token`，
         见那里的说明）。
         """
+        # 推理档位也影响输出：None 与 "none" 语义不同，必须严格区分。
+        # 版本前缀确保旧键（不含档位）不会被误复用。
+        reasoning = self.config.reasoning_effort
         payload = "\x00".join([
+            "v2",
             str(self.config.type or ""),
             str(self.config.model or ""),
             self._ratio_token(self.config.temperature),
             self._ratio_token(self.config.top_p),
             repr(self.config.max_output_tokens),
+            repr(reasoning),
             prompt,
         ])
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()

@@ -454,7 +454,13 @@ func attackerFromParts(p buildParts) domain.Attacker {
 	}
 	a.ReactionMultPermille += rm
 	// 反应阶：每 3 个 reaction_mult 节点 +1 阶，封顶 4。
-	rt := int64(1) + (rm/domain.MasteryReactionMultPerNode)/3
+	// 用 EvaluateMastery 记录的真实节点数，不用 (rm/200) 反推：
+	// 不同层节点的倍率不同，反推会把「3 节点 60‰」算成 0 阶。
+	nodes := eff.ReactionMultNodes
+	if nodes < 0 {
+		nodes = 0
+	}
+	rt := int64(1) + int64(nodes)/3
 	if rt > 4 {
 		rt = 4
 	}

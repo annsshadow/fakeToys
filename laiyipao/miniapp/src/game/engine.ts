@@ -1518,7 +1518,9 @@ export class BattleEngine {
       chainLeft: s.chain + this.buffs.chainBonus,
       hitSet: new Set(),
       hitCounted: false,
-      aoeRadius: s.aoeRadius + this.buffs.aoeBonus,
+      // #795：aoeBonus 是百分比（15 = +15%），与服务端 s.AoeRadius + s.AoeRadius*int64(e.Buffs.AoeBonus)/100 同语义；
+      // 基础半径 0 的单体技能保持 0，不会因扩张装药获得溅射。
+      aoeRadius: s.aoeRadius + Math.trunc((s.aoeRadius * this.buffs.aoeBonus) / 100),
       dead: false,
       trailLen: 0,
       slot: s.slot,

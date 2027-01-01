@@ -29,6 +29,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 [ -d "$ROOT" ] || { echo "目录不存在: $ROOT" >&2; exit 2; }
+# GRACE_MIN 必须是正整数，防止算术注入/无意义值
+case "$GRACE_MIN" in
+  ''|*[!0-9]*) echo "--grace-min 必须为正整数: $GRACE_MIN" >&2; exit 2 ;;
+esac
+[ "$GRACE_MIN" -gt 0 ] || { echo "--grace-min 必须 > 0: $GRACE_MIN" >&2; exit 2; }
 
 exec 9>"$ROOT/.prune-backups.lock"
 flock -n 9 || { echo "另一个清理/部署正在进行，跳过"; exit 0; }

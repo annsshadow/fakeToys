@@ -316,6 +316,61 @@ jobs:
   # 长期全红且无产品面可修。测试代码保留在 tests/integration_tests/scenarios
   # 供追溯；恢复端点后重新启用此 job（运行器 scripts/run_integration_scenarios.py）。
 
+  # ── #[ignore] 清单与真库执行门禁（#557）──────────────────────────────
+  # SKIP ≠ 通过：默认 cargo test 跳过 252 条 #[ignore]，包括 48 条
+  # security_gate_tests 真库断言与 #451 的 retention_cleanup 用例。本 job：
+  #  1) 静态守卫 python3 ../scripts/check_ignored_tests.py：每条 #[ignore]
+  #     必须在 oa4rust/tests/ignored_tests_allowlist.list 登记理由；清单外新增
+  #     或清单腐尸即红，防止 ignore 越积越多；
+  #  2) 真跑：复用 postgres service + 迁移，按 crate 分批以 --include-ignored
+  #     执行安全门禁与自动化清理断言，--test-threads=1 避免共享库串扰。
+  ignored-tests-gate:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: oa4rust/backend
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./scripts/postgres-service
+        with:
+          image: postgres@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: 1.100.1
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      - name: Cache cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cargo/registry
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('oa4rust/backend/Cargo.lock') }}
+      - name: Apply migrations
+        run: cargo run --bin oa4rust -- --migrate-only
+        env:
+          DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
+          DATABASE_DIALECT: postgres
+      - name: Guard #[ignore] allowlist
+        run: python3 ../scripts/check_ignored_tests.py
+      - name: Run ignored security-gate and automation assertions
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test -p processplatform_service_processing -p processplatform_assemble_surface -p cms_assemble_control --lib -- --include-ignored --test-threads=1 2>&1 | tee /tmp/ignored-gate.log
+          cargo test -p auth --lib -- --ignored --test-threads=1 2>&1 | tee -a /tmp/ignored-gate.log
+        env:
+          DATABASE_DIALECT: postgres
+          DATABASE_URL: postgres://oa4rust:password@localhost:5432/oa4rust
+          DB_REQUIRED: "1"
+          RUST_MIN_STACK: "67108864"
+          RUST_LOG: warn
+
   # ── 安全回归门禁（O26）：逐条断言已实证的越权 / fail-open / 假门 / 软门 ────────
   # 与 seeded-route-scan 同属「行为门禁 + 棘轮基线」，但判定粒度是「端点 × 身份 ×
   # 预期」：PASS 必须是明确的 401/403 且零写入；2xx 读到 canary 或改动受害者行 = LEAK；
@@ -733,6 +788,7 @@ jobs:
       - quality
       - unit-tests
       - integration-tests
+      - ignored-tests-gate
       - security-regression
       - seeded-route-scan
       - startup-smoke
@@ -772,8 +828,8 @@ jobs:
           # push 上必跑，PR 上随 backend 变更。它不能进 always_on（纯前端 PR 会
           # skipped），但 backend 变了还 skipped 就是漏跑，所以放进 backend_gated。
           backend_gated = ["unit-tests", "integration-tests",
-                           "seeded-route-scan", "startup-smoke",
-                           "shared-coverage"]
+                           "ignored-tests-gate", "seeded-route-scan",
+                           "startup-smoke", "shared-coverage"]
 
           failures = []
           for name, payload in results.items():

@@ -94,7 +94,7 @@ describe("R32 skill mechanics text contract", () => {
   it("权威结构与引擎消费点未回退", () => {
     for (const s of ["Kind            string  `json:\"kind\"`", "Pierce          int64   `json:\"pierce\"`", "AoeRadius       int64   `json:\"aoe_radius\"`", "Chain           int64   `json:\"chain\"`", "CooldownMs      int64   `json:\"cooldown_ms\"`"])
       expect(goSrc).toContain(s)
-    for (const s of ["const evasiveCapable = s.aoeRadius > 0 || s.pierce > 0", "pierceLeft: s.pierce + this.buffs.pierceBonus", "chainLeft: s.chain + this.buffs.chainBonus", "aoeRadius: s.aoeRadius + this.buffs.aoeBonus"])
+    for (const s of ["const evasiveCapable = s.aoeRadius > 0 || s.pierce > 0", "pierceLeft: s.pierce + this.buffs.pierceBonus", "chainLeft: s.chain + this.buffs.chainBonus", "aoeRadius: s.aoeRadius + Math.trunc((s.aoeRadius * this.buffs.aoeBonus) / 100)"])
       expect(engine).toContain(s)
   })
 

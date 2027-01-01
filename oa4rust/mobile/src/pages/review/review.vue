@@ -24,6 +24,11 @@ const error = ref('')
 // 动作失败与列表加载失败分开：通过/退回失败不得把列表替换成「待审列表加载失败」。
 const actionError = ref('')
 const busy = ref(false)
+// #652：每次打开/关闭详情递增序号，旧写请求的反馈只能归属原详情上下文。
+const detailToken = ref(0)
+// #641：按服务端分页拉全量，避免首屏 50 条限制状态计数与搜索。
+const pageSize = ref(50)
+const serverTotal = ref<number | null>(null)
 
 const REVIEW_FILTERS = [
   { key: 'draft', label: '待审' },
@@ -56,7 +61,7 @@ function matchesFilter(row: Row): boolean {
 
 /** 计数与列表用同一个谓词，切换筛选或刷新列表后两者天然同步。 */
 function countOf(key: ReviewFilter): number {
-  if (key === 'all') return rows.value.length
+  if (key === 'all') return serverTotal.value ?? rows.value.length
   return rows.value.filter((row) => reviewMatches(statusOf(row), key)).length
 }
 
@@ -108,11 +113,21 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const payload = await contentCenter.listForReview()
-    // 后端返回 ActionEnvelope（{ success, data, ... }），旧代码按裸数组解包导致列表恒空；
-    // 同时保留裸数组分支，服务层以后若直接返回数组也不会崩。
-    const rowsRaw = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : []
-    rows.value = rowsRaw as Row[]
+    // #641：按服务端 count 续页拉全量；分状态计数与标题/ID 搜索因此不被首屏大小截断。
+    const collected: Row[] = []
+    let total = 0
+    let p = 1
+    do {
+      const payload = await contentCenter.listForReview({ page: p, size: pageSize.value })
+      const envelope = payload as { data?: unknown; count?: number }
+      const rowsRaw = Array.isArray(payload) ? payload : Array.isArray(envelope?.data) ? envelope.data : []
+      const fetched = rowsRaw as Row[]
+      collected.push(...fetched)
+      total = Number(envelope?.count ?? collected.length)
+      p += 1
+    } while (collected.length < total && p <= 100)
+    rows.value = collected
+    serverTotal.value = total
   } catch (e) {
     error.value = e instanceof Error ? e.message : '待审列表加载失败'
   } finally {
@@ -126,12 +141,14 @@ onShow(async () => {
 })
 
 function openDetail(row: Row) {
+  detailToken.value += 1
   selected.value = row
   rejectReason.value = ''
   actionError.value = ''
 }
 
 function closeDetail() {
+  detailToken.value += 1
   selected.value = null
   rejectReason.value = ''
   actionError.value = ''
@@ -140,6 +157,7 @@ function closeDetail() {
 async function approve(row: Row) {
   const id = idOf(row)
   if (!id || busy.value) return
+  const token = detailToken.value
   // 弹窗阶段就占住守卫：否则确认框打开期间再点一次会叠出第二个弹窗与两次写请求。
   busy.value = true
   try {
@@ -154,11 +172,15 @@ async function approve(row: Row) {
     if (!confirmed) return
     error.value = ''
     await contentCenter.approve(id)
+    // 旧请求晚到不得关闭新详情或把错误写到新文档下方。
+    if (token !== detailToken.value || selected.value?.id !== row.id) return
     uni.showToast({ title: '已通过', icon: 'success' })
     closeDetail()
     await load()
   } catch (e) {
-    actionError.value = e instanceof Error ? e.message : '通过失败'
+    if (token === detailToken.value && selected.value?.id === row.id) {
+      actionError.value = e instanceof Error ? e.message : '通过失败'
+    }
   } finally {
     busy.value = false
   }
@@ -171,6 +193,7 @@ async function reject(row: Row) {
     actionError.value = '退回意见必填'
     return
   }
+  const token = detailToken.value
   // 同 approve：确认框打开前即占住守卫，避免叠弹窗与重复退回。
   busy.value = true
   try {
@@ -185,11 +208,14 @@ async function reject(row: Row) {
     if (!confirmed) return
     error.value = ''
     await contentCenter.reject(id, reason)
+    if (token !== detailToken.value || selected.value?.id !== row.id) return
     uni.showToast({ title: '已退回', icon: 'success' })
     closeDetail()
     await load()
   } catch (e) {
-    actionError.value = e instanceof Error ? e.message : '退回失败'
+    if (token === detailToken.value && selected.value?.id === row.id) {
+      actionError.value = e instanceof Error ? e.message : '退回失败'
+    }
   } finally {
     busy.value = false
   }
@@ -268,9 +294,10 @@ async function reject(row: Row) {
         <view class="o2-kv-row"><text class="k">文档 ID</text><text class="v">{{ idOf(selected) || '—' }}</text></view>
         <view class="o2-kv-row"><text class="k">标题</text><text class="v">{{ String(selected.title ?? selected.name ?? '—') }}</text></view>
         <view class="o2-kv-row"><text class="k">作者</text><text class="v">{{ String(selected.author ?? selected.creatorPerson ?? selected.creator ?? '—') }}</text></view>
-        <view class="o2-kv-row"><text class="k">栏目</text><text class="v">{{ String(selected.channelName ?? selected.categoryName ?? '—') }}</text></view>
+        <view class="o2-kv-row"><text class="k">栏目</text><text class="v">{{ String(selected.category_name ?? selected.categoryName ?? selected.channelName ?? selected.category_title ?? '—') }}</text></view>
         <view class="o2-kv-row"><text class="k">状态</text><text class="v">{{ statusLabel(selected.status ?? selected.taskStatus) || '—' }}</text></view>
-        <view class="o2-kv-row"><text class="k">更新时间</text><text class="v">{{ formatDateTime(String(selected.updateTime ?? selected.createTime ?? '')) || '—' }}</text></view>
+        <view class="o2-kv-row"><text class="k">创建时间</text><text class="v">{{ formatDateTime(String(selected.create_time ?? selected.createTime ?? '')) || '—' }}</text></view>
+        <view v-if="selected.update_time || selected.updateTime" class="o2-kv-row"><text class="k">更新时间</text><text class="v">{{ formatDateTime(String(selected.update_time ?? selected.updateTime)) || '—' }}</text></view>
       </view>
       <view class="o2-form-field">
         <text class="field-label">退回意见（退回时必填）</text>

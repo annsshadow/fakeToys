@@ -185,6 +185,18 @@ class SbomDiscoveryTest(unittest.TestCase):
             self.assertIn("npm:@scope/right-pad@2.0.0", refs)
             self.assertIn("退化为正则提取", result.stderr)
 
+    def test_root_application_name_independent_of_checkout_dir(self) -> None:
+        """根 package.json 无 name 时，bom-ref 固定用仓库名而非 checkout 目录名。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._make_repo(tmp)
+            (root / "package.json").write_text('{"version":"0.0.0"}', encoding="utf-8")
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+
+            result = self._run_sbom(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            refs = self._components(root)
+            self.assertIn("npm/root:fakeToys", refs)
+
 
 class SbomDiffGateTest(unittest.TestCase):
     """sbom-diff-gate：只对**新增**开红；删除不阻塞；参数错误仍是 2。"""

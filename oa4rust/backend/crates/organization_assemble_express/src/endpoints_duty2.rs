@@ -127,11 +127,13 @@ async fn duty_identities_by_unit_name(
     let final_sql = if objects {
         scope_sql
     } else {
-        scope_sql.replacen(
-            "SELECT d.id, d.name, d.unit_id, d.identity_id",
-            "SELECT DISTINCT d.identity_id",
-            1,
-        )
+        scope_sql
+            .replacen(
+                "SELECT d.id, d.name, d.unit_id, d.identity_id",
+                "SELECT DISTINCT d.identity_id",
+                1,
+            )
+            .replace("ORDER BY d.id", "ORDER BY d.identity_id")
     };
     let client = shared::db::acquire(&pool).await?;
     let rows = client

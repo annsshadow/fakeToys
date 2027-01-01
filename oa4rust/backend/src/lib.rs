@@ -164,7 +164,7 @@ pub async fn create_app_with_sea_orm(
         // R4：只读 canonical 领域门面（仅保留权威只读别名，旧端点已按裁剪清单删除）。
         .merge(facade::router(pool.clone()))
         // P5：IM 实时协议 WebSocket（realtime crate，自带 RealtimeManager state）
-        .merge(realtime::ws_route());
+        .merge(realtime::ws_route(pool.clone()));
 
     // R11：handler panic 收敛成 500 信封。放在超时层**内层**：
     // 先捕获 panic，再让超时/安全/审计层看到的是一个正常响应。

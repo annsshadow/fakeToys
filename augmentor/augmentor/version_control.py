@@ -18,6 +18,7 @@
     「现在有哪些版本」是两件事。
 """
 
+import copy
 import json
 import hashlib
 import logging
@@ -458,7 +459,7 @@ class DatasetVersionManager:
         if compare_key in self._compare_cache:
             logger.debug(f"版本比较缓存命中: {compare_key}")
             cached = self._compare_cache[compare_key]
-            return cached.copy() if isinstance(cached, dict) else cached
+            return copy.deepcopy(cached) if isinstance(cached, dict) else cached
         
         items_a = self.load_version(version_id_a)
         items_b = self.load_version(version_id_b)
@@ -482,8 +483,8 @@ class DatasetVersionManager:
             }
         }
         
-        # 保存比较结果到缓存
-        self._compare_cache[compare_key] = result
+        # 保存比较结果到缓存（深拷贝隔离：调用方修改返回值不得污染缓存）
+        self._compare_cache[compare_key] = copy.deepcopy(result)
         
         return result
 

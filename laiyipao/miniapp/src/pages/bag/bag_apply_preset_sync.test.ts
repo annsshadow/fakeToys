@@ -182,4 +182,24 @@ describe('bag.vue 应用预设局部同步（第 94 轮）', () => {
     expect(rowOf('制式炮管').text()).not.toContain('已装备')
     expect(wrapper.find('.equip-contrib').text()).toContain('护甲 +35‰ · 攻击 +25‰')
   })
+
+  it('#721：稀疏预设 [0,1,0,2] 应用时按真实槽位回写，不压缩空槽', async () => {
+    mockApi.fetchPresets.mockResolvedValue({
+      presets: [{
+        id: 10, name: '稀疏套', is_current: true, created_at: 'x',
+        slots: { skills: [0, 1, 0, 2], equipment: [1], gems: [] },
+      }],
+    })
+    const { wrapper, store } = mountPage(Bag)
+    await flushPromises()
+
+    await wrapper.find('.preset-apply')!.trigger('click')
+    await flushPromises()
+    await flushPromises()
+
+    expect(mockApi.saveLoadout).toHaveBeenCalledWith([0, 1, 0, 2])
+    expect(store.loadout).toEqual([0, 1, 0, 2])
+    expect(wrapper.findAll('.slot').map((s) => s.find('.slot-name').exists() ? s.find('.slot-name').text() : '空槽')).toEqual(['空槽', '燃烧弹', '空槽', '冰霜弹'])
+    wrapper.unmount()
+  })
 })

@@ -9,6 +9,7 @@
 
 import json
 import logging
+import statistics
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
@@ -20,6 +21,12 @@ _CJK_RANGES = (
     (0x4E00, 0x9FFF),
     (0x3400, 0x4DBF),
 )
+
+
+def _item_text(item: Dict, field: str) -> str:
+    """取字段文本：显式 None / 缺列归一为空串，合法 0 / False 仍按文本处理"""
+    value = item.get(field)
+    return "" if value is None else str(value)
 
 
 def _char_count(text: str) -> int:
@@ -132,7 +139,7 @@ class DataProfiler:
         total = len(items)
         completeness: Dict[str, float] = {}
         for field in sorted(all_fields):
-            filled = sum(1 for item in items if str(item.get(field, "")).strip())
+            filled = sum(1 for item in items if _item_text(item, field).strip())
             completeness[field] = filled / total if total else 0.0
         return completeness
 
@@ -146,14 +153,14 @@ class DataProfiler:
             min/avg/max/median 长度
         """
         lengths = [
-            _char_count(str(item.get(self.config.length_field, "")))
+            _char_count(_item_text(item, self.config.length_field))
             for item in items
         ]
         if not lengths:
             return {"min": 0, "max": 0, "avg": 0.0, "median": 0.0}
 
-        ordered = sorted(lengths)
-        median = ordered[len(ordered) // 2]
+        # 偶数条取中间两项均值，与统计模块的中位数口径一致（t738）
+        median = statistics.median(lengths)
         return {
             "min": min(lengths),
             "max": max(lengths),
@@ -173,7 +180,7 @@ class DataProfiler:
         if not items:
             return 0.0
 
-        texts = [str(item.get(self.config.length_field, "")).strip() for item in items]
+        texts = [_item_text(item, self.config.length_field).strip() for item in items]
         counter = Counter(texts)
         duplicates = sum(count - 1 for count in counter.values() if count > 1)
         return duplicates / len(items)
@@ -190,7 +197,7 @@ class DataProfiler:
         sample = items[:self.config.language_sample_limit]
         distribution: Counter = Counter()
         for item in sample:
-            text = str(item.get(self.config.length_field, ""))
+            text = _item_text(item, self.config.length_field)
             distribution[_detect_language(text)] += 1
         return dict(distribution)
 
@@ -207,7 +214,7 @@ class DataProfiler:
         min_len = self.config.min_keyword_length
 
         for item in items:
-            text = str(item.get(self.config.length_field, ""))
+            text = _item_text(item, self.config.length_field)
             seen: set = set()
             for size in (min_len, min_len + 1):
                 for i in range(max(0, len(text) - size + 1)):

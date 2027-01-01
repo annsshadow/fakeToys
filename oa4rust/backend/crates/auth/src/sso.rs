@@ -29,6 +29,7 @@ use crate::password::{legacy_compat_from_env, sso_decrypt_payload, sso_encrypt_p
 // ──────────────────────────────────────────────────────────────────────────────
 
 const SSO_TOKEN_TTL_MINUTES: i64 = 5;
+const SSO_TOKEN_SKEW_MS: i64 = 60_000;
 
 #[derive(Debug, Deserialize)]
 pub struct SsoLoginRequest {
@@ -97,6 +98,7 @@ pub async fn sso_get_login(
 
 /// POST /authentication/sso/encrypt
 pub async fn sso_encrypt(
+    pool: Extension<Pool>,
     Json(req): Json<SsoEncryptRequest>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
     if req.client.is_empty() || req.key.is_empty() || req.credential.is_empty() {
@@ -104,10 +106,14 @@ pub async fn sso_encrypt(
             "client, key, and credential are required",
         )));
     }
+    let registered_key = lookup_sso_key(&pool, &req.client).await?;
+    if !sso_key_matches(&registered_key, &req.key) {
+        return Err(AppError::BadRequest("client key mismatch".to_string()));
+    }
     let now = Utc::now();
     let payload = format!("{}#{}", req.credential, now.timestamp_millis());
     // 新 token 一律走 AES-GCM-256（取代 3DES-ECB）；旧 3DES 仅在解密兼容开关开启时回退。
-    let token = sso_encrypt_payload(&payload, &req.key)
+    let token = sso_encrypt_payload(&payload, &registered_key)
         .map_err(|_| AppError::BadRequest("encryption failed".to_string()))?;
     Ok(Json(ActionResult::success(serde_json::json!({
         "client": req.client,
@@ -136,6 +142,18 @@ async fn lookup_sso_key(pool: &Pool, client: &str) -> Result<String, AppError> {
     }
 }
 
+/// 常量时间比较注册密钥与调用方密钥，防计时侧信道。
+fn sso_key_matches(registered: &str, provided: &str) -> bool {
+    if registered.len() != provided.len() {
+        return false;
+    }
+    let mut acc = 0u8;
+    for (a, b) in registered.bytes().zip(provided.bytes()) {
+        acc |= a ^ b;
+    }
+    acc == 0
+}
+
 fn decrypt_sso_token(token: &str, key: &str) -> Result<Vec<u8>, AppError> {
     sso_decrypt_payload(token, key, legacy_compat_from_env())
         .map_err(|_| AppError::BadRequest("decryption failed".to_string()))
@@ -159,8 +177,14 @@ fn validate_sso_timestamp(timestamp_str: &str) -> Result<(), AppError> {
         .parse()
         .map_err(|_| AppError::BadRequest("invalid timestamp".to_string()))?;
     let now_ms = Utc::now().timestamp_millis();
-    if now_ms - timestamp > Duration::minutes(SSO_TOKEN_TTL_MINUTES).num_milliseconds() {
+    let ttl_ms = Duration::minutes(SSO_TOKEN_TTL_MINUTES).num_milliseconds();
+    if now_ms - timestamp > ttl_ms {
         return Err(AppError::BadRequest("token expired".to_string()));
+    }
+    if timestamp > now_ms.saturating_add(SSO_TOKEN_SKEW_MS) {
+        return Err(AppError::BadRequest(
+            "token timestamp in the future".to_string(),
+        ));
     }
     Ok(())
 }
@@ -223,5 +247,21 @@ mod tests {
     #[test]
     fn validate_sso_timestamp_invalid_format_fails() {
         assert!(validate_sso_timestamp("not-a-timestamp").is_err());
+    }
+
+    #[test]
+    fn sso_key_matches_is_constant_time_and_exact() {
+        assert!(sso_key_matches("registered-key", "registered-key"));
+        assert!(!sso_key_matches("registered-key", "registered-keY"));
+        assert!(!sso_key_matches("registered-key", "short"));
+    }
+
+    #[test]
+    fn validate_sso_timestamp_future_fails() {
+        let future_ms = Utc::now().timestamp_millis() + Duration::days(3650).num_milliseconds();
+        assert!(
+            validate_sso_timestamp(&future_ms.to_string()).is_err(),
+            "未来时间戳必须拒绝，否则 SSO token 永不过期"
+        );
     }
 }

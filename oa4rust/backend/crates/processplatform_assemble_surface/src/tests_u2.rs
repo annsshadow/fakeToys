@@ -3924,6 +3924,22 @@ mod u2c_tests {
             ),
         ];
         for (method, own_uri, other_uri, expected_id) in &cases {
+            // #784（2026-12-30，晚于 t136）：prev/manual 游标按 (xcreateTime, xid)
+            // 严格排除锚点本身。owner 用 t136-tc-own 作锚点（同时间组最大 xid），
+            // 返回 [] / count=0；admin 用 t136-tc-other 作锚点，按元组比较仍可读到
+            // t136-tc-own。401/403/200 授权断言与其余非游标端点期望完全保留。
+            let cursor_excludes_anchor = own_uri.contains("/list/prev/manual/");
+            let expected_ids: Vec<String> = if cursor_excludes_anchor {
+                Vec::new()
+            } else {
+                vec![expected_id.to_string()]
+            };
+            let expected_count = if cursor_excludes_anchor { 0 } else { 1 };
+            let (admin_expected_ids, admin_expected_count) = if cursor_excludes_anchor {
+                (vec![expected_id.to_string()], 1)
+            } else {
+                (expected_ids.clone(), expected_count)
+            };
             let (status, _) = call_json(pool.clone(), method, own_uri, None).await;
             assert_eq!(
                 status,
@@ -3952,12 +3968,12 @@ mod u2c_tests {
             assert_eq!(status, StatusCode::OK, "本人 {method} {own_uri}: {body}");
             assert_eq!(
                 ids_of(&body),
-                vec![expected_id.to_string()],
+                expected_ids.clone(),
                 "{method} {own_uri}: {body}"
             );
             assert_eq!(
                 body["count"].as_i64().unwrap_or(-1),
-                1,
+                expected_count,
                 "count 必须仍是本批行数：{method} {own_uri}: {body}"
             );
             let (status, body) = call_json(
@@ -3972,9 +3988,16 @@ mod u2c_tests {
                 StatusCode::OK,
                 "admin 全量旁路 {method} {other_uri}: {body}"
             );
+            if cursor_excludes_anchor {
+                assert_eq!(
+                    ids_of(&body),
+                    admin_expected_ids,
+                    "admin {method} {other_uri}: {body}"
+                );
+            }
             assert_eq!(
                 body["count"].as_i64().unwrap_or(-1),
-                1,
+                admin_expected_count,
                 "admin {method} {other_uri}: {body}"
             );
         }
@@ -6130,5 +6153,306 @@ mod u2c_tests {
         );
 
         wipe(&pool).await;
+    }
+}
+
+#[cfg(test)]
+mod issue756_tests {
+    use crate::u2_support::{u2_snap_cursor_order, u2_snap_cursor_predicate};
+    use std::cmp::Ordering;
+
+    fn parse_op(predicate: &str) -> &'static str {
+        if predicate.contains(") < (SELECT") {
+            "<"
+        } else if predicate.contains(") > (SELECT") {
+            ">"
+        } else {
+            panic!("unexpected cursor predicate: {predicate}")
+        }
+    }
+
+    fn parse_desc(order: &str) -> bool {
+        if order.contains("DESC") {
+            true
+        } else if order.contains("ASC") {
+            false
+        } else {
+            panic!("unexpected cursor order: {order}")
+        }
+    }
+
+    /// Simulates SQL ORDER BY + tuple comparison on the same TEXT columns.
+    /// Predicate and order come from the production SQL builders, so a
+    /// single-column xcreateTime cursor cannot satisfy this test.
+    fn cursor_page(
+        rows: &[(&str, &str)],
+        anchor: &str,
+        predicate: &str,
+        order: &str,
+        count: usize,
+    ) -> Vec<String> {
+        let op = parse_op(predicate);
+        let desc = parse_desc(order);
+        let anchor_row = *rows
+            .iter()
+            .find(|(_, id)| *id == anchor)
+            .expect("anchor exists");
+        let mut sorted = rows.to_vec();
+        sorted.sort();
+        if desc {
+            sorted.reverse();
+        }
+        sorted
+            .into_iter()
+            .filter(|r| {
+                let c = r.cmp(&anchor_row);
+                if op == "<" {
+                    c == Ordering::Less
+                } else {
+                    c == Ordering::Greater
+                }
+            })
+            .take(count)
+            .map(|(_, id)| id.to_string())
+            .collect()
+    }
+
+    /// 5 snapshots; s2a and s2b share the exact same xcreateTime.
+    fn fixture() -> Vec<(&'static str, &'static str)> {
+        vec![
+            ("2026-01-04T00:00:00Z", "s4"),
+            ("2026-01-03T00:00:00Z", "s3"),
+            ("2026-01-02T00:00:00Z", "s2b"),
+            ("2026-01-02T00:00:00Z", "s2a"),
+            ("2026-01-01T00:00:00Z", "s1"),
+        ]
+    }
+
+    /// #756: every cursor helper must use a total (xcreateTime, id) order so
+    /// rows sharing the same xcreateTime are never skipped as a group.
+    #[test]
+    fn issue756_cursor_sql_uses_composite_tuple_order() {
+        let src = include_str!("u2_support.rs");
+        let helpers = [
+            "u2_snap_page_access_filtered",
+            "u2_snap_page_all",
+            "u2_snap_cursor_filtered_access_filtered",
+            "u2_snap_manage_cursor",
+        ];
+        for helper in helpers {
+            let start = src
+                .find(&format!("pub(crate) async fn {helper}("))
+                .unwrap_or_else(|| panic!("{helper} not found"));
+            let end = src[start..]
+                .find("\npub(crate) ")
+                .map(|p| start + p)
+                .unwrap_or(src.len());
+            let body = &src[start..end];
+            assert!(
+                body.contains("u2_snap_cursor_predicate("),
+                "{helper}: cursor predicate must use u2_snap_cursor_predicate"
+            );
+            assert!(
+                body.contains("u2_snap_cursor_order("),
+                "{helper}: ORDER BY must use u2_snap_cursor_order"
+            );
+        }
+        let p1 = u2_snap_cursor_predicate("<", 1);
+        assert!(
+            p1.contains("(\"xcreateTime\", \"id\") < (SELECT \"xcreateTime\", \"id\" FROM \"pp_c_snap\" WHERE id = $1 AND \"xcreateTime\" IS NOT NULL)"),
+            "unexpected predicate: {p1}"
+        );
+        let p2 = u2_snap_cursor_predicate(">", 2);
+        assert!(
+            p2.contains("WHERE id = $2 AND"),
+            "anchor index must follow bound params"
+        );
+        assert_eq!(
+            u2_snap_cursor_order(true),
+            "\"xcreateTime\" DESC, \"id\" DESC"
+        );
+        assert_eq!(
+            u2_snap_cursor_order(false),
+            "\"xcreateTime\" ASC, \"id\" ASC"
+        );
+    }
+
+    #[test]
+    fn issue756_same_time_group_traversal_visits_every_snapshot_once() {
+        let rows = fixture();
+        let expected_desc = vec!["s4", "s3", "s2b", "s2a", "s1"];
+
+        // Normal / filtered next (forward=false): tuple < anchor, DESC.
+        let mut anchor = "s4".to_string();
+        let mut seen = vec![anchor.clone()];
+        loop {
+            let page = cursor_page(
+                &rows,
+                &anchor,
+                &u2_snap_cursor_predicate("<", 1),
+                u2_snap_cursor_order(true),
+                2,
+            );
+            if page.is_empty() {
+                break;
+            }
+            anchor = page.last().unwrap().clone();
+            seen.extend(page);
+        }
+        assert_eq!(
+            seen, expected_desc,
+            "next cursor must not skip same-time rows"
+        );
+
+        // Normal / filtered prev (forward=true): tuple > anchor, ASC, caller reverses.
+        let mut anchor = "s1".to_string();
+        let mut seen_prev = vec![anchor.clone()];
+        loop {
+            let mut page = cursor_page(
+                &rows,
+                &anchor,
+                &u2_snap_cursor_predicate(">", 1),
+                u2_snap_cursor_order(false),
+                1,
+            );
+            page.reverse();
+            if page.is_empty() {
+                break;
+            }
+            anchor = page.first().unwrap().clone();
+            seen_prev.extend(page);
+        }
+        assert_eq!(
+            seen_prev,
+            vec!["s1", "s2a", "s2b", "s3", "s4"],
+            "prev cursor must not skip same-time rows"
+        );
+
+        // Same-time boundary: anchor on one half of the tie must reach the other.
+        let next_from_tie = cursor_page(
+            &rows,
+            "s2b",
+            &u2_snap_cursor_predicate("<", 1),
+            u2_snap_cursor_order(true),
+            2,
+        );
+        assert_eq!(next_from_tie, vec!["s2a", "s1"]);
+        let mut prev_from_tie = cursor_page(
+            &rows,
+            "s2a",
+            &u2_snap_cursor_predicate(">", 1),
+            u2_snap_cursor_order(false),
+            2,
+        );
+        prev_from_tie.reverse();
+        assert_eq!(prev_from_tie, vec!["s3", "s2b"]);
+
+        // Manage cursor keeps its (>, ASC) / (<, DESC then reverse) direction semantics.
+        let mut anchor = "s1".to_string();
+        let mut manage_next = Vec::new();
+        loop {
+            let page = cursor_page(
+                &rows,
+                &anchor,
+                &u2_snap_cursor_predicate(">", 1),
+                u2_snap_cursor_order(false),
+                2,
+            );
+            if page.is_empty() {
+                break;
+            }
+            anchor = page.last().unwrap().clone();
+            manage_next.extend(page);
+        }
+        assert_eq!(
+            manage_next,
+            vec!["s2a", "s2b", "s3", "s4"],
+            "manage next must not skip same-time rows"
+        );
+        let mut manage_prev = cursor_page(
+            &rows,
+            "s4",
+            &u2_snap_cursor_predicate("<", 1),
+            u2_snap_cursor_order(true),
+            2,
+        );
+        manage_prev.reverse();
+        assert_eq!(
+            manage_prev,
+            vec!["s2b", "s3"],
+            "manage prev must not skip same-time row"
+        );
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL server"]
+    async fn issue756_same_time_snapshot_cursor_pages_real_db() {
+        use crate::u2_support::{
+            u2_snap_cursor_filtered, u2_snap_page_access_filtered, u2_snap_page_all,
+        };
+        use shared::testing::test_pool;
+
+        let pool = test_pool();
+        let c = pool.get().await.unwrap();
+        c.execute("DELETE FROM \"pp_c_snap\" WHERE id LIKE 'issue756-%'", &[])
+            .await
+            .unwrap();
+        let rows = [
+            ("issue756-s4", "2026-01-04T00:00:00Z"),
+            ("issue756-s3", "2026-01-03T00:00:00Z"),
+            ("issue756-s2b", "2026-01-02T00:00:00Z"),
+            ("issue756-s2a", "2026-01-02T00:00:00Z"),
+            ("issue756-s1", "2026-01-01T00:00:00Z"),
+        ];
+        for (id, ts) in rows {
+            c.execute(
+                "INSERT INTO \"pp_c_snap\" (id, xid, xtitle, xapplication, \"xcreateTime\", \"xupdateTime\") \
+                 VALUES ($1, $1, 'issue756', 'app-a', $2, $2)",
+                &[&id, &ts],
+            )
+            .await
+            .unwrap();
+        }
+        let expected = vec![
+            "issue756-s4",
+            "issue756-s3",
+            "issue756-s2b",
+            "issue756-s2a",
+            "issue756-s1",
+        ];
+
+        let mut anchor = expected[0].to_string();
+        let mut visited = vec![anchor.clone()];
+        loop {
+            let page = u2_snap_page_all(&pool, &anchor, 2, false).await.unwrap();
+            if page.is_empty() {
+                break;
+            }
+            let ids: Vec<String> = page.iter().map(|r| r.get::<_, String>("xid")).collect();
+            anchor = ids.last().unwrap().clone();
+            visited.extend(ids);
+        }
+        assert_eq!(
+            visited, expected,
+            "u2_snap_page_all must visit every snapshot"
+        );
+
+        let access =
+            u2_snap_page_access_filtered(&pool, "issue756-s2b", 2, false, Some(("1=1", "u1")))
+                .await
+                .unwrap();
+        let ids: Vec<String> = access.iter().map(|r| r.get::<_, String>("xid")).collect();
+        assert_eq!(ids, vec!["issue756-s2a", "issue756-s1"]);
+
+        let filtered =
+            u2_snap_cursor_filtered(&pool, "issue756-s2b", 2, false, "xapplication", "app-a")
+                .await
+                .unwrap();
+        let ids: Vec<String> = filtered.iter().map(|r| r.get::<_, String>("xid")).collect();
+        assert_eq!(ids, vec!["issue756-s2a", "issue756-s1"]);
+
+        c.execute("DELETE FROM \"pp_c_snap\" WHERE id LIKE 'issue756-%'", &[])
+            .await
+            .unwrap();
     }
 }

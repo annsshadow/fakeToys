@@ -13,7 +13,7 @@ import sys
 # ============ 质量评估 ============
 def run_quality(args, config):
     """`quality` 子命令"""
-    from augmentor.quality import QualityScorer
+    from augmentor.quality import QualityScorer, score_offline_items
     from augmentor.dedup import Deduplicator
     from augmentor.report import ReportGenerator
 
@@ -23,15 +23,8 @@ def run_quality(args, config):
         threshold=config.quality.threshold,
         weights=config.quality.weights
     )
-    scoring_items = [
-        {
-            "original": item.get("instruction", ""),
-            "generated": item.get("instruction", ""),
-            "output": item.get("output", "")
-        }
-        for item in items
-    ]
-    scores = scorer.batch_score(scoring_items)
+    # #667：离线数据集无原始种子问题，跳过语义维度避免自比较虚高
+    scores = score_offline_items(scorer, items)
 
     dedup_summary = Deduplicator(
         threshold=config.dedup.threshold

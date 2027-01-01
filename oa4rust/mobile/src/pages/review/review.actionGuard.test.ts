@@ -61,6 +61,8 @@ function run(opts: { approve?: () => Promise<unknown>; reject?: () => Promise<un
     Error,
     Promise,
     busy,
+    detailToken: { value: 0 },
+    selected: { value: { id: 'doc-1' } },
     error: { value: '' },
     actionError,
     rejectReason: { value: opts.reason ?? '材料不全' },

@@ -104,6 +104,29 @@ fn sms_code_store() -> &'static SmsCodeStore {
 // 发送与校验
 // ──────────────────────────────────────────────────────────────────────────────
 
+/// 复用 SmsGateway 下发一次性验证码；网关不可用时显式报错，不伪装成功。
+async fn dispatch_login_code(
+    gateway: &dyn SmsGateway,
+    phone: &str,
+    code: &str,
+) -> Result<(), AppError> {
+    if !is_valid_phone(phone) {
+        return Err(AppError::BadRequest(
+            "mobile unavailable for SMS verification".to_string(),
+        ));
+    }
+    gateway
+        .send_verification_code(phone, code, None)
+        .await
+        .map(|_| ())
+        .map_err(|e| AppError::BadRequest(format!("sms channel unavailable: {e}")))
+}
+
+/// 向登录凭据绑定的手机号下发验证码（供双因素 code_send 调用）。
+pub(crate) async fn send_login_code(phone: &str, code: &str) -> Result<(), AppError> {
+    dispatch_login_code(mock_sms_gateway(), phone, code).await
+}
+
 /// 发送短信验证码（供 lib.rs 调用）
 pub async fn sms_send(phone: &str) -> Result<ActionResult<Value>, AppError> {
     if phone.is_empty() {
@@ -162,4 +185,32 @@ pub fn sms_router() -> Router {
     Router::new()
         .route("/authentication/sms/send", post(sms_send_handler))
         .route("/authentication/sms/verify", post(sms_verify_handler))
+}
+
+#[cfg(test)]
+mod login_code_tests {
+    use super::*;
+    use sms::MockSmsGateway;
+
+    #[tokio::test]
+    async fn dispatch_login_code_uses_sms_gateway_and_reports_failure() {
+        let gateway = MockSmsGateway::new();
+        assert_eq!(gateway.sent_count(), 0);
+        dispatch_login_code(&gateway, "13800138000", "123456")
+            .await
+            .expect("合法手机号应经网关下发");
+        assert_eq!(gateway.sent_count(), 1);
+        assert!(
+            dispatch_login_code(&gateway, "invalid", "123456")
+                .await
+                .is_err()
+        );
+        gateway.set_fail(true);
+        assert!(
+            dispatch_login_code(&gateway, "13800138000", "123456")
+                .await
+                .is_err(),
+            "网关失败必须返回显式错误而非伪装成功"
+        );
+    }
 }

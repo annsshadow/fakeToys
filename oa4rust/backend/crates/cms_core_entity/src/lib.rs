@@ -188,10 +188,9 @@ pub async fn category_create(
         .get("parentId")
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
-    let sort_order = payload
-        .get("sortOrder")
-        .and_then(|v| v.as_i64())
-        .unwrap_or(0) as i32;
+    let sort_order = shared::input_validation::json_i32_field(&payload, "sortOrder")
+        .map_err(|e| AppError::BadRequest(e.to_string()))?
+        .unwrap_or(0);
     let status = payload
         .get("status")
         .and_then(|v| v.as_str())
@@ -1000,4 +999,21 @@ mod tests_generated;
 
 pub fn router(db: DatabaseConnection, pool: deadpool_postgres::Pool) -> axum::Router {
     crate::cms_core_entity_router(db, pool)
+}
+
+#[cfg(test)]
+mod t6_numeric_tests {
+    #[test]
+    fn t544_sort_order_narrowing_is_bounds_checked() {
+        let src = include_str!("lib.rs")
+            .split("#[cfg(test)]\nmod t6_numeric_tests")
+            .next()
+            .unwrap_or("");
+        assert!(
+            src.contains("i32_in_range")
+                || src.contains("i32::try_from")
+                || src.contains("json_i32_field"),
+            "sortOrder 收窄为 i32 前必须校验范围"
+        );
+    }
 }

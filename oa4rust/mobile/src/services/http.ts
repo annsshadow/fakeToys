@@ -133,15 +133,16 @@ function transportFailureMessage(raw: string | undefined, timeoutMessage: string
 /**
  * 认证失败的唯一出口。
  *
- * refreshSession() 内部走的是 performRequest，refresh 自身 401 时已经调用过
- * 本方法并抛出了 AuthenticationError。外层 catch 若再调一次，同一次失败
- * 会通知上层两次（会话存储重复清用户、toast 弹两条）。传入 cause 后，
- * 已经通知过的错误原样透传，只有「refresh 因非认证原因失败」才补一次通知。
+ * - cause 已是 AuthenticationError 说明同一次失败已通知过（refreshSession 统一
+ *   规范化共享 refreshPromise 的失败），直接透传，避免并发等待者重复清用户/弹窗。
+ * - notify=false 用于 requireAuth:false 的登录/验证码等请求：401 是业务失败，
+ *   不是会话过期，不得触发全局会话清理。
+ * - detail 为 401 响应体中的业务 message（如密码错误/账号锁定），优先于回退文案。
  */
-function authenticationFailed(cause?: unknown): AuthenticationError {
+function authenticationFailed(cause?: unknown, detail = '', notify = true): AuthenticationError {
   if (cause instanceof AuthenticationError) return cause
-  authFailureHandler?.()
-  return new AuthenticationError('Session expired, please login again')
+  if (notify) authFailureHandler?.()
+  return new AuthenticationError(detail || 'Session expired, please login again')
 }
 
 async function refreshSession(): Promise<void> {
@@ -151,6 +152,11 @@ async function refreshSession(): Promise<void> {
       discardResponse: true,
     })
       .then(() => undefined)
+      .catch((err) => {
+        // 共享 refreshPromise 只在此处通知一次；所有等待者拿到同一个 AuthenticationError，
+        // 经由上面的 cause 去重，不会再各自触发 authFailureHandler。
+        throw authenticationFailed(err)
+      })
       .finally(() => {
         refreshPromise = null
       })
@@ -192,17 +198,25 @@ function performRequest<T>(
             resolve({ success: true, data: undefined as T })
             return
           }
-          resolve(parseEnvelope<T>(data, status))
+          // uni.request 的 success 是原生异步回调：parseEnvelope 抛出的 ApiError 若在
+          // 回调内逃逸，外层 Promise 永远不会有 rejection。统一转 reject。
+          try {
+            resolve(parseEnvelope<T>(data, status))
+          } catch (err) {
+            reject(err)
+          }
           return
         }
         if (status === 401) {
+          const detail = extractErrorMessage(data)
+          const notify = options.requireAuth !== false || isRefreshRequest(path)
           if (options.requireAuth !== false && !options.retried && !isRefreshRequest(path)) {
             refreshSession()
               .then(() => performRequest<T>(method, path, body, { ...options, retried: true }).then(resolve, reject))
-              .catch((err) => reject(authenticationFailed(err)))
+              .catch((err) => reject(authenticationFailed(err, detail, notify)))
             return
           }
-          reject(authenticationFailed())
+          reject(authenticationFailed(undefined, detail, notify))
           return
         }
         if (status === 403) {
@@ -240,26 +254,26 @@ function performUpload<T>(
       header: { ...options.headers },
       success: (res: UniApp.UploadFileSuccessCallbackResult) => {
         const status = res.statusCode
-        let parsed: ApiResponse<T> | unknown = res.data
-        if (typeof parsed === 'string') {
-          try {
-            parsed = JSON.parse(parsed)
-          } catch {
-            /* keep string */
-          }
-        }
+        const data: unknown = res.data
         if (status >= 200 && status < 300) {
-          resolve(parsed as ApiResponse<T>)
+          // 与普通请求共用 parseEnvelope：2xx type:error / 畸形 JSON 一律 reject ApiError。
+          try {
+            resolve(parseEnvelope<T>(data, status))
+          } catch (err) {
+            reject(err)
+          }
           return
         }
         if (status === 401) {
+          const detail = extractErrorMessage(data)
+          const notify = options.requireAuth !== false
           if (options.requireAuth !== false && !retried) {
             refreshSession()
               .then(() => performUpload<T>(path, filePath, options, true).then(resolve, reject))
-              .catch((err) => reject(authenticationFailed(err)))
+              .catch((err) => reject(authenticationFailed(err, detail, notify)))
             return
           }
-          reject(authenticationFailed())
+          reject(authenticationFailed(undefined, detail, notify))
           return
         }
         if (status === 403) {

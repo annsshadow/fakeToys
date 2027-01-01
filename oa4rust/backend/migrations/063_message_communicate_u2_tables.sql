@@ -33,7 +33,14 @@ CREATE TABLE IF NOT EXISTS "x_message_conversation_ext" (
     "update_time" TEXT
 );
 
-CREATE INDEX IF NOT EXISTS "idx_x_message_conversation_ext_conv_person"
+-- 并发首读曾产生重复水位行；先清理历史重复，再以唯一索引强制每会话每人至多一行。
+DELETE FROM "x_message_conversation_ext" a
+ USING "x_message_conversation_ext" b
+ WHERE a.id > b.id
+   AND a.conversation_id = b.conversation_id
+   AND a.person = b.person;
+DROP INDEX IF EXISTS "idx_x_message_conversation_ext_conv_person";
+CREATE UNIQUE INDEX IF NOT EXISTS "idx_x_message_conversation_ext_conv_person"
     ON "x_message_conversation_ext" ("conversation_id", "person");
 
 ALTER TABLE IF EXISTS "x_message_conversation"

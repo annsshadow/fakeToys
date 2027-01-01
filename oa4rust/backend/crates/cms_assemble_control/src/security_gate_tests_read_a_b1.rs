@@ -1456,7 +1456,7 @@ mod tests {
         exec(
             &pool,
             "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t543-app', 'r6a1-t543-form', $2, 'draft', $3)",
-            vec![form_id.clone(), FORM_CANARY.to_string(), A.to_string()],
+            vec![form_id.clone(), format!("{{\"canary\":\"{FORM_CANARY}\"}}"), A.to_string()],
         )
         .await;
 
@@ -1571,7 +1571,7 @@ mod tests {
         exec(
             &pool,
             "INSERT INTO x_cms_form (id, app_id, name, definition, status, creator) VALUES ($1, 'r6a1-t558-app', 'r6a1-t558-form', $2, 'draft', $3)",
-            vec![form_id.clone(), CANARY.to_string(), A.to_string()],
+            vec![form_id.clone(), format!("{{\"canary\":\"{CANARY}\"}}"), A.to_string()],
         )
         .await;
 

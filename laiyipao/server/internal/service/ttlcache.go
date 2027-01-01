@@ -115,6 +115,26 @@ func (c *ttlCache[T]) put(v T, now time.Time) {
 	c.ok = true
 }
 
+// snapshotGen 返回当前失效代际。用于事务内「未命中后回填」路径：
+// 若加载期间发生了 flush（gen 变化），回填必须放弃，否则会把已失效的旧值写回。
+func (c *ttlCache[T]) snapshotGen() uint64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.gen
+}
+
+// putIfGen 仅在 gen 未变时写入缓存；gen 变化说明期间发生过 flush，写入会复活旧值。
+func (c *ttlCache[T]) putIfGen(v T, now time.Time, gen uint64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.gen != gen {
+		return
+	}
+	c.val = v
+	c.at = now
+	c.ok = true
+}
+
 // cacheEntryExpired 判断条目是否过期。
 //
 // 时钟回拨时 now 早于 at：`now.Sub(at)` 是很大的负数，若直接拿它和 ttl

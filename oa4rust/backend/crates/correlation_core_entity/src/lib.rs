@@ -184,7 +184,9 @@ pub async fn create(
         .and_then(|v| v.as_str())
         .unwrap_or_default()
         .to_string();
-    let weight = payload.get("weight").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+    let weight = shared::input_validation::json_i32_field(&payload, "weight")
+        .map_err(|e| AppError::BadRequest(e.to_string()))?
+        .unwrap_or(0);
 
     let active_model = correlation::ActiveModel {
         id: Set(id.clone()),
@@ -280,4 +282,21 @@ mod tests_generated;
 
 pub fn router(db: DatabaseConnection) -> axum::Router {
     crate::correlation_core_entity_router(db)
+}
+
+#[cfg(test)]
+mod t6_numeric_tests {
+    #[test]
+    fn t543_weight_narrowing_is_bounds_checked() {
+        let src = include_str!("lib.rs")
+            .split("#[cfg(test)]\nmod t6_numeric_tests")
+            .next()
+            .unwrap_or("");
+        assert!(
+            src.contains("i32_in_range")
+                || src.contains("i32::try_from")
+                || src.contains("json_i32_field"),
+            "weight 收窄为 i32 前必须校验范围"
+        );
+    }
 }

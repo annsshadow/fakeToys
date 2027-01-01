@@ -310,19 +310,28 @@ async def start_augmentation(
         task_id = AugmentorPipeline.build_task_id(str(input_path))
 
         def run_augment():
+            # #534：后到者在等待超时后会把 leader.cancel_requested 置位；
+            # 把这一信号交给真正执行任务的 pipeline，leader 才能在条目边界
+            # 提前收尾并保存断点，而不是让取消标志成为无人读取的死码。
+            def _cancel_requested():
+                current = _INFLIGHT.get(task_id)
+                return bool(current is not None and current.cancel_requested)
+
             # L215：这里**不做**任何默认值判断，缺席就是 `None` 原样传下去，
             # 由 `augment_dataset` 那一层的权威序（调用参数 > 配置 > 内置默认）解析。
             # 端点若在这里补成 True，配置臂就永远拿不到控制权——那正是要避免的
             # 「键写在请求模型里、读者却只有代码默认值」的幽灵面。
             def run():
-                return p.augment_dataset(
-                    str(input_path),
-                    str(output_path),
+                import inspect
+                call_kwargs = dict(
                     use_checkpoint=request.use_checkpoint,
                     use_quality_check=request.use_quality,
                     use_dedup=request.use_dedup,
-                    use_async=request.use_async
+                    use_async=request.use_async,
                 )
+                if "should_cancel" in inspect.signature(p.augment_dataset).parameters:
+                    call_kwargs["should_cancel"] = _cancel_requested
+                return p.augment_dataset(str(input_path), str(output_path), **call_kwargs)
 
             try:
                 # t98：同输入的并发请求去重（见 _run_deduped）。

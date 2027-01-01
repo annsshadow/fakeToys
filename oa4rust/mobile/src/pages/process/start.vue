@@ -46,6 +46,14 @@ const submitting = ref(false)
 const createdWorkId = ref('')
 const draftNotice = ref(''), draftError = ref('')
 const formGate = createLatestGate()
+// issue-685：附件上传独立序号，切换流程令旧上传结果失效。
+const attachmentGate = createLatestGate()
+// issue-682：表单定义加载状态显式区分「未加载/加载中/失败/无表单/已就绪」。
+const formResolved = ref(false)
+// issue-677：通用申请审批人选择。
+const approvers = ref<Array<{ id: string; name: string }>>([])
+const approverId = ref('')
+const isGeneralApproval = computed(() => selectedProcessId.value === 'oa-general-approval')
 
 // 附件（FILE_FILE）：fieldKey → 已上传附件 {id,name}[]
 const attachments = ref<Record<string, Array<{ id: string; name: string }>>>({})
@@ -82,7 +90,7 @@ onLoad(async (options?: Record<string, unknown>) => {
   // 草稿有自己的续作路径：草稿场景不恢复半成品记录，避免把 A 流程的实例套到 B 流程上。
   if (!draftId) restorePendingWork()
   await loadProcesses()
-  if (draftId) void loadDraft(draftId, { processes, title, values, selectedProcessId, selectedProcessName, draftNotice, draftError, loadBoundForm })
+  if (draftId) void loadDraft(draftId, { loading, processError, processes, title, values, fields, attachments, selectedProcessId, selectedProcessName, draftNotice, draftError, loadBoundForm })
   else {
     reconcilePendingProcess()
     if (selectedProcessId.value) void loadBoundForm(selectedProcessId.value)
@@ -119,6 +127,7 @@ function pickProcess(p: { id: string; name: string }): void {
     feedback.error('正在提交，请稍候再切换流程')
     return
   }
+  attachmentGate.begin()
   selectedProcessId.value = p.id
   selectedProcessName.value = p.name
   values.value = {}
@@ -126,6 +135,9 @@ function pickProcess(p: { id: string; name: string }): void {
   fields.value = []
   groups.value = []
   attachments.value = {}
+  if (typeof uploadingKey !== 'undefined') uploadingKey.value = ''
+  formResolved.value = false
+  approverId.value = ''
   // 每个流程有自己的续作槽：切回来时恢复该流程的实例与标题，别的流程的记录不动。
   const pending = readPendingWork(uni, p.id)
   createdWorkId.value = pending?.workId ?? ''
@@ -133,14 +145,13 @@ function pickProcess(p: { id: string; name: string }): void {
   submitTip.value = pending
     ? `该流程上次已创建实例（${pending.workId}），再次点击「发起」只重试保存表单。`
     : ''
+  if (isGeneralApproval.value) void loadApprovers()
   void loadBoundForm(p.id)
 }
 
-/**
- * 把续作记录里的表单值/附件引用叠加到刚加载的表单上（t37）。
- * 只填表单真实声明过的字段：陈旧键不能进入 saveWorkData 的 payload。
- * 没有可恢复内容时必须显式提示重填，不能静默以空白数据保存。
- */
+/** 把续作记录里的表单值/附件引用叠加到刚加载的表单上（t37）。 */
+// 只填表单真实声明过的字段：陈旧键不能进入 saveWorkData 的 payload。
+// 没有可恢复内容时必须显式提示重填，不能静默以空白数据保存。
 function applyPendingForm(): void {
   const pending = readPendingWork(uni, selectedProcessId.value)
   if (!pending) return
@@ -178,10 +189,26 @@ function reconcilePendingProcess(): void {
   submitTip.value = '上次未完成的流程已不可发起，已清除该续作记录，请重新选择流程发起。'
 }
 
+async function loadApprovers(): Promise<void> {
+  try {
+    const payload = await processApi.approvers()
+    const rows: unknown[] = Array.isArray(payload) ? (payload as unknown[]) : ((payload as { data?: unknown[] })?.data ?? [])
+    approvers.value = (rows as Array<Record<string, unknown>>)
+      .map((r) => ({ id: String(r.id ?? ''), name: String(r.name ?? r.id ?? '') }))
+      .filter((a) => a.id)
+  } catch {
+    approvers.value = []
+  }
+}
+function onApproverChange(e: { detail: { value: number } }): void {
+  approverId.value = approvers.value[Number(e.detail.value)]?.id ?? ''
+}
+
 async function loadBoundForm(processId: string): Promise<void> {
   const token = formGate.begin()
   formLoading.value = true
   formError.value = ''
+  formResolved.value = false
   try {
     const detail = await processApi.getProcess(processId)
     if (!formGate.isLatest(token)) return
@@ -196,6 +223,7 @@ async function loadBoundForm(processId: string): Promise<void> {
       fields.value = []
       groups.value = []
       showForm.value = false
+      if (formGate.isLatest(token)) formResolved.value = true
       return
     }
     const formResp: { data?: unknown } = await processApi.getForm(formFlag)
@@ -207,6 +235,7 @@ async function loadBoundForm(processId: string): Promise<void> {
     // 表单结构就绪后再叠加续作记录里的值与附件（只填表单声明过的字段）。
     applyPendingForm()
     showForm.value = form.fields.length > 0
+    formResolved.value = true
   } catch (e) {
     // 失败保留旧表单字段并显式报错，不能和「这个流程真的没有表单」混成同一种空态。
     if (!formGate.isLatest(token)) return
@@ -234,6 +263,21 @@ async function submit(): Promise<void> {
     submitTip.value = '请选择流程并填写标题'
     return
   }
+  // issue-682：表单定义加载中或失败时绝不允许建单，避免服务端用空对象初始化表单。
+  if (!formResolved.value || formLoading.value || formError.value) {
+    submitTip.value = formError.value ? '表单加载失败，请重试后再发起' : '表单尚未加载完成，请稍候再发起'
+    return
+  }
+  // issue-677：通用申请必须选择审批人。
+  if (isGeneralApproval.value && !approverId.value) {
+    submitTip.value = '请选择审批人'
+    return
+  }
+  // issue-683：附件上传未完成时不得发起，避免后到的文件漏出已提交表单。
+  if (uploadingKey.value) {
+    submitTip.value = '请等待附件上传完成后再发起'
+    return
+  }
   if (fields.value.length) {
     errors.value = validateSimpleForm(fields.value, values.value, attachments.value)
     if (Object.keys(errors.value).length) {
@@ -256,7 +300,7 @@ async function submit(): Promise<void> {
     if (!workId) {
       // t31：建单前取稳定幂等键；建单响应丢失时重试复用同键，服务端按 (creator,key) 去重只建一单。
       const idempotencyKey = getOrCreateStartIdempotencyKey(uni, processId)
-      const created = await processApi.startWork(processId, workTitle, idempotencyKey)
+      const created = await processApi.startWork(processId, workTitle, idempotencyKey, isGeneralApproval.value ? { approver: approverId.value } : undefined)
       workId = String(created?.data?.id ?? '')
       if (!workId) throw new Error('后端未返回工作 ID')
       // 在途期间用户没切走才同步页面状态；切走了就只靠续作记录。
@@ -391,6 +435,9 @@ async function uploadAttachment(field: MobileFormField, filePath: string, fileNa
     uni.showToast({ title: '未登录或无文件', icon: 'none' })
     return
   }
+  // issue-685：上传序号与发起时流程绑定，切走后旧结果不得写入新流程附件。
+  const token = attachmentGate.begin()
+  const processId = selectedProcessId.value
   uploadingKey.value = field.key
   try {
     const resp: { data?: { id?: string; name?: string } } = (await fileApi.upload(
@@ -398,6 +445,7 @@ async function uploadAttachment(field: MobileFormField, filePath: string, fileNa
       filePath,
       fileName || 'file',
     )) as unknown as { data?: { id?: string; name?: string } }
+    if (!attachmentGate.isLatest(token) || selectedProcessId.value !== processId) return
     const id = String(resp?.data?.id ?? '')
     if (!id) throw new Error('后端未返回附件 ID')
     const existing = attachments.value[field.key]
@@ -409,9 +457,11 @@ async function uploadAttachment(field: MobileFormField, filePath: string, fileNa
     if (errors.value[field.key]) delete errors.value[field.key]
     uni.showToast({ title: '附件已上传', icon: 'success' })
   } catch (e) {
-    uni.showToast({ title: `附件上传失败：${e instanceof Error ? e.message : '未知'}`, icon: 'none' })
+    if (attachmentGate.isLatest(token) && selectedProcessId.value === processId) {
+      uni.showToast({ title: `附件上传失败：${e instanceof Error ? e.message : '未知'}`, icon: 'none' })
+    }
   } finally {
-    uploadingKey.value = ''
+    if (attachmentGate.isLatest(token)) uploadingKey.value = ''
   }
 }
 function removeAttachment(field: MobileFormField, id: string): void {
@@ -465,6 +515,13 @@ function removeAttachment(field: MobileFormField, id: string): void {
     </view>
     <view class="start-section" role="region" aria-label="工作信息">
       <view class="card">
+        <view v-if="isGeneralApproval" class="field">
+          <text class="label">审批人<span class="required">*</span></text>
+          <picker v-if="approvers.length" :range="approvers.map((a) => a.name)" @change="onApproverChange">
+            <view class="picker">{{ approvers.find((a) => a.id === approverId)?.name || '请选择审批人' }}</view>
+          </picker>
+          <text v-else class="o2-empty-hint">暂无可选审批人</text>
+        </view>
         <view class="field">
           <text class="label">标题</text>
           <input v-model="title" class="o2-search-input" type="text" placeholder="工作标题（必填）" aria-label="流程标题" />
@@ -575,7 +632,7 @@ function removeAttachment(field: MobileFormField, id: string): void {
     <view class="start-section" role="region" aria-label="发起操作">
       <text v-if="submitTip" class="submit-tip">{{ submitTip }}</text>
 
-      <button class="submit ai-brand-fill" :disabled="submitting || !selectedProcessId" @tap="submit">
+      <button class="submit ai-brand-fill" :disabled="submitting || !selectedProcessId || !formResolved || !!formLoading || !!formError || !!uploadingKey" @tap="submit">
         {{ submitting ? '发起中…' : '发起' }}
       </button>
     </view>
@@ -588,11 +645,15 @@ type DraftResumeContext = {
   processes: { value: Array<{ id: string; name: string }> }
   title: { value: string }
   values: { value: Record<string, string> }
+  fields?: { value: Array<{ key: string; type: string }> }
+  attachments?: { value: Record<string, Array<{ id: string; name: string }>> }
   selectedProcessId: { value: string }
   selectedProcessName: { value: string }
   draftNotice: { value: string }
   draftError: { value: string }
   loadBoundForm: (processId: string) => Promise<void>
+  loading?: { value: boolean }
+  processError?: { value: string }
 }
 
 /** 草稿继续编辑：标题与表单 data 按草稿详情回填；失败显式报错，不静默。 */
@@ -618,12 +679,23 @@ async function loadDraft(id: string, ctx: DraftResumeContext): Promise<void> {
 async function applyDraft(draftProcessId: string, draftValues: Record<string, string>, ctx: DraftResumeContext): Promise<void> {
   const matched = ctx.processes.value.find((p) => p.id === draftProcessId)
   if (!matched) {
+    // issue-678：清单仍在加载或请求失败时不下「不可发起」结论。
+    if (!ctx.processes.value.length && (ctx.loading?.value || ctx.processError?.value)) return
     ctx.draftNotice.value = '已载入草稿，但草稿记录的流程当前不可发起，请重新选择流程'
     return
   }
   ctx.selectedProcessId.value = matched.id
   ctx.selectedProcessName.value = matched.name
   await ctx.loadBoundForm(matched.id)
+  // issue-681：附件字段还原为可展示/可删除的附件列表，校验与提交都共用这份附件集合。
+  if (ctx.attachments?.value) {
+    ctx.attachments.value = {}
+    for (const f of ctx.fields?.value ?? []) {
+      if (f.type !== 'attachment') continue
+      const raw = String(draftValues[f.key] ?? '').trim()
+      if (raw) ctx.attachments.value[f.key] = raw.split(',').filter(Boolean).map((id) => ({ id, name: id }))
+    }
+  }
   ctx.values.value = { ...ctx.values.value, ...draftValues }
   ctx.draftNotice.value = '已载入草稿，已按草稿记录选中流程，请核对内容后发起'
 }

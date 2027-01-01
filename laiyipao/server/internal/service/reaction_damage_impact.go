@@ -188,9 +188,21 @@ func (s *Service) AdminReactionDamageImpact(ctx context.Context) (ReactionDamage
 		        OR jsonb_array_length(reaction_timeline->'events') = 0)`, from, to, domain.ReactionTimelineSchemaVersion).Scan(&excluded); err != nil {
 		return ReactionDamageImpactResp{}, err
 	}
-	items := make([]ReactionDamageImpactItem, 0, len(aggs))
+	items := make([]ReactionDamageImpactItem, 0, len(aggs)+len(authCounts))
+	seen := make(map[string]struct{}, len(aggs))
 	for _, a := range aggs {
+		seen[a.key] = struct{}{}
 		items = append(items, ReactionDamageImpactItem{Reaction: a.key, TotalDamage: a.damage, Events: a.events, Count: authCounts[a.key]})
+	}
+	// #762: 权威反应次数存在但窗口内无时间线伤害行时，仍需保留该反应行（伤害/事件数为 0）。
+	for k, c := range authCounts {
+		if c <= 0 || !valid[k] {
+			continue
+		}
+		if _, ok := seen[k]; ok {
+			continue
+		}
+		items = append(items, ReactionDamageImpactItem{Reaction: k, Count: c})
 	}
 	return finalizeReactionDamageImpact(items, excluded, now), nil
 }

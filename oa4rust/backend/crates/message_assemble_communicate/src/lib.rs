@@ -2892,35 +2892,16 @@ pub async fn message_inbox_mark_read(
 
     let mut updated: i64 = 0;
     for conversation_id in &conversations {
-        // x_message_conversation_ext 的主键是 id，没有 (conversation_id, person) 唯一约束：
-        // 先取既有行再决定 UPDATE / INSERT，不依赖 ON CONFLICT。
-        let existing = tx
-            .query_opt(
-                "SELECT id FROM x_message_conversation_ext WHERE conversation_id = $1 AND person = $2",
-                &[conversation_id, &actor],
-            )
-            .await
-            .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        match existing {
-            Some(row) => {
-                let id: String = row.get("id");
-                tx.execute(
-                    "UPDATE x_message_conversation_ext SET last_read_time = NOW(), update_time = NOW() WHERE id = $1",
-                    &[&id],
-                )
-                .await
-                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-            }
-            None => {
-                let id = Uuid::new_v4().to_string();
-                tx.execute(
-                    "INSERT INTO x_message_conversation_ext (id, conversation_id, person, is_deleted, last_read_time, create_time, update_time) VALUES ($1, $2, $3, false, NOW(), NOW(), NOW())",
-                    &[&id, conversation_id, &actor],
-                )
-                .await
-                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-            }
-        }
+        // 原子 upsert：依赖 (conversation_id, person) 唯一索引，并发首读不会产生重复水位行。
+        let ext_id = Uuid::new_v4().to_string();
+        tx.execute(
+            "INSERT INTO x_message_conversation_ext (id, conversation_id, person, is_deleted, last_read_time, create_time, update_time) \
+             VALUES ($1, $2, $3, false, NOW(), NOW(), NOW()) \
+             ON CONFLICT (conversation_id, person) DO UPDATE SET last_read_time = NOW(), update_time = NOW()",
+            &[&ext_id, conversation_id, &actor],
+        )
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
         updated += 1;
     }
     tx.commit()
@@ -3387,37 +3368,17 @@ pub async fn im_conversation_id_single_delete_virtual(
         return Ok(Json(ActionResult::error("not a conversation member")));
     }
 
-    let ext = client
-        .query_opt(
-            "SELECT id FROM x_message_conversation_ext WHERE conversation_id = $1 AND person = $2",
-            &[&id, &session.person_unique],
+    let ext_id = Uuid::new_v4().to_string();
+    client
+        .execute(
+            "INSERT INTO x_message_conversation_ext (id, conversation_id, person, is_deleted, last_delete_time, last_read_time, create_time, update_time) \
+             VALUES ($1, $2, $3, true, NOW(), NOW(), NOW(), NOW()) \
+             ON CONFLICT (conversation_id, person) DO UPDATE SET \
+             is_deleted = true, last_delete_time = NOW(), last_read_time = NOW(), update_time = NOW()",
+            &[&ext_id, &id, &session.person_unique],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    match ext {
-        Some(row) => {
-            let ext_id: String = row.get("id");
-            client
-                .execute(
-                    "UPDATE x_message_conversation_ext SET is_deleted = true, last_delete_time = NOW(), last_read_time = NOW(), update_time = NOW() WHERE id = $1",
-                    &[&ext_id],
-                )
-                .await
-                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        }
-        None => {
-            let ext_id = Uuid::new_v4().to_string();
-            client
-                .execute(
-                    "INSERT INTO x_message_conversation_ext (id, conversation_id, person, is_deleted, last_delete_time, last_read_time, create_time, update_time) \
-                     VALUES ($1, $2, $3, true, NOW(), NOW(), NOW(), NOW())",
-                    &[&ext_id, &id, &session.person_unique],
-                )
-                .await
-                .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-        }
-    }
 
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([("value".to_string(), Value::Bool(true))]),
@@ -3582,4 +3543,28 @@ pub async fn instant_notice_read(
             ("person".to_string(), Value::String(actor)),
         ]),
     ))))
+}
+
+#[cfg(test)]
+mod t6_message_ext_tests {
+    #[test]
+    fn t567_conversation_ext_has_unique_pair_and_atomic_upsert() {
+        let migration = include_str!("../../../migrations/063_message_communicate_u2_tables.sql");
+        assert!(
+            migration.contains(
+                "CREATE UNIQUE INDEX IF NOT EXISTS \"idx_x_message_conversation_ext_conv_person\""
+            ),
+            "(conversation_id, person) 必须有唯一约束，防止并发首读产生重复水位行"
+        );
+        let src = include_str!("lib.rs")
+            .split("#[cfg(test)]\nmod t6_message_ext_tests")
+            .next()
+            .unwrap_or("");
+        assert!(
+            src.matches("ON CONFLICT (conversation_id, person) DO UPDATE")
+                .count()
+                >= 2,
+            "已读水位与虚拟删除必须原子 upsert，不得 SELECT-then-INSERT"
+        );
+    }
 }

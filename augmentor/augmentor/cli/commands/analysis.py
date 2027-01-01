@@ -23,10 +23,23 @@ stdout 契约：`analyze` / `stats` 走 `_print`（JSON），`compare` 走 markd
 """
 
 import json
+import math
 import sys
 from pathlib import Path
 
 from ..io import _load_items, _print
+
+
+def _strict_json(value):
+    """把非有限浮点归一成 null：标准 JSON 不接受 Infinity/NaN，
+    与 HTTP 比较接口对 size_ratio 的 null 口径保持一致"""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {key: _strict_json(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_strict_json(item) for item in value]
+    return value
 
 
 def _write_json(payload, output_path: str, label: str):
@@ -43,7 +56,7 @@ def _write_json(payload, output_path: str, label: str):
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
+        json.dump(_strict_json(payload), f, ensure_ascii=False, indent=2, allow_nan=False)
     print(f"{label}已保存到 {output_path}", file=sys.stderr)
 
 

@@ -23,7 +23,8 @@ function asRows(value: unknown): Record<string, unknown>[] {
   const v = value as any; const list = v?.data?.data ?? v?.data ?? v; return Array.isArray(list) ? (list as Record<string, unknown>[]) : []
 }
 const listQuery = useQuery({
-  queryKey: ['r15', 'content', 'review', page.value, pageSize.value, appliedKeyword.value, selectedStatus.value],
+  // issue-640：页码/页长/已提交关键词/状态全部以响应式 queryKey 订阅，交互后必须重新请求对应页。
+  queryKey: computed(() => ['r15', 'content', 'review', page.value, pageSize.value, appliedKeyword.value, selectedStatus.value]),
   queryFn: async () => {
     const type = selectedStatus.value === 'all' ? undefined : selectedStatus.value === '' ? 'draft' : selectedStatus.value
     const response: any = await contentCenterService.listForReview({
@@ -90,11 +91,14 @@ function statusLabel(row: Record<string, unknown>): string {
   const labels: Record<string, string> = { draft: '草稿', pending: '审核中', published: '已发布', canceled: '已退回', rejected: '已退回' }
   return labels[s] ?? s
 }
+// issue-651：抽屉打开序号；关闭/重新选文档都会递增，令在途审核结果只归属发起它的上下文。
+let drawerGeneration = 0
 function selectReview(row: Record<string, unknown>): void {
+  drawerGeneration += 1
   selectedReviewId.value = String(row.id ?? ''); selectedReviewTitle.value = String(row.title ?? row.name ?? '（未命名文档）')
   reviewMessage.value = ''; reviewError.value = ''; reviewComment.value = ''; drawerOpen.value = true
 }
-function closeDrawer(): void { drawerOpen.value = false }
+function closeDrawer(): void { drawerGeneration += 1; drawerOpen.value = false }
 
 // t994：审核抽屉是手写 role=dialog，不在全局 modalFocus 管理范围内
 // （它只接管 .modal-overlay 等类名）。这里补最小键盘语义：
@@ -156,17 +160,30 @@ async function review(id: string, action: 'approve' | 'reject'): Promise<void> {
   if (!id) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }
   const comment = reviewComment.value.trim()
   if (!comment) { reviewError.value = '请填写审核意见后再提交（审核意见必填）'; return }
+  const generation = drawerGeneration
+  const docTitle = selectedReviewTitle.value || id
   reviewBusy.value = true
   try {
     // 审核意见随操作一次提交，由门面路由到既有 /review 端点写审计表；失败时停留本页。
     const response: any = requireSuccess(await contentCenterService.review(id, action, comment))
+    // 切换文档后旧请求的成功/失败反馈不得改写新文档的草稿、选中 ID 或提示。
+    const stillCurrent = generation === drawerGeneration && drawerOpen.value && selectedReviewId.value === id
     const failure = envelopeType(response) === 'error' ? String(response?.message ?? response?.prompt ?? '') : ''
-    if (/not found|error|fail/i.test(failure)) { reviewError.value = describeFailure('审核失败', { message: failure }); return }
-    reviewMessage.value = action === 'approve' ? '已发布该文档' : '已退回该文档（撤销发布并恢复草稿）'
+    if (failure && /not found|error|fail/i.test(failure)) {
+      if (stillCurrent) reviewError.value = describeFailure('审核失败', { message: failure })
+      return
+    }
+    // 列表可独立刷新；成功提示明确指向实际处理的文档。
+    await listQuery.refetch()
+    if (!stillCurrent) return
+    reviewMessage.value = (action === 'approve' ? '已发布该文档' : '已退回该文档（撤销发布并恢复草稿）') + '「' + docTitle + '」'
     reviewMessage.value += '；审核意见：' + comment + '（已提交）'
     reviewComment.value = ''
-    await listQuery.refetch()
-  } catch (error) { reviewError.value = describeFailure('审核失败', error) } finally { reviewBusy.value = false }
+  } catch (error) {
+    if (generation === drawerGeneration && drawerOpen.value && selectedReviewId.value === id) {
+      reviewError.value = describeFailure('审核失败', error)
+    }
+  } finally { reviewBusy.value = false }
 }
 function doReview(action: 'approve' | 'reject'): void {
   if (!selectedReviewId.value) { reviewError.value = '请先点选一条待审内容（需要 document id）'; return }

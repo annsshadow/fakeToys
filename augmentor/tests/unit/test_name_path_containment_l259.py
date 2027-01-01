@@ -134,12 +134,12 @@ MEASURED_CALL_SITES = {
 #: 只是落点续钉）。
 MEASURED_RESIDUAL_JOINS = {
     "augmentor/backup.py:129": "L231 给备份名落下的手判（`.parents` 那一档），与权威同口径 —— **L329 重量**：本轮给 `BackupInfo` 加了 `name` 那一格（docstring + 字段 + 序列化共 12 行，落在本文件上部）⇒ 本行随之内移 117 → **129**（拼接与处置理由一格未动 ⇒ 判据未松，只是落点续钉）",
-    "augmentor/cache.py:273": "键是 md5 十六进制摘要，形状上不含分隔符与 `..` ⇒ 惰性",
+    "augmentor/cache.py:279": "键是 md5 十六进制摘要，形状上不含分隔符与 `..` ⇒ 惰性（t22 续钉 273 → 279：deps/read_items 缓存插行致平移）",
     "augmentor/validation.py:1053": "权威自己那一行 `root / candidate`（判完才拼）—— **L326 重量**：那一档改成按 **Windows 形状**取 drive（`PureWindowsPath`）⇒ 本行随注释块一起平移 1037 → **1053**（同一句 `root / candidate`，内容一格未动 ⇒ 判据未松，只是落点续钉）",
     "augmentor/visualizer.py:93": "返回的那句拼接：上一行刚刚用权威判过同一个 `output_file`",
     "augmentor/dataset_card.py:373": "t362 重量：require_split_dir 上一行刚用白名单判过 split_name（无分隔符/非点），拼 output_dir/split_name —— 惰性，判据未松（行号 +1 因 t364 补 DataValidationError import）",
     "augmentor/versioning.py:258": "t366 重量：内容寻址对象库路径 objects/<digest>.json，digest 是 sha256 十六进制、形状上不含分隔符与 .. —— 惰性",
-    "augmentor/versioning.py:398": "t366 重量：同 -258，取回路径 objects/<data_sha256>.json，摘要形状安全 —— 惰性",
+    "augmentor/versioning.py:405": "t366 重量：同 -258，取回路径 objects/<data_sha256>.json，摘要形状安全 —— 惰性（t22 续钉 398 → 405）",
 }
 
 #: 现量（L259）：`ExportFormat` 全部 13 个成员的值——**无一含 `/`、`\\` 或 `..`**。

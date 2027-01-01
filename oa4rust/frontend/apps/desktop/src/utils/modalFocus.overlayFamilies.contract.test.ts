@@ -19,6 +19,9 @@ const families = [
   { className: 'paging-overlay', titleTag: 'h3' },
   { className: 'modal-mask', titleTag: 'h2' },
   { className: 'preview-overlay', titleTag: 'h2' },
+  // #553：packages/ui 的 FormDialog / ConfirmDialog 共用 .o2-dialog-backdrop 遮罩，
+  // 桌面端统一焦点管理也必须识别该族。
+  { className: 'o2-dialog-backdrop', titleTag: 'h2' },
 ] as const
 
 function buildOverlay(className: string, titleTag: 'h2' | 'h3') {

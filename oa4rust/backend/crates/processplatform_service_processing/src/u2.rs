@@ -3069,13 +3069,16 @@ pub async fn wc_shift_time(
     if minutes == 0 || minutes.abs() > 5_256_000 {
         return biz_err("minutes must be non-zero within ±10 years");
     }
+    // #776: make_interval(mins => $1) 在 PostgreSQL 中必须为 int4，i64 绑定会报参数类型不符。
+    let minutes_i32 = i32::try_from(minutes)
+        .map_err(|_| AppError::BadRequest("minutes out of int4 range".to_string()))?;
     let ids = body_str_list(&body, &["ids", "idList"]);
     let client = shared::db::acquire(&pool).await?;
     let n = if ids.is_empty() {
         client
             .execute(
                 "UPDATE x_workcompleted SET completed_time = completed_time + make_interval(mins => $1)",
-                &[&minutes],
+                &[&minutes_i32],
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
@@ -3084,7 +3087,7 @@ pub async fn wc_shift_time(
             .execute(
                 "UPDATE x_workcompleted SET completed_time = completed_time + make_interval(mins => $1) \
                  WHERE id = ANY($2)",
-                &[&minutes, &ids],
+                &[&minutes_i32, &ids],
             )
             .await
             .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?

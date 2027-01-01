@@ -835,6 +835,7 @@ name = "calendar"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "chrono",
  "deadpool-postgres",
  "serde",
  "serde_json",
@@ -851,6 +852,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "calendar",
+ "chrono",
  "deadpool-postgres",
  "serde",
  "serde_json",
@@ -4737,9 +4739,11 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "chrono",
+ "deadpool-postgres",
  "futures-util",
  "serde",
  "serde_json",
+ "shared",
  "thiserror",
  "tokio",
  "tower",

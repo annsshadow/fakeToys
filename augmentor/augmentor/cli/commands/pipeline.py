@@ -26,29 +26,23 @@ def run_augment(args, config):
 def run_stream(args, config):
     """`stream` 子命令"""
     from augmentor.streaming import StreamAugmentor
-    from augmentor.quality import QualityScorer
+    from augmentor.quality import QualityScorer, score_offline_items
     from augmentor.dedup import Deduplicator
 
     def get_processor(operation: str):
         if operation == "quality":
             scorer = QualityScorer(threshold=config.quality.threshold)
             def process(items):
-                scoring_items = [
-                    {
-                        "original": item.get("instruction", ""),
-                        "generated": item.get("instruction", ""),
-                        "output": item.get("output", "")
-                    }
-                    for item in items
-                ]
-                scores = scorer.batch_score(scoring_items)
+                # #667：离线数据集无原始种子问题，跳过语义维度避免自比较虚高
+                scores = score_offline_items(scorer, items)
                 return [
                     item for item, score in zip(items, scores) if score.passed
                 ]
             return process
         elif operation == "dedup":
             deduplicator = Deduplicator(threshold=config.dedup.threshold)
-            return lambda items: deduplicator.deduplicate_and_filter(items)
+            # #666：跨块沿用同一已接受参照集，去重结果不随 chunk_size 漂移
+            return lambda items: deduplicator.deduplicate_and_filter_stream(items)
         elif operation == "clean":
             from augmentor.data import DataCleaner
             cleaner = DataCleaner()

@@ -799,7 +799,7 @@ pub async fn attachment_u2b_preview_pdf(
     // O2 云；本地按类型分级（PDF 原样 / 图片嵌 PDF），其余类型 501（与 o2 离线
     // 行为一致，不造假）。
     let (name, bytes) = read_attachment_blob(&pool, &session.person_unique, &id).await?;
-    let base = name.trim_end_matches(|c| c != '.');
+    let base = u2_render::preview_base_name(&name);
     let pdf = match u2_render::classify_attachment(&name, &bytes) {
         u2_render::AttKind::Pdf => bytes,
         u2_render::AttKind::Image(_) => {
@@ -840,7 +840,7 @@ pub async fn attachment_u2b_preview_image_page(
         return Err(u2_capability_unavailable("image preview rendering"));
     }
     let png = u2_render::image_to_png(&bytes)?.ok_or(AppError::NotImplemented)?;
-    let base = name.trim_end_matches(|c| c != '.');
+    let base = u2_render::preview_base_name(&name);
     u2_render::general_file_store(
         &pool,
         &session.person_unique,

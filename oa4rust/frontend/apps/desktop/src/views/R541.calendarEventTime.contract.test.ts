@@ -47,6 +47,12 @@ const H = vi.hoisted(() => ({
 
 const okEnvelope = (data: unknown) => ({ type: 'success', data })
 
+// t26/#586：夹具业务日固定为 2026-12-10，避免随宿主系统业务日漂移。
+vi.mock('../utils/calendarGrid', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/calendarGrid')>()
+  return { ...actual, calendarBusinessToday: () => ({ year: 2026, month: 12, day: 10 }) }
+})
+
 vi.mock('@oa4rust/sdk', () => ({
   api: {
     get: (path: string) => {
@@ -54,7 +60,26 @@ vi.mock('@oa4rust/sdk', () => ({
       if (path === '/calendar/calendar/list/my') return Promise.resolve(okEnvelope({ my_calendars: H.myCals }))
       if (path === '/calendar_assemble_control/message/list') return Promise.resolve(okEnvelope(H.messages))
       if (path === '/calendar/calendar/cal-1') return Promise.resolve(okEnvelope({ id: 'cal-1', name: '工作日历' }))
-      if (path === '/calendar/event/list/cal-1') return Promise.resolve(okEnvelope(H.calEvents))
+      if (path.split('?')[0] === '/calendar/event/list/cal-1') {
+        const query = new URLSearchParams(path.split('?')[1] ?? '')
+        const start = query.get('start_time')?.replace(' ', 'T')
+        const end = query.get('end_time')?.replace(' ', 'T')
+        const page = Number(query.get('page') ?? '1')
+        const size = Number(query.get('size') ?? '100')
+        const norm = (v: unknown) => String(v ?? '').replace(' ', 'T')
+        let rows = [...H.calEvents]
+        // 后端按原始 start_time 字符串闭区间过滤；非法/脏值无有效区间语义，放行以保留 UI 容错测试。
+        const isInvalidStamp = (v: unknown) => {
+          const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v ?? ''))
+          if (!m) return true
+          const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+          return d.getFullYear() !== Number(m[1]) || d.getMonth() + 1 !== Number(m[2]) || d.getDate() !== Number(m[3])
+        }
+        if (start) rows = rows.filter((r) => isInvalidStamp(r.start_time) || norm(r.start_time) >= start)
+        if (end) rows = rows.filter((r) => isInvalidStamp(r.start_time) || norm(r.start_time) <= end)
+        if (query.has('size')) rows = rows.slice((page - 1) * size, page * size)
+        return Promise.resolve(okEnvelope(rows))
+      }
       return Promise.resolve(okEnvelope(null))
     },
     post: (path: string, body?: unknown) => {
@@ -156,6 +181,8 @@ describe('R541 日历事件时间可读：正向（行为）', () => {
     H.calEvents = REAL_INPUTS.map((t, i) => ({ id: 'r' + i, title: 't' + i, start_time: t, end_time: t }))
     const { host, unmount } = await mountApp()
     await click(host.querySelector('.cal-chip'))
+    // 夹具为 2026-11 事件，切到对应可视月后按真实月区间拉取。
+    await click(host.querySelector('[aria-label="上一月"]'))
 
     const manager = times(host.querySelector('[data-testid="calendar-event-manager"]')!)
     for (const input of REAL_INPUTS) {
@@ -207,6 +234,7 @@ describe('R541 日历事件时间可读：正向（行为）', () => {
     H.calEvents = [{ id: 'x', title: 'camel', startTime: '2026-11-21 12:22', endTime: '2026-11-21 13:22' }]
     const { host, unmount } = await mountApp()
     await click(host.querySelector('.cal-chip'))
+    await click(host.querySelector('[aria-label="上一月"]'))
 
     expect(times(host.querySelector('[data-testid="calendar-event-manager"]')!)).toEqual([
       '2026-11-21 12:22 - 2026-11-21 13:22',
@@ -219,7 +247,13 @@ describe('R541 日历事件时间可读：正向（行为）', () => {
     const { host, unmount } = await mountApp()
     await click(host.querySelector('.cal-chip'))
 
-    expect(H.calls.filter((c) => c.path === '/calendar/event/list/cal-1')).toHaveLength(1)
+    const eventCalls = H.calls.filter((c) => c.path.split('?')[0] === '/calendar/event/list/cal-1')
+    expect(eventCalls).toHaveLength(1)
+    const q = new URLSearchParams(eventCalls[0].path.split('?')[1] ?? '')
+    expect(q.get('start_time')).toBe('2026-11-30T00:00')
+    expect(q.get('end_time')).toBe('2027-01-01T23:59:59')
+    expect(q.get('page')).toBe('1')
+    expect(q.get('size')).toBe('100')
     expect(times(host.querySelector('[data-testid="calendar-event-manager"]')!)[0]).toContain('2026-12-15 09:00')
     unmount()
   })

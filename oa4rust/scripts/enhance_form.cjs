@@ -4,6 +4,11 @@ const fs = require('node:fs')
 const path = require('node:path')
 // 从脚本自身位置推导目标文件：不在仓库里硬编码任何人的本机绝对路径。
 const TARGET = path.resolve(__dirname, '../frontend/apps/desktop/src/views/FormDesigner.vue')
+if (!fs.existsSync(TARGET)) {
+  console.error('目标 .vue 文件不存在：' + TARGET)
+  console.error('本脚本仅用于历史模板改造；目标文件已从当前代码树移除或改名。请先核对目标路径并更新 TARGET，再重新运行（不静默跳过）。')
+  process.exit(1)
+}
 let content = fs.readFileSync(TARGET, 'utf8')
 
 // 1. Enhance interfaces

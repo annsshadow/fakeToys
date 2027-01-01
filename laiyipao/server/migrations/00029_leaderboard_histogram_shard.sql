@@ -86,10 +86,16 @@ BEGIN
     END IF;
 
     IF v_new IS NULL THEN
-        UPDATE leaderboard_score_counts SET cnt = cnt - 1
-         WHERE kind = p_kind AND score = v_old AND shard = v_shard AND cnt > 1;
+        -- 旧档只降不删（cnt 仍 > 0）时，UPDATE 命中即结束；
+        -- cnt 原本就是 1 时 UPDATE 不命中，DELETE 收掉空行。
+        WITH dec AS (
+            UPDATE leaderboard_score_counts SET cnt = cnt - 1
+             WHERE kind = p_kind AND score = v_old AND shard = v_shard AND cnt > 1
+            RETURNING 1
+        )
         DELETE FROM leaderboard_score_counts
-         WHERE kind = p_kind AND score = v_old AND shard = v_shard AND cnt <= 1;
+         WHERE kind = p_kind AND score = v_old AND shard = v_shard AND cnt <= 1
+           AND NOT EXISTS (SELECT 1 FROM dec);
         RETURN;
     END IF;
 

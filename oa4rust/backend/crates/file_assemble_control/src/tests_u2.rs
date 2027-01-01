@@ -638,7 +638,9 @@ mod u2_tests {
     /// FS 后端：put + 回读校验真实落盘。
     #[tokio::test]
     async fn u2_persist_verified_fs_roundtrip_succeeds() {
-        let dir = std::env::temp_dir().join(format!("oa4rust_u2_file_{}", uuid::Uuid::new_v4()));
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../tmp")
+            .join(format!("oa4rust_u2_file_{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let storage = FsBlobStorage::new(&dir);
         crate::u2_persist_verified(&storage, "attachment/x/a.txt", b"hello")

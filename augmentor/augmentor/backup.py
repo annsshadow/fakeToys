@@ -131,38 +131,46 @@ class DatasetBackup:
         # （HTTP 面实测 200 且真落盘）——白名单只管到 backup_dir 那一格。
         if not path_lands_within(self._backup_dir.resolve(), backup_path.resolve()):
             raise DataValidationError(f"备份名称不能指向备份目录之外: {name}")
+        # 管理索引固定落在 <backup_dir>/index.json；若备份文件与它同名，
+        # 先写备份再读索引会用自己的数据覆盖索引并抛 TypeError，旧备份从此
+        # 无法列出或恢复。判在动盘之前，保留已有索引完好。
+        if backup_path.resolve() == self._index_file.resolve():
+            raise DataValidationError(f"备份名称不能与内部索引同名: {name}")
         
         # 读取源数据
         with open(source, 'r', encoding='utf-8') as f:
             items = json.load(f)
         
-        # 保存备份（L170 收原子写：备份的语义就是数据保全——同名覆盖时
-        # 写中途崩不该毁掉旧备份；os.replace 前旧内容完好）
-        atomic_write_json(backup_path, items)
-        
-        # 计算文件大小和校验和
-        file_size = backup_path.stat().st_size
-        checksum = self._calculate_checksum(str(backup_path))
-        
-        # 创建备份信息
-        info = BackupInfo(
-            backup_id=backup_id,
-            timestamp=now.isoformat(),
-            source_path=str(source_path),
-            backup_path=str(backup_path),
-            item_count=len(items),
-            file_size=file_size,
-            checksum=checksum,
-            # A335 / L329：把「调用方起的那个名字」原样带上（没给就是 None）。
-            # 上面那行把「给了名字 / 没给名字」两种情形分开了（给了就用它，
-            # 没给就按秒级时间戳编一个），而这一格把那件事**说**出来。
-            name=name
-        )
-        
-        # 更新索引（A298 / L250：同名先摘旧行 ⇒ 行数与磁盘份数一一对应。L273：整段
-        # 读-改-写罩在按路径的锁里，**重读也在锁内** —— 少了它，20 次并发创建实测只剩
-        # 1 行索引，而盘上实实在在 20 份备份，对 list / restore / delete 全部不可见）
+        # 整段「写备份 -> 采集大小/校验和 -> 提交索引」在同一把按索引路径的锁内：
+        # 同名并发覆盖时，任何一次索引行都与它那一次真实落盘的内容/校验和同源，
+        # 不会被另一请求的写入交错成「元信息来自 A、文件内容来自 B」。
         with path_lock(self._index_file):
+            # 保存备份（L170 收原子写：备份的语义就是数据保全——同名覆盖时
+            # 写中途崩不该毁掉旧备份；os.replace 前旧内容完好）
+            atomic_write_json(backup_path, items)
+            
+            # 计算文件大小和校验和
+            file_size = backup_path.stat().st_size
+            checksum = self._calculate_checksum(str(backup_path))
+            
+            # 创建备份信息
+            info = BackupInfo(
+                backup_id=backup_id,
+                timestamp=now.isoformat(),
+                source_path=str(source_path),
+                backup_path=str(backup_path),
+                item_count=len(items),
+                file_size=file_size,
+                checksum=checksum,
+                # A335 / L329：把「调用方起的那个名字」原样带上（没给就是 None）。
+                # 上面那行把「给了名字 / 没给名字」两种情形分开了（给了就用它，
+                # 没给就按秒级时间戳编一个），而这一格把那件事**说**出来。
+                name=name
+            )
+            
+            # 更新索引（A298 / L250：同名先摘旧行 ⇒ 行数与磁盘份数一一对应。L273：整段
+            # 读-改-写罩在按路径的锁里，**重读也在锁内** —— 少了它，20 次并发创建实测只剩
+            # 1 行索引，而盘上实实在在 20 份备份，对 list / restore / delete 全部不可见）
             self._index = self._load_index()
             rows = [b for b in self._index["backups"] if b.get("backup_id") != backup_id]
             self._index["backups"] = rows + [info.to_dict()]

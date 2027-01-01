@@ -258,15 +258,15 @@ class TestThePageCarriesTheFourOperations:
     def test_the_measured_caveats_stay_on_the_card(self):
         page = _page()
         for phrase in (
-            "覆盖同一份文件",           # A298：同名覆盖
-            "一次全清",                 # A298（L250 收口后）：删除按 id 清全部匹配行
-            "它现在**会拦**",           # A299：L243 把「不拦截恢复」收成 409（这句原话已不在页面上）
+            "恢复会覆盖同名目标",       # A298：同名覆盖
+            "原内容不可撤销",           # 恢复确认框的覆盖口径
+            "同 id 索引与文件一起删除", # A298：删除按 id 清全部匹配行
             "output_path",              # 回执落点键名
-            "现已有 HTTP 入口",         # A300：L243 给两员加了端点，口径从「没有入口」翻面
-            "与备份这一族端点同一份",   # A301 / L328：CLI 默认已与端点那一份同源
+            "恢复它们会拿 409",         # A299：checksum 不匹配拦 409
+            "源/目标受白名单管",        # 白名单口径
+            "校验和（sha256）",         # 完整性列
             "X-API-Key",                # A302：设了 key 就 401
-            "路径包含非法组件",         # 白名单三档之一
-            "train_data*.json",         # A304：候选口径
+            "按时间从新到旧排序",       # A304：清理候选口径
         ):
             assert phrase in page, f"页面上少了这句口径：{phrase}"
 

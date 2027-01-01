@@ -309,7 +309,7 @@
         <text class="card-title">可挑战的防线<text class="cand-count">{{ candidates.length }} 条</text></text>
         <text class="dim" style="display: block; margin-bottom: 12rpx">
           挑战在<b>你的设备上本地模拟</b>：用你的构筑攻对方快照，战斗数据不上传。
-          攻穿即可窃取对方 10% 资源。今日剩余 {{ attackLeft }} 次。
+          攻穿即可窃取对方 10% 资源。今日剩余 {{ attackLeft === null ? '未知' : attackLeft }} 次。
         </text>
         <view v-for="c in candidates" :key="c.id" class="cand">
           <view class="flex-1">
@@ -757,8 +757,8 @@ import { currencyName, REPLAY_HASH_NAME } from '@/utils/labels'
 import { computeGrowthPriority, resolveR12Cta } from '@/pages/_shared/r12GrowthPriority'
 import { useStatusBarPad } from '@/utils/statusBar'
 import { isMuted, setMuted } from '@/audio/sfx'
-import { ref, computed, onMounted } from 'vue'
-import {onShow, onUnload} from '@dcloudio/uni-app'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import {onShow, onHide, onUnload} from '@dcloudio/uni-app'
 import { useGameStore } from '@/store/game'
 import * as api from '@/api/client'
 import SkinBadge from '@/components/SkinBadge.vue'
@@ -930,8 +930,39 @@ const noRecordsYet = computed(() =>
 
 const myDefense = ref<DefenseView | null>(null)
 const candidates = ref<DefenseView[]>([])
-const attackLeft = ref(3)
-const shielded = ref(false)
+const attackLeft = ref<number | null>(3)
+// #595：护盾是否生效/剩余时间统一由可推进的服务端估算时钟派生，
+// 停留在页面跨过 shielded_until 时自动翻转按钮，而不是只在载入/保存时算一次。
+const serverNowTick = ref(store.estimateServerNowMs())
+let shieldClockTimer: ReturnType<typeof setInterval> | null = null
+function stopShieldClock() {
+  if (shieldClockTimer) {
+    clearInterval(shieldClockTimer)
+    shieldClockTimer = null
+  }
+}
+function startShieldClock() {
+  stopShieldClock()
+  serverNowTick.value = store.estimateServerNowMs()
+  shieldClockTimer = setInterval(() => {
+    serverNowTick.value = store.estimateServerNowMs()
+  }, 1000)
+}
+const shielded = computed(() => isShieldActive(myDefense.value?.shielded_until, serverNowTick.value))
+
+/**
+ * #594：保存/护盾写响应若未回填 wins/losses（旧 upsert 只回读 id/shielded_until），
+ * 不能把已有战绩整体替换成 0/0；响应带真实战绩时以响应为准。
+ */
+function mergeDefenseStats(prev: DefenseView | null, next: DefenseView | undefined): DefenseView | null {
+  if (!next) return null
+  const out: DefenseView = { ...next }
+  if (prev && prev.id === next.id) {
+    if (!out.wins && prev.wins) out.wins = prev.wins
+    if (!out.losses && prev.losses) out.losses = prev.losses
+  }
+  return out
+}
 const simulating = ref(0)
 // 第 125 轮（R275）：saveDefense / toggleShield 写同一条防线记录且都无在途守卫；
 // 双点或交叉点击会重复 POST /defenses/save，且 shield_hours 参数后到覆盖先到。
@@ -947,7 +978,7 @@ const challengeRetryTarget = ref<DefenseView | null>(null)
 const shieldRemainText = computed(() => {
   const until = myDefense.value?.shielded_until
   if (!shielded.value || !until) return ''
-  const remainMs = new Date(until).getTime() - store.estimateServerNowMs()
+  const remainMs = new Date(until).getTime() - serverNowTick.value
   if (remainMs <= 0) return ''
   const hours = remainMs / 3600000
   if (hours >= 1) return `护盾剩余 ${hours.toFixed(1)} 小时`
@@ -1574,6 +1605,9 @@ let defensesReqSeq = 0
  */
 const defensesLoadError = ref('')
 
+/** 最近一次挑战结算回读的当日已用次数（顶层计数与 mine 均缺失时的兜底）。 */
+let lastKnownAttemptsToday: number | null = null
+
 async function loadDefenses() {
   const seq = ++defensesReqSeq
   defensesLoadError.value = ''
@@ -1582,11 +1616,24 @@ async function loadDefenses() {
     if (seq !== defensesReqSeq) return // 已有更新的加载请求，丢弃陈旧响应
     myDefense.value = res.mine ?? null
     candidates.value = res.candidates ?? []
-    attackLeft.value = Math.max(0, (res.attempt_limit ?? 3) - (res.mine?.my_attempts_today ?? 0))
-    // 第 134 轮：护盾「是否生效」按时间判断，不是按字段存在判断。
-    // 旧写法 `!!shielded_until` 会把「已过期但字段仍在」的护盾当成开启。
-    // 第 140 轮：「现在」用服务端时钟估算而不是裸 Date.now()。
-    shielded.value = isShieldActive(myDefense.value?.shielded_until, store.estimateServerNowMs())
+    // #598：优先取服务端顶层权威计数（attempts_remaining_today / attempts_used_today），
+    // 兼容旧接口回退 mine 与刚结算回读的次数；都没有时诚实显示「未知」而不是谎报满额。
+    const limit = Number(res.attempt_limit ?? res.mine?.attempt_limit ?? 3)
+    const remaining = res.attempts_remaining_today
+    const rawUsed = res.attempts_used_today ?? res.attempts_today ?? res.my_attempts_today ?? res.mine?.my_attempts_today
+    if (remaining !== undefined && remaining !== null && Number.isFinite(Number(remaining))) {
+      attackLeft.value = Math.max(0, Number(remaining))
+      lastKnownAttemptsToday = Math.max(0, limit - attackLeft.value)
+    } else {
+      const used = rawUsed === undefined || rawUsed === null ? lastKnownAttemptsToday : Number(rawUsed)
+      attackLeft.value = used !== null && Number.isFinite(used) && Number.isFinite(limit)
+        ? Math.max(0, limit - used)
+        : null
+      if (used !== null && Number.isFinite(used)) lastKnownAttemptsToday = used
+    }
+    // 第 134/140 轮：护盾「是否生效」按服务端时钟估算判断，不是按字段存在判断。
+    // #595：serverNowTick 由可见期间定时器推进，shielded 为其派生 computed。
+    serverNowTick.value = store.estimateServerNowMs()
   } catch (e) {
     if (seq !== defensesReqSeq) return // 陈旧请求的失败也不得清空新数据
     // 保留已有数据（失败不该抹掉上一次成功的结果），只把失败原因上屏并可重试。
@@ -1649,7 +1696,7 @@ async function saveDefense() {
       works: DEFENSE_WORK_CODES,
       shield_hours: 0,
     })
-    myDefense.value = res.defense
+    myDefense.value = mergeDefenseStats(myDefense.value, res.defense)
     uni.showToast({
       title: `防线已保存（${String(res.defense.snapshot_hash).slice(0, 8)}…）`,
       icon: 'none',
@@ -1668,18 +1715,22 @@ async function toggleShield() {
   savingDefense.value = true
   try {
     if (!(await ensureBuildLoaded())) return
+    // #595：构造请求前按当前估算服务端时间再校验一次，处理后台挂起/跨过到期时刻。
+    const now = store.estimateServerNowMs()
+    serverNowTick.value = now
+    const active = isShieldActive(myDefense.value?.shielded_until, now)
     const res = await api.saveDefense({
       name: myDefense.value?.name ?? '我的防线',
       ...defenseBuild.value,
       works: DEFENSE_WORK_CODES,
-      shield_hours: shielded.value ? 0 : 24,
+      shield_hours: active ? 0 : 24,
     })
     // R290：护盾开关是服务端权威写，成功后必须递增防线加载序号，
     // 让此前在途的 loadDefenses 失效。否则弱网下旧响应后到，
     // 会用开盾前的旧 shielded_until 覆盖刚生效的护盾态（与 R282 persistLoadout 同构）。
     defensesReqSeq++
-    myDefense.value = res.defense
-    shielded.value = isShieldActive(res.defense?.shielded_until, store.estimateServerNowMs())
+    myDefense.value = mergeDefenseStats(myDefense.value, res.defense)
+    serverNowTick.value = store.estimateServerNowMs()
   } catch (e) {
     uni.showToast({ title: (e as Error).message, icon: 'none' })
   } finally {
@@ -1718,7 +1769,6 @@ async function toggleShield() {
     try {
       await api.deleteMyDefense()
       myDefense.value = null
-      shielded.value = false
       uni.showToast({ title: '防线已删除', icon: 'none' })
       await loadDefenses()
       // 第 103 轮（R246）：服务端删除防线时 defense_challenges 随外键 CASCADE
@@ -1809,15 +1859,26 @@ async function challenge(target: DefenseView) {
     uni.showToast({ title: '请先到「背包」页装备出战技能', icon: 'none' })
     return
   }
+  // #597：从首次点击（含关卡异步加载）即锁定挑战流程，
+  // 避免关卡响应错开时两次点击在首笔提交在途时再发一笔、双倍消耗额度。
+  simulating.value = target.id
   // 战场要按需取（第 150 轮）：/config 的关卡是摘要，没有 waves。
   // 放在技能检查**之后** —— 没有技能时本来就打不了，
   // 没必要先为一个用不上的战场发请求。
-  const level = await challengeLevel()
-  if (!level) return // challengeLevel 已经 toast 过原因
+  let level: GeneratedLevel | null
+  try {
+    level = await challengeLevel()
+  } catch (e) {
+    simulating.value = 0
+    throw e
+  }
+  if (!level || pageUnloaded) {
+    simulating.value = 0
+    return // challengeLevel 已经 toast 过原因
+  }
 
   challengeError.value = ''
   challengeRetryTarget.value = target
-  simulating.value = target.id
   // 让按钮先进入「模拟中」状态再跑同步模拟
   schedulePending(async () => {
     try {
@@ -1855,6 +1916,8 @@ async function challenge(target: DefenseView) {
         replay_skills: outcome.report.replay_skills,
       })
       lastChallenge.value = { ...outcome, stolen: res.stolen ?? {} }
+      // #598：挑战结算回读的当日已用次数用于无顶层计数且无自身防线时的兜底。
+      if (res && typeof res.my_attempts_today === 'number') lastKnownAttemptsToday = res.my_attempts_today
       await store.refreshWallet()
       await loadDefenses()
       // 第 95 轮（R245）：挑战成功会在服务端写入 defense_challenges，
@@ -1878,6 +1941,7 @@ function retryChallenge() {
 }
 
 onMounted(async () => {
+  startShieldClock()
   if (!store.loggedIn) await store.login()
   // 第 131 轮：防线快照必须基于**服务端**出战槽位。
   // 先 loadLoadout 拉取 user_skill_slots（权威），再 loadDefenses ——
@@ -1888,6 +1952,7 @@ onMounted(async () => {
 })
 
 onShow(async () => {
+  startShieldClock()
   if (store.loggedIn) {
     // 2026-10-31（实质优化第 29 轮）：这些请求互不依赖，此前串行 await
     // 让 me 页首屏要等 N 个 RTT；改为并行后只等最慢的那一个。
@@ -1918,8 +1983,17 @@ onShow(async () => {
  * 否则「离开这个页面之后它还在提交」——
  * 对验真 / 挑战防线这种**会改数据**的端点，那是实打实的副作用。
  */
+onHide(() => {
+  stopShieldClock()
+})
+
+onUnmounted(() => {
+  stopShieldClock()
+})
+
 onUnload(() => {
   pageUnloaded = true
+  stopShieldClock()
   // t551：页面卸载时清掉可能残留的 keyup 吞键监听（确认框未关闭就离开的场景）。
   swallowKeyupCleanup?.()
   if (pendingTimer) {

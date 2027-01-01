@@ -537,7 +537,10 @@ def application_sbom_components() -> list[dict[str, Any]]:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             continue
-        name = payload.get("name") or path.parent.name
+        # 根 package.json 没有 name；若回退到 checkout 目录名，SBOM 会随本地
+        # worktree 与 CI 路径不同而漂移。根产物固定用仓库名，子项目保持原回退。
+        fallback_name = "fakeToys" if kind == "npm/root" else path.parent.name
+        name = payload.get("name") or fallback_name
         version = payload.get("version") or "0.0.0"
         components.append(
             {

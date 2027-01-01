@@ -26,7 +26,7 @@ overrides:
   semver@6: 6.3.2
   semver@7: 7.8.6
   send@0.18.0: 0.19.0
-  ws@<8.23.0: 8.23.0
+  ws@<8.23.4: 8.23.4
   esbuild@<=0.24.2: 0.25.12
   qs@<6.16.1: 6.16.1
   vue-i18n@<11.4.22: 11.4.24
@@ -4517,8 +4517,8 @@ packages:
     peerDependencies:
       vue: '>=3.2.47'
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5762,7 +5762,7 @@ snapshots:
       licia: 1.41.1
       qrcode-reader: 1.0.4
       qrcode-terminal: 0.12.0
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@nuxt/kit'
       - '@vueuse/core'
@@ -9148,7 +9148,7 @@ snapshots:
     dependencies:
       vue: 3.4.21(typescript@5.9.3)
 
-  ws@8.23.0: {}
+  ws@8.23.4: {}
 
   xhr@2.6.0:
     dependencies:

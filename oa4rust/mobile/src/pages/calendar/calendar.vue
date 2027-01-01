@@ -271,15 +271,33 @@ async function load(): Promise<void> {
     // 真接口 data 是 {myCalendars,unitCalendars} 对象，运行时归一化防 .map 崩溃
     calendars.value = normalizeCalendarRows(cals.data)
     const all: EventRow[] = []
+    // issue-585：替代原 calendarApi.eventsFilter({ calendarId: c.id }) 单次取首屏；
+    // 事件列表默认每页 100 条且按 start_time 升序，历史日程会把今日/本周挤出首页，
+    // 故按 count/size 逐页拉完每份日历（带请求上限），任一页失败由 allSettled 记为部分失败并提示。
+    const fetchAllEvents = async (calendarId: unknown): Promise<EventRow[]> => {
+      const rows: EventRow[] = []
+      const PAGE_SIZE = 100
+      for (let p = 1; p <= 100; p++) {
+        const req = calendarApi.eventsFilter({ calendarId, page: p, size: PAGE_SIZE })
+        const r = await req
+        const batch = ((r?.data ?? []) as EventRow[]) || []
+        rows.push(...batch)
+        const total = typeof r?.count === 'number' ? r.count : null
+        const pageLen = typeof r?.size === 'number' && r.size > 0 ? r.size : PAGE_SIZE
+        if (batch.length < pageLen) break
+        if (total !== null && rows.length >= total) break
+      }
+      return rows
+    }
     // 并行拉取各日历事件（后端 filter 只按 calendarId 过滤），再在客户端做时间窗筛选；
     // allSettled 保持「单个日历失败不影响其余」语义且结果按日历序拼接。
     const responses = await Promise.allSettled(
-      calendars.value.map((c) => calendarApi.eventsFilter({ calendarId: c.id })),
+      calendars.value.map((c) => fetchAllEvents(c.id)),
     )
     if (!listGate.isLatest(token)) return
     for (const r of responses) {
       if (r.status === 'fulfilled') {
-        all.push(...((r.value.data ?? []) as EventRow[]))
+        all.push(...r.value)
       }
     }
     const failed = responses.find((r) => r.status === 'rejected')

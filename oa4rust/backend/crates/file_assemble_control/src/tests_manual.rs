@@ -36,7 +36,6 @@ mod tests {
         );
     }
     #[tokio::test]
-    #[ignore = "DB schema mismatch: create_time deserialization"]
     async fn test_attachment_list_top() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);
@@ -80,7 +79,6 @@ mod tests {
         );
     }
     #[tokio::test]
-    #[ignore = "DB schema mismatch: create_time deserialization"]
     async fn test_attachment2_list_top() {
         let pool = shared::testing::test_pool();
         let app = crate::router(pool);

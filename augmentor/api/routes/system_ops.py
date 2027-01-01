@@ -451,20 +451,13 @@ async def system_stream(request: StreamRequest):
 
         def run():
             if request.operation == "quality":
-                from augmentor.quality import QualityScorer
+                from augmentor.quality import QualityScorer, score_offline_items
 
                 scorer = QualityScorer(threshold=config.quality.threshold)
 
                 def process_quality(items):
-                    scoring_items = [
-                        {
-                            "original": item.get("instruction", ""),
-                            "generated": item.get("instruction", ""),
-                            "output": item.get("output", ""),
-                        }
-                        for item in items
-                    ]
-                    scores = scorer.batch_score(scoring_items)
+                    # #667：离线数据集无原始种子问题，跳过语义维度避免自比较虚高
+                    scores = score_offline_items(scorer, items)
                     return [i for i, s in zip(items, scores) if s.passed]
 
                 processor = process_quality
@@ -472,7 +465,8 @@ async def system_stream(request: StreamRequest):
                 from augmentor.dedup import Deduplicator
 
                 deduplicator = Deduplicator(threshold=config.dedup.threshold)
-                processor = lambda items: deduplicator.deduplicate_and_filter(items)  # noqa: E731
+                # #666：跨块沿用同一已接受参照集，去重结果不随 chunk_size 漂移
+                processor = lambda items: deduplicator.deduplicate_and_filter_stream(items)  # noqa: E731
             elif request.operation == "clean":
                 from augmentor.data import DataCleaner
 

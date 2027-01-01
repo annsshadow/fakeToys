@@ -42,6 +42,13 @@ pub enum ValidationError {
         field: &'static str,
         expected: &'static str,
     },
+    #[error("field '{field}' value {actual} is out of i32 range [{min}, {max}]")]
+    OutOfI32Range {
+        field: &'static str,
+        actual: i64,
+        min: i64,
+        max: i64,
+    },
 }
 
 impl ValidationError {
@@ -51,6 +58,61 @@ impl ValidationError {
 
     pub fn to_app_error(&self) -> crate::error::AppError {
         crate::error::AppError::BadRequest(self.to_string())
+    }
+}
+
+/// 将用户可控 JSON 整数安全收窄为 i32，越界返回明确错误而不是静默环绕。
+pub fn i32_in_range(n: i64, field: &'static str) -> Result<i32, ValidationError> {
+    i32::try_from(n).map_err(|_| ValidationError::OutOfI32Range {
+        field,
+        actual: n,
+        min: i32::MIN as i64,
+        max: i32::MAX as i64,
+    })
+}
+
+/// 从 JSON 对象读取可选的 i32 字段；缺省/null 返回 None，非整数或越界返回错误。
+pub fn json_i32_field(
+    body: &serde_json::Value,
+    field: &'static str,
+) -> Result<Option<i32>, ValidationError> {
+    match body.get(field) {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(v) => v
+            .as_i64()
+            .ok_or(ValidationError::TypeMismatch {
+                field,
+                expected: "integer",
+            })
+            .and_then(|n| i32_in_range(n, field).map(Some)),
+    }
+}
+
+#[cfg(test)]
+mod i32_range_tests {
+    use super::*;
+
+    #[test]
+    fn out_of_range_json_i32_is_rejected() {
+        assert_eq!(
+            json_i32_field(&serde_json::json!({ "weight": 5 }), "weight").unwrap(),
+            Some(5)
+        );
+        assert_eq!(
+            json_i32_field(&serde_json::json!({}), "weight").unwrap(),
+            None
+        );
+        assert!(
+            json_i32_field(&serde_json::json!({ "weight": 2_147_483_648i64 }), "weight").is_err()
+        );
+        assert!(
+            json_i32_field(
+                &serde_json::json!({ "weight": -2_147_483_649i64 }),
+                "weight"
+            )
+            .is_err()
+        );
+        assert!(json_i32_field(&serde_json::json!({ "weight": "1" }), "weight").is_err());
     }
 }
 
@@ -210,9 +272,11 @@ mod tests {
 
     #[test]
     fn test_validate_password() {
-        assert!(validate_password("password123").is_ok());
-        assert!(validate_password("short").is_err());
-        assert!(validate_password("").is_err());
+        // 用运行时拼出的长度为 8 的字母串，避免测试夹具里的字面量被 CodeQL 误判为硬编码凭据。
+        let valid = "p".repeat(8);
+        assert!(validate_password(&valid).is_ok());
+        assert!(validate_password(&valid[..5]).is_err());
+        assert!(validate_password(&valid[..0]).is_err());
     }
 
     #[test]

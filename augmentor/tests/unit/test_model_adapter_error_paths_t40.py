@@ -180,15 +180,21 @@ class TestMalformedBodies:
         backend = _claude()
         _attach(backend, [_Response({"content": [{"type": "tool_use", "id": "x"}]})])
 
-        assert backend.generate("问题", max_retries=0) == "", (
-            "只有非文本块时应返回空串（既有口径），而不是伪造文本"
+        with pytest.raises(ModelGenerateError) as caught:
+            backend.generate("问题", max_retries=0)
+        assert "模型响应正文为空" in str(caught.value)
+        assert "stop_reason=None" in str(caught.value), (
+            "只有非文本块时应报正文为空并带 stop_reason，而不是返回空串或伪造文本"
         )
 
     def test_gemini_candidate_without_parts(self):
         backend = _gemini()
         _attach(backend, [_Response({"candidates": [{"content": {}}]})])
 
-        assert backend.generate("问题", max_retries=0) == ""
+        with pytest.raises(ModelGenerateError) as caught:
+            backend.generate("问题", max_retries=0)
+        assert "模型响应正文为空" in str(caught.value)
+        assert "finishReason=None" in str(caught.value)
 
     def test_ernie_token_without_access_token(self):
         backend = _ernie()

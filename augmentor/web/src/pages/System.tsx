@@ -146,7 +146,8 @@ const MIGRATION_RULE_OPTIONS = [
  * 第六张卡是迁移与流式两只（同批接线）：`POST /api/system/migrate` 与
  * `POST /api/system/stream`，**都写盘、都挂鉴权门禁**。这两支的判决面比上面四张卡都硬：
  * 迁移会改字段名（`instruction` → `question`、`output` → `answer`），输入输出同一个文件时
- * 就地改写而服务端放行；流式的 `processed` 恒等于 `total_input`，取舍只在 `total_output` 上。
+ * 就地改写而服务端放行；流式的 `processed` 是送交处理器的条数，可能与 `total_input` 不同
+ * （单 JSON 值文件按 A147 记 0 读入、1 条送交），取舍只在 `total_output` 上。
  * 两句都写在正文里，按钮上另加二次确认。
  *
  * 「依赖诊断」那两张卡（依赖明细 / 降级功能）在 L236 之前是包在服务状态那道整体门里的：
@@ -1603,7 +1604,10 @@ export default function System() {
           </>
         )}
 
-        <div className="pct-aug-mt2-fsxs-op075">「触发告警」为 0 不代表质量合格。</div>
+        <div className="pct-aug-mt2-fsxs-op075">
+          「触发告警」为 0 不代表质量合格；告警阈值：completeness 0.7 / diversity 0.4 / consistency
+          0.7。
+        </div>
       </Card>
 
       <Card title="迁移与流式处理" className="pct-aug-mt4 pct-reveal">
@@ -1736,31 +1740,43 @@ export default function System() {
         </Space>
 
         {streamReport && (
-          <Row gutter={16} className="pct-aug-mt3">
-            <Col span={8}>
-              <Statistic title="读入条数" value={streamReport.total_input} />
-            </Col>
-            <Col span={8}>
-              <Statistic title="写出条数" value={streamReport.total_output} />
-            </Col>
-            <Col span={8}>
-              <Statistic
-                title="被丢掉"
-                value={streamReport.total_input - streamReport.total_output}
-                styles={{
-                  content: {
-                    color:
-                      streamReport.total_input - streamReport.total_output > 0
-                        ? 'var(--pct-danger)'
-                        : undefined,
-                  },
-                }}
-              />
-            </Col>
-          </Row>
+          <>
+            <Row gutter={16} className="pct-aug-mt3">
+              <Col span={6}>
+                <Statistic title="读入条数" value={streamReport.total_input} />
+              </Col>
+              <Col span={6}>
+                <Statistic title="送交处理" value={streamReport.processed} />
+              </Col>
+              <Col span={6}>
+                <Statistic title="写出条数" value={streamReport.total_output} />
+              </Col>
+              <Col span={6}>
+                <Statistic
+                  title="被丢掉"
+                  value={Math.max(0, streamReport.processed - streamReport.total_output)}
+                  styles={{
+                    content: {
+                      color:
+                        Math.max(0, streamReport.processed - streamReport.total_output) > 0
+                          ? 'var(--pct-danger)'
+                          : undefined,
+                    },
+                  }}
+                />
+              </Col>
+            </Row>
+            <div className="pct-aug-mt2-fsxs-op075">
+              统计口径：「读入条数」是读取阶段的原始计数（跳过无效行后可能大于送交处理数）；单 JSON
+              值文件等读取分叉按 A147 记 0 读入、1 条送交处理。 「被丢掉」按送交处理 −
+              写出计算，不出现负数。
+            </div>
+          </>
         )}
 
-        <div className="pct-aug-mt2-fsxs-op075">两支写盘、挂鉴权；产物已存在时覆盖。</div>
+        <div className="pct-aug-mt2-fsxs-op075">
+          两支写盘、挂鉴权；产物已存在时覆盖；dedup 按阈值跨块保留首次出现，结果不随块大小变化。
+        </div>
       </Card>
     </div>
   )

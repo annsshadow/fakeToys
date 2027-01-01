@@ -112,16 +112,10 @@ class QualityBenchmark:
                 "timestamp": datetime.now().isoformat()
             }
 
-        items = [
-            {
-                "original": item.get("instruction", ""),
-                "generated": item.get("instruction", ""),
-                "output": item.get("output", "")
-            }
-            for item in data
-        ]
+        # #667：离线数据集无原始种子问题，跳过语义维度避免自比较虚高
+        from augmentor.quality import score_offline_items
 
-        scores = self._get_scorer().batch_score(items)
+        scores = score_offline_items(self._get_scorer(), data)
 
         total_scores = [float(s.total_score) for s in scores]
         diversity_scores = [float(s.diversity) for s in scores]

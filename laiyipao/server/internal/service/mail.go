@@ -4,55 +4,30 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 )
 
-// MailSendInput 是服务内发信的最小输入。reward_json 只允许钱包白名单键，
-// 防止把设备标识、精确位置或凭据塞进奖励载荷（隐私白名单要求）。
-type MailSendInput struct {
-	Code       string `json:"code"`
-	Title      string `json:"title"`
-	Body       string `json:"body"`
-	Period     string `json:"period"`
-	RewardJSON string `json:"reward_json"`
+// mailTemplate 是服务内固定周期邮件的模板（#559 收敛后不再有通用发信入口）。
+type mailTemplate struct {
+	Code       string
+	Title      string
+	Body       string
+	Period     string
+	RewardJSON string
 }
 
 // ClaimMailInput 带 user_id 是为了让领取路径始终在用户身份下执行。
 type ClaimMailInput struct {
 	MailboxID int64 `json:"mailbox_id"`
 	UserID    int64 `json:"user_id"`
-}
-
-var mailPeriods = map[string]bool{"daily": true, "weekly": true, "onetime": true}
-
-func validateMailSendInput(in MailSendInput) error {
-	in.Code, in.Title, in.Body = strings.TrimSpace(in.Code), strings.TrimSpace(in.Title), strings.TrimSpace(in.Body)
-	if in.Code == "" || in.Title == "" || in.Body == "" {
-		return fmt.Errorf("%w: code/title/body 不能为空", ErrBadInput)
-	}
-	if !mailPeriods[in.Period] {
-		return fmt.Errorf("%w: period 只支持 daily/weekly/onetime", ErrBadInput)
-	}
-	var raw map[string]any
-	if err := json.Unmarshal([]byte(in.RewardJSON), &raw); err != nil || len(raw) == 0 {
-		return fmt.Errorf("%w: reward_json 必须是非空 JSON 对象", ErrBadInput)
-	}
-	for k, v := range raw {
-		if !isWalletKey(k) {
-			return fmt.Errorf("%w: reward_json 含非钱包键 %q", ErrBadInput, k)
-		}
-		n, ok := v.(float64)
-		if !ok || n <= 0 || n != float64(int64(n)) {
-			return fmt.Errorf("%w: 奖励值必须是正整数", ErrBadInput)
-		}
-	}
-	return nil
 }
 
 func isWalletKey(k string) bool {
@@ -63,25 +38,9 @@ func isWalletKey(k string) bool {
 	return isWalletToken(k)
 }
 
-// SendMail 在服务内发一封模板邮件；幂等键 (user_id, code, period_start) 由库约束兜底。
-func (s *Service) SendMail(ctx context.Context, userID int64, in MailSendInput) error {
-	if userID <= 0 {
-		return fmt.Errorf("%w: 非法用户", ErrBadInput)
-	}
-	if err := validateMailSendInput(in); err != nil {
-		return err
-	}
-	_, err := s.pool.Exec(ctx, `
-		INSERT INTO mailboxes (user_id, code, title, body, period, period_start, reward_json)
-		VALUES ($1,$2,$3,$4,$5,$6,$7)
-		ON CONFLICT (user_id, code, period_start) WHERE period <> 'onetime' DO NOTHING`,
-		userID, in.Code, in.Title, in.Body, in.Period, periodStart(nowFunc(), in.Period), in.RewardJSON)
-	return err
-}
-
 // periodicMailTemplates 是服务内固定的周期邮件模板（每日补给 / 周常宝箱）。
 // 奖励只用钱包白名单键，不含任何设备/位置/凭据字段。
-var periodicMailTemplates = []MailSendInput{
+var periodicMailTemplates = []mailTemplate{
 	{Code: "DAILY_SUPPLY", Title: "每日补给", Body: "指挥官，今日补给已送达。", Period: "daily", RewardJSON: `{"coin":100}`},
 	{Code: "WEEKLY_CHEST", Title: "周常宝箱", Body: "本周作战奖励，请查收。", Period: "weekly", RewardJSON: `{"gem":20}`},
 }
@@ -91,22 +50,15 @@ var periodicMailTemplates = []MailSendInput{
 func (s *Service) ensurePeriodicMails(ctx context.Context, userID int64) error {
 	now := nowFunc()
 	daily, weekly := periodicMailTemplates[0], periodicMailTemplates[1]
-	// 一条语句做完三次幂等补足（两封周期邮件 + 当日状态行）。
-	// 读邮件是最热路径之一，此前是 3 次串行往返。
-	// 数据修改型 CTE 即使不被主查询引用也保证恰好执行一次。
+	// #559：本作没有补偿发信入口、没有每日领取上限，user_daily_state 从来没有被读取，
+	// 因此不再在热路径里写它（此前每读一次邮件就多一行永久垃圾）。
 	_, err := s.pool.Exec(ctx, `
-		WITH periodic AS (
-			INSERT INTO mailboxes (user_id, code, title, body, period, period_start, reward_json)
-			VALUES ($1,$2,$3,$4,$5,$6,$7), ($1,$8,$9,$10,$11,$12,$13)
-			ON CONFLICT (user_id, code, period_start) WHERE period <> 'onetime' DO NOTHING
-		)
-		INSERT INTO user_daily_state (user_id, period_start, period, claims)
-		VALUES ($1, $14, 'daily', 0)
-		ON CONFLICT (user_id, period_start, period) DO NOTHING`,
+		INSERT INTO mailboxes (user_id, code, title, body, period, period_start, reward_json)
+		VALUES ($1,$2,$3,$4,$5,$6,$7), ($1,$8,$9,$10,$11,$12,$13)
+		ON CONFLICT (user_id, code, period_start) WHERE period <> 'onetime' DO NOTHING`,
 		userID,
 		daily.Code, daily.Title, daily.Body, daily.Period, periodStart(now, daily.Period), daily.RewardJSON,
-		weekly.Code, weekly.Title, weekly.Body, weekly.Period, periodStart(now, weekly.Period), weekly.RewardJSON,
-		periodStart(now, "daily"))
+		weekly.Code, weekly.Title, weekly.Body, weekly.Period, periodStart(now, weekly.Period), weekly.RewardJSON)
 	return err
 }
 
@@ -154,6 +106,102 @@ func (s *Service) ListMails(ctx context.Context, userID int64, limit int) ([]Mai
 		items = append(items, m)
 	}
 	return items, rows.Err()
+}
+
+// MailPage 是 /api/v1/mail/ 的分页响应。items 与旧版一致，cursor 为可选的
+// 键集翻页游标（created_at|id 的 base64url 编码），按 (created_at DESC, id DESC) 稳定排序。
+type MailPage struct {
+	Items      []MailItem `json:"items"`
+	NextCursor string     `json:"next_cursor,omitempty"`
+	HasMore    bool       `json:"has_more"`
+	Total      int        `json:"total"`
+	Unclaimed  int        `json:"unclaimed_count"`
+}
+
+func encodeMailCursor(createdAt time.Time, id int64) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(createdAt.UTC().Format(time.RFC3339Nano) + "|" + strconv.FormatInt(id, 10)))
+}
+
+func parseMailCursor(raw string) (time.Time, int64, error) {
+	decoded, err := base64.RawURLEncoding.DecodeString(raw)
+	if err != nil {
+		return time.Time{}, 0, fmt.Errorf("%w: 非法邮件游标", ErrBadInput)
+	}
+	parts := strings.SplitN(string(decoded), "|", 2)
+	if len(parts) != 2 {
+		return time.Time{}, 0, fmt.Errorf("%w: 非法邮件游标", ErrBadInput)
+	}
+	ts, err := time.Parse(time.RFC3339Nano, parts[0])
+	id, err2 := strconv.ParseInt(parts[1], 10, 64)
+	if err != nil || err2 != nil || id <= 0 {
+		return time.Time{}, 0, fmt.Errorf("%w: 非法邮件游标", ErrBadInput)
+	}
+	return ts.UTC(), id, nil
+}
+
+// ListMailsPage 在 ListMails 的基础上提供稳定键集分页与全量未读计数。
+// 游标指向上一页最后一条 (created_at, id)，不存在 50 封上限截断导致的旧邮件不可达。
+func (s *Service) ListMailsPage(ctx context.Context, userID int64, limit int, cursor string) (MailPage, error) {
+	if userID <= 0 {
+		return MailPage{}, fmt.Errorf("%w: 非法用户", ErrBadInput)
+	}
+	if err := s.ensurePeriodicMails(ctx, userID); err != nil {
+		return MailPage{}, err
+	}
+	if limit <= 0 || limit > 50 {
+		limit = 50
+	}
+	query := `
+		SELECT m.id, m.code, m.title, m.body, m.period, m.reward_json,
+		       COALESCE(i.claimed, false), m.created_at
+		FROM mailboxes m
+		LEFT JOIN mail_items i ON i.mailbox_id = m.id AND i.user_id = m.user_id
+		WHERE m.user_id=$1`
+	args := []any{userID}
+	if cursor != "" {
+		ts, cid, err := parseMailCursor(cursor)
+		if err != nil {
+			return MailPage{}, err
+		}
+		query += ` AND (m.created_at, m.id) < ($2, $3)`
+		args = append(args, ts, cid)
+	}
+	query += ` ORDER BY m.created_at DESC, m.id DESC LIMIT $` + strconv.Itoa(len(args)+1)
+	args = append(args, limit+1)
+	rows, err := s.pool.Query(ctx, query, args...)
+	if err != nil {
+		return MailPage{}, err
+	}
+	defer rows.Close()
+	items := make([]MailItem, 0, limit)
+	createdTimes := make([]time.Time, 0, limit)
+	for rows.Next() {
+		var m MailItem
+		var createdAt time.Time
+		if err := rows.Scan(&m.ID, &m.Code, &m.Title, &m.Body, &m.Period, &m.Reward, &m.Claimed, &createdAt); err != nil {
+			return MailPage{}, err
+		}
+		m.CreateAt = createdAt.In(businessLocation).Format("2006-01-02 15:04:05")
+		items = append(items, m)
+		createdTimes = append(createdTimes, createdAt)
+	}
+	if err := rows.Err(); err != nil {
+		return MailPage{}, err
+	}
+	page := MailPage{Items: items}
+	if len(items) > limit {
+		page.Items = items[:limit]
+		page.HasMore = true
+		page.NextCursor = encodeMailCursor(createdTimes[limit-1], page.Items[limit-1].ID)
+	}
+	if err := s.pool.QueryRow(ctx, `
+		SELECT COUNT(*), COUNT(*) FILTER (WHERE COALESCE(i.claimed, false) = false)
+		FROM mailboxes m
+		LEFT JOIN mail_items i ON i.mailbox_id = m.id AND i.user_id = m.user_id
+		WHERE m.user_id=$1`, userID).Scan(&page.Total, &page.Unclaimed); err != nil {
+		return MailPage{}, err
+	}
+	return page, nil
 }
 
 // ClaimMail 原子领取：一次事务内锁定未领取行、只改这一行，并按 reward_json 入账。
@@ -208,16 +256,4 @@ func (s *Service) ClaimMail(ctx context.Context, in ClaimMailInput) (map[string]
 		return nil, err
 	}
 	return deltas, nil
-}
-
-func (s *Service) EnsureMailDailyState(ctx context.Context, userID int64, period string) error {
-	if userID <= 0 || !mailPeriods[period] {
-		return fmt.Errorf("%w: 非法日/周状态参数", ErrBadInput)
-	}
-	_, err := s.pool.Exec(ctx, `
-		INSERT INTO user_daily_state (user_id, period_start, period, claims)
-		VALUES ($1, $2, $3, 0)
-		ON CONFLICT (user_id, period_start, period) DO NOTHING`,
-		userID, periodStart(nowFunc(), period), period)
-	return err
 }

@@ -103,6 +103,10 @@ class Deduplicator:
         self.use_faiss = use_faiss
         self._model = None
         self._faiss_index = None
+        # 跨块流式去重的已接受参照集（#666）：每次流式作业共享一个 Deduplicator 实例，
+        # 逐块沿用同一份词表与归一化向量，避免「只在块内去重」随块大小漂移。
+        self._stream_vocab: Dict[str, int] = {}
+        self._stream_accepted: list = []
     
     def _load_model(self):
         """延迟加载模型（使用共享实例）"""
@@ -816,6 +820,73 @@ class Deduplicator:
             kept_indices=kept_indices
         )
     
+    def reset_stream_state(self) -> None:
+        """清空跨块已接受参照集，供同一去重器启新流式作业时复用"""
+        self._stream_vocab = {}
+        self._stream_accepted = []
+
+    def _stream_encode_text(self, text: str):
+        """把单条文本编码成与 :meth:`_fallback_encode` / :meth:`_batch_encode` 同口径的归一化向量
+
+        fallback 用全局递增词表产出稀疏 TF 向量；语义模型用其 encode 产出稠密向量。
+        新词表列对既有已接受向量等价于补 0，不影响它们的归一化结果。
+        """
+        if self._model == "fallback":
+            counts: Dict[int, int] = {}
+            for i in range(len(text) - 1):
+                ngram = text[i:i + 2]
+                col = self._stream_vocab.get(ngram)
+                if col is None:
+                    col = self._stream_vocab[ngram] = len(self._stream_vocab)
+                counts[col] = counts.get(col, 0) + 1
+            norm = float(np.sqrt(sum(float(v) * float(v) for v in counts.values())))
+            if norm == 0:
+                norm = 1.0
+            return {c: np.float32(v / norm) for c, v in counts.items()}
+        vec = np.asarray(
+            self._model.encode([text], show_progress_bar=False, batch_size=1),
+            dtype=np.float32,
+        )[0]
+        norm = float(np.sqrt(np.dot(vec, vec)))
+        if norm == 0:
+            norm = 1.0
+        return vec / norm
+
+    def _stream_similarity(self, vec, accepted: list) -> float:
+        """与已接受参照集的最大相似度（稀疏 TF 点积或稠密向量点积）"""
+        if not accepted:
+            return 0.0
+        if isinstance(vec, dict):
+            return max(
+                (sum(v * ref.get(c, np.float32(0)) for c, v in vec.items())
+                 for ref in accepted),
+                default=0.0,
+            )
+        matrix = np.stack(accepted)
+        return float(np.max(matrix @ vec))
+
+    def deduplicate_and_filter_stream(self,
+                                      items: List[Dict],
+                                      text_key: str = "instruction") -> List[Dict]:
+        """跨块流式去重：先按既有块内贪心语义筛一遍，再与之前各块已接受记录比对
+
+        相似度口径与本类 :meth:`deduplicate` 一致（同一归一化向量的点积 + 同一阈值），
+        只保留首次出现；调用方在整条流中复用同一实例即可，无需一次性载入全量数据。
+        """
+        self._load_model()
+        if not items:
+            return []
+        texts = [item.get(text_key, "") for item in require_item_text(items, text_key)]
+        intra = self.deduplicate(items, text_key)
+        kept = []
+        for idx in intra.kept_indices:
+            vec = self._stream_encode_text(texts[idx])
+            if self._stream_similarity(vec, self._stream_accepted) >= self.threshold:
+                continue
+            self._stream_accepted.append(vec)
+            kept.append(items[idx])
+        return kept
+
     def deduplicate_and_filter(self,
                               items: List[Dict],
                               text_key: str = "instruction") -> List[Dict]:

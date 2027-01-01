@@ -136,7 +136,7 @@
       <form v-if="calRenameOpen" class="evt-form" data-testid="calendar-rename-form" @submit.prevent="renameActiveCalendar">
         <input v-model="calRenameForm.name" class="evt-input" aria-label="日历名称" placeholder="请输入日历名称" />
         <button type="submit" class="today-btn" :disabled="renamingCal">{{ renamingCal ? '保存中…' : '保存名称' }}</button>
-        <button type="button" class="cal-create-cancel" @click="calRenameOpen = false">取消</button>
+        <button type="button" class="cal-create-cancel" @click="cancelRenameForm">取消</button>
       </form>
       <div v-if="activeCalDetail" class="cal-meta">类型：{{ activeCalDetail.calendarType || activeCalDetail.type || '—' }} · 负责人：{{ activeCalDetail.createor || '—' }}</div>
       <div v-if="calMeta" class="cal-meta">{{ calMeta }}</div>
@@ -238,7 +238,9 @@ const creatingCal = ref(false)
 const calCreateForm = ref({ name: '', color: '#1462be' })
 // 选中日历的改名/删除：只操作 activeCal，端点 /calendar/calendar/update 与 /calendar/calendar/remove
 const calRenameOpen = ref(false)
-const calRenameForm = ref({ name: '' })
+const calRenameForm = ref({ id: '', name: '' })
+// issue-583：每次选择/关闭日历递增，异步响应只在序号与当前选中 ID 都匹配时落盘。
+let selectSeq = 0
 const renamingCal = ref(false)
 const removingCal = ref(false)
 
@@ -279,14 +281,31 @@ async function calWriteCE(op: string) {
     toast.error(`日历操作失败: ${err?.message ?? ''}`)
   }
 }
+function cancelRenameForm(): void {
+  calRenameOpen.value = false
+  calRenameForm.value = { id: '', name: '' }
+}
 function toggleRenameForm(): void {
-  calRenameOpen.value = !calRenameOpen.value
-  if (calRenameOpen.value) calRenameForm.value.name = activeCal.value?.name ?? ''
+  if (calRenameOpen.value) {
+    cancelRenameForm()
+    return
+  }
+  const cal = activeCal.value
+  if (!cal) return
+  // issue-584：草稿与打开时的日历 ID 绑定，切换/关闭日历后旧草稿不可提交到新日历。
+  calRenameForm.value = { id: String(cal.id), name: cal.name ?? '' }
+  calRenameOpen.value = true
 }
 
 async function renameActiveCalendar(): Promise<void> {
   const cal = activeCal.value
   if (!cal || renamingCal.value) return
+  const targetId = String(cal.id)
+  if (calRenameForm.value.id && calRenameForm.value.id !== targetId) {
+    calRenameOpen.value = false
+    toast.error('所选日历已变更，请重新打开改名')
+    return
+  }
   const name = calRenameForm.value.name.trim()
   if (!name) {
     toast.error('请输入日历名称')
@@ -294,11 +313,15 @@ async function renameActiveCalendar(): Promise<void> {
   }
   renamingCal.value = true
   try {
-    await calendarService.updateCalendar(String(cal.id), name)
+    await calendarService.updateCalendar(targetId, name)
     toast.success('日历已改名')
     await loadCalendars('my')
-    activeCal.value = { ...cal, name }
-    calRenameOpen.value = false
+    // 保存期间已切换/关闭：旧完成回调不得重新选中旧日历或覆盖新选择。
+    if (String(activeCal.value?.id ?? '') === targetId) {
+      activeCal.value = { ...cal, name }
+      calRenameOpen.value = false
+      calRenameForm.value = { id: '', name: '' }
+    }
   } catch (err: any) {
     toast.error(`日历改名失败: ${err?.message ?? ''}`)
   } finally {
@@ -315,8 +338,12 @@ async function removeActiveCalendar(): Promise<void> {
   try {
     await calendarService.removeCalendar(id)
     toast.success('日历已删除')
-    activeCal.value = null
-    calRenameOpen.value = false
+    // issue-589：删除当前日历与关闭同口径清空事件/详情/辅助信息/改名草稿，并让在途旧请求失效。
+    if (String(activeCal.value?.id ?? '') === id) {
+      activeCal.value = null
+      calRenameOpen.value = false
+      if (typeof closeCalendar === 'function') closeCalendar()
+    }
     await loadCalendars('my')
   } catch (err: any) {
     toast.error(`删除日历失败: ${err?.message ?? ''}`)
@@ -336,17 +363,24 @@ async function loadCalendars(scope: 'my' | 'public') {
         : await calendarService.listPublicCalendars()
     // 后端信封：my 返回 {data:{my_calendars:[],unit_calendars:[],follow_calendars:[]}}，public 返回 {data:[]}
     const raw = (r?.data?.data ?? r?.data ?? []) as any
-    const list = (
-      Array.isArray(raw)
-        ? raw
-        : Array.isArray(raw?.my_calendars)
-          ? raw.my_calendars
-          : Array.isArray(raw?.list)
-            ? raw.list
-            : Array.isArray(raw?.unit_calendars)
-              ? raw.unit_calendars
-              : []
-    ) as CalItem[]
+    // issue-582：分组响应合并个人日历与单位日历（以及兼容的 list），按 id 去重；旧数组形状保持原样。
+    let list: CalItem[] = []
+    if (Array.isArray(raw)) {
+      list = raw as CalItem[]
+    } else if (raw && typeof raw === 'object') {
+      const grouped = [
+        ...(Array.isArray(raw.my_calendars) ? raw.my_calendars : []),
+        ...(Array.isArray(raw.unit_calendars) ? raw.unit_calendars : []),
+        ...(Array.isArray(raw.list) ? raw.list : []),
+      ] as CalItem[]
+      const seen = new Set<string>()
+      list = grouped.filter((c) => {
+        const id = String(c?.id ?? '')
+        if (!id || seen.has(id)) return false
+        seen.add(id)
+        return true
+      })
+    }
     if (scope === 'my') myCals.value = list
     else pubCals.value = list
   } catch (e) {
@@ -443,44 +477,58 @@ async function createMessage(): Promise<void> {
 loadMessages()
 
 async function selectCalendar(c: CalItem): Promise<void> {
+  const seq = ++selectSeq
+  const id = String(c.id)
   activeCal.value = c
+  activeCalDetail.value = null
+  calMeta.value = ''
+  cancelRenameForm()
   // 切日历先清旧事件：否则新日历加载失败时会把上一个日历的事件当成当前日历的数据展示。
   calEvents.value = []
   calEventsError.value = ''
+  const stale = () => seq !== selectSeq || activeCalId.value !== id
   try {
     // GET calendar/{id} —— 与创建/列表同轨（legacy Pool 轨），跨 core 轨会 404
-    const d: any = await calendarService.getCalendar(String(c.id))
+    const d: any = await calendarService.getCalendar(id)
+    if (stale()) return
     activeCalDetail.value = (d?.data ?? null) as CalDetail | null
   } catch {
+    if (stale()) return
     activeCalDetail.value = null
   }
-  await Promise.all([loadCalEvents(), loadCalMeta(c.id)])
+  if (stale()) return
+  await Promise.all([loadCalEvents(seq, id), loadCalMeta(id, seq)])
 }
 
 // 消费 assemble_control 关注/管理员族真实路由（打开日历时展示关注状态、管理员身份、管理员名单）
-async function loadCalMeta(id: string): Promise<void> {
+async function loadCalMeta(id: string, seq = selectSeq): Promise<void> {
   calMeta.value = ''
-  try {
-    const [follow, mgr, mgrList] = await Promise.all([
-      calendarService.getFollow(id).catch(() => null),
-      calendarService.getManagerStatus(id).catch(() => null),
-      calendarService
-        .listManagers(id)
-        .catch(() => null),
-    ])
-    const boolVal = (r: any) => r?.data?.value === true
-    const listLen = (r: any) => (Array.isArray(r?.data) ? r.data.length : 0)
-    calMeta.value = `关注：${boolVal(follow) ? '已关注' : '未关注'} · ${boolVal(mgr) ? '你是管理员' : '非管理员'} · 管理员 ${listLen(mgrList)} 人`
-  } catch {
-    calMeta.value = ''
-  }
+  // issue-590：逐项保留成功/失败；失败项显示暂不可用，不能把超时当成「未关注/非管理员/0 人」。
+  const [follow, mgr, mgrList] = await Promise.allSettled([
+    calendarService.getFollow(id),
+    calendarService.getManagerStatus(id),
+    calendarService.listManagers(id),
+  ])
+  if (seq !== selectSeq || activeCalId.value !== String(id)) return
+  const followText =
+    follow.status === 'fulfilled' ? ((follow.value as any)?.data?.value === true ? '已关注' : '未关注') : '暂不可用'
+  const mgrText =
+    mgr.status === 'fulfilled' ? ((mgr.value as any)?.data?.value === true ? '你是管理员' : '非管理员') : '暂不可用'
+  const listText =
+    mgrList.status === 'fulfilled'
+      ? `管理员 ${Array.isArray((mgrList.value as any)?.data) ? (mgrList.value as any).data.length : 0} 人`
+      : '管理员人数暂不可用'
+  calMeta.value = `关注：${followText} · ${mgrText} · ${listText}`
 }
 
 function closeCalendar(): void {
+  selectSeq++
   activeCal.value = null
   activeCalDetail.value = null
   calMeta.value = ''
+  calEventsError.value = ''
   calEvents.value = []
+  cancelRenameForm()
 }
 
 /** legacy /calendar/event/list 的行是 snake_case（后端 CalendarEvent 无 serde rename）：归一时间键名；id/title/location 与未知键原样保留。 */
@@ -492,16 +540,44 @@ function normalizeCalendarEvent(row: any): CalendarEvent {
   }
 }
 
-async function loadCalEvents(): Promise<void> {
-  if (!activeCal.value) return
+// issue-586：后端 event/list 按 start_time/end_time 闭区间过滤，单页上限 CALENDAR_EVENT_PAGE_MAX=100。
+// issue-587：前端按 UTC+8 业务日归属事件，而后端按原始 start_time 字符串过滤；
+// 前后各留 1 天缓冲区，避免带 Z 时区的跨午夜事件（如 2026-11-30T17:00:00Z → 12月1日）被漏查，
+// 真正展示仍由 calendarCells/dayEvents 按 businessDateKey 严格限定在可视月内。
+const EVENT_PAGE_SIZE = 100
+function monthRange(year: number, month: number): { startTime: string; endTime: string } {
+  const prevLast = new Date(year, month - 1, 0)
+  const nextFirst = new Date(year, month, 1)
+  const ymd = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return { startTime: `${ymd(prevLast)}T00:00`, endTime: `${ymd(nextFirst)}T23:59:59` }
+}
+
+async function loadCalEvents(seq = selectSeq, id = activeCalId.value): Promise<void> {
+  if (!id) return
+  const range = monthRange(currentYear.value, currentMonth.value)
+  const stale = () =>
+    seq !== selectSeq || activeCalId.value !== id || range.startTime !== monthRange(currentYear.value, currentMonth.value).startTime
   calEventsError.value = ''
+  const collected: CalendarEvent[] = []
   try {
-    // GET event/list/{calendarId} —— 与创建/列表同轨（legacy Pool 轨）
-    const r: any = await calendarService.listEvents(String(activeCal.value.id))
-    const rows: any[] = Array.isArray(r?.data) ? r.data : []
-    calEvents.value = rows.map((row) => normalizeCalendarEvent(row ?? {}))
+    for (let page = 1; page <= 100; page++) {
+      // GET event/list/{calendarId} —— 与创建/列表同轨（legacy Pool 轨）
+      const r: any = await calendarService.listEvents(String(id), {
+        startTime: range.startTime,
+        endTime: range.endTime,
+        page,
+        size: EVENT_PAGE_SIZE,
+      })
+      if (stale()) return
+      const rows: any[] = Array.isArray(r?.data) ? r.data : []
+      collected.push(...rows.map((row) => normalizeCalendarEvent(row ?? {})))
+      calEvents.value = collected
+      if (rows.length < EVENT_PAGE_SIZE) break
+    }
   } catch (e: any) {
-    // 失败保留旧事件并显式报错，不能和「该日历确实没有事件」混成同一种空态。
+    if (stale()) return
+    // 失败保留已加载页并显式报错，不能和「该日历确实没有事件」混成同一种空态。
     calEventsError.value = e?.message ?? '日历事件加载失败'
   }
 }
@@ -515,6 +591,24 @@ async function createEvent(): Promise<void> {
   // return 时 try/finally 还没开始 → 按钮永久禁用，本次会话内再也建不了日程。
   if (!f.title || !f.startTime || !f.endTime) {
     toast.error('标题与起止时间必填')
+    return
+  }
+  // issue-588：datetime-local 两端同格式，按统一时刻比较（结束不得早于开始，等时允许）。
+  const parseLocal = (v: string): number => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(v.trim())
+    if (!m) return Number.NaN
+    const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] ?? '0')))
+    if (dt.getUTCFullYear() !== Number(m[1]) || dt.getUTCMonth() !== Number(m[2]) - 1 || dt.getUTCDate() !== Number(m[3])) return Number.NaN
+    return dt.getTime()
+  }
+  const startMs = parseLocal(f.startTime)
+  const endMs = parseLocal(f.endTime)
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+    toast.error('时间格式不正确')
+    return
+  }
+  if (endMs < startMs) {
+    toast.error('结束时间不能早于开始时间')
     return
   }
   creatingEvent.value = true
@@ -582,6 +676,18 @@ function retryLoadEvents(): void {
 const allEvents = computed(() => calEvents.value)
 
 // 生成日历网格
+/** issue-587：与 formatBusinessDateTime 同口径的业务日期键；无时区墙钟原样，带时区先换算 UTC+8。 */
+function businessDateKey(value: unknown): string {
+  const s = String(value ?? '').trim()
+  if (!s) return ''
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s)
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`
+  const d = new Date(s)
+  if (Number.isNaN(d.getTime())) return ''
+  const shifted = new Date(d.getTime() + 8 * 60 * 60 * 1000)
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-${String(shifted.getUTCDate()).padStart(2, '0')}`
+}
+
 const calendarCells = computed(() => {
   const year = currentYear.value
   const month = currentMonth.value
@@ -618,9 +724,8 @@ const calendarCells = computed(() => {
   // 本月
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-    const dayEvents = allEvents.value.filter(
-      (e: CalendarEvent) => e.startTime?.startsWith(dateStr) || e.startTime?.includes(dateStr),
-    )
+    // issue-587：月格与时间标签共用 UTC+8 业务日期键，带时区时间先换算，无时区墙钟保持原值。
+    const dayEvents = allEvents.value.filter((e: CalendarEvent) => businessDateKey(e.startTime) === dateStr)
     cells.push({
       key: calendarCellKey(year, month, d),
       day: d,
@@ -651,8 +756,15 @@ const dayEvents = computed(() => {
   if (!selectedDate.value) return []
   const { year, month, day } = selectedDate.value
   const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-  return allEvents.value.filter((e: CalendarEvent) => e.startTime?.startsWith(dateStr))
+  return allEvents.value.filter((e: CalendarEvent) => businessDateKey(e.startTime) === dateStr)
 })
+
+// issue-586：切换可视月后必须按新月份区间重新拉取日程，不能沿用上一个月缓存。
+function reloadMonthEvents(): void {
+  calEvents.value = []
+  calEventsError.value = ''
+  void loadCalEvents()
+}
 
 function prevMonth(): void {
   if (currentMonth.value === 1) {
@@ -661,6 +773,7 @@ function prevMonth(): void {
   } else {
     currentMonth.value--
   }
+  reloadMonthEvents()
 }
 
 function nextMonth(): void {
@@ -670,6 +783,7 @@ function nextMonth(): void {
   } else {
     currentMonth.value++
   }
+  reloadMonthEvents()
 }
 
 function goToday(): void {
@@ -677,6 +791,7 @@ function goToday(): void {
   currentMonth.value = businessToday.month
   currentYear.value = businessToday.year
   selectedDate.value = null
+  reloadMonthEvents()
 }
 
 function selectDay(cell: (typeof calendarCells.value)[0]): void {

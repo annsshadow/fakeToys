@@ -511,9 +511,11 @@ export const attachmentDeepApi = {
 // ─────────────────────────────────────────────────────────────
 export const recycleApi = {
   list: () => api.get('/recycle/list'),
-  delete: (id: string) => api.delete(`/recycle/${id}`),
-  empty: () => api.post('/recycle/empty', null),
-  resume: (id: string) => api.post(`/recycle/resume/${id}`, null),
+  // 后端 /recycle/{id} 仅注册 GET；永久删除为 DELETE /recycle/{id}/delete。
+  delete: (id: string) => api.delete(`/recycle/${encodeURIComponent(id)}/delete`),
+  // 清空只注册 DELETE /recycle/empty。
+  empty: () => api.delete('/recycle/empty'),
+  resume: (id: string) => api.post(`/recycle/resume/${encodeURIComponent(id)}`, null),
   request: createRequest('/recycle'),
 }
 

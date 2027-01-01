@@ -132,7 +132,7 @@ pub async fn organization_assemble_control_unit_list_flag_next_count(
     let rows = if flag == "0" {
         client
             .query(
-                "SELECT id, name, parent_id, level, sort, creator, create_time::text FROM x_org_unit WHERE parent_id IS NULL ORDER BY sort ASC, create_time DESC LIMIT $1",
+                "SELECT id, name, parent_id, level, sort, creator, create_time::text FROM x_org_unit WHERE parent_id IS NULL AND deleted_at IS NULL ORDER BY sort ASC, create_time DESC LIMIT $1",
                 &[&count],
             )
             .await
@@ -140,7 +140,7 @@ pub async fn organization_assemble_control_unit_list_flag_next_count(
     } else {
         client
             .query(
-                "SELECT id, name, parent_id, level, sort, creator, create_time::text FROM x_org_unit WHERE parent_id = $1 ORDER BY sort ASC, create_time DESC LIMIT $2",
+                "SELECT id, name, parent_id, level, sort, creator, create_time::text FROM x_org_unit WHERE parent_id = $1 AND deleted_at IS NULL ORDER BY sort ASC, create_time DESC LIMIT $2",
                 &[&flag, &count],
             )
             .await
@@ -3999,3 +3999,49 @@ mod tests;
 mod tests_generated;
 #[cfg(test)]
 mod tests_u2;
+
+#[cfg(test)]
+mod t787_t741_sql_tests {
+    #[test]
+    fn unit_list_next_excludes_deleted_rows() {
+        let src = include_str!("lib.rs");
+        let start = src
+            .find("pub async fn organization_assemble_control_unit_list_flag_next_count")
+            .expect("handler found");
+        let body = &src[start..start + 1100];
+        assert_eq!(
+            body.matches("deleted_at IS NULL").count(),
+            2,
+            "both root and child branches must exclude soft-deleted units"
+        );
+    }
+
+    #[test]
+    fn rollback_035_drop_column_has_no_type_suffix() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../migrations/035_add_xschema_missing_columns_rollback.sql"
+        );
+        let sql = std::fs::read_to_string(path).expect("rollback migration readable");
+        let bad: Vec<&str> = sql
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.to_ascii_lowercase().contains("drop column if exists"))
+            .filter(|l| {
+                let lowered = l.to_ascii_lowercase();
+                let after = lowered
+                    .split_once("drop column if exists \"")
+                    .map(|(_, rest)| rest)
+                    .unwrap_or("");
+                let suffix = after.split_once('"').map(|(_, rest)| rest).unwrap_or("");
+                let suffix = suffix.trim().trim_end_matches(';').trim();
+                !suffix.is_empty()
+            })
+            .collect();
+        assert!(
+            bad.is_empty(),
+            "DROP COLUMN must not carry a type suffix: {:?}",
+            bad
+        );
+    }
+}

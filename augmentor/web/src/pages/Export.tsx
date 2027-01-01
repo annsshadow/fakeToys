@@ -28,6 +28,9 @@ import type { ExportPreviewResponse } from '../types/api'
 import { useFileOptions } from '../hooks/useFileOptions'
 import FileOptionsStatus from '../components/FileOptionsStatus'
 
+/** 预览服务只实现了这六种原生格式；其余格式仅供批量导出（t689） */
+const PREVIEW_FORMATS = ['jsonl', 'llama_factory', 'alpaca', 'sharegpt', 'chatml', 'csv']
+
 /** 批量导出表单的字段，与各 `Form.Item` 的 `name` 一一对应 */
 interface BatchExportFormValues {
   files: string[]
@@ -211,7 +214,9 @@ export default function Export() {
             aria-label="预览格式"
             value={previewFormat}
             onChange={handleFormatChange}
-            options={formats.map((fmt) => ({ label: fmt, value: fmt }))}
+            options={formats
+              .filter((fmt) => PREVIEW_FORMATS.includes(fmt))
+              .map((fmt) => ({ label: fmt, value: fmt }))}
           />
           <Button size="small" onClick={loadFormats} disabled={formatsLoading}>
             刷新格式

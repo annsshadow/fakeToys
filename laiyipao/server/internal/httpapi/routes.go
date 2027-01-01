@@ -1418,7 +1418,7 @@ func (s *Server) tasks(c fiber.Ctx) error {
 
 func (s *Server) claimTask(c fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
-	if err != nil || id > math.MaxInt32 {
+	if err != nil || id < 1 || id > math.MaxInt32 {
 		return httperr.New(fiber.StatusBadRequest, httperr.CodeBadInput, "task id 非法")
 	}
 	reward, err := s.Svc.ClaimTask(c.RequestCtx(), userIDFrom(c), id)

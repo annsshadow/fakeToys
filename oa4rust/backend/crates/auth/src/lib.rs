@@ -782,14 +782,14 @@ pub async fn code_send(
     }
     // 检查凭证是否存在（防止对任意凭据发送验证码）
     let client = shared::db::acquire(&pool).await?;
-    let exists = client
+    let person = client
         .query_opt(
-            "SELECT 1 FROM auth_person WHERE unique_id = $1 AND deleted_at IS NULL",
+            "SELECT mobile FROM auth_person WHERE unique_id = $1 AND deleted_at IS NULL",
             &[&credential],
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    if exists.is_none() {
+    let Some(person) = person else {
         // 返回通用成功消息，防止凭据枚举
         return Ok(Json(ActionResult::success(Value::Object(
             serde_json::Map::from_iter([(
@@ -797,8 +797,20 @@ pub async fn code_send(
                 Value::String("code sent".to_string()),
             )]),
         ))));
+    };
+    let mobile: Option<String> = person.get("mobile");
+    let mobile = mobile.unwrap_or_default();
+    // 无手机号时仍返回通用成功，避免凭据枚举；有手机号时才下发短信。
+    if mobile.trim().is_empty() {
+        return Ok(Json(ActionResult::success(Value::Object(
+            serde_json::Map::from_iter([(
+                "message".to_string(),
+                Value::String("code sent".to_string()),
+            )]),
+        ))));
     }
-    let _plain = code_store().issue(&credential);
+    let plain = code_store().issue(&credential);
+    crate::sms::send_login_code(mobile.trim(), &plain).await?;
     Ok(Json(ActionResult::success(Value::Object(
         serde_json::Map::from_iter([(
             "message".to_string(),
@@ -1259,7 +1271,24 @@ mod t659_enumeration_tests {
         let (s2, b2, t2) = call(&pool, &manager, "t661-user", "wrong-pass").await;
         assert_eq!(s1, s2, "不存在用户与错误口令的状态码必须相同");
         assert_eq!(s1, axum::http::StatusCode::OK, "必须是 200 通用信封");
-        assert_eq!(b1, b2, "响应体必须逐字段相同：{b1} vs {b2}");
+        // date 是响应生成时刻的秒级时间戳，两次 bcrypt 请求可能跨秒；
+        // 排除该易变字段后逐字段比对，避免时间边界导致枚举测试假红。
+        let mut b1_normalized = b1.clone();
+        let mut b2_normalized = b2.clone();
+        assert!(
+            b1_normalized.get("date").is_some() && b2_normalized.get("date").is_some(),
+            "错误信封必须带 date 字段：{b1} vs {b2}"
+        );
+        if let Some(obj) = b1_normalized.as_object_mut() {
+            obj.remove("date");
+        }
+        if let Some(obj) = b2_normalized.as_object_mut() {
+            obj.remove("date");
+        }
+        assert_eq!(
+            b1_normalized, b2_normalized,
+            "响应体除 date 时间戳外必须逐字段相同：{b1} vs {b2}"
+        );
         assert!(
             b1.get("data").is_none_or(|v| v.is_null()),
             "不得带 data：{b1}"
@@ -1288,6 +1317,21 @@ mod t659_enumeration_tests {
         assert!(
             !matches!(err, AppError::Unauthorized),
             "DB 错误不得伪装成 401，实得 {err:?}"
+        );
+    }
+
+    #[test]
+    fn t516_code_send_dispatches_verification_code_via_sms_gateway() {
+        let source = include_str!("lib.rs");
+        let start = source
+            .find("pub async fn code_send(")
+            .expect("code_send handler");
+        let body = &source[start..start + 1600];
+        assert!(
+            body.contains("send_verification_code")
+                || body.contains("sms_send")
+                || body.contains("send_login_code"),
+            "code_send 必须实际调用短信网关，而不是只把验证码写入内存 CodeStore"
         );
     }
 }

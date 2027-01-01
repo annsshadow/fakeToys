@@ -65,8 +65,13 @@ function onSandboxMessage(e: MessageEvent): void {
   const data = e.data
   if (!data || typeof data !== 'object' || data.__oa4rust_sandbox_result !== true) return
 
-  const pending = pendingRuns.shift()
-  if (!pending) return
+  // #498：按 run id 精确匹配，未匹配（含无 id、已超时/已销毁的迟到结果）一律丢弃，
+  // 不能像 FIFO shift 那样把迟到的旧结果串台给后续调用。
+  const runId = (data as { __oa4rust_sandbox_run_id?: unknown }).__oa4rust_sandbox_run_id
+  if (typeof runId !== 'number') return
+  const index = pendingRuns.findIndex((run) => run.id === runId)
+  if (index < 0) return
+  const [pending] = pendingRuns.splice(index, 1)
   clearTimeout(pending.timer)
   pending.resolve({
     ok: data.ok,
@@ -107,7 +112,10 @@ export function runInSandbox(code: string, timeoutMs = 5000): Promise<SandboxRes
     // loaded, otherwise its __oa4rust_sandbox_code listener isn't registered yet
     // and the code would be silently dropped.
     const post = () => {
-      frame.contentWindow?.postMessage({ __oa4rust_sandbox_code: code }, '*')
+      frame.contentWindow?.postMessage(
+        { __oa4rust_sandbox_code: code, __oa4rust_sandbox_run_id: id },
+        '*',
+      )
     }
     if (iframeLoaded) post()
     else frame.addEventListener('load', post, { once: true })

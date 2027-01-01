@@ -18,7 +18,7 @@
 | 后端 API | `https://<YOUR_TEST_DOMAIN>/laiyipao-api/` | — |
 
 - 后端 systemd 服务名：`laiyipao.service`（监听 `0.0.0.0:9020`）
-- nginx location 片段：`/etc/nginx/conf.d/laiyipao/10-test.conf`（挂进 `ccy.conf` 的测试域名 server 块（`server_name` 含 <YOUR_TEST_DOMAIN>））
+- nginx location 片段：`/etc/nginx/conf.d/laiyipao/10-test.conf`（挂进 `home.conf` 的测试域名 server 块（`server_name` 含 <YOUR_TEST_DOMAIN>）；**禁止挂进 `ccy.conf`**，其 HTTPS 白名单校验会阻断 `/laiyipao-api/` 请求，与 `deploy/nginx/laiyipao-test.conf` 注释一致）
 - 远端产物目录：`/usr/local/laiyipao/{bin,admin,h5,etc,logs}`
 - 数据库：PostgreSQL `laiyipao`（专用账号 `laiyipao_app`，口令在远端 `config.env` 与本地 `.local.keys`，均不入库）
 
@@ -55,7 +55,8 @@ cd ..\miniapp ; npm run build:h5
 #    - scp miniapp/dist/build/h5 → /usr/local/laiyipao/h5
 #    - scp deploy/systemd/laiyipao.service → /etc/systemd/system/
 #    - scp deploy/nginx/laiyipao-test.conf → /etc/nginx/conf.d/laiyipao/10-test.conf
-#    - ccy.conf 里加 include（有备份 ccy.conf.bak.20261016laiyipao）
+#    - home.conf 的 server 块里加 include /etc/nginx/conf.d/laiyipao/*.conf;
+#      （不要挂进 ccy.conf：其 HTTPS 白名单校验会阻断 /laiyipao-api/ 请求）
 # 4) systemctl restart laiyipao && nginx -t && systemctl reload nginx
 ```
 

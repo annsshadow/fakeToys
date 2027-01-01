@@ -23,6 +23,7 @@ from augmentor.atomic_write import atomic_replace, path_lock
 from augmentor.exceptions import DataValidationError
 from augmentor.validation import require_count
 from ..deps import (
+    _reject_nonfinite,
     raise_internal_error,
     raise_boundary_error,
     mutate_json_file,
@@ -481,7 +482,7 @@ def _write_jsonl_upload_locked(content: bytes, save_path: Path, filename: str) -
             for line in lines:
                 if not line.strip():
                     continue
-                item = json.loads(line)
+                item = json.loads(line, parse_constant=_reject_nonfinite)
                 assert_dataset_item(item, count, "上传内容")
                 if count:
                     out.write(",")
@@ -492,6 +493,8 @@ def _write_jsonl_upload_locked(content: bytes, save_path: Path, filename: str) -
             raise _empty_records_error("jsonl", filename)
         with path_lock(save_path):
             atomic_replace(tmp, save_path)
+        from ..deps import invalidate_data_read_cache
+        invalidate_data_read_cache(save_path)
     finally:
         try:
             tmp.unlink(missing_ok=True)
@@ -627,7 +630,7 @@ async def upload_data(
 
     try:
         if source is None:
-            items = json.loads(content.decode("utf-8"))
+            items = json.loads(content.decode("utf-8"), parse_constant=_reject_nonfinite)
         elif source == "jsonl":
             # t98：JSONL 走流式落盘，不把全部记录攒在内存里再写一遍。
             _reject_table_input_lies(content, source)

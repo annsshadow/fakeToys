@@ -49,11 +49,11 @@ const derive = fnSrc
 const val = (rows: any[], label: string) => derive?.(rows).find((s) => s.label === label)?.value
 
 describe('PC 考勤统计由真实明细派生契约', () => {
-  it('存在可执行的 deriveAttendanceStats 纯函数，且 stats computed 由 records 派生（源码接线，格式无关）', () => {
+  it('存在可执行的 deriveAttendanceStats 纯函数，且 stats computed 由整月明细 monthRows 派生（源码接线，格式无关）', () => {
     expect(derive).toBeTypeOf('function')
     // 真挂载 AttendanceApp（9000+ 行、数十条查询）需要整套 harness；接线本身只能源码判定。
     expect(script).toMatch(
-      /const\s+stats\s*=\s*computed\(\s*\(\s*\)\s*=>\s*deriveAttendanceStats\(\s*records\.value(,\s*leaveRowsForMonth\.value)?\s*\)\s*\)/,
+      /const\s+stats\s*=\s*computed\(\s*\(\s*\)\s*=>\s*deriveAttendanceStats\(\s*monthRows\.value,\s*leaveRowsForMonth\.value\s*\)\s*\)/,
     )
   })
 

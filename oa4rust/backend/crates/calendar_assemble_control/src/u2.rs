@@ -15,6 +15,7 @@ use axum::{
     Json,
     extract::{Extension, Path},
 };
+use chrono::{DateTime, NaiveDate, NaiveDateTime};
 use deadpool_postgres::Pool;
 use serde_json::{Value, json};
 use shared::{error::AppError, response::ActionResult};
@@ -25,6 +26,74 @@ type ApiResult = Result<Json<ActionResult<Value>>, AppError>;
 /// 缺省页长与上限统一取 `shared::calendar_access::CALENDAR_EVENT_PAGE_MAX`
 ///（`calendar` crate 的 `CALENDAR_EVENT_PAGE_MAX` 是同一常量的 re-export）。
 const EVENT_FILTER_PAGE_SIZE: i64 = shared::calendar_access::CALENDAR_EVENT_PAGE_MAX;
+
+/// 将应用层时间字符串转换为 RFC2445 DATE-TIME 基本格式（#767）。
+/// 支持 `YYYY-MM-DD[ T]HH:MM[:SS]`、RFC3339 UTC/偏移与纯日期；
+/// 无法识别的自由格式退化为原值，避免正常事件导出丢 DTSTART/DTEND。
+pub(crate) fn to_ical_datetime(raw: Option<&str>) -> String {
+    let s = raw.unwrap_or("").trim();
+    if s.is_empty() {
+        return String::new();
+    }
+    if s.len() == 10 {
+        if let Ok(d) = NaiveDate::parse_from_str(s, "%Y-%m-%d") {
+            return d.format("%Y%m%d").to_string();
+        }
+    }
+    if let Ok(dt) = DateTime::parse_from_rfc3339(s) {
+        return dt
+            .with_timezone(&chrono::Utc)
+            .format("%Y%m%dT%H%M%SZ")
+            .to_string();
+    }
+    let norm = s.replacen(' ', "T", 1);
+    for fmt in ["%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"] {
+        if let Ok(ndt) = NaiveDateTime::parse_from_str(&norm, fmt) {
+            return ndt.format("%Y%m%dT%H%M%S").to_string();
+        }
+    }
+    s.to_string()
+}
+
+/// 结束时间不得早于开始时间（#588，与控制面/event_create 同口径，允许相等）。
+pub(crate) fn validate_event_time_range(
+    start: Option<&str>,
+    end: Option<&str>,
+) -> Result<(), AppError> {
+    fn parse_naive(s: &str) -> Option<NaiveDateTime> {
+        let norm = s.trim().replacen(' ', "T", 1);
+        NaiveDateTime::parse_from_str(&norm, "%Y-%m-%dT%H:%M:%S")
+            .or_else(|_| NaiveDateTime::parse_from_str(&norm, "%Y-%m-%dT%H:%M"))
+            .or_else(|_| {
+                NaiveDate::parse_from_str(&norm, "%Y-%m-%d")
+                    .ok()
+                    .and_then(|d| d.and_hms_opt(0, 0, 0))
+                    .ok_or(())
+            })
+            .ok()
+    }
+    let (Some(s), Some(e)) = (start.map(str::trim), end.map(str::trim)) else {
+        return Ok(());
+    };
+    if s.is_empty() || e.is_empty() {
+        return Ok(());
+    }
+    if let (Ok(sa), Ok(ea)) = (
+        DateTime::parse_from_rfc3339(s),
+        DateTime::parse_from_rfc3339(e),
+    ) {
+        if ea < sa {
+            return Err(AppError::BadRequest("end-before-start".to_string()));
+        }
+        return Ok(());
+    }
+    if let (Some(sn), Some(en)) = (parse_naive(s), parse_naive(e)) {
+        if en < sn {
+            return Err(AppError::BadRequest("end-before-start".to_string()));
+        }
+    }
+    Ok(())
+}
 
 /// 安全审计（round4-b70）：setting_create 真写收"会话存在档"门禁。
 /// 无会话（Option<Extension<Session>> = None）→ 401，门置于首个 DB 访问
@@ -141,15 +210,24 @@ async fn person_can_manage_event(
 /// 先授权后取数；取不到行统一 403，不区分「不存在」与「无权」。
 fn event_read_predicate(actor_ph: &str) -> String {
     format!(
-        "(c.is_public = TRUE \
-         OR NULLIF(BTRIM(e.createor), '') = {actor_ph} \
-         OR NULLIF(BTRIM(c.createor), '') = {actor_ph} \
-         OR EXISTS(\
-             SELECT 1 FROM auth_person p \
-               JOIN auth_person_role pr ON pr.person_id = p.id \
-               JOIN auth_role r ON r.id = pr.role_id \
-              WHERE {} \
-                AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false))",
+        "((c.is_public = TRUE \
+          OR NULLIF(BTRIM(e.createor), '') = {actor_ph} \
+          OR NULLIF(BTRIM(c.createor), '') = {actor_ph} \
+          OR EXISTS(\
+              SELECT 1 FROM auth_person p \
+                JOIN auth_person_role pr ON pr.person_id = p.id \
+                JOIN auth_role r ON r.id = pr.role_id \
+               WHERE {} \
+                 AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)) \
+         AND (COALESCE(e.visibility, 'PUBLIC') <> 'PRIVATE' \
+              OR NULLIF(BTRIM(e.createor), '') = {actor_ph} \
+              OR EXISTS(\
+                  SELECT 1 FROM auth_person p \
+                    JOIN auth_person_role pr ON pr.person_id = p.id \
+                    JOIN auth_role r ON r.id = pr.role_id \
+                   WHERE {} \
+                     AND r.name = 'admin' AND r.deleted_at IS NULL AND r.disable = false)))",
+        shared::identity::caller_id_is("p", actor_ph),
         shared::identity::caller_id_is("p", actor_ph)
     )
 }
@@ -361,14 +439,17 @@ pub async fn calendar_create(
         .and_then(|v| v.as_str())
         .unwrap_or("PERSONAL")
         .to_string();
+    // #579: 与 calendar::calendar_create 对齐缺省值，避免 NULL target/color。
     let target = body
         .get("target")
         .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
+        .unwrap_or("person")
+        .to_string();
     let color = body
         .get("color")
         .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
+        .unwrap_or("#1462be")
+        .to_string();
     let description = body
         .get("description")
         .and_then(|v| v.as_str())
@@ -614,10 +695,11 @@ pub async fn event_create(
         .get("allDay")
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
-    let visibility = body
-        .get("visibility")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
+    // #580: 缺省 visibility 统一为 PUBLIC，历史 NULL 由读取侧兼容。
+    let visibility = shared::calendar_access::normalize_visibility(
+        body.get("visibility").and_then(|v| v.as_str()),
+    )?;
+    validate_event_time_range(start_time.as_deref(), end_time.as_deref())?;
     let master_id = body
         .get("masterId")
         .and_then(|v| v.as_str())
@@ -679,16 +761,19 @@ pub async fn event_delete_after(
         Some(r) => (r.get("master_id"), r.get("start_time")),
         None => return Ok(Json(ActionResult::error("event not found"))),
     };
-    let n = client
-        .execute(
-            "DELETE FROM cal_event \
-             WHERE status = 'OPEN' \
-               AND ($1::text IS NULL OR master_id = $1) \
-               AND ($2::text IS NULL OR start_time >= $2)",
-            &[&master_id, &start_time],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let n = match (master_id.as_deref(), start_time.as_deref()) {
+        (Some(m), Some(s)) => client
+            .execute(
+                "DELETE FROM cal_event WHERE status = 'OPEN' AND master_id = $1 AND start_time >= $2",
+                &[&m, &s],
+            )
+            .await,
+        // 锚点 master_id 或 start_time 为 NULL 时严禁恒真谓词，只收口到锚点自身。
+        _ => client
+            .execute("DELETE FROM cal_event WHERE status = 'OPEN' AND id = $1", &[&id])
+            .await,
+    }
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     Ok(Json(ActionResult::success(json!({ "deleted": n }))))
 }
 
@@ -711,13 +796,25 @@ pub async fn event_delete_all(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?
         .and_then(|r| r.get("master_id"));
-    let n = client
-        .execute(
-            "DELETE FROM cal_event WHERE status = 'OPEN' AND ($1::text IS NULL OR master_id = $1)",
-            &[&master_id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let n = match master_id.as_deref() {
+        Some(m) => {
+            client
+                .execute(
+                    "DELETE FROM cal_event WHERE status = 'OPEN' AND master_id = $1",
+                    &[&m],
+                )
+                .await
+        }
+        None => {
+            client
+                .execute(
+                    "DELETE FROM cal_event WHERE status = 'OPEN' AND id = $1",
+                    &[&id],
+                )
+                .await
+        }
+    }
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     Ok(Json(ActionResult::success(json!({ "deleted": n }))))
 }
 
@@ -762,7 +859,8 @@ pub async fn event_list_filter(
     let scope = if is_manager {
         ""
     } else {
-        " AND (c.is_public = true OR e.createor = $3 OR c.createor = $3)"
+        " AND (c.is_public = true OR e.createor = $3 OR c.createor = $3) \
+           AND (COALESCE(e.visibility, 'PUBLIC') <> 'PRIVATE' OR e.createor = $3)"
     };
     let base_sql = format!(
         "FROM cal_event e LEFT JOIN cal_calendar c ON c.id = e.calendar_id \
@@ -783,7 +881,7 @@ pub async fn event_list_filter(
         "SELECT e.id, e.calendar_id, e.title, e.content, e.location, e.start_time, e.end_time, \
          e.all_day, e.visibility, e.status, e.createor \
          {base_sql} \
-         ORDER BY e.start_time ASC, e.id ASC LIMIT ${limit_idx}::bigint OFFSET ${offset_idx}::bigint"
+         ORDER BY replace(e.start_time, ' ', 'T') ASC, e.id ASC LIMIT ${limit_idx}::bigint OFFSET ${offset_idx}::bigint"
     );
     let total: i64 = client
         .query_one(&count_sql, &count_params)
@@ -839,13 +937,14 @@ pub async fn event_list_filter_sample(
     let scope = if is_manager {
         ""
     } else {
-        " AND (c.is_public = true OR e.createor = $2 OR c.createor = $2)"
+        " AND (c.is_public = true OR e.createor = $2 OR c.createor = $2) \
+           AND (COALESCE(e.visibility, 'PUBLIC') <> 'PRIVATE' OR e.createor = $2)"
     };
     let sql = format!(
         "SELECT e.id, e.calendar_id, e.title, e.start_time, e.status, e.createor \
          FROM cal_event e LEFT JOIN cal_calendar c ON c.id = e.calendar_id \
          WHERE e.status = 'OPEN' AND ($1::text IS NULL OR e.calendar_id = $1){scope} \
-         ORDER BY e.start_time ASC LIMIT 10"
+         ORDER BY replace(e.start_time, ' ', 'T') ASC, e.id ASC LIMIT 10"
     );
     let rows = if is_manager {
         client.query(&sql, &[&calendar_id]).await
@@ -897,7 +996,7 @@ pub async fn event_list_filter_sample_manager(
             "SELECT id, calendar_id, title, start_time, createor \
              FROM cal_event \
              WHERE status = 'OPEN' AND ($1::text IS NULL OR calendar_id = $1) \
-             ORDER BY start_time ASC LIMIT 10",
+             ORDER BY replace(start_time, ' ', 'T') ASC, id ASC LIMIT 10",
             &[&calendar_id],
         )
         .await
@@ -994,8 +1093,8 @@ pub async fn event_rfc(
                 format!(
                     "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:{}\r\nDTSTART:{}\r\nDTEND:{}\r\nLOCATION:{}\r\nEND:VEVENT\r\nEND:VCALENDAR",
                     title.unwrap_or_default(),
-                    start.unwrap_or_default(),
-                    end.unwrap_or_default(),
+                    to_ical_datetime(start.as_deref()),
+                    to_ical_datetime(end.as_deref()),
                     loc.unwrap_or_default()
                 )
             });
@@ -1066,16 +1165,23 @@ pub async fn event_update_after(
         .get("location")
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
-    let n = client
-        .execute(
-            "UPDATE cal_event SET title = COALESCE($3, title), location = COALESCE($4, location) \
-             WHERE status = 'OPEN' \
-               AND ($1::text IS NULL OR master_id = $1) \
-               AND ($2::text IS NULL OR start_time >= $2)",
-            &[&master_id, &start_time, &title, &location],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let n = match (master_id.as_deref(), start_time.as_deref()) {
+        (Some(m), Some(s)) => client
+            .execute(
+                "UPDATE cal_event SET title = COALESCE($3, title), location = COALESCE($4, location) \
+                 WHERE status = 'OPEN' AND master_id = $1 AND start_time >= $2",
+                &[&m, &s, &title, &location],
+            )
+            .await,
+        _ => client
+            .execute(
+                "UPDATE cal_event SET title = COALESCE($2, title), location = COALESCE($3, location) \
+                 WHERE status = 'OPEN' AND id = $1",
+                &[&id, &title, &location],
+            )
+            .await,
+    }
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     Ok(Json(ActionResult::success(json!({ "updated": n }))))
 }
 
@@ -1107,14 +1213,23 @@ pub async fn event_update_all(
         .get("location")
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
-    let n = client
-        .execute(
-            "UPDATE cal_event SET title = COALESCE($2, title), location = COALESCE($3, location) \
-             WHERE status = 'OPEN' AND ($1::text IS NULL OR master_id = $1)",
-            &[&master_id, &title, &location],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let n = match master_id.as_deref() {
+        Some(m) => client
+            .execute(
+                "UPDATE cal_event SET title = COALESCE($2, title), location = COALESCE($3, location) \
+                 WHERE status = 'OPEN' AND master_id = $1",
+                &[&m, &title, &location],
+            )
+            .await,
+        None => client
+            .execute(
+                "UPDATE cal_event SET title = COALESCE($2, title), location = COALESCE($3, location) \
+                 WHERE status = 'OPEN' AND id = $1",
+                &[&id, &title, &location],
+            )
+            .await,
+    }
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     Ok(Json(ActionResult::success(json!({ "updated": n }))))
 }
 
@@ -1282,7 +1397,9 @@ pub async fn setting_create(
         .get("value")
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
-    let order_no = body.get("order").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+    let order_no = shared::input_validation::json_i32_field(&body, "order")
+        .map_err(|e| AppError::BadRequest(e.to_string()))?
+        .unwrap_or(0);
     let person = body
         .get("person")
         .and_then(|v| v.as_str())
@@ -1366,4 +1483,42 @@ pub async fn test_1(pool: Extension<Pool>) -> ApiResult {
         .map(|r| r.get::<_, i32>("v") == 1)
         .unwrap_or(false);
     Ok(Json(ActionResult::success(json!({ "ok": ok }))))
+}
+
+#[cfg(test)]
+mod t6_calendar_u2_tests {
+    use super::event_read_predicate;
+
+    fn production_source() -> &'static str {
+        include_str!("u2.rs")
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap_or("")
+    }
+
+    #[test]
+    fn t562_batch_predicates_have_no_null_master_tautology() {
+        assert!(
+            !production_source().contains("($1::text IS NULL OR master_id = $1)"),
+            "master_id 为 NULL 时析取恒真会退化为全表越权删改"
+        );
+    }
+
+    #[test]
+    fn t563_event_read_predicate_filters_private_visibility() {
+        assert!(
+            event_read_predicate("$2").contains("COALESCE(e.visibility, 'PUBLIC') <> 'PRIVATE'"),
+            "公开日历上的他人 PRIVATE 事件必须被读谓词排除"
+        );
+    }
+
+    #[test]
+    fn t547_setting_create_bounds_order_no() {
+        let src = production_source();
+        let start = src.find("pub async fn setting_create(").unwrap();
+        assert!(
+            src[start..].contains("json_i32_field") || src[start..].contains("i32::try_from"),
+            "setting_create 必须在收窄为 i32 前校验范围"
+        );
+    }
 }

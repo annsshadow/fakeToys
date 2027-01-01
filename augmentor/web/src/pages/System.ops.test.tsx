@@ -13,8 +13,8 @@
  * ⑤ 两支只读动作的必填闸：没填源文件只给一句 warning、**不发请求**；
  * ⑥ 迁移走二次确认（Popconfirm），确认之前一发都不发；规则一格不选时递给服务层的是
  *    `{ rules: [] }`（由服务层丢成「整键不送」，那一半在 `api.test.ts` 钉）；
- * ⑦ 流式那一支把三个默认档原样递下去，「被丢掉」是本页自己算的（读入 − 写出），不是回执里的
- *    `processed`（那格四档实测都等于读入条数）；
+ * ⑦ 流式那一支把三个默认档原样递下去，「被丢掉」按送交处理 − 写出算（下限 0），读阶段分叉
+ *    （A147 单 JSON 值文件记 0 读入 / 1 送交 / 1 写出）不显示负丢弃数；
  * ⑧ 下拉不是装饰：选了 `quality` 与 `json` 就照选的发；
  * ⑨ 写盘那两支挂门禁，401 时页面上是服务端那句判决并指到存 key 的那张卡；
  *    以及两张卡上那十几句实测脾气一句都不许被美化掉。
@@ -526,7 +526,7 @@ describe('System 迁移与流式', () => {
     warn.mockRestore()
   })
 
-  it('流式默认档原样递下去，「被丢掉」是本页算的读入 − 写出而不是 processed', async () => {
+  it('流式默认档原样递下去，「被丢掉」按送交处理 − 写出计算（下限 0）', async () => {
     const ok = vi.spyOn(message, 'success').mockImplementation(() => DUMMY_MSG)
     const container = await mount()
     fireEvent.change(fieldOf(container, '源数据文件'), { target: { value: 'mixed.json' } })
@@ -541,10 +541,26 @@ describe('System 迁移与流式', () => {
         outputFormat: '',
       }),
     )
-    // 「被丢掉」= 5 − 2 = 3，而回执里的 processed 是 5 ⇒ 这一格必须是页面自己算的
+    // 「被丢掉」= processed 5 − 写出 2 = 3 ⇒ 这一格必须是页面自己算的
     await waitFor(() => expect(statValue(container, '被丢掉')).toBe('3'))
+    expect(statValue(container, '送交处理')).toBe('5')
     expect(statValue(container, '写出条数')).toBe('2')
     expect(ok).toHaveBeenCalledWith('读入 5 条，写出 2 条')
+    ok.mockRestore()
+  })
+
+  it('A147 单 JSON 值文件回执 (0, 1, 1) 不显示负丢弃数，并说明口径差异', async () => {
+    const ok = vi.spyOn(message, 'success').mockImplementation(() => DUMMY_MSG)
+    fx.spies.streamProcess.mockResolvedValueOnce({ total_input: 0, total_output: 1, processed: 1 })
+    const container = await mount()
+    fireEvent.change(fieldOf(container, '源数据文件'), { target: { value: 'single.jsonl' } })
+    fireEvent.change(fieldOf(container, '流式产物文件'), { target: { value: 'out.jsonl' } })
+    fireEvent.click(screen.getByLabelText('流式处理'))
+    await waitFor(() => expect(statValue(container, '写出条数')).toBe('1'))
+    expect(statValue(container, '读入条数')).toBe('0')
+    expect(statValue(container, '送交处理')).toBe('1')
+    expect(statValue(container, '被丢掉')).toBe('0')
+    expect(container.textContent).toContain('统计口径')
     ok.mockRestore()
   })
 

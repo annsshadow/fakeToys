@@ -231,6 +231,16 @@ describe('main.ts executable verification', () => {
     })
   })
 
+  describe('PWA Service Worker 注册 (#530)', () => {
+    test('应用启动后调用 registerSW()，PWA 注册不是死代码', () => {
+      expect(mainSource).toContain("import { registerSW } from './registerSW'")
+      expect(mainSource).toContain('void registerSW()')
+      expect(mainSource.indexOf('void registerSW()')).toBeGreaterThan(
+        mainSource.indexOf("app.mount('#o2-app-root')"),
+      )
+    })
+  })
+
   describe('OAuth callback route', () => {
     test('Has OAuth callback route', () => {
       expect(mainSource).toContain("path: '/oauth/callback/:platform'")

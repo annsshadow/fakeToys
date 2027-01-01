@@ -9,6 +9,8 @@
  *   - 超时兜底返回 ok:false
  *   - destroySandbox 解除 window message 监听
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface FakeElement {
@@ -113,15 +115,21 @@ describe('runInSandbox', () => {
     expect(sandbox.iframe.contentWindow!.postMessage).not.toHaveBeenCalled()
     sandbox.iframe.__fire('load') // 模拟 bootstrap 页加载完成 → 触发下发
     expect(sandbox.iframe.contentWindow!.postMessage).toHaveBeenCalledWith(
-      { __oa4rust_sandbox_code: 'console.log(1)' },
+      { __oa4rust_sandbox_code: 'console.log(1)', __oa4rust_sandbox_run_id: 1 },
       '*',
     )
-    // 模拟沙盒回传结果（source 必须是沙盒 iframe）。
+    // 模拟沙盒回传结果（source 必须是沙盒 iframe，且带回下发时的 run id）。
     const fire = () =>
       sandbox.messageListeners.forEach((fn) =>
         fn({
           source: sandbox.iframe.contentWindow,
-          data: { __oa4rust_sandbox_result: true, ok: true, output: 'done', executionTimeMs: 7 },
+          data: {
+            __oa4rust_sandbox_result: true,
+            __oa4rust_sandbox_run_id: 1,
+            ok: true,
+            output: 'done',
+            executionTimeMs: 7,
+          },
         }),
       )
     fire()
@@ -137,10 +145,11 @@ describe('runInSandbox', () => {
     p.then(() => (resolved = true))
     await new Promise((r) => setTimeout(r, 0))
     expect(resolved).toBe(false)
+    const runId = 1 // iframe 尚未 load，但 runInSandbox 已分配首个 run id
     sandbox.messageListeners.forEach((fn) =>
       fn({
         source: sandbox.iframe.contentWindow,
-        data: { __oa4rust_sandbox_result: true, ok: true, output: 'real', executionTimeMs: 1 },
+        data: { __oa4rust_sandbox_result: true, __oa4rust_sandbox_run_id: runId, ok: true, output: 'real', executionTimeMs: 1 },
       }),
     )
     await expect(p).resolves.toMatchObject({ ok: true, output: 'real' })
@@ -183,15 +192,22 @@ describe('runInSandbox', () => {
     sandbox.iframe.__fire('load')
     expect(sandbox.iframe.contentWindow!.postMessage).toHaveBeenCalledTimes(2)
 
-    const deliver = (output: string) =>
+    const deliver = (callNo: number, output: string) =>
       sandbox.messageListeners.forEach((fn) =>
         fn({
           source: sandbox.iframe.contentWindow,
-          data: { __oa4rust_sandbox_result: true, ok: true, output, executionTimeMs: 1 },
+          data: {
+            __oa4rust_sandbox_result: true,
+            __oa4rust_sandbox_run_id: sandbox.iframe.contentWindow!.postMessage.mock.calls[callNo][0]
+              .__oa4rust_sandbox_run_id,
+            ok: true,
+            output,
+            executionTimeMs: 1,
+          },
         }),
       )
-    deliver('result-of-first')
-    deliver('result-of-second')
+    deliver(0, 'result-of-first')
+    deliver(1, 'result-of-second')
 
     // 软超时：缺陷版本会让首个 promise 永久挂起，不能让它拖垮整个测试套件。
     type Settled = { settled: true; value: unknown } | { settled: false }
@@ -207,10 +223,56 @@ describe('runInSandbox', () => {
     if (b.settled) expect(b.value).toMatchObject({ ok: true, output: 'result-of-second' })
   })
 
+  it('sandbox.html 回传结果时携带下发消息的 run id', () => {
+    const html = readFileSync(resolve(import.meta.dirname, '../../public/sandbox.html'), 'utf-8')
+    expect(html).toContain('var runId = e.data.__oa4rust_sandbox_run_id;')
+    expect(html).toContain('__oa4rust_sandbox_run_id: runId,')
+  })
+
   it('destroySandbox unregisters the window message listener', () => {
     sandbox.mod.runInSandbox('x')
     expect(sandbox.messageListeners.length).toBe(1)
     sandbox.mod.destroySandbox()
     expect(sandbox.messageListeners.length).toBe(0)
+  })
+
+  it('#498 首个超时后的迟到结果不得被第二次调用消费（消息须按 run id 匹配）', async () => {
+    const first = sandbox.mod.runInSandbox('slow()', 30)
+    sandbox.iframe.__fire('load')
+    const firstResult = await first
+    expect(firstResult.ok).toBe(false)
+    expect(firstResult.error).toBe('sandbox timed out after 30ms')
+
+    const second = sandbox.mod.runInSandbox('fast()', 200)
+    expect(sandbox.iframe.contentWindow!.postMessage).toHaveBeenCalledTimes(2)
+    const secondPost = sandbox.iframe.contentWindow!.postMessage.mock.calls[1][0]
+    expect(secondPost.__oa4rust_sandbox_run_id, '下发的执行消息必须带唯一 run id').toBeTruthy()
+
+    // 模拟第一次执行的迟到结果（旧 sandbox.html 不带 id；修复后 id 不匹配必须丢弃）
+    sandbox.messageListeners.forEach((fn) =>
+      fn({
+        source: sandbox.iframe.contentWindow,
+        data: { __oa4rust_sandbox_result: true, ok: true, output: 'late-slow-result', executionTimeMs: 1 },
+      }),
+    )
+    let secondSettled = false
+    second.then(() => (secondSettled = true))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(secondSettled, '超时调用的迟到结果不得串台给后续调用').toBe(false)
+
+    // 第二次执行带正确 id 的结果才被消费
+    sandbox.messageListeners.forEach((fn) =>
+      fn({
+        source: sandbox.iframe.contentWindow,
+        data: {
+          __oa4rust_sandbox_result: true,
+          __oa4rust_sandbox_run_id: secondPost.__oa4rust_sandbox_run_id,
+          ok: true,
+          output: 'fast-result',
+          executionTimeMs: 2,
+        },
+      }),
+    )
+    await expect(second).resolves.toMatchObject({ ok: true, output: 'fast-result' })
   })
 })

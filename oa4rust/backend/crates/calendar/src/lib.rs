@@ -1,7 +1,11 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use axum::{Json, extract::Extension};
+use axum::{
+    Json,
+    extract::{Extension, Query},
+};
+use chrono::{DateTime, NaiveDate, NaiveDateTime};
 use deadpool_postgres::Pool;
 use serde::{Deserialize, Serialize};
 use shared::{error::AppError, response::ActionResult};
@@ -125,6 +129,8 @@ mod security_gate_tests;
 mod tests;
 #[cfg(test)]
 mod tests_generated;
+#[cfg(test)]
+mod tests_t7_calendar;
 
 #[derive(Debug, Serialize)]
 pub struct CalendarItem {
@@ -468,9 +474,16 @@ pub async fn calendar_update(
             authorize_calendar_target(&pool, &session, &t).await?;
             t
         }
-        None => existing.get("target"),
+        // 历史行的 target/color 允许为 NULL（迁移 038/039），按空串兼容。
+        None => existing
+            .get::<_, Option<String>>("target")
+            .unwrap_or_default(),
     };
-    let color = req.color.unwrap_or_else(|| existing.get("color"));
+    let color = req.color.unwrap_or_else(|| {
+        existing
+            .get::<_, Option<String>>("color")
+            .unwrap_or_default()
+    });
     let description = req.description.or_else(|| existing.get("description"));
     let is_public = req.is_public.unwrap_or_else(|| existing.get("is_public"));
     let status: String = existing
@@ -530,6 +543,32 @@ pub async fn calendar_remove(
         return Err(AppError::NotFound);
     };
 
+    // 先按可空列构造回执，再执行关闭，避免 NULL 解码 panic 造成「已关闭却报失败」。
+    let item = CalendarItem {
+        id: existing.get::<_, Option<String>>("id").unwrap_or_default(),
+        name: existing
+            .get::<_, Option<String>>("name")
+            .unwrap_or_default(),
+        calendar_type: existing
+            .get::<_, Option<String>>("type")
+            .unwrap_or_default(),
+        target: existing
+            .get::<_, Option<String>>("target")
+            .unwrap_or_default(),
+        color: existing
+            .get::<_, Option<String>>("color")
+            .unwrap_or_default(),
+        description: existing.get("description"),
+        source: existing.get("source"),
+        createor: existing
+            .get::<_, Option<String>>("createor")
+            .unwrap_or_default(),
+        is_public: existing
+            .get::<_, Option<bool>>("is_public")
+            .unwrap_or(false),
+        status: "CLOSED".to_string(),
+    };
+
     client
         .execute(
             "UPDATE CAL_CALENDAR SET status = 'CLOSED' WHERE id = $1",
@@ -537,19 +576,6 @@ pub async fn calendar_remove(
         )
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-
-    let item = CalendarItem {
-        id: existing.get("id"),
-        name: existing.get("name"),
-        calendar_type: existing.get("type"),
-        target: existing.get("target"),
-        color: existing.get("color"),
-        description: existing.get("description"),
-        source: existing.get("source"),
-        createor: existing.get("createor"),
-        is_public: existing.get("is_public"),
-        status: "CLOSED".to_string(),
-    };
 
     Ok(Json(ActionResult::success(item)))
 }
@@ -580,6 +606,7 @@ pub async fn event_create(
         .end_time
         .ok_or_else(|| AppError::BadRequest("endTime is required".to_string()))?;
     let all_day = req.all_day.unwrap_or(false);
+    validate_event_time_range(&start_time, &end_time)?;
     // t155：visibility 白名单（PUBLIC/PRIVATE），非法值 400。
     let visibility = normalize_visibility(req.visibility.as_deref())?;
     // 属主以会话登录人为事实源（客户端 createor 可伪造，安全审计 2026-10 二轮）。
@@ -678,6 +705,7 @@ pub async fn event_update(
             .get::<_, Option<String>>("status")
             .unwrap_or_else(|| "OPEN".to_string()),
     };
+    validate_event_time_range(&start_time, &end_time)?;
 
     client
         .execute(
@@ -739,6 +767,33 @@ pub async fn event_remove(
         .unwrap_or_default();
     authorize_calendar_owner(&pool, &session, &createor, false).await?;
 
+    // 先按可空列构造回执，再执行关闭，避免 NULL 解码 panic 后状态已落库。
+    let event = CalendarEvent {
+        id: existing.get::<_, Option<String>>("id").unwrap_or_default(),
+        calendar_id: existing
+            .get::<_, Option<String>>("calendar_id")
+            .unwrap_or_default(),
+        title: existing
+            .get::<_, Option<String>>("title")
+            .unwrap_or_default(),
+        content: existing.get("content"),
+        location: existing.get("location"),
+        start_time: existing
+            .get::<_, Option<String>>("start_time")
+            .unwrap_or_default(),
+        end_time: existing
+            .get::<_, Option<String>>("end_time")
+            .unwrap_or_default(),
+        all_day: existing.get::<_, Option<bool>>("all_day").unwrap_or(false),
+        visibility: existing
+            .get::<_, Option<String>>("visibility")
+            .unwrap_or_else(|| "PUBLIC".to_string()),
+        status: "CLOSED".to_string(),
+        createor: existing
+            .get::<_, Option<String>>("createor")
+            .unwrap_or_default(),
+    };
+
     client
         .execute(
             "UPDATE CAL_EVENT SET status = 'CLOSED' WHERE id = $1",
@@ -747,21 +802,55 @@ pub async fn event_remove(
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
-    let event = CalendarEvent {
-        id: existing.get("id"),
-        calendar_id: existing.get("calendar_id"),
-        title: existing.get("title"),
-        content: existing.get("content"),
-        location: existing.get("location"),
-        start_time: existing.get("start_time"),
-        end_time: existing.get("end_time"),
-        all_day: existing.get("all_day"),
-        visibility: existing.get("visibility"),
-        status: "CLOSED".to_string(),
-        createor: existing.get("createor"),
-    };
-
     Ok(Json(ActionResult::success(event)))
+}
+
+/// 结束时间不得早于开始时间（桌面/移动同口径，允许相等）。
+/// 对无法识别的历史自由格式时间不误判，只对可比较的 ISO 时间做校验。
+fn validate_event_time_range(start: &str, end: &str) -> Result<(), AppError> {
+    fn parse_naive(s: &str) -> Option<NaiveDateTime> {
+        let norm = s.trim().replacen(' ', "T", 1);
+        NaiveDateTime::parse_from_str(&norm, "%Y-%m-%dT%H:%M:%S")
+            .or_else(|_| NaiveDateTime::parse_from_str(&norm, "%Y-%m-%dT%H:%M"))
+            .or_else(|_| {
+                NaiveDate::parse_from_str(&norm, "%Y-%m-%d")
+                    .ok()
+                    .and_then(|d| d.and_hms_opt(0, 0, 0))
+                    .ok_or(())
+            })
+            .ok()
+    }
+    let s = start.trim();
+    let e = end.trim();
+    if s.is_empty() || e.is_empty() {
+        return Ok(());
+    }
+    if let (Ok(sa), Ok(ea)) = (
+        DateTime::parse_from_rfc3339(s),
+        DateTime::parse_from_rfc3339(e),
+    ) {
+        if ea < sa {
+            return Err(AppError::BadRequest("end-before-start".to_string()));
+        }
+        return Ok(());
+    }
+    if let (Some(sn), Some(en)) = (parse_naive(s), parse_naive(e)) {
+        if en < sn {
+            return Err(AppError::BadRequest("end-before-start".to_string()));
+        }
+    }
+    Ok(())
+}
+
+/// GET /calendar/event/list/{calendarId} 的可选区间与续页参数。
+/// 不传时保持既有语义（最早一页、最多 CALENDAR_EVENT_PAGE_MAX 条）；
+/// 传入 startTime/endTime 时按目标月份/区间查询，并支持稳定续页。
+#[derive(Debug, Default, Deserialize)]
+pub struct EventListQuery {
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+    pub page: Option<i64>,
+    pub size: Option<i64>,
 }
 
 #[allow(non_snake_case)]
@@ -769,6 +858,7 @@ pub async fn event_list(
     pool: Extension<Pool>,
     session: Option<Extension<shared::session::Session>>,
     axum::extract::Path(calendar_id): axum::extract::Path<String>,
+    Query(query): Query<EventListQuery>,
 ) -> Result<Json<ActionResult<Vec<CalendarEvent>>>, AppError> {
     let client = shared::db::acquire(&pool).await?;
 
@@ -781,15 +871,35 @@ pub async fn event_list(
         .await
         .is_ok();
     let actor = sess.map(|s| s.person_unique.clone());
-
+    let page = query.page.unwrap_or(1);
+    let size = query.size.unwrap_or(CALENDAR_EVENT_PAGE_MAX);
+    if page < 1 || !(1..=CALENDAR_EVENT_PAGE_MAX).contains(&size) {
+        return Err(AppError::BadRequest(format!(
+            "invalid page/size: page >= 1 and 1 <= size <= {CALENDAR_EVENT_PAGE_MAX}"
+        )));
+    }
+    let (size, offset) = shared::response::page_window(page, size)?;
+    // 区间筛选与稳定排序（桌面端与移动端 'T' / 空格两种格式统一按时间先后）。
+    let start_norm = query.start_time.as_ref().map(|s| s.replace(' ', "T"));
+    let end_norm = query.end_time.as_ref().map(|s| s.replace(' ', "T"));
+    // 静态 SQL + 可空区间参数：LIMIT/OFFSET 为绑定参数，区间不传时两条件自动放行。
+    let sql = "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor \
+         FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' \
+         AND ($2 OR COALESCE(visibility, 'PUBLIC') <> 'PRIVATE' OR createor = $3) \
+         AND ($4::text IS NULL OR replace(start_time, ' ', 'T') >= $4) \
+         AND ($5::text IS NULL OR replace(start_time, ' ', 'T') <= $5) \
+         ORDER BY replace(start_time, ' ', 'T') ASC, id ASC LIMIT $6::bigint OFFSET $7::bigint";
+    let params: Vec<&(dyn deadpool_postgres::tokio_postgres::types::ToSql + Sync)> = vec![
+        &calendar_id,
+        &can_manage,
+        &actor,
+        &start_norm,
+        &end_norm,
+        &size,
+        &offset,
+    ];
     let rows = client
-        .query(
-            "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor \
-             FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' \
-             AND ($2 OR COALESCE(visibility, 'PUBLIC') <> 'PRIVATE' OR createor = $3) \
-             ORDER BY start_time ASC LIMIT $4",
-            &[&calendar_id, &can_manage, &actor, &CALENDAR_EVENT_PAGE_MAX],
-        )
+        .query(sql, &params)
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
@@ -797,14 +907,20 @@ pub async fn event_list(
         .iter()
         .map(|row| CalendarEvent {
             id: row.get::<_, Option<String>>("id").unwrap_or_default(),
-            calendar_id: row.get("calendar_id"),
-            title: row.get("title"),
+            calendar_id: row
+                .get::<_, Option<String>>("calendar_id")
+                .unwrap_or_default(),
+            title: row.get::<_, Option<String>>("title").unwrap_or_default(),
             content: row.get("content"),
             location: row.get("location"),
-            start_time: row.get("start_time"),
-            end_time: row.get("end_time"),
-            all_day: row.get("all_day"),
-            visibility: row.get("visibility"),
+            start_time: row
+                .get::<_, Option<String>>("start_time")
+                .unwrap_or_default(),
+            end_time: row.get::<_, Option<String>>("end_time").unwrap_or_default(),
+            all_day: row.get::<_, Option<bool>>("all_day").unwrap_or(false),
+            visibility: row
+                .get::<_, Option<String>>("visibility")
+                .unwrap_or_else(|| "PUBLIC".to_string()),
             status: row.get::<_, Option<String>>("status").unwrap_or_default(),
             createor: row.get::<_, Option<String>>("createor").unwrap_or_default(),
         })

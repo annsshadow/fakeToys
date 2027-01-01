@@ -1229,8 +1229,22 @@ export interface MailItem {
   created_at: string
 }
 
+/** #647：邮件分页响应（旧服务端只返回 items，新服务端可附带游标/全量计数）。 */
+export interface MailListResp {
+  items: MailItem[]
+  has_more?: boolean
+  next_cursor?: number
+  unclaimed_count?: number
+  total?: number
+}
+
 export function fetchMails() {
   return request<{ items: MailItem[] }>('/mail')
+}
+
+/** #647：按 (created_at,id) keyset 游标翻页读取更早邮件。 */
+export function fetchMailsFrom(cursor: number) {
+  return request<MailListResp>(`/mail?cursor=${cursor}`)
 }
 
 export function claimMail(mailId: number) {

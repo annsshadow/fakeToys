@@ -58,7 +58,7 @@ pub async fn oidc_authorize(Query(req): Query<OidcAuthorizeRequest>) -> Result<R
     let auth_url = format!(
         "https://{}/authorize?client_id={}&redirect_uri={}&response_type=code&scope={}&state={}",
         issuer,
-        req.client_id,
+        urlencoding::encode(&req.client_id),
         urlencoding::encode(&req.redirect_uri),
         urlencoding::encode(&req.scope),
         urlencoding::encode(&state),
@@ -293,6 +293,44 @@ mod tests {
 
     fn test_jwks() -> Value {
         serde_json::json!({"keys": [{"kty": "RSA", "kid": "test-kid", "n": TEST_N, "e": TEST_E}]})
+    }
+
+    #[tokio::test]
+    async fn oidc_authorize_url_encodes_client_id() {
+        use axum::response::IntoResponse;
+        let req = OidcAuthorizeRequest {
+            client_id: "foo&redirect_uri=https://evil.example/cb#frag".to_string(),
+            redirect_uri: "https://app.test.example/callback".to_string(),
+            response_type: "code".to_string(),
+            scope: "openid".to_string(),
+            state: "client-state".to_string(),
+        };
+        let resp = oidc_authorize(Query(req)).await.expect("redirect");
+        let location = resp
+            .into_response()
+            .headers()
+            .get(axum::http::header::LOCATION)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        assert_eq!(
+            location.matches('&').count(),
+            4,
+            "client_id 不得注入额外查询参数: {location}"
+        );
+        assert!(
+            !location.contains('#'),
+            "client_id 不得注入 URL 片段: {location}"
+        );
+        assert!(
+            location
+                .contains("client_id=foo%26redirect_uri%3Dhttps%3A%2F%2Fevil.example%2Fcb%23frag"),
+            "{location}"
+        );
+        assert!(
+            location.contains("redirect_uri=https%3A%2F%2Fapp.test.example%2Fcallback"),
+            "{location}"
+        );
     }
 
     #[test]

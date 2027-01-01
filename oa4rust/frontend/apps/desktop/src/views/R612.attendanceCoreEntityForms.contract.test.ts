@@ -86,13 +86,18 @@ vi.mock('@tanstack/vue-query', async () => {
       void Promise.resolve().then(async () => {
         data.value = await opts.queryFn()
       })
-      return { data }
+      return { data, isFetching: ref(false), error: ref(null) }
     },
     useQueryClient: () => ({
       invalidateQueries: async ({ queryKey }: { queryKey: unknown[] }) => {
-        const key = keyOf(queryKey)
-        const fn = fns.get(key)
-        if (fn) datas.get(key)!.value = await fn()
+        const prefix = keyOf(queryKey)
+        // TanStack 部分前缀匹配：同一月份下的当前页与整月统计查询一并失效。
+        for (const [key, fn] of fns) {
+          if (key === prefix || key.startsWith(prefix.slice(0, -1) + ',')) {
+            const data = datas.get(key)
+            if (data) data.value = await fn()
+          }
+        }
       },
     }),
     useMutation: () => ({ mutate: () => {}, mutateAsync: async () => {} }),
@@ -251,7 +256,7 @@ describe('R612 考勤核心实体六入口内联表单（行为）', () => {
     setInput(host, 'att-core-checkin', '2026-11-22 09:00')
     await submitForm(host)
     expect(H.toast.success).toContain('考勤核心实体操作已提交')
-    expect(H.listCalls, '成功后必须刷新明细列表').toBe(before + 1)
+    expect(H.listCalls, '成功后必须刷新明细列表与整月统计').toBe(before + 2)
     unmount()
   })
 })

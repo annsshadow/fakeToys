@@ -370,19 +370,19 @@ func (s *Service) RecommendationImpact(ctx context.Context, userID int64, kind s
 		replacedName, candidateName = old.Name, def.Name
 		armorDelta = def.BaseArmor - old.BaseArmor
 		att := impactReadAttacker(candidateBuild)
-		baseAttack := domain.DefaultAttacker().Attack
-		gearAttack := att.Attack - baseAttack
-		if gearAttack < 0 {
-			gearAttack = 0
+		// #759：只按装备 BaseBonusPct 贡献计算增量，不把关卡成长(max_stage*20)混进装备上限。
+		// 真实引擎在 applyLoadout 中按装备贡献总和 clamp 到 MaxLoadoutAttackPermille。
+		oldGearAttack := int64(0)
+		for _, id := range equipped {
+			if eq, ok := byID[id]; ok {
+				oldGearAttack += eq.BaseBonusPct
+			}
 		}
-		newGearAttack := gearAttack + def.BaseBonusPct - old.BaseBonusPct
-		if newGearAttack > MaxLoadoutAttackPermille {
-			newGearAttack = MaxLoadoutAttackPermille
-		}
-		if newGearAttack < 0 {
-			newGearAttack = 0
-		}
-		attackDelta = baseAttack + newGearAttack - att.Attack
+		clampedOld := clampPermille(oldGearAttack, MaxLoadoutAttackPermille)
+		newGearAttackTotal := oldGearAttack - old.BaseBonusPct + def.BaseBonusPct
+		clampedNew := clampPermille(newGearAttackTotal, MaxLoadoutAttackPermille)
+		attackDelta = clampedNew - clampedOld
+		newAttack := att.Attack + attackDelta
 		newArmor := att.Armor + armorDelta
 		if newArmor > domain.MaxArmorPermille {
 			newArmor = domain.MaxArmorPermille
@@ -391,7 +391,7 @@ func (s *Service) RecommendationImpact(ctx context.Context, userID int64, kind s
 			newArmor = 0
 		}
 		armorDelta = newArmor - att.Armor
-		impactWriteAttacker(candidateBuild, impactAttacker{Attack: baseAttack + newGearAttack, Armor: newArmor})
+		impactWriteAttacker(candidateBuild, impactAttacker{Attack: newAttack, Armor: newArmor})
 		next := append([]int(nil), equipped...)
 		next[idx] = candidateID
 		candidateBuild["equipment"] = next

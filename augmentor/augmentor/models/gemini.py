@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from .base import ModelBackend, extract_json_array
 from ..config import ModelConfig
-from ..exceptions import ModelGenerateError, ModelNotConfiguredError
+from ..exceptions import ModelGenerateError, ModelNotConfiguredError, ModelResponseError
 
 logger = logging.getLogger(__name__)
 
@@ -86,8 +86,20 @@ class GeminiBackend(ModelBackend):
         candidates = data.get("candidates")
         if not candidates:
             raise ModelGenerateError(f"API 响应异常: {data}")
-        parts = candidates[0].get("content", {}).get("parts", [])
-        return "".join(part.get("text", "") for part in parts)
+        candidate = candidates[0]
+        finish_reason = candidate.get("finishReason")
+        parts = candidate.get("content", {}).get("parts", [])
+        text = "".join(part.get("text", "") for part in parts)
+        if finish_reason == "MAX_TOKENS":
+            raise ModelResponseError(
+                "模型响应被截断（finishReason=MAX_TOKENS）；"
+                "输出额度可能被推理内容耗尽，请调大 models.<name>.max_output_tokens"
+            )
+        if not isinstance(text, str) or not text.strip():
+            raise ModelResponseError(
+                f"模型响应正文为空（finishReason={finish_reason!r}）"
+            )
+        return text
 
     def _call_api(self, prompt: str) -> str:
         """调用 Gemini generateContent API（使用连接池）

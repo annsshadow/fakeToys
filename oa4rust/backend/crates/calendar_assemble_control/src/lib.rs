@@ -22,6 +22,8 @@ mod tests_generated;
 
 #[cfg(test)]
 mod tests_manual;
+#[cfg(test)]
+mod tests_t7_calendar_u2;
 #[axum::debug_handler]
 pub async fn get_control_config(
     pool: Extension<Pool>,
@@ -208,14 +210,27 @@ pub async fn get_calendar_detail(
         shared::middleware::require_owner(&pool, &session, &createor).await?;
     }
 
-    let event_rows = client
-        .query(
-            "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor \
-             FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' ORDER BY start_time ASC LIMIT 100",
-            &[&id],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    let is_manager = shared::middleware::is_admin(&pool, &session.person_unique).await;
+    let event_sql = concat!(
+        "SELECT id, calendar_id, title, content, location, start_time, end_time, all_day, visibility, status, createor ",
+        "FROM CAL_EVENT WHERE calendar_id = $1 AND status = 'OPEN' "
+    );
+    let event_rows = if is_manager {
+        client
+            .query(&format!("{event_sql} ORDER BY start_time ASC LIMIT 100"), &[&id])
+            .await
+    } else {
+        client
+            .query(
+                &format!(
+                    "{event_sql} AND (COALESCE(visibility, 'PUBLIC') <> 'PRIVATE' OR createor = $2) \
+                     ORDER BY start_time ASC LIMIT 100"
+                ),
+                &[&id, &session.person_unique],
+            )
+            .await
+    }
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
 
     let events: Vec<Value> = event_rows
         .iter()
@@ -328,7 +343,11 @@ pub async fn get_calendar_detail(
     );
     data_map.insert(
         "isPublic".to_string(),
-        Value::Bool(calendar_row.get("is_public")),
+        Value::Bool(
+            calendar_row
+                .get::<_, Option<bool>>("is_public")
+                .unwrap_or(false),
+        ),
     );
     data_map.insert(
         "status".to_string(),
@@ -358,4 +377,23 @@ pub fn calendar_assemble_control_router(pool: Pool) -> Router {
 
 pub fn router(pool: deadpool_postgres::Pool) -> axum::Router {
     crate::calendar_assemble_control_router(pool)
+}
+
+#[cfg(test)]
+mod t6_calendar_detail_tests {
+    #[test]
+    fn t565_is_public_null_safe_decode_is_used_in_detail_response() {
+        let src = include_str!("lib.rs")
+            .split("#[cfg(test)]\nmod t6_calendar_detail_tests")
+            .next()
+            .unwrap_or("");
+        assert!(
+            src.matches("get::<_, Option<bool>>(\"is_public\")").count() >= 2,
+            "get_calendar_detail 读取 isPublic 时也必须按 Option<bool> 解码，防止 NULL 行 panic"
+        );
+        assert!(
+            src.contains("COALESCE(visibility, 'PUBLIC') <> 'PRIVATE'"),
+            "日历详情事件列表必须排除他人 PRIVATE 事件"
+        );
+    }
 }

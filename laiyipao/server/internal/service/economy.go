@@ -100,6 +100,7 @@ const leaderboardCacheRows = 200
 // 玩家每进一次排行页就算一次，而 15 秒的陈旧没人察觉。
 // 取舍与关闭方式见 `config.LeaderboardCacheTTL`。
 func (s *Service) Leaderboard(ctx context.Context, kind string, limit int) ([]LeaderboardEntry, error) {
+	kind = normalizeLeaderboardKind(kind)
 	limit = clampLimit(limit, 50, 200)
 	all, err := s.leaderboardAll(ctx, kind)
 	if err != nil {
@@ -276,15 +277,22 @@ type MyRank struct {
 //
 // 于是 rank 恒等于「我在完整榜上的下标 + 1」，由
 // `TestMyRankMatchesLeaderboardOrder`（含同分用例）钉住。
+// normalizeLeaderboardKind 把未知 kind 统一归入 power，保证 Leaderboard 与 MyRank
+// 的数据源、缓存键与响应口径一致（#512）。
+func normalizeLeaderboardKind(kind string) string {
+	if kind != "stage" && kind != "efficiency" {
+		return "power"
+	}
+	return kind
+}
+
 func (s *Service) MyRank(ctx context.Context, userID int64, kind string) (MyRank, error) {
 	// 与 Leaderboard 同源：分数定义 + 排序方向都不在这里另写一份。
 	scores := leaderboardScoresSQL(kind)
 	// ⚠️ 未知 kind 必须**规范化**成 power，而不是「用 power 的数据 + 回显原始 kind」。
 	// `routes.go` 里同一条纪律：响应里的 type 必须与实际返回的数据是同一件事，
 	// 否则调用方会在「日榜」标题下显示战力榜数据且无法察觉。
-	if kind != "stage" && kind != "efficiency" {
-		kind = "power"
-	}
+	kind = normalizeLeaderboardKind(kind)
 	cmp := ">"
 	if leaderboardOrderSQL(kind) == "ASC" {
 		// 效率榜「分数越低越好」，所以优于我 = 比我小
@@ -310,7 +318,15 @@ func (s *Service) MyRank(ctx context.Context, userID int64, kind string) (MyRank
 
 	// ① 我的分数。无成绩时 rank=0（哨兵），但 total 仍返回真实人数。
 	scoreQuery := `SELECT score FROM (` + scores + `) scores WHERE user_id = $1`
-	err := s.pool.QueryRow(ctx, scoreQuery, userID).Scan(&out.Score)
+	// #733：分数/总人数/名次三次读取必须来自同一快照，否则并发提交会出现 rank>2,total=1。
+	// 这里用 REPEATABLE READ 只读事务固定快照；直方图与进度在同一事务内维护，快照内 rank<=total。
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return MyRank{}, fmt.Errorf("my rank tx %s: %w", kind, err)
+	}
+	defer tx.Rollback(ctx)
+
+	err = tx.QueryRow(ctx, scoreQuery, userID).Scan(&out.Score)
 	hasScore := true
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -324,12 +340,15 @@ func (s *Service) MyRank(ctx context.Context, userID int64, kind string) (MyRank
 	// R131 起不再走 rankTotalCache：那层缓存是为了躲开 1M 行 COUNT(*)/GROUP BY，
 	// 现在这个数本身就是精确的小表聚合（同一事务内维护），再缓存只会引入陈旧。
 	var total int64
-	if err := s.pool.QueryRow(ctx,
+	if err := tx.QueryRow(ctx,
 		`SELECT COALESCE(SUM(cnt),0) FROM leaderboard_score_counts WHERE kind = $1`, kind).Scan(&total); err != nil {
 		return MyRank{}, fmt.Errorf("my rank total %s: %w", kind, err)
 	}
 	out.Total = total
 	if !hasScore {
+		if err := tx.Commit(ctx); err != nil {
+			return MyRank{}, fmt.Errorf("my rank commit %s: %w", kind, err)
+		}
 		return out, nil
 	}
 
@@ -344,7 +363,7 @@ func (s *Service) MyRank(ctx context.Context, userID int64, kind string) (MyRank
 		tieWhere += ` AND ` + participation
 	}
 	var better, tie int64
-	err = s.pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT
 		    (SELECT COALESCE(SUM(cnt),0) FROM leaderboard_score_counts
 		      WHERE kind = $3 AND score `+cmp+` $2),
@@ -352,6 +371,9 @@ func (s *Service) MyRank(ctx context.Context, userID int64, kind string) (MyRank
 		userID, out.Score, kind).Scan(&better, &tie)
 	if err != nil {
 		return MyRank{}, fmt.Errorf("my rank count %s: %w", kind, err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return MyRank{}, fmt.Errorf("my rank commit %s: %w", kind, err)
 	}
 	out.Rank = int(better+tie) + 1
 	return out, nil
@@ -886,6 +908,9 @@ type ShopItemView struct {
 	Payload  map[string]int `json:"payload"`
 	Limit    int            `json:"limit_per_day"`
 	Bought   int            `json:"bought_today"`
+	// Owned 表示当前用户已拥有该商品对应的唯一装备（payload 含 equipment_<id> 时生效）。
+	// 非装备商品始终为 false。
+	Owned bool `json:"owned,omitempty"`
 }
 
 // shopItem 是商城条目的**静态部分**（缓存用，不含 per-user 购买数）。
@@ -985,12 +1010,49 @@ func (s *Service) LoadShop(ctx context.Context, userID int64) ([]ShopItemView, e
 		return nil, fmt.Errorf("scan shop bought: %w", err)
 	}
 
+	// #674：唯一装备商品需要向前端暴露“已拥有”状态，避免可购买/推荐误导。
+	ownedEquip := map[int]bool{}
+	eqIDs := make([]int, 0, 4)
+	seenEq := map[int]bool{}
+	for _, it := range items {
+		for k := range it.Payload {
+			if eqID, ok := equipmentPayloadID(k); ok && !seenEq[eqID] {
+				seenEq[eqID] = true
+				eqIDs = append(eqIDs, eqID)
+			}
+		}
+	}
+	if len(eqIDs) > 0 {
+		rows, err := s.pool.Query(ctx, `SELECT equipment_id FROM user_equipment WHERE user_id = $1 AND equipment_id = ANY($2)`, userID, eqIDs)
+		if err != nil {
+			return nil, fmt.Errorf("load shop owned equipment: %w", err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var eqID int
+			if err := rows.Scan(&eqID); err != nil {
+				return nil, fmt.Errorf("scan shop owned equipment: %w", err)
+			}
+			ownedEquip[eqID] = true
+		}
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("scan shop owned equipment: %w", err)
+		}
+	}
+
 	out := make([]ShopItemView, 0, len(items))
 	for _, it := range items {
+		owned := false
+		for k := range it.Payload {
+			if eqID, ok := equipmentPayloadID(k); ok && ownedEquip[eqID] {
+				owned = true
+				break
+			}
+		}
 		out = append(out, ShopItemView{
 			ID: it.ID, Code: it.Code, Name: it.Name, Category: it.Category,
 			Price: it.Price, Payload: it.Payload, Limit: it.Limit,
-			Bought: bought[it.ID],
+			Bought: bought[it.ID], Owned: owned,
 		})
 	}
 	return out, nil

@@ -409,13 +409,13 @@
           "mechanic_permille": 400
         }
       },
-      "expected_hash": "20c855d42d05e8f2",
+      "expected_hash": "46277d5d87ef3217",
       "expected_stats": {
         "kills": 84,
         "leaked": 0,
-        "score": 53328,
+        "score": 53492,
         "waves": 12,
-        "durationMs": 138350
+        "durationMs": 151700
       }
     },
     {
@@ -571,13 +571,13 @@
           "mechanic_permille": 100
         }
       },
-      "expected_hash": "b30effd26f5917ec",
+      "expected_hash": "d355a1291cd1ed76",
       "expected_stats": {
         "kills": 37,
         "leaked": 0,
-        "score": 18840,
+        "score": 18845,
         "waves": 5,
-        "durationMs": 107900
+        "durationMs": 106050
       }
     },
     {

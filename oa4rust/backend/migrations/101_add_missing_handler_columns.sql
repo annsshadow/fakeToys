@@ -143,4 +143,16 @@ END IF;
 IF TO_REGCLASS('public.auth_person') IS NOT NULL THEN
     ALTER TABLE "auth_person" ADD COLUMN IF NOT EXISTS "settings" TEXT;
 END IF;
+-- ── 考勤 v2 打卡记录：同人同日同类型幂等（#626）──────────────────────────
+IF TO_REGCLASS('public.x_attendance_v2_checkin_record') IS NOT NULL THEN
+    -- 清理历史重复行，仅保留最早一条
+    DELETE FROM "x_attendance_v2_checkin_record" a
+     USING "x_attendance_v2_checkin_record" b
+     WHERE a.id > b.id
+       AND a.user_id = b.user_id
+       AND a.record_date_string = b.record_date_string
+       AND a.check_in_type = b.check_in_type;
+    CREATE UNIQUE INDEX IF NOT EXISTS "ux_attendance_v2_checkin_user_date_type"
+        ON "x_attendance_v2_checkin_record" ("user_id", "record_date_string", "check_in_type");
+END IF;
 END $$;

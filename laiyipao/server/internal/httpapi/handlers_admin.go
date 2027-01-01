@@ -42,15 +42,22 @@ func parseAdminPathID(raw, what string) (int, error) {
 // --- 防线（I-5） ---
 
 func (s *Server) listDefenses(c fiber.Ctx) error {
-	mine, candidates, err := s.Svc.ListDefenses(c.RequestCtx(), userIDFrom(c))
+	uid := userIDFrom(c)
+	mine, candidates, err := s.Svc.ListDefenses(c.RequestCtx(), uid)
+	if err != nil {
+		return err
+	}
+	used, remaining, err := s.Svc.DailyChallengeAttempts(c.RequestCtx(), uid)
 	if err != nil {
 		return err
 	}
 	return c.JSON(fiber.Map{
-		"mine":          mine,
-		"candidates":    candidates,
-		"attempt_limit": service.DefenseAttemptLimit,
-		"stolen_limit":  service.DefenseStolenLimit,
+		"mine":                     mine,
+		"candidates":               candidates,
+		"attempt_limit":            service.DefenseAttemptLimit,
+		"stolen_limit":             service.DefenseStolenLimit,
+		"attempts_used_today":      used,
+		"attempts_remaining_today": remaining,
 	})
 }
 

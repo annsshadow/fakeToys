@@ -140,6 +140,10 @@
             </span>
             <datalist id="org-link-accounts"><option v-for="a in linkCandidates" :key="a.uniqueId" :value="a.uniqueId">{{ a.name }}</option></datalist>
             <p v-if="linkError" class="state error-state" role="alert" data-testid="org-person-link-error">{{ linkError }}</p>
+            <p v-if="linkCandidateError" class="state error-state" role="alert" data-testid="org-person-link-candidate-error">
+              {{ linkCandidateError }}
+              <button type="button" class="o2-btn o2-btn--ghost o2-btn--sm" data-testid="org-person-link-candidate-retry" @click="loadLinkCandidates">重试加载候选</button>
+            </p>
             <span class="o2-searchbar__actions">
               <button class="o2-btn o2-btn--primary o2-btn--sm" type="submit" :disabled="linkBusy">{{ linkBusy ? '提交中…' : '保存关联' }}</button>
               <button class="o2-btn o2-btn--ghost o2-btn--sm" type="button" @click="linkOpen = false">取消</button>
@@ -490,20 +494,25 @@ const linkBusy = ref(false)
 const linkError = ref('')
 const linkNotice = ref('')
 const linkCandidates = ref<{ uniqueId: string; name: string }[]>([])
+const linkCandidateError = ref('')
 let linkCandidatesLoaded = false
 async function loadLinkCandidates(): Promise<void> {
   if (linkCandidatesLoaded) return
   linkCandidatesLoaded = true
+  linkCandidateError.value = ''
   try {
     const rows = asRows(await orgPersonService.listLoginAccounts())
     linkCandidates.value = rows
       .map((row) => ({ uniqueId: String(row.uniqueId ?? row.unique_id ?? row.id ?? ''), name: String(row.name ?? '') }))
       .filter((account) => account.uniqueId !== '')
-  } catch {
+  } catch (e) {
+    // 失败不得静默折叠成「没有候选」：回滚 one-shot 标志并暴露重试入口。
     linkCandidates.value = []
+    linkCandidatesLoaded = false
+    linkCandidateError.value = e instanceof Error ? e.message : '登录账号候选加载失败'
   }
 }
-watch(selectedPersonId, (id) => { if (id) void loadLinkCandidates() }, { immediate: true })
+watch(selectedPersonId, (id) => { linkCandidateError.value = ''; if (id) void loadLinkCandidates() }, { immediate: true })
 async function submitLink(): Promise<void> {
   const account = linkAccount.value.trim()
   linkError.value = ''

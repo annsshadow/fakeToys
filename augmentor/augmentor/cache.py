@@ -253,8 +253,14 @@ class DiskCache:
         """
         try:
             with open(self._metadata_file, 'r', encoding='utf-8') as f:
-                return json.load(f)
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
         except FileNotFoundError:
+            return {}
+        except (json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
+            # 半截/非 UTF-8/不可读的元数据不该击穿构造器，让所有调用方启动 500；
+            # 与 get() 的坏值按未命中同口径，记日志后按空缓存继续（下次 set 重建）。
+            logger.warning("缓存元数据损坏，按空缓存继续: %s (%s)", self._metadata_file, exc)
             return {}
     
     def _save_metadata(self):
@@ -322,11 +328,10 @@ class DiskCache:
         """
         cache_path = self._get_cache_path(key)
         
-        # 第 81 轮：缓存值按紧凑 JSON 落盘。这里的读者只有 `get()`（`json.load`
-        # 对缩进无感），而值是模型响应这类大块文本——旧实现 `indent=2` 把每个
-        # 换行/字段都补上两格缩进，文件体积与写入 I/O 白白放大（中文响应更明显）。
-        with open(cache_path, 'w', encoding='utf-8') as f:
-            json.dump(value, f, ensure_ascii=False, separators=(",", ":"))
+        # 值文件与元数据走同一套原子替换：进程被杀/断电时不会留下半截 JSON，
+        # 也不会让 stats.entries 与磁盘 *.json 长期背离。紧凑 JSON 口径保持第 81 轮不变
+        # （atomic_write_json 的 indent=None 分支即 separators=(",", ":")）。
+        atomic_write_json(cache_path, value, ensure_ascii=False)
         
         # 更新元数据
         self._metadata[key] = {
@@ -373,22 +378,30 @@ class DiskCache:
                 continue
             entries.append((self._metadata[key].get("created_at", 0.0), key, path, size))
 
-        total = sum(item[3] for item in entries) + protected_size
+        other_total = sum(item[3] for item in entries)
+        # 单条超限时本条（刚写下的 protected）仍需保留，但**其余条目之和**也要受
+        # max_bytes 约束，否则连续写超大条目时每一轮都跳过驱逐 → 缓存无界增长。
+        budget = (self._max_bytes - protected_size
+                  if protected_size <= self._max_bytes else self._max_bytes)
+        entries.sort(key=lambda item: item[0])  # 最旧的先淘汰
+        evicted = 0
+        for _, key, path, size in entries:
+            if other_total <= budget:
+                break
+            path.unlink(missing_ok=True)
+            other_total -= size
+            del self._metadata[key]
+            evicted += 1
+        if evicted:
+            metadata_dirty = True
         if protected_size > self._max_bytes:
             logger.warning(
-                "磁盘缓存单条 %s 字节已超过上限 %s，本条保留、其余条目不再牵连",
-                protected_size, self._max_bytes
+                "磁盘缓存单条 %s 字节已超过上限 %s，本条保留，已清理其余 %d 条（其余上限 %s 字节）",
+                protected_size, self._max_bytes, evicted, self._max_bytes
             )
-        elif total > self._max_bytes:
-            entries.sort(key=lambda item: item[0])  # 最旧的先淘汰
-            for _, key, path, size in entries:
-                if total <= self._max_bytes:
-                    break
-                path.unlink(missing_ok=True)
-                total -= size
-                del self._metadata[key]
-            metadata_dirty = True
-            logger.debug("磁盘缓存超出 %s 字节上限，已淘汰至 %s 字节", self._max_bytes, total)
+        elif evicted:
+            logger.debug("磁盘缓存超出 %s 字节上限，已淘汰至 %s 字节",
+                         self._max_bytes, other_total + protected_size)
 
         if metadata_dirty:
             self._save_metadata()
@@ -418,10 +431,12 @@ class DiskCache:
     
     @_synchronized
     def clear(self):
-        """清空缓存：只删**本缓存自己记账的**条目，目录里别人的 `*.json` 一律不碰"""
+        """清空缓存：删掉自己记账的条目与同目录遗留的 md5 命名孤儿文件，别人的 `*.json` 不碰"""
         owned = {hashlib.md5(k.encode()).hexdigest() for k in self._metadata}
         for file in self._cache_dir.glob("*.json"):
-            if file.stem in owned:
+            is_orphan = (len(file.stem) == 32
+                         and all(ch in "0123456789abcdef" for ch in file.stem.lower()))
+            if file.stem in owned or is_orphan:
                 # glob 与动手之间文件可能已经不在（同一目录下第二个实例、运维手删、
                 # 临时清理任务），同 `delete` 的口径走 missing_ok
                 file.unlink(missing_ok=True)
@@ -515,9 +530,22 @@ class CachedProcessor:
         self._cache = cache if cache is not None else MemoryCache()
         self._cache_ttl = cache_ttl
     
+    def _stable_identity(self) -> str:
+        """跨进程稳定的处理器身份：模块.限定名（或 lambda 的稳定占位）"""
+        func = self._processor
+        module = getattr(func, "__module__", "") or "unknown"
+        qualname = getattr(func, "__qualname__", None)
+        if qualname:
+            return f"{module}.{qualname}"
+        name = getattr(func, "__name__", "")
+        if name == "<lambda>":
+            return f"{module}.<lambda@id{abs(id(func))}>"
+        return f"{module}.{name}"
+
     def _make_key(self, *args, **kwargs) -> str:
-        """生成缓存键（第 88 轮：结构化归一，见 ``_stable_value``）"""
+        """生成缓存键：含处理器身份，避免不同函数共用同一键（#757）"""
         key_data = {
+            "processor": self._stable_identity(),
             "args": _stable_value(args),
             "kwargs": _stable_value(kwargs),
         }

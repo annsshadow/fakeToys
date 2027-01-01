@@ -75,6 +75,8 @@ function run(): Harness {
     Promise,
     uploadingKey: h.uploadingKey,
     attachments: h.attachments,
+    attachmentGate: { begin: () => 1, isLatest: () => true },
+    selectedProcessId: { value: 'p-1' },
     errors: { value: {} },
     myFolder: () => 'root',
     fileApi: {

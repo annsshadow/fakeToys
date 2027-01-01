@@ -95,7 +95,11 @@ class TestImageProcessor:
     def test_parses_bmp_dimensions(self, tmp_path):
         """BMP 尺寸需支持解析"""
         image_path = tmp_path / "sample.bmp"
-        header = b"BM" + b"\x00" * 16 + struct.pack("<ii", 11, 13) + b"\x00" * 8
+        # 合法 Windows BITMAPINFOHEADER（DIB=40）
+        header = (
+            b"BM" + struct.pack("<IHHI", 54 + 40, 0, 0, 54)
+            + struct.pack("<IiiHH", 40, 11, 13, 1, 24) + b"\x00" * 40
+        )
         image_path.write_bytes(header)
 
         info = ImageProcessor().process_image(str(image_path))

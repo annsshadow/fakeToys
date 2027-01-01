@@ -35,6 +35,8 @@ mod tests_generated;
 
 #[cfg(test)]
 mod tests_manual;
+#[cfg(test)]
+mod tests_t7_file;
 pub fn file_assemble_control_router(pool: Pool) -> axum::Router {
     routes::router(pool)
 }
@@ -679,7 +681,7 @@ pub async fn update_file_entity(
     let row = if has_name && has_path && has_size {
         client
             .query_opt(
-                "UPDATE x_file SET name = NULLIF($2, ''), path = NULLIF($3, ''), size = NULLIF($4, -1), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
+                "UPDATE x_file SET name = NULLIF($2, ''), path = NULLIF($3, ''), size = NULLIF($4, -1::bigint), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
                 &[&id, &name, &path, &size],
             )
             .await
@@ -687,7 +689,7 @@ pub async fn update_file_entity(
     } else if has_name && has_path {
         client
             .query_opt(
-                "UPDATE x_file SET name = NULLIF($2, ''), path = NULLIF($3, ''), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path",
+                "UPDATE x_file SET name = NULLIF($2, ''), path = NULLIF($3, ''), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
                 &[&id, &name, &path],
             )
             .await
@@ -695,7 +697,7 @@ pub async fn update_file_entity(
     } else if has_name && has_size {
         client
             .query_opt(
-                "UPDATE x_file SET name = NULLIF($2, ''), size = NULLIF($3, -1), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
+                "UPDATE x_file SET name = NULLIF($2, ''), size = NULLIF($3, -1::bigint), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
                 &[&id, &name, &size],
             )
             .await
@@ -703,7 +705,7 @@ pub async fn update_file_entity(
     } else if has_path && has_size {
         client
             .query_opt(
-                "UPDATE x_file SET path = NULLIF($2, ''), size = NULLIF($3, -1), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
+                "UPDATE x_file SET path = NULLIF($2, ''), size = NULLIF($3, -1::bigint), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
                 &[&id, &path, &size],
             )
             .await
@@ -711,7 +713,7 @@ pub async fn update_file_entity(
     } else if has_name {
         client
             .query_opt(
-                "UPDATE x_file SET name = NULLIF($2, ''), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path",
+                "UPDATE x_file SET name = NULLIF($2, ''), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
                 &[&id, &name],
             )
             .await
@@ -719,7 +721,7 @@ pub async fn update_file_entity(
     } else if has_path {
         client
             .query_opt(
-                "UPDATE x_file SET path = NULLIF($2, ''), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path",
+                "UPDATE x_file SET path = NULLIF($2, ''), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
                 &[&id, &path],
             )
             .await
@@ -727,7 +729,7 @@ pub async fn update_file_entity(
     } else if has_size {
         client
             .query_opt(
-                "UPDATE x_file SET size = NULLIF($2, -1), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
+                "UPDATE x_file SET size = NULLIF($2, -1::bigint), update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
                 &[&id, &size],
             )
             .await
@@ -735,7 +737,7 @@ pub async fn update_file_entity(
     } else {
         client
             .query_opt(
-                "UPDATE x_file SET update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path",
+                "UPDATE x_file SET update_time = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, name, path, size",
                 &[&id],
             )
             .await
@@ -3260,33 +3262,35 @@ pub async fn recycle_empty(
     pool: Extension<Pool>,
     Extension(session): Extension<shared::session::Session>,
 ) -> Result<Json<ActionResult<Value>>, AppError> {
-    let client = shared::db::acquire(&pool).await?;
+    // #631：三次 DELETE 必须处于同一事务，后续删除失败时整体回滚。
+    let mut client = shared::db::acquire(&pool).await?;
+    let tx = client
+        .transaction()
+        .await
+        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     // t51：两域同清——文件域按 person，文档域按 creator（与回收站列表口径一致）。
-    let result = client
-        .execute(
-            "DELETE FROM FILE_FILE WHERE deleted_at IS NOT NULL AND person = $1",
-            &[&session.person_unique],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let _ = result;
-    let result = client
-        .execute(
-            "DELETE FROM x_cms_data_document WHERE deleted_at IS NOT NULL AND creator = $1",
-            &[&session.person_unique],
-        )
-        .await
-        .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let _ = result;
+    tx.execute(
+        "DELETE FROM FILE_FILE WHERE deleted_at IS NOT NULL AND person = $1",
+        &[&session.person_unique],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.execute(
+        "DELETE FROM x_cms_data_document WHERE deleted_at IS NOT NULL AND creator = $1",
+        &[&session.person_unique],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
     // t193：文件空间域（x_file）软删行同清，口径按 creator。
-    let result = client
-        .execute(
-            "DELETE FROM x_file WHERE deleted_at IS NOT NULL AND creator = $1",
-            &[&session.person_unique],
-        )
+    tx.execute(
+        "DELETE FROM x_file WHERE deleted_at IS NOT NULL AND creator = $1",
+        &[&session.person_unique],
+    )
+    .await
+    .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
+    tx.commit()
         .await
         .map_err(|e| AppError::internal_with_source(concat!(file!(), ":", line!()), e))?;
-    let _ = result;
     // W12 收敛：对齐 ActionEmpty 契约——Wo extends WrapBoolean，成功路径恒回 value=true
     // （即便回收站为空，也先 setValue(true) 再短路返回）
     Ok(Json(ActionResult::success(Value::Object(

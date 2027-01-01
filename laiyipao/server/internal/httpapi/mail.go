@@ -12,11 +12,21 @@ import (
 )
 
 func (s *Server) listMails(c fiber.Ctx) error {
-	items, err := s.Svc.ListMails(c.RequestCtx(), userIDFrom(c), 50)
+	limit, err := queryInt(c, "limit", 50)
 	if err != nil {
 		return err
 	}
-	return c.JSON(service.NormalizeNilSlices(fiber.Map{"items": items}))
+	page, err := s.Svc.ListMailsPage(c.RequestCtx(), userIDFrom(c), limit, c.Query("cursor"))
+	if err != nil {
+		return err
+	}
+	return c.JSON(service.NormalizeNilSlices(fiber.Map{
+		"items":           page.Items,
+		"next_cursor":     page.NextCursor,
+		"has_more":        page.HasMore,
+		"total":           page.Total,
+		"unclaimed_count": page.Unclaimed,
+	}))
 }
 
 func (s *Server) claimMail(c fiber.Ctx) error {

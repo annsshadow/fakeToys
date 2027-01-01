@@ -10,6 +10,7 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import uuid
 from pathlib import Path
 from typing import List, Dict, Optional, Any
@@ -17,7 +18,7 @@ from typing import List, Dict, Optional, Any
 import numpy as np
 
 from .base import VectorDB, normalize_vectors
-from ..atomic_write import atomic_write_json, path_lock
+from ..atomic_write import atomic_replace, atomic_write_json, path_lock
 from ..cache import MemoryCache
 from ..exceptions import VectorError
 from ..validation import require_count, require_within_dir
@@ -119,6 +120,15 @@ class FAISSDB(VectorDB):
         if not vectors:
             return []
 
+        if self._size and self._vectors.shape[1] != self.dimension:
+            # 跨维度 load 只供只读检查：旧矩阵宽度与当前配置不一致时，
+            # 扩容会把旧行按 NumPy 广播规则改写（1 维扩成 [1,1] 之类），
+            # 产生归一化点积 > 1 的假相似度。拒绝追加，要求按原维度重开或重建。
+            raise VectorError(
+                f"已加载索引的向量宽度 {self._vectors.shape[1]} 与当前维度 "
+                f"{self.dimension} 不一致，禁止追加；请按原维度重开或从源文本重建"
+            )
+
         self._validate_vectors(vectors)
 
         normalized = normalize_vectors(np.array(vectors, dtype=np.float32))
@@ -152,6 +162,18 @@ class FAISSDB(VectorDB):
 
         logger.info(f"添加 {len(new_ids)} 个向量，当前总数 {len(self._ids)}")
         return new_ids
+
+    def _hit_row(self, vid: str, score: float) -> Optional[Dict[str, Any]]:
+        """构造一条独立的检索结果（元数据做浅拷贝，与内部账本隔离）"""
+        try:
+            index = self._ids.index(vid)
+        except ValueError:
+            return None
+        return {
+            "id": vid,
+            "score": float(score),
+            "metadata": dict(self._metadata[index]),
+        }
 
     def search(self, query: np.ndarray, top_k: int = 5) -> List[Dict[str, Any]]:
         """检索相似向量
@@ -195,15 +217,15 @@ class FAISSDB(VectorDB):
 
         cached_results = self._query_cache.get(query_key)
         if cached_results is not None:
-            # 兜底：若有人绕过写接口直接改了 _ids，过滤掉已失效的条目；
+            # 缓存只存不可变的 (id, score) 对，返回值每次现造：调用方 pop / 改分 /
+            # 改元数据都不会污染后续相同查询。兜底过滤绕过写接口的失效 ID；
             # 一旦发生过滤就整条作废重算，避免返回「少几条」的残缺结果。
-            valid_results = [r for r in cached_results if r["id"] in self._ids]
-            if len(valid_results) == len(cached_results):
+            valid_pairs = [(vid, score) for vid, score in cached_results
+                           if vid in self._id_set]
+            if len(valid_pairs) == len(cached_results):
                 logger.debug(f"查询缓存命中: {digest}/k={k}")
-                return [
-                    {"id": r["id"], "score": r["score"], "metadata": self.get_metadata(r["id"])}
-                    for r in valid_results
-                ]
+                return [row for row in (self._hit_row(vid, score)
+                                        for vid, score in valid_pairs) if row is not None]
 
         if self._index is not None:
             distances, indices = self._index.search(normalized_query, k)
@@ -224,16 +246,17 @@ class FAISSDB(VectorDB):
             pairs = best_pairs[:k]
 
         results = []
+        cached_pairs = []
         for index, score in pairs:
             if index < 0:
                 continue
-            results.append({
-                "id": self._ids[index],
-                "score": float(score),
-                "metadata": self._metadata[index]
-            })
+            vid = self._ids[index]
+            row = self._hit_row(vid, score)
+            if row is not None:
+                results.append(row)
+                cached_pairs.append((vid, float(score)))
 
-        self._query_cache.set(query_key, results)
+        self._query_cache.set(query_key, cached_pairs)
 
         return results
 
@@ -320,17 +343,36 @@ class FAISSDB(VectorDB):
             tmp_vectors = vectors_path.with_name(
                 f".{vectors_path.name}.tmp-{uuid.uuid4().hex}"
             )
+            backup_vectors = vectors_path.with_name(
+                f".{vectors_path.name}.bak-{uuid.uuid4().hex}"
+            )
+            had_previous = vectors_path.exists()
+            payload = {
+                "ids": self._ids,
+                "metadata": self._metadata,
+                # 记录真实矩阵宽度，不给不同维度的旧矩阵贴新维度标签。
+                "dimension": (self._vectors.shape[1] if self._size
+                              else self.dimension),
+            }
             try:
                 with open(tmp_vectors, "wb") as handle:
                     np.save(handle, self._vectors)
-                os.replace(tmp_vectors, vectors_path)
+                if had_previous:
+                    shutil.copyfile(vectors_path, backup_vectors)
+                atomic_replace(tmp_vectors, vectors_path)
+                try:
+                    atomic_write_json(meta_path, payload)
+                except BaseException:
+                    # 向量已替换而元数据写失败：回滚上一代完整矩阵，
+                    # 避免重新加载时把新向量配给旧 ID/元数据。
+                    if had_previous:
+                        atomic_replace(backup_vectors, vectors_path)
+                    else:
+                        vectors_path.unlink(missing_ok=True)
+                    raise
             finally:
                 tmp_vectors.unlink(missing_ok=True)
-            atomic_write_json(meta_path, {
-                "ids": self._ids,
-                "metadata": self._metadata,
-                "dimension": self.dimension,
-            })
+                backup_vectors.unlink(missing_ok=True)
 
         logger.info(f"持久化 {len(self._ids)} 个向量到 {self.storage_dir}")
 

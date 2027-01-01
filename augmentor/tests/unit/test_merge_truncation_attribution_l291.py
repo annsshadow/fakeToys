@@ -35,7 +35,7 @@ if REPO not in sys.path:
 from augmentor.dataset_ops import DatasetOperations, MergeConfig  # noqa: E402
 
 DATASET_OPS = os.path.join(REPO, "augmentor", "dataset_ops.py")
-TRUNCATION_LINE = 229
+TRUNCATION_LINE = 232  # t22 按现量重钉（#604/#610 插行后赋值落 232 行）
 
 
 def _write(path, payload):
@@ -151,7 +151,7 @@ class TestTheRulerHasTeeth:
             "`config=None` 档就把去重数报成截断数（本文件的案面）")
 
     def test_the_cited_line_number_still_lands_on_the_assignment(self):
-        """在册活引用 `augmentor/dataset_ops.py:229` 的落点内容核对（A357 的手工替代）"""
+        """在册活引用 `augmentor/dataset_ops.py:232` 的落点内容核对（A357 的手工替代）"""
         lines = io.open(DATASET_OPS, encoding="utf-8").read().split("\n")
         assert lines[TRUNCATION_LINE - 1].lstrip().startswith(
             "truncated_by_max_items = "), repr(lines[TRUNCATION_LINE - 1][:60])

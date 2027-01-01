@@ -134,10 +134,8 @@ func TestAdminSkillEditDoesNotAffectRecompute(t *testing.T) {
 }
 
 // TestAdminSkillEditDoesNotLeakIntoConfig 与上一条互补：
-// 它断言 admin 改 DB **不会**改变 `/api/v1/config` 的输出。
-//
-// 上一条证的是「战斗路径不读 DB」，这一条证的是「客户端拿到的也不是 DB」——
-// 两端读的是同一份进程内静态表，所以**没有可漂移的缝隙**。
+// 上一条证「战斗路径不读 DB」，这一条证「客户端 /config 只同步 DB 的展示文案
+// （#773），战斗数值不随 DB 改动」（版本随展示文案变化，旧版本不再命中 304）。
 func TestAdminSkillEditDoesNotLeakIntoConfig(t *testing.T) {
 	ts := openTestService(t)
 	ctx := context.Background()
@@ -190,7 +188,10 @@ func TestAdminSkillEditDoesNotLeakIntoConfig(t *testing.T) {
 			"「已缓存旧 config 的客户端」与服务端失配。",
 			skillBefore.BaseDamage, skillAfter.BaseDamage)
 	}
-	if skillAfter.Name == "CONFIG-LEAK-PROBE" {
-		t.Error("admin 改的名字漏进了 /config —— 同上")
+	if skillAfter.Name != "CONFIG-LEAK-PROBE" {
+		t.Errorf("admin 改的技能名应同步到 /config（#773），实际 %q", skillAfter.Name)
+	}
+	if after.Version == before.Version {
+		t.Error("admin 改技能文案后 /config 版本应变化（#773）")
 	}
 }

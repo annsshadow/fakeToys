@@ -101,7 +101,12 @@ describe('R509 t79 抄送标记已读：门面 PUT read/{id}/processing + 页面
     for (let i = 0; i < 20; i++) { await Promise.resolve(); await nextTick() }
     const puts = H.calls.filter((c) => c.verb === 'put')
     expect(puts).toEqual([{ verb: 'put', path: READ_PUT, body: undefined }])
-    expect(H.invalidated).toEqual([['r29', 'approval', 'cc']])
+    // #644：标记已读后三份缓存（待阅/已办/已办计数）必须一起失效。
+    expect(H.invalidated).toEqual([
+      ['r29', 'approval', 'cc'],
+      ['r29', 'approval', 'cc-done'],
+      ['r29', 'approval', 'cc-done-count'],
+    ])
     app.unmount(); host.remove()
   })
 

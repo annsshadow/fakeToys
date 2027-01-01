@@ -3,7 +3,12 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-const targetPath = path.resolve(__dirname, '../apps/desktop/src/views/FormDesigner.vue')
+const targetPath = path.resolve(__dirname, '../frontend/apps/desktop/src/views/FormDesigner.vue')
+if (!fs.existsSync(targetPath)) {
+  console.error('目标 .vue 文件不存在：' + targetPath)
+  console.error('本脚本仅用于历史模板改造；目标文件已从当前代码树移除或改名。请先核对目标路径并更新 TARGET，再重新运行（不静默跳过）。')
+  process.exit(1)
+}
 let content = fs.readFileSync(targetPath, 'utf8')
 
 // === 1. Enhance FormField interface ===

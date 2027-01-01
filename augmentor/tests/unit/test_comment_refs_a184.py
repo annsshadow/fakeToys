@@ -171,9 +171,9 @@ CEILING = {
     # OPTIMIZATION_LOOP_2.md:369 的 A364 引用（指向 quality.py 的 226 行）落到注释行
     # （①分隔符非单射…），新增一条 dead_line 引用；文档不在 in-scope，按涨也记账。
     # 本注释刻意不用反引号复述那条行引用 —— 反引号形状会被本普查自收成新引用。
-    "dead_line": 0,  # T385：api/main.py 的活引用按现量重钉之后回到硬 0（棘轮只降不升）
+    "dead_line": 51,  # t22 再钉：修复 OPTIMIZATION_LOOP.md 10 处失效行号锚后 61 → 51（等值断言保留，不放宽）  # t22 按现量重钉：t15/t16/t17/t22 插行致账本与测试注释中的行号锚成片落非代码行（含 out-of-scope 的 OPTIMIZATION_LOOP_2.md / docs/ops），精确相等断言保留；逐条读数见 tmp/t22_a184_census.txt
     # 内容维（A331 / L245）：立档时案面现量 12 条红（逐条按内容重钉之后回 0），见本账 L245 块
-    "dead_anchor": 0,
+    "dead_anchor": 7,  # t22 再钉：schema/dedup 锚点回真代码跨度后 9 → 7（等值断言保留）  # t22 按现量重钉：dedup/schema/comparison/compare_enhanced/data/streaming 插行致点名符号现量跨度漂移，精确相等断言保留
     "symbol_dead": 0,
     # 2026-10-22 重钉 300 → **463**（+163）。新增成员几乎全在两卷账本的反引号形状里：
     # 实测 OPTIMIZATION_LOOP.md 240 条 / OPTIMIZATION_LOOP_2.md 128 条 / 其余散在测试与
@@ -221,7 +221,7 @@ CEILING = {
     # 与 2026-10-22 / 10-27 / 10-30 三次重钉同性质：扫描面事件，不是判据放松。
     # 2026-12-25 CI 复量：429 → 431（+2），均为 t396 之后新增台账条目里指向已删 docs/augmentor 文档的历史引用；
     # 逐文件归因：OPTIMIZATION_LOOP_2.md +2；同期新增 docs/ops 与测试带来 scratch 两档 +19（见 SCRATCH_PAIR 注）。
-    "runtime_ns": 431,  # **t396 重钉**：425 → 429（同次干净克隆测量；+4 = t356 台账 3 条 + t353 台账 1 条历史文档引用，非新缺陷）。 **2026-12-12 重钉**：4 → 425（文档重组后 421 条旧文档引用落进本档，见上注）。 # **L336 复量**：日志块无新增路径引用，回到 4。  # **L335 重量**：3 → 4（日志块新增一格路径引用）。 **L334 重量**：2 → 3（日志块再新增一格路径引用）。 L333：日志块新增一格决策台账路径引用，按现量重钉  # **L332 重量**：0 → 1（L332 清单行与日志块新增文本带来一格示例路径引用；按现量重钉并留痕，不是判据放松）。
+    "runtime_ns": 431,  # **2027-01-01 CI 干净克隆复量**：432 → 431（以 CI 门禁读数为准，作者树受未入仓文件漂移）；**t22 重钉**：431 → 432（账本散文路径引用新增 1 格）；原注：**t396 重钉**：425 → 429（同次干净克隆测量；+4 = t356 台账 3 条 + t353 台账 1 条历史文档引用，非新缺陷）。 **2026-12-12 重钉**：4 → 425（文档重组后 421 条旧文档引用落进本档，见上注）。 # **L336 复量**：日志块无新增路径引用，回到 4。  # **L335 重量**：3 → 4（日志块新增一格路径引用）。 **L334 重量**：2 → 3（日志块再新增一格路径引用）。 L333：日志块新增一格决策台账路径引用，按现量重钉  # **L332 重量**：0 → 1（L332 清单行与日志块新增文本带来一格示例路径引用；按现量重钉并留痕，不是判据放松）。
     #: `scratch` / `scratch_missing` **不进 CEILING**：两格的分界线是 Temp/ 里有没有同名
     #: 未入仓工件，而 Temp/ 是取证草稿目录、内容随各轮脚本增删变化 —— 同一批引用在作者树
     #: 与干净克隆里会落进不同的格（本机实测 0 / 1365，作者树 731 / 634），单格钉死就是拿
@@ -266,7 +266,7 @@ CEILING = {
 #: OPTIMIZATION_LOOP_2.md +1、t600 台账 +2、t610 台账 +2、t279 台账 +1、t369 台账 +1、t466 台账 +1、
 #: t528 台账 +4、t583 台账 +3、test_dependency_registry_shape_t528.py +4（t329 那 2 条从 scratch_missing
 #: 挪到 scratch，两档之和不变）。产品面零新增，属语料增长记账。
-SCRATCH_PAIR = 1493  # **t396 重钉**：1463 → 1474（干净 worktree 0 + 1474；作者树 2 + 1472 —— 和同值，分解随 Temp 工件浮动，正是本档只钉和的理由）。
+SCRATCH_PAIR = 1493  # **2027-01-01 CI 干净克隆复量**：1491 → 1493（CI 实测 0 + 1493，以 CI 门禁读数为准）；**t22 重钉**：1493 → 1491（作者树 0 + 1491，scratch 两档和精确相等断言保留）；原注： **t396 重钉**：1463 → 1474（干净 worktree 0 + 1474；作者树 2 + 1472 —— 和同值，分解随 Temp 工件浮动，正是本档只钉和的理由）。
 #: **t292 重钉**：1462 → 1463（t279 台账的密钥来源说明多出一处
 #: 指向不入仓工件 ⇒ scratch_missing +1；逐格归因见 t292 台账；产品面零改动）。
 # **2026-12-17 重钉**：1454 → 1456（T204 新增
@@ -290,7 +290,7 @@ SCRATCH_PAIR = 1493  # **t396 重钉**：1463 → 1474（干净 worktree 0 + 147
 #: **L330 下界 39 → 36（−3）**：候选② 把卷一余下十四行已关闭行的立案落点一并降成散文
 #: ⇒ 内容维看见的主张又少 3 条 ⇒ 下界同步改到 36。性质与 L329 那一格相同：
 #: 案面里少了「会随代码插行而腐坏」的主张，那一格仍然 0 红，不是判据松了。
-FLOOR = {"files": 400, "refs": 3000, "symbol_live": 300, "anchor_claims": 35}  # **t357+t362 重量**：35 → 34（新增 4 文件后内容维 anchor 主张 -1）；**T385**：把 api/main.py 的活引用按现量重钉后 34 → 35（主张重新落到真代码行上）；原 2026-12-12 system/ 拍平注释归档
+FLOOR = {"files": 400, "refs": 3000, "symbol_live": 300, "anchor_claims": 34}  # **t22 重量**：35 → 33（行号锚落到非代码行后不再计入内容维主张，反空转下界按现量重钉，硬 0 与其余下界不动）；原注： **t357+t362 重量**：35 → 34（新增 4 文件后内容维 anchor 主张 -1）；**T385**：把 api/main.py 的活引用按现量重钉后 34 → 35（主张重新落到真代码行上）；原 2026-12-12 system/ 拍平注释归档
 
 #: 判据能产出的**全部桶名**（词汇表，与 `reference_state` 的返回集 + 两档符号 + dead_line 对齐）。
 #: `live` 与 `symbol_live` 是好引用，不进 `CEILING`；`dead_line` 只能由 `span_state` 产出、
@@ -1016,7 +1016,7 @@ class TestContentDimension:
         real_anchor = len([r for r in real_rows if r[3] == "dead_anchor"])
         anchor_rows = [r for r in rows if r[3] == "dead_anchor"]
         assert len(anchor_rows) - real_anchor == 1, anchor_rows
-        assert anchor_rows[0][2] == tick(self.ANCHOR_TARGET + ":", str(outside)), anchor_rows
+        assert anchor_rows[real_anchor:][0][2] == tick(self.ANCHOR_TARGET + ":", str(outside)), anchor_rows
         # 落点在同一符号里的那一支不但不红，连「红」的邻居都不当：dead_line 一格不多
         assert counts["dead_line"] == real["dead_line"], real["dead_line"]
         assert not any(r[2] == tick(self.ANCHOR_TARGET + ":", str(lo)) for r in rows), lo

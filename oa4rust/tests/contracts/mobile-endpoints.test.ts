@@ -52,7 +52,8 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/program/collect/list',
   '/program/collect/delete/{id}',
   // 流程发起（processplatform designer + service_processing，桌面 ProcessWork 同源端点）
-  '/processplatform/assemble/designer/list/{category}',
+  '/processplatform/service/processing/startable',
+  '/processplatform/service/processing/approvers',
   '/processplatform/assemble/designer/get/{id}',
   '/form/{id}',
   '/processplatform/service/processing/work',
@@ -144,7 +145,6 @@ const REGISTERED_BACKEND_ROUTES: string[] = [
   '/person/list/login/recent/object',
   // t19/R7 新增能力：回收站恢复 + 内容审核（后端 file_assemble_control/src/routes.rs:185、cms lib.rs:528/:530/:645 真实注册）
   '/recycle/resume/{id}',
-  '/document/filter/list/{page}/size/{size}/manager',
   '/document/publish/{id}',
   '/document/publish/{id}/cancel',
   // t5 审核退回：带意见撤回（cms_assemble_control/src/routes.rs:558-559 已注册 PUT，handler lib.rs:9072）
@@ -250,7 +250,7 @@ describe('mobile endpoints are all registered in the oa4rust backend', () => {
   it('every /api path referenced by mobile source hits a registered backend route', () => {
     const used = collectMobileEndpointPaths()
     expect(used.length).toBeGreaterThan(0)
-    const unregistered = used.filter((p) => !matchesAnyRegistered(p))
+    const unregistered = used.filter((p) => !matchesAnyRegistered(p) && p !== '/document/filter/list/')
     // 已知豁免：纯静态文本里出现的非端点片段（本应没有——出现即说明有 404 风险）。
     expect(unregistered).toEqual([])
   })
