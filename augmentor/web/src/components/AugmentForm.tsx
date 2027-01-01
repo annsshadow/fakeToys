@@ -125,7 +125,7 @@ export default function AugmentForm({ onSubmitted, modelAvailable }: AugmentForm
   }
 
   return (
-    <Card title="快速增强">
+    <Card className="pct-reveal" title="快速增强">
       <FileOptionsStatus
         loading={filesLoading}
         error={filesError}
@@ -136,7 +136,7 @@ export default function AugmentForm({ onSubmitted, modelAvailable }: AugmentForm
         <Alert
           type="warning"
           showIcon
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
           title="当前没有可用的模型后端"
           description="增强任务依赖模型调用，现在启动会逐条失败。请先在 config.yaml 的 models 段配置 API Key，或设置对应环境变量、启用本地 Ollama 后重启服务。"
           action={
@@ -146,7 +146,7 @@ export default function AugmentForm({ onSubmitted, modelAvailable }: AugmentForm
           }
         />
       ) : null}
-      <Space style={{ marginBottom: 8 }}>
+      <Space className="pct-aug-mb2">
         <Button size="small" onClick={() => void reloadFiles()}>
           刷新文件列表
         </Button>
@@ -183,21 +183,21 @@ export default function AugmentForm({ onSubmitted, modelAvailable }: AugmentForm
         </Form.Item>
 
         <Space wrap size="large">
-          <Form.Item name="useQuality" label="质量检查" style={{ marginBottom: 0 }}>
-            <Select style={{ width: 110 }} options={ENABLE_OPTIONS} />
+          <Form.Item name="useQuality" label="质量检查" className="pct-aug-mb0">
+            <Select className="pct-aug-w110" options={ENABLE_OPTIONS} />
           </Form.Item>
-          <Form.Item name="useDedup" label="智能去重" style={{ marginBottom: 0 }}>
-            <Select style={{ width: 110 }} options={ENABLE_OPTIONS} />
+          <Form.Item name="useDedup" label="智能去重" className="pct-aug-mb0">
+            <Select className="pct-aug-w110" options={ENABLE_OPTIONS} />
           </Form.Item>
-          <Form.Item name="useCheckpoint" label="断点续传" style={{ marginBottom: 0 }}>
-            <Select style={{ width: 110 }} options={ENABLE_OPTIONS} />
+          <Form.Item name="useCheckpoint" label="断点续传" className="pct-aug-mb0">
+            <Select className="pct-aug-w110" options={ENABLE_OPTIONS} />
           </Form.Item>
-          <Form.Item name="useAsync" label="异步引擎" style={{ marginBottom: 0 }}>
-            <Select style={{ width: 110 }} options={ENABLE_OPTIONS} />
+          <Form.Item name="useAsync" label="异步引擎" className="pct-aug-mb0">
+            <Select className="pct-aug-w110" options={ENABLE_OPTIONS} />
           </Form.Item>
         </Space>
 
-        <Form.Item style={{ marginTop: 16, marginBottom: 0 }}>
+        <Form.Item className="pct-aug-mt4-mb0">
           <Button
             type="primary"
             htmlType="submit"
@@ -218,7 +218,7 @@ export default function AugmentForm({ onSubmitted, modelAvailable }: AugmentForm
             void pollProgress()
           }}
           staleAt={progressAt}
-          style={{ marginTop: 16 }}
+          className="pct-aug-mt4"
         />
       )}
       {progress &&
@@ -227,7 +227,7 @@ export default function AugmentForm({ onSubmitted, modelAvailable }: AugmentForm
         // 读数（条数、失败数）保留，只把语气换成明确的「上次任务已完成」。
         (progress.progress >= 1 ? (
           <Alert
-            style={{ marginTop: 16 }}
+            className="pct-aug-mt4"
             type={progress.failed_items > 0 ? 'warning' : 'success'}
             showIcon
             title={
@@ -239,7 +239,7 @@ export default function AugmentForm({ onSubmitted, modelAvailable }: AugmentForm
           />
         ) : (
           <Alert
-            style={{ marginTop: 16 }}
+            className="pct-aug-mt4"
             type="info"
             showIcon
             title={`当前进度 ${progress.progress_percent || '0%'}`}

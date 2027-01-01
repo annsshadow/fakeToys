@@ -4,6 +4,8 @@ import { Card, Row, Col, Empty } from 'antd'
 import ReactEChartsCore from 'echarts-for-react/lib/core'
 import echarts from '../lib/echarts'
 import type { QualityReportResponse } from '../types/api'
+import { pctChartColor } from '../theme/pctTheme'
+import { usePctMode } from '../theme/pctThemeContext'
 
 interface QualityChartProps {
   /** 质量报告数据（`ReportGenerator.to_dict()` 的输出） */
@@ -17,9 +19,10 @@ interface QualityChartProps {
  * 避免各页面重复拼装 option。
  */
 export default function QualityChart({ report }: QualityChartProps) {
+  usePctMode()
   if (!report?.charts) {
     return (
-      <Card>
+      <Card className="pct-chart-wrap pct-reveal">
         <Empty description="暂无质量报告数据" />
       </Card>
     )
@@ -45,7 +48,7 @@ export default function QualityChart({ report }: QualityChartProps) {
       {
         type: 'bar',
         data: histogramValues,
-        itemStyle: { color: '#1677ff' },
+        itemStyle: { color: pctChartColor('--pct-accent-fill') },
       },
     ],
   }
@@ -67,13 +70,13 @@ export default function QualityChart({ report }: QualityChartProps) {
   return (
     <Row gutter={16}>
       <Col span={12}>
-        <Card>
-          <ReactEChartsCore echarts={echarts} option={histogramOption} style={{ height: 320 }} />
+        <Card className="pct-chart-wrap pct-reveal pct-glow-border">
+          <ReactEChartsCore echarts={echarts} option={histogramOption} className="pct-aug-h320" />
         </Card>
       </Col>
       <Col span={12}>
-        <Card>
-          <ReactEChartsCore echarts={echarts} option={radarOption} style={{ height: 320 }} />
+        <Card className="pct-chart-wrap pct-reveal pct-glow-border">
+          <ReactEChartsCore echarts={echarts} option={radarOption} className="pct-aug-h320" />
         </Card>
       </Col>
     </Row>

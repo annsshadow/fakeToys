@@ -3,9 +3,11 @@
 
 """数据集统计模块测试"""
 
+import json
 import math
 import re
 import tracemalloc
+from types import SimpleNamespace
 
 import pytest
 from augmentor.statistics import (
@@ -274,6 +276,31 @@ class TestFieldStatisticsExtended:
         calculator = DatasetStatisticsCalculator(items)
         with pytest.raises(DatasetTextError, match="field"):
             calculator._calculate_field_statistics("field")
+
+    def test_non_text_values_report_original_index(self, tmp_path):
+        """SDK 与 CLI 都应拒绝在场的非字符串，缺列也计入原始行号。"""
+        from augmentor.cli.commands.analysis import run_stats
+        from augmentor.exceptions import DatasetTextError
+
+        source = tmp_path / "items.json"
+        args = SimpleNamespace(input=str(source), fields=["field"], output=None)
+        for value in (0, False, None, [], {}, 5, True, [1], {"a": 1}):
+            items = [{"field": "first"}, {}, {"field": value}]
+            source.write_text(json.dumps(items), encoding="utf-8")
+            message = "第 2 条的字段 'field' 不是字符串"
+            with pytest.raises(DatasetTextError, match=message):
+                calculate_statistics(items)
+            with pytest.raises(DatasetTextError, match=message):
+                get_field_summary(items, "field")
+            with pytest.raises(DatasetTextError, match=message):
+                run_stats(args, None)
+
+    def test_text_zero_is_filled_but_missing_and_empty_are_not(self):
+        items = [{"field": "0"}, {}, {"field": ""}, {"field": "text"}]
+        summary = get_field_summary(items, "field")
+        assert summary["filled_count"] == 2
+        assert summary["empty_count"] == 2
+        assert summary["fill_rate"] == 0.5
 
     def test_partial_empty_values(self):
         """部分空值的字段统计"""

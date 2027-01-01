@@ -43,15 +43,23 @@ import DataManagement from './DataManagement'
 
 afterEach(() => cleanup())
 
+const TOOLBAR_WRAP_CLASS = 'pct-aug-mb4-dflex-fwwrap-aicenter-gap8'
+
 const isWrap = (el: HTMLElement): boolean =>
-  el.style.flexWrap === 'wrap' || el.classList.contains('ant-space-wrap')
+  el.style.flexWrap === 'wrap' ||
+  el.classList.contains('ant-space-wrap') ||
+  el.classList.contains(TOOLBAR_WRAP_CLASS)
+
+const isFlexWrap = (el: HTMLElement): boolean =>
+  (el.style.display === 'flex' && el.style.flexWrap === 'wrap') ||
+  el.classList.contains(TOOLBAR_WRAP_CLASS)
 
 /** 从按钮往上先过 Space 组、再过工具栏外层；两层都必须允许换行 */
 const hasTwoWrappingLayers = (el: HTMLElement): boolean => {
   let groupWraps = false
   for (let cur: HTMLElement | null = el.parentElement; cur; cur = cur.parentElement) {
     if (isWrap(cur)) groupWraps = true
-    if (cur.style.display === 'flex' && cur.style.flexWrap === 'wrap') {
+    if (isFlexWrap(cur)) {
       return groupWraps
     }
   }

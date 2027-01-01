@@ -1,0 +1,165 @@
+/* Copyright (C) 2026 annsshadow
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * H5 共享构件皮肤层（t12）：仅消费 tokens.h5.css 的 --pct-* 语义/几何/动效令牌，
+ * 将 .pct-* H5 安全类与 laiyipao 自有构件（card/btn/tag/chip/tab/input/switch/
+ * SkinBadge/LoadErrorCard/ai-*）对齐共享形态。
+ *
+ * 红线：不引 PC FX/UI chunk，不用 backdrop-filter / color-mix / @property /
+ * mask-image / clip-path / canvas / 无限动画；色值与阴影只来自 --pct-*。
+ */
+
+/* 卡片 / 面板 / AI 洞察卡：实底、细边、统一圆角与一级阴影 */
+:root .card,
+:root .pct-card,
+:root .pct-panel,
+:root .pct-stat-card,
+:root .ai-insight-card {
+  background: var(--pct-surface);
+  border: 1rpx solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  box-shadow: var(--pct-shadow-1);
+  color: var(--pct-text-primary);
+  transition: border-color var(--pct-dur-fast) var(--pct-ease-out),
+    box-shadow var(--pct-dur-fast) var(--pct-ease-out);
+}
+
+/* 按钮与原生 button：≥44px 触控区、共享圆角与短过渡 */
+:root .btn,
+:root .pct-btn,
+:root button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1rpx solid var(--pct-border-control);
+  border-radius: var(--pct-radius-md);
+  background: var(--pct-surface-active);
+  color: var(--pct-text-primary);
+  font-family: var(--pct-font-sans);
+  transition: background-color var(--pct-dur-fast) var(--pct-ease-out),
+    border-color var(--pct-dur-fast) var(--pct-ease-out),
+    color var(--pct-dur-fast) var(--pct-ease-out);
+}
+
+:root .btn-primary,
+:root .pct-btn--soft,
+:root .ai-cta {
+  background: var(--pct-accent-fill);
+  border-color: var(--pct-accent-fill);
+  color: var(--pct-on-accent);
+}
+
+:root .btn-disabled,
+:root .pct-btn:disabled,
+:root button:disabled {
+  color: var(--pct-text-disabled);
+  background: var(--pct-surface);
+  border-color: var(--pct-border-hairline);
+}
+
+/* 标签 / 徽章 / 药丸：共享圆角与字号，业务元素色由 --*-soft 保留 */
+:root .tag,
+:root .pct-tag,
+:root .pct-pill,
+:root .pct-badge,
+:root .ai-badge {
+  border-radius: var(--pct-radius-xs);
+  border: 1rpx solid var(--pct-border-hairline);
+  font-family: var(--pct-font-sans);
+}
+
+:root .pct-pill--success { background: var(--pct-success-soft); color: var(--pct-success); }
+:root .pct-pill--danger  { background: var(--pct-danger-soft); color: var(--pct-danger); }
+:root .pct-pill--info    { background: var(--pct-info-soft); color: var(--pct-info); }
+
+/* 选项卡 / 胶囊按钮：≥44px 触控区与共享激活态 */
+:root .tab,
+:root .chip,
+:root .chip-btn,
+:root .pct-tab,
+:root .pct-menu-item {
+  min-height: 44px;
+  border-radius: var(--pct-radius-md);
+  color: var(--pct-text-secondary);
+  transition: background-color var(--pct-dur-fast) var(--pct-ease-out),
+    color var(--pct-dur-fast) var(--pct-ease-out);
+}
+
+:root .tab.active,
+:root .chip.hit,
+:root .pct-tab.is-active {
+  background: var(--pct-accent-soft);
+  color: var(--pct-accent-ink);
+  border-color: var(--pct-accent-fill);
+}
+
+/* 表单控件与原生 input/textarea/switch：实底、共享控件边框与焦点环 */
+:root input,
+:root textarea,
+:root .pct-input,
+:root .pct-field,
+:root .pct-select,
+:root .pct-textarea {
+  min-height: 44px;
+  background: var(--pct-surface-solid);
+  border: 1rpx solid var(--pct-border-control);
+  border-radius: var(--pct-radius-sm);
+  color: var(--pct-text-primary);
+  font-family: var(--pct-font-sans);
+}
+
+:root input:focus,
+:root textarea:focus,
+:root .pct-input:focus {
+  border-color: var(--pct-focus-ring);
+  outline: 2rpx solid var(--pct-focus-ring);
+}
+
+:root switch,
+:root .pct-switch {
+  border-radius: var(--pct-radius-full);
+  background: var(--pct-border-control);
+  transition: background-color var(--pct-dur-fast) var(--pct-ease-out);
+}
+
+:root switch[checked],
+:root .pct-switch.is-on {
+  background: var(--pct-accent-fill);
+}
+
+/* 空态 / 加载失败卡 / 骨架：静态实底，无 shimmer 无限动画 */
+:root .empty-block,
+:root .pct-empty,
+:root .ai-empty {
+  background: var(--pct-bg-subtle);
+  border: 1rpx solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  color: var(--pct-text-tertiary);
+}
+
+:root .skeleton-bar,
+:root .ai-skeleton-line,
+:root .pct-skeleton {
+  background: var(--pct-skeleton-base);
+  border-radius: var(--pct-radius-sm);
+}
+
+/* 进度与提示条：共享语义色，实底无玻璃 */
+:root .pct-progress,
+:root .pct-progress-bar {
+  background: var(--pct-skeleton-base);
+  border-radius: var(--pct-radius-full);
+}
+
+:root .pct-alert,
+:root .pct-toast {
+  background: var(--pct-surface);
+  border: 1rpx solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-md);
+  color: var(--pct-text-primary);
+  box-shadow: var(--pct-shadow-1);
+}
+
+:root .pct-alert--success { border-color: var(--pct-success); }
+:root .pct-alert--danger  { border-color: var(--pct-danger); }

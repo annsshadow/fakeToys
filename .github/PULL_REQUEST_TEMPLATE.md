@@ -7,7 +7,6 @@
 - [ ] `oa4rust`
 - [ ] `laiyipao`
 - [ ] `augmentor`
-- [ ] `auto-checkin`
 - [ ] `llm-lab`
 - [ ] 工程平台 / CI / 文档
 

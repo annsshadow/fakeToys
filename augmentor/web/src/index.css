@@ -5,8 +5,7 @@
 }
 
 body {
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--pct-font-sans);
 }
 
 #root {
@@ -18,7 +17,7 @@ body {
 }
 
 .ant-layout-header {
-  line-height: 64px;
+  line-height: var(--pct-topbar-h);
 }
 
 .ant-table-wrapper {
@@ -26,13 +25,13 @@ body {
 }
 
 .ant-card {
-  margin-bottom: 16px;
+  margin-bottom: var(--pct-space-4);
 }
 
 .ant-form-item {
-  margin-bottom: 16px;
+  margin-bottom: var(--pct-space-4);
 }
 
 .ant-space {
-  gap: 8px;
+  gap: var(--pct-space-2);
 }

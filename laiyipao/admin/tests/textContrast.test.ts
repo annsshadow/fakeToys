@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * 运营后台弱化文本对比度守卫（WCAG 2.1 AA 1.4.3）。
+ * 管理后台弱化文本对比度守卫（WCAG 2.1 AA 1.4.3）。
  *
  * admin 的 :root 定义了「文本四阶：主 / 常规 / 弱化 / 更弱」，其中
  * --lyp-muted 与 --lyp-dim 承载大量活动正文小字：
@@ -53,7 +53,7 @@ const backgrounds: Record<string, string> = {
   "panel-3": token("panel-3"),
 };
 
-describe("运营后台弱化文本 WCAG AA 对比度", () => {
+describe("管理后台弱化文本 WCAG AA 对比度", () => {
   it("--lyp-muted 对四种深色背景均 ≥4.5:1", () => {
     const fg = token("muted");
     for (const [name, bg] of Object.entries(backgrounds)) {
