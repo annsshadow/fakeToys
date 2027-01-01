@@ -1,0 +1,2 @@
+/* 反向别名示例（oa4rust PC）：仅声明 --pct-*，读取既有层，不改任何 o2 变量 */
+:root[data-pct-theme][data-pct-scene="oa"]{--pct-bg-base:var(--canvas);--pct-surface:var(--surface);--pct-text-primary:var(--ink);--pct-accent-fill:var(--brand);--pct-accent-ink:var(--brand);--pct-radius-md:var(--radius-card);--pct-dur-fast:var(--duration-fast);--pct-dur-2:var(--duration-normal);--pct-z-sticky:var(--z-sticky);--pct-z-modal:var(--z-modal);--pct-z-toast:var(--z-toast);--pct-z-skip:var(--z-skiplink)}

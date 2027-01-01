@@ -2,7 +2,7 @@
   "name": "laiyipao-admin",
   "version": "0.1.0",
   "private": true,
-  "description": "来一炮 · 运营后台 + 玩家玩法文档站",
+  "description": "laiyipao-admin 管理后台 + 玩家玩法文档站",
   "type": "module",
   "scripts": {
     "dev": "vite",

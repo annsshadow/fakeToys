@@ -21,7 +21,7 @@
 - `oa4rust/`：Rust 后端、Web 前端及其边界
 - `laiyipao/`：Go 服务端、管理端、Miniapp 及其边界
 - `augmentor/`：Python 服务、Web 前端及其边界
-- `llm-lab/`、`auto-checkin/`：各自独立的业务路径
+- `llm-lab/`：独立的业务路径
 - 根目录 `scripts/`、跨项目契约、共享文档与 CI 编排
 
 ## 审计步骤

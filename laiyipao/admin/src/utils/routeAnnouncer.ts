@@ -1,7 +1,7 @@
 // Copyright (C) 2026 annsshadow
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * WCAG 2.4.3 / 4.1.3：运营后台 SPA 路由导航播报与焦点迁移（R235）。
+ * WCAG 2.4.3 / 4.1.3：管理后台 SPA 路由导航播报与焦点迁移（R235）。
  *
  * afterEach 此前只同步 document.title：键盘焦点仍停在点击前的侧栏导航项，
  * 读屏器也不会播报页面已切换。这里在导航完成后

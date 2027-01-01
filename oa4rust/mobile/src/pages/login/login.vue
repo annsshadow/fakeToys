@@ -87,7 +87,7 @@ onShow(onShowGuard)
       <view class="brand">OA4Rust Mobile</view>
       <text class="brand-tagline">一站式移动协同办公，让工作更从容</text>
     </view>
-    <view class="form">
+    <view class="form pct-login-card">
       <view class="o2-form-field">
         <text class="o2-field-label">账号</text>
         <input v-model="credential" type="text" placeholder="工号 / 用户名" aria-label="账号" />
@@ -102,7 +102,7 @@ onShow(onShowGuard)
         <button class="captcha-refresh" :disabled="captchaBusy" @tap="refreshCaptcha">{{ captchaBusy ? '加载中…' : '刷新验证码' }}</button>
         <input v-model="captchaAnswer" class="captcha-input" type="text" placeholder="验证码（选填）" aria-label="验证码答案" />
       </view>
-      <text v-if="error" class="error">{{ error }}</text>
+      <text v-if="error" class="error" role="alert" aria-live="assertive">{{ error }}</text>
       <button class="submit ai-brand-fill" :disabled="submitting" @tap="submit">
         {{ submitting ? '登录中…' : '登 录' }}
       </button>
@@ -219,4 +219,51 @@ onShow(onShowGuard)
 .submit[disabled] {
   opacity: 0.6;
 }
+/* #ifdef H5 */
+/* t2 §4.2 统一 H5 登录骨架：仅 H5 编译产物生效，小程序端维持 rpx 原值 */
+.login {
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 16px 32px;
+}
+.brand-zone { margin-bottom: 24px; }
+.brand-mark, .brand-mark-svg { width: 48px; height: 48px; margin-bottom: 8px; }
+.brand { font-size: 20px; }
+.brand-tagline { margin-top: 8px; font-size: 12px; }
+.form {
+  gap: 16px;
+  padding: 24px 16px;
+  border-radius: var(--pct-radius-lg, 16px);
+  background: var(--pct-surface-solid, var(--color-surface));
+  border: 1px solid var(--pct-border-hairline, var(--color-border));
+}
+.field, .o2-field { gap: 6px; }
+.label, .o2-field-label { font-size: 12px; }
+.field input, .captcha-input {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: var(--pct-radius-sm, 8px);
+  font-size: 14px;
+}
+.error {
+  display: block;
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: var(--pct-radius-lg, 16px);
+  background: var(--color-error-glow);
+  border: 1px solid var(--color-error);
+  text-align: center;
+  font-size: 12px;
+}
+.submit {
+  margin-top: 0;
+  min-height: 44px;
+  line-height: 44px;
+  border-radius: var(--pct-radius-sm, 8px);
+  font-size: 16px;
+}
+.captcha-toggle, .captcha-refresh { min-height: 44px; line-height: 44px; }
+/* #endif */
 </style>

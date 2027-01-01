@@ -1,11 +1,17 @@
 <template>
-  <view class="page-root">
-    <view class="pad safe-bottom" :style="{ paddingTop: statusBarPad }">
-      <!-- 品牌头部（v2）：登录页是产品的第一眼 -->
-      <view class="login-hero">
-        <view class="avatar">炮</view>
-        <text class="nick">来一炮</text>
-        <text class="dim">账号登录</text>
+  <view class="page-root pct-h5-login">
+    <view class="pad safe-bottom pct-h5-login__inner" :style="{ paddingTop: statusBarPad }">
+      <!-- s1 §4.2：统一 H5 登录骨架（窄屏 480px 居中列、实底卡、48px 品牌标） -->
+      <view class="pct-h5-login__brand">
+        <view class="avatar" aria-hidden="true">炮</view>
+        <view class="pct-h5-login__brand-text">
+          <text class="nick">来一炮</text>
+          <text class="dim">账号登录</text>
+        </view>
+      </view>
+      <view class="pct-h5-login__head">
+        <text class="pct-h5-login__title">欢迎回来</text>
+        <text class="pct-h5-login__desc">使用测试账号登录：金币、关卡进度、专精与战报都记在这个账号上，换浏览器也不会丢。</text>
       </view>
 
       <!-- R5：轻量本机提示，不新增输入、不新增按钮、不打断登录提交 -->
@@ -23,12 +29,8 @@
         </view>
       </view>
 
-      <view class="card">
-        <text class="muted" style="display: block; margin-bottom: 20rpx">
-          使用测试账号登录：金币、关卡进度、专精与战报都记在这个账号上，
-          换浏览器也不会丢。
-        </text>
-        <text class="card-title" style="text-align: left">账号</text>
+      <view class="card pct-h5-login__card">
+         <text class="card-title" style="text-align: left">账号</text>
         <input
           v-model="username"
           v-aria-native="'用户名'"
@@ -101,7 +103,7 @@
           <view v-if="submitting" class="spinner" />
           {{ submitting ? '登录中…' : '登录' }}
         </view>
-        <text v-if="errMsg" :key="errMsg" id="login-err" class="muted shake" style="display: block; margin-top: 12rpx; color: var(--bad)" role="alert">
+        <text v-if="errMsg" :key="errMsg" id="login-err" class="muted shake login-error" role="alert">
           {{ errMsg }}
         </text>
         <text class="dim" style="display: block; margin-top: 12rpx">
@@ -238,45 +240,78 @@ async function submit(): Promise<void> {
   font-size: 22rpx;
 }
 
-.login-hero {
+/* s1 §4.2：统一 H5 登录骨架（品牌 48px、标题 20px、实底卡、触摸 ≥44px） */
+.pct-h5-login__brand {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 12rpx;
-  padding: 48rpx 0 36rpx;
+  gap: 24rpx;
+  margin-bottom: 48rpx;
 }
 
-.login-hero .nick {
-  font-size: 44rpx;
-  font-weight: 800;
-  letter-spacing: 4rpx;
+.pct-h5-login__brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
 }
 
 .avatar {
-  width: 128rpx;
-  height: 128rpx;
-  border-radius: 28rpx;
-  background: var(--accent-grad);
-  box-shadow: 0 10rpx 30rpx rgba(255, 107, 53, 0.35);
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: var(--pct-radius-md);
+  background: var(--pct-accent-fill);
+  color: var(--pct-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 60rpx;
+  font-size: 44rpx;
   font-weight: 800;
-  color: #fff;
 }
 
 .nick {
-  font-size: 32rpx;
+  font-size: var(--pct-fs-lg);
   font-weight: 700;
-  color: var(--text);
+  color: var(--pct-text-primary);
+}
+
+.pct-h5-login__head {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  margin-bottom: 32rpx;
+}
+
+.pct-h5-login__title {
+  font-size: var(--pct-fs-lg);
+  font-weight: 600;
+  color: var(--pct-text-primary);
+}
+
+.pct-h5-login__desc {
+  font-size: var(--pct-fs-xs);
+  color: var(--pct-text-secondary);
+  line-height: 1.5;
+}
+
+.pct-h5-login__card {
+  padding: 48rpx 32rpx;
+  border-radius: var(--pct-radius-lg);
+  background: var(--pct-surface-solid);
+}
+
+.login-error {
+  display: block;
+  margin-top: 24rpx;
+  font-size: var(--pct-fs-xs);
+  color: var(--pct-danger);
 }
 
 .inp {
   display: block;
-  height: 80rpx;
-  padding: 0 20rpx;
-  margin-bottom: 16rpx;
+  min-height: 88rpx;
+  height: auto;
+  padding: 0 24rpx;
+  margin-bottom: 32rpx;
   background: var(--panel-2);
   border: 1rpx solid var(--border);
   border-radius: 12rpx;

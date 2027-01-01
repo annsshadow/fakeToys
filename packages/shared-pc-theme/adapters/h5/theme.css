@@ -1,0 +1,3 @@
+/* H5 暗色反向别名：仅 --pct-* 语义/几何/动效，不含 PC 玻璃变量；亮色直接用生成层 */
+:root[data-pct-theme="dark"][data-pct-scene="oa"]{--pct-bg-base:var(--canvas);--pct-surface:var(--surface);--pct-text-primary:var(--ink);--pct-accent-fill:var(--brand);--pct-accent-ink:var(--brand)}
+:root[data-pct-theme="dark"][data-pct-scene="game"]{--pct-bg-base:var(--bg);--pct-surface:var(--panel);--pct-text-primary:var(--text);--pct-accent-fill:var(--accent);--pct-accent-ink:var(--accent-ink);--pct-radius-md:var(--radius);--pct-dur-fast:var(--motion-fast)}

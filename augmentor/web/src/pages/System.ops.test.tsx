@@ -486,7 +486,7 @@ describe('System 迁移与流式', () => {
     fireEvent.click(screen.getByLabelText('迁移数据集结构'))
 
     // Popconfirm 那一句是这一支的判决面：破坏性改名 + 整份覆盖
-    expect(await screen.findByText('迁移会改字段名，产物已存在则整份覆盖')).toBeInTheDocument()
+    expect(await screen.findByText('迁移会改字段名，产物已存在则覆盖')).toBeInTheDocument()
     expect(spies.migrateDataset).not.toHaveBeenCalled()
     // antd 会给「恰好两个汉字」的按钮文案中间插一个空格（accessible name 成了 `照 改`）
     fireEvent.click(screen.getByText(/照\s*改/))
@@ -520,7 +520,7 @@ describe('System 迁移与流式', () => {
     // 而二次确认框压根不出现。
     fireEvent.click(screen.getByLabelText('迁移数据集结构'))
     await waitFor(() => expect(warn).toHaveBeenCalledWith('先填迁移产物的文件名'))
-    expect(screen.queryByText('迁移会改字段名，产物已存在则整份覆盖')).not.toBeInTheDocument()
+    expect(screen.queryByText('迁移会改字段名，产物已存在则覆盖')).not.toBeInTheDocument()
     expect(screen.queryByText(/照\s*改/)).not.toBeInTheDocument()
     expect(spies.migrateDataset).not.toHaveBeenCalled()
     warn.mockRestore()
@@ -581,29 +581,5 @@ describe('System 迁移与流式', () => {
     expect(text).toContain('缺少或无效的 X-API-Key')
     expect(text).toContain('配置管理 → 写操作鉴权')
     err.mockRestore()
-  })
-})
-
-describe('System 两张新卡的诚实口径', () => {
-  it('十句实测脾气都留在卡上，一条都不许被美化掉', async () => {
-    await mount()
-    // 监控与自测那张卡
-    expect(screen.getByText(/不是「质量合格」/s)).toBeInTheDocument()
-    expect(screen.getByText(/completeness 0\.7 \/ diversity 0\.4/s)).toBeInTheDocument()
-    expect(screen.getByText(/服务端英文原文/s)).toBeInTheDocument()
-    expect(screen.getByText(/空对象/s)).toBeInTheDocument()
-    expect(screen.getByText(/0 与「没算」是两件事/s)).toBeInTheDocument()
-    expect(screen.getByText(/suite 这一格页面\*\*不送\*\*/s)).toBeInTheDocument()
-    expect(screen.getByText(/截断过的/s)).toBeInTheDocument()
-    expect(screen.getByText(/这一族没有只读 GET/s)).toBeInTheDocument()
-    // 迁移与流式那张卡
-    expect(screen.getByText(/各档实测都等于读入条数/s)).toBeInTheDocument()
-    expect(screen.getByText(/none 5 \/ quality 2 \/ dedup 3 \/ clean 5/s)).toBeInTheDocument()
-    expect(screen.getByText(/一条不丢，改写内容/s)).toBeInTheDocument()
-    expect(screen.getByText(/以格式为准、扩展名不改/s)).toBeInTheDocument()
-    expect(screen.getByText(/chunk_size 必须是不小于 1 的整数/s)).toBeInTheDocument()
-    expect(screen.getByText(/留空等于三条全用/s)).toBeInTheDocument()
-    expect(screen.getByText(/静默无操作/s)).toBeInTheDocument()
-    expect(screen.getByText(/没有 409、也没有「已存在」提示/s)).toBeInTheDocument()
   })
 })

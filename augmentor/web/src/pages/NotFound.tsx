@@ -15,22 +15,24 @@ export default function NotFound() {
   const navigate = useNavigate()
   const location = useLocation()
   return (
-    <Result
-      status="404"
-      title="页面不存在"
-      subTitle="地址可能拼错了，或者这个页面已经不在了。"
-      extra={
-        <Space>
-          <Button type="primary" onClick={() => navigate('/')}>
-            返回首页
-          </Button>
-          <Button onClick={() => navigate('/dashboard')}>打开仪表盘</Button>
-        </Space>
-      }
-    >
-      <Typography.Paragraph type="secondary" data-testid="not-found-path">
-        你访问的是：{location.pathname}
-      </Typography.Paragraph>
-    </Result>
+    <div className="pct-error-state" role="alert">
+      <Result
+        status="404"
+        title="页面不存在"
+        subTitle="地址可能拼错了，或者这个页面已经不在了。"
+        extra={
+          <Space>
+            <Button type="primary" onClick={() => navigate('/')}>
+              返回首页
+            </Button>
+            <Button onClick={() => navigate('/dashboard')}>打开仪表盘</Button>
+          </Space>
+        }
+      >
+        <Typography.Paragraph type="secondary" data-testid="not-found-path">
+          你访问的是：{location.pathname}
+        </Typography.Paragraph>
+      </Result>
+    </div>
   )
 }

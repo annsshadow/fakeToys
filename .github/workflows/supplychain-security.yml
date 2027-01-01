@@ -162,7 +162,7 @@ jobs:
         # 审计目录按**仓库里真实存在的锁文件**枚举，不再手写目录清单。
         # 手写清单与上面的 paths filter 是两套口径：filter 匹配 `**/pnpm-lock.yaml`
         # 与 `**/package-lock.json`，而清单只有 `. oa4rust augmentor/web`（npm）与
-        # `. oa4rust`（pnpm）⇒ 改 laiyipao/admin、laiyipao/miniapp、auto-checkin 的
+        # `. oa4rust`（pnpm）⇒ 改 laiyipao/admin、laiyipao/miniapp 的
         # 锁会触发这个 job，却一个目录都没被审计（绿灯但空转）。枚举来源是
         # `git ls-files`，所以新增依赖树只要锁文件入库就自动被审。
         run: |
