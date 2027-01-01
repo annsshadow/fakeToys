@@ -263,8 +263,8 @@ export default function Augmentation() {
 
   return (
     <div>
-      <Card title="数据增强配置" style={{ marginBottom: 16 }}>
-        <Space orientation="vertical" style={{ width: '100%' }}>
+      <Card title="数据增强配置" className="pct-aug-mb4 pct-reveal pct-glow-border">
+        <Space orientation="vertical" className="pct-aug-w100pct">
           <div>
             <label>输入文件：</label>
             <FileOptionsStatus
@@ -276,7 +276,7 @@ export default function Augmentation() {
             />
             <Select
               aria-label="输入文件"
-              style={{ width: 300 }}
+              className="pct-aug-w300"
               value={inputFile}
               onChange={setInputFile}
               placeholder="选择输入文件"
@@ -296,15 +296,10 @@ export default function Augmentation() {
               type="text"
               value={outputFile}
               onChange={(e) => setOutputFile(e.target.value)}
-              style={{
-                width: 300,
-                padding: '4px 8px',
-                borderRadius: 4,
-                border: '1px solid #d9d9d9',
-              }}
+              className="pct-aug-w300-p4px8px-br4-bdcontrol"
             />
           </div>
-          <div style={{ display: 'flex', gap: 24 }}>
+          <div className="pct-aug-dflex-gap24">
             <div>
               <label>质量检查：</label>
               <Switch aria-label="质量检查" checked={useQuality} onChange={setUseQuality} />
@@ -334,14 +329,14 @@ export default function Augmentation() {
         </Space>
       </Card>
 
-      <Card title="增强进度">
+      <Card className="pct-reveal" title="增强进度">
         {pollError && (
           <ResultError
             title="进度轮询失败"
             detail={pollError}
             onRetry={checkProgress}
             staleAt={progressAt}
-            style={{ marginBottom: 16 }}
+            className="pct-aug-mb4"
           />
         )}
         {progress ? (
@@ -350,7 +345,7 @@ export default function Augmentation() {
               percent={Math.round((progress.progress || 0) * 100)}
               status={running ? 'active' : 'normal'}
             />
-            <div style={{ marginTop: 16 }}>
+            <div className="pct-aug-mt4">
               <Space orientation="vertical">
                 <div>
                   任务 ID: <Tag>{progress.task_id}</Tag>
@@ -368,13 +363,13 @@ export default function Augmentation() {
             </div>
           </div>
         ) : pollError ? null : (
-          <div style={{ textAlign: 'center', color: '#999', padding: 40 }}>暂无进行中的任务</div>
+          <div className="pct-aug-tacenter-ctertiary-p40">暂无进行中的任务</div>
         )}
       </Card>
 
       <Card
         title="断点列表"
-        style={{ marginTop: 16 }}
+        className="pct-aug-mt4 pct-reveal"
         extra={
           <Button
             size="small"
@@ -408,13 +403,13 @@ export default function Augmentation() {
             ))}
           </Space>
         ) : (
-          <span style={{ color: '#999' }}>暂无断点</span>
+          <span className="pct-aug-ctertiary">暂无断点</span>
         )}
       </Card>
 
       <Card
         title="增强报告"
-        style={{ marginTop: 16 }}
+        className="pct-aug-mt4 pct-reveal"
         extra={
           <Button
             size="small"
@@ -426,11 +421,11 @@ export default function Augmentation() {
           </Button>
         }
       >
-        <Space orientation="vertical" style={{ width: '100%' }}>
+        <Space orientation="vertical" className="pct-aug-w100pct">
           <div>
             <label>任务 ID：</label>
             <Input
-              style={{ width: 320 }}
+              className="pct-aug-w320"
               value={reportTaskId}
               onChange={(e) => setReportTaskId(e.target.value)}
               placeholder="增强任务的任务 ID"
@@ -462,7 +457,7 @@ export default function Augmentation() {
                 </div>
                 <div>失败明细: {report.errors.length} 条</div>
                 {report.errors.map((item, index) => (
-                  <div key={index} style={{ color: '#a8071a' }}>
+                  <div key={index} className="pct-aug-cdanger">
                     {Object.entries(item)
                       .map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`)
                       .join(' / ')}
@@ -471,7 +466,7 @@ export default function Augmentation() {
               </Space>
             </div>
           ) : (
-            <span style={{ color: '#999' }}>暂无报告</span>
+            <span className="pct-aug-ctertiary">暂无报告</span>
           )}
         </Space>
       </Card>

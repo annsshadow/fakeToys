@@ -18,6 +18,7 @@ const locale = zhCn
 
 <template>
   <el-config-provider :locale="locale">
+    <div class="pct-grid-veil" aria-hidden="true" />
     <router-view />
   </el-config-provider>
 </template>

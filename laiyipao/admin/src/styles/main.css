@@ -25,49 +25,49 @@
 html.dark {
   color-scheme: dark;
 
-  --el-bg-color: var(--lyp-panel);
-  --el-bg-color-page: var(--lyp-bg);
-  --el-bg-color-overlay: var(--lyp-panel-2);
+  --el-bg-color: var(--pct-surface);
+  --el-bg-color-page: var(--pct-bg-base);
+  --el-bg-color-overlay: var(--pct-bg-elevated);
 
-  --el-text-color-primary: var(--lyp-text);
-  --el-text-color-regular: var(--lyp-text-2);
-  --el-text-color-secondary: var(--lyp-muted);
-  --el-text-color-placeholder: var(--lyp-dim);
-  --el-text-color-disabled: #5a636e;
+  --el-text-color-primary: var(--pct-text-primary);
+  --el-text-color-regular: var(--pct-text-secondary);
+  --el-text-color-secondary: var(--pct-text-tertiary);
+  --el-text-color-placeholder: var(--pct-text-disabled);
+  --el-text-color-disabled: var(--pct-text-disabled);
 
-  --el-border-color: var(--lyp-border);
-  --el-border-color-light: var(--lyp-border-soft);
-  --el-border-color-lighter: var(--lyp-border-soft);
-  --el-border-color-extra-light: #1e2630;
-  --el-border-color-dark: #36414d;
+  --el-border-color: var(--pct-border-strong);
+  --el-border-color-light: var(--pct-border-control);
+  --el-border-color-lighter: var(--pct-border-hairline);
+  --el-border-color-extra-light: var(--pct-border-hairline);
+  --el-border-color-dark: var(--pct-border-strong);
 
-  --el-fill-color: #1c242e;
-  --el-fill-color-light: #1a222c;
-  --el-fill-color-lighter: #171e26;
-  --el-fill-color-extra-light: #151c24;
-  --el-fill-color-blank: var(--lyp-panel);
-  --el-fill-color-dark: #232d39;
+  --el-fill-color: var(--pct-surface-hover);
+  --el-fill-color-light: var(--pct-surface);
+  --el-fill-color-lighter: var(--pct-bg-subtle);
+  --el-fill-color-extra-light: var(--pct-bg-base);
+  --el-fill-color-blank: var(--pct-surface-solid);
+  --el-fill-color-dark: var(--pct-surface-active);
 
-  --el-mask-color: rgba(5, 8, 12, 0.75);
-  --el-mask-color-extra-light: rgba(5, 8, 12, 0.4);
+  --el-mask-color: var(--pct-scrim);
+  --el-mask-color-extra-light: var(--pct-glass-bg);
 
-  --el-color-primary: var(--lyp-accent);
-  --el-color-primary-light-3: #ff8b60;
-  --el-color-primary-light-5: #ffa07d;
-  --el-color-primary-light-7: #ffb99c;
-  --el-color-primary-light-8: #ffc9b1;
-  --el-color-primary-light-9: #2a1c15;
-  --el-color-primary-dark-2: #e05724;
+  --el-color-primary: var(--pct-accent-fill);
+  --el-color-primary-light-3: var(--pct-accent-hover);
+  --el-color-primary-light-5: var(--pct-accent-hover);
+  --el-color-primary-light-7: var(--pct-accent-soft);
+  --el-color-primary-light-8: var(--pct-accent-soft);
+  --el-color-primary-light-9: var(--pct-accent-soft);
+  --el-color-primary-dark-2: var(--pct-accent-ink);
 
-  --el-color-success: var(--lyp-success);
-  --el-color-warning: var(--lyp-warning);
-  --el-color-danger: var(--lyp-danger);
-  --el-color-error: var(--lyp-danger);
-  --el-color-info: var(--lyp-muted);
+  --el-color-success: var(--pct-success-fill);
+  --el-color-warning: var(--pct-warning-fill);
+  --el-color-danger: var(--pct-danger-fill);
+  --el-color-error: var(--pct-danger-fill);
+  --el-color-info: var(--pct-info-fill);
 
-  --el-box-shadow: var(--lyp-shadow);
-  --el-box-shadow-light: 0 2px 10px rgba(0, 0, 0, 0.24);
-  --el-border-radius-base: var(--lyp-radius-sm);
+  --el-box-shadow: var(--pct-shadow-2);
+  --el-box-shadow-light: var(--pct-shadow-1);
+  --el-border-radius-base: var(--pct-radius-sm);
 }
 
 * {

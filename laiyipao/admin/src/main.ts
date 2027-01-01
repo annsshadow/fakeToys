@@ -14,7 +14,21 @@ import { installSkipLink } from './utils/skipLink'
 // 为什么需要它：后台页面一直是深色（`--lyp-bg: #0d1117`），但 Element Plus
 // 默认是浅色主题 —— 卡片/表格/输入框全是纯白，和深色底拼在一起割裂感很强。
 import 'element-plus/theme-chalk/dark/css-vars.css'
+// 统一 GLASS 公共层（加载顺序见 docs/design/unified-component-skin-spec.md §4）
+import '../../../packages/shared-pc-theme/tokens/tokens.css'
+import '../../../packages/shared-pc-theme/effects/pc-glass.css'
+import '../../../packages/shared-pc-theme/effects/effects.css'
+import '../../../packages/shared-pc-theme/components/pct.css'
 import './styles/main.css'
+import '../../../packages/shared-pc-theme/adapters/laiyipao/theme.css'
+import './styles/pct-light.css'
+import './styles/pct-layout.css'
+// 最早处同步应用根属性（读同源 localStorage["pct-theme"]），避免首帧闪烁
+import { bindPctRouterPush } from './theme/pctTheme'
+import { loadPctFx } from '../../../packages/shared-pc-theme/fx/loader.js'
+
+// 满档招牌特效异步层：仅空闲追加 <link data-pct-fx>，不新增档位/降级 UI
+loadPctFx()
 
 // ⚠️ 这里**不再** `app.use(ElementPlus)`。
 //
@@ -32,6 +46,7 @@ import './styles/main.css'
 const app = createApp(App)
 app.use(createPinia())
 app.use(router)
+bindPctRouterPush((path) => void router.push(path))
 // WCAG 2.4.1：跳转链接装在 #app 之外，路由切换不会移除；须早于 mount。
 installSkipLink()
 app.mount('#app')

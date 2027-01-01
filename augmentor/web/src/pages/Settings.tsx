@@ -288,7 +288,7 @@ export default function Settings() {
         <Alert
           type="error"
           showIcon
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
           title="配置加载失败：下面的表单暂时停用，避免改动落空"
           description={configError}
           action={
@@ -298,13 +298,13 @@ export default function Settings() {
           }
         />
       )}
-      <Card title="模型配置" style={{ marginBottom: 16 }}>
+      <Card title="模型配置" className="pct-aug-mb4 pct-reveal pct-glow-border">
         <Form layout="vertical">
           <Form.Item label="默认模型">
             <Select
               value={defaultModel}
               onChange={setDefaultModel}
-              style={{ width: 300 }}
+              className="pct-aug-w300"
               disabled={!config}
             >
               {models.map((model) => (
@@ -320,7 +320,7 @@ export default function Settings() {
         </Form>
       </Card>
 
-      <Card title="增强配置" style={{ marginBottom: 16 }}>
+      <Card title="增强配置" className="pct-aug-mb4 pct-reveal">
         <Form layout="vertical">
           <Space size="large">
             <Form.Item label="每条种子生成的变体数量">
@@ -361,7 +361,7 @@ export default function Settings() {
         </Form>
       </Card>
 
-      <Card title="质量检查" style={{ marginBottom: 16 }}>
+      <Card title="质量检查" className="pct-aug-mb4 pct-reveal">
         <Form layout="vertical">
           <Space size="large">
             <Form.Item label="启用质量检查">
@@ -392,7 +392,7 @@ export default function Settings() {
         </Form>
       </Card>
 
-      <Card title="智能去重" style={{ marginBottom: 16 }}>
+      <Card title="智能去重" className="pct-aug-mb4 pct-reveal">
         <Form layout="vertical">
           <Space size="large">
             <Form.Item label="启用去重">
@@ -423,23 +423,21 @@ export default function Settings() {
         </Form>
       </Card>
 
-      <Card title="其余节的生效值（本页只读）" style={{ marginBottom: 16 }}>
+      <Card title="其余节的生效值（本页只读）" className="pct-aug-mb4 pct-reveal">
         <Alert
           type="info"
           showIcon
-          style={{ marginBottom: 12 }}
+          className="pct-aug-mb3"
           title="这些键本页只能看、不能改"
           description={
             'export / vector / rag / multimodal 四节在 POST /api/config 的写入清单里，但本页没给它们做输入控件；保存只回送 GET 原值，改动请编辑 config.yaml 并重启。versioning / visualization 两节根本不在写入清单里，发送会落进 ignored_keys。后端往响应里加一节会自动出现在这里。'
           }
         />
         {readonlySections.length === 0 ? (
-          <div style={{ fontSize: 12, opacity: 0.75 }}>
-            还没取到配置（加载失败时这张卡是空的）。
-          </div>
+          <div className="pct-aug-fsxs-op075">还没取到配置（加载失败时这张卡是空的）。</div>
         ) : (
           readonlySections.map(([section, values]) => (
-            <div key={section} style={{ marginBottom: 8 }}>
+            <div key={section} className="pct-aug-mb2">
               <Tag>{section}</Tag>
               {Object.entries(values).map(([key, value]) => (
                 <Tag key={key} color="blue">
@@ -451,7 +449,7 @@ export default function Settings() {
         )}
       </Card>
 
-      <Card title="按数据推荐配置" style={{ marginBottom: 16 }}>
+      <Card title="按数据推荐配置" className="pct-aug-mb4 pct-reveal">
         <FileOptionsStatus
           loading={filesLoading}
           error={filesError}
@@ -459,9 +457,9 @@ export default function Settings() {
           onReload={reloadFiles}
           emptyText="还没有数据集：先到「数据管理」上传，再回来按数据推荐配置"
         />
-        <Space wrap style={{ marginBottom: 12 }}>
+        <Space wrap className="pct-aug-mb3">
           <Select
-            style={{ width: 300 }}
+            className="pct-aug-w300"
             value={recommendFile}
             onChange={setRecommendFile}
             placeholder="选择用来观测的数据集"
@@ -476,22 +474,22 @@ export default function Settings() {
           <>
             <Row gutter={16}>
               <Col span={8}>
-                <Card>
+                <Card className="pct-reveal">
                   <Statistic title="质量阈值" value={recommendation.quality_threshold} />
                 </Card>
               </Col>
               <Col span={8}>
-                <Card>
+                <Card className="pct-reveal">
                   <Statistic title="去重阈值" value={recommendation.dedup_threshold} />
                 </Card>
               </Col>
               <Col span={8}>
-                <Card>
+                <Card className="pct-reveal">
                   <Statistic title="建议抽样条数" value={recommendation.recommended_sample_size} />
                 </Card>
               </Col>
             </Row>
-            <Space wrap style={{ marginTop: 12 }}>
+            <Space wrap className="pct-aug-mt3">
               {/* `source_stats` 是观测值原样带回，实测 `quality_pass_rate` 可以为 null
                   （那份夹具没有可判质量的字段）。null 要显式写成「无观测」，
                   留空或写成 0 都会把「没测出来」报成「测出来是零」。 */}
@@ -522,11 +520,11 @@ export default function Settings() {
         )}
       </Card>
 
-      <Card title="配置文件校验" style={{ marginBottom: 16 }}>
-        <Space wrap style={{ marginBottom: 12 }}>
+      <Card title="配置文件校验" className="pct-aug-mb4 pct-reveal">
+        <Space wrap className="pct-aug-mb3">
           <Input
             aria-label="配置文件路径"
-            style={{ width: 420 }}
+            className="pct-aug-w420"
             placeholder="留空 = 校验服务自己正在用的那份（AUGMENTOR_CONFIG_PATH）"
             value={cfgPath}
             onChange={(e) => setCfgPath(e.target.value)}
@@ -553,13 +551,15 @@ export default function Settings() {
                   : undefined
               }
             />
-            <Row gutter={16} style={{ marginTop: 12 }}>
+            <Row gutter={16} className="pct-aug-mt3">
               <Col span={8}>
                 <Statistic
                   title="错误"
                   value={cfgResult.summary.errors ?? cfgResult.errors.length}
                   styles={{
-                    content: { color: cfgResult.errors.length > 0 ? '#cf1322' : undefined },
+                    content: {
+                      color: cfgResult.errors.length > 0 ? 'var(--pct-danger)' : undefined,
+                    },
                   }}
                 />
               </Col>
@@ -568,7 +568,9 @@ export default function Settings() {
                   title="警告"
                   value={cfgResult.summary.warnings ?? cfgResult.warnings.length}
                   styles={{
-                    content: { color: cfgResult.warnings.length > 0 ? '#d46b08' : undefined },
+                    content: {
+                      color: cfgResult.warnings.length > 0 ? 'var(--pct-warning)' : undefined,
+                    },
                   }}
                 />
               </Col>
@@ -577,7 +579,7 @@ export default function Settings() {
               </Col>
             </Row>
             {[...cfgResult.errors, ...cfgResult.warnings, ...cfgResult.info].length > 0 && (
-              <ul style={{ marginTop: 12, paddingLeft: 18 }}>
+              <ul className="pct-aug-mt3-pl18">
                 {[...cfgResult.errors, ...cfgResult.warnings, ...cfgResult.info].map(
                   (issue, index) => (
                     <li key={`${issue.path}:${index}`}>
@@ -599,24 +601,24 @@ export default function Settings() {
             description="这一步只读配置、不写配置；它校验的是服务端磁盘上那份文件，与本页表单里未保存的改动无关。"
           />
         )}
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           路径留空时校验的是服务自己正在用的那份（AUGMENTOR_CONFIG_PATH，缺省 config.yaml）；
           那份不存在时同样回 200，判决是「不合法」加一句「文件不存在: …」，不是 404。
           显式填路径时走数据白名单：白名单外 403、不存在 404、空串 400「文件路径 不能为空」
           （三档实测）——所以本层把空串丢成「不送这一格」，走服务自己那份。判决通道与本页其余动作不同：校验不通过也回
           200，红绿只看 body 里的 is_valid。
         </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt1-fsxs-op075">
           每条问题带一个行号格，但实测**恒为空**（合法、非法、YAML 解析错三档都是 null），
           所以这里不按行号排序、也不提供「跳到出错行」。YAML 本身解析不了时，那一格的路径 显示为
           yaml。
         </div>
       </Card>
 
-      <Card title="写操作鉴权" style={{ marginBottom: 16 }}>
+      <Card title="写操作鉴权" className="pct-aug-mb4 pct-reveal">
         <Form layout="vertical">
           <Form.Item label="API Key">
-            <Space.Compact style={{ width: 520 }}>
+            <Space.Compact className="pct-aug-w520">
               <Input.Password
                 aria-label="写操作鉴权 API Key"
                 value={apiKeyInput}
@@ -633,28 +635,28 @@ export default function Settings() {
         <Tag color={apiKeyStored ? 'green' : 'default'}>
           {apiKeyStored ? '这台浏览器已存了一份' : '这台浏览器没有存 key'}
         </Tag>
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt2-fsxs-op075">
           什么时候要填：只有服务端设了环境变量 <code>AUGMENTOR_API_KEY</code> 才校验。没设时
           留空即可，填了也不会被拒——服务端那一格看见环境变量为空就直接放过。
         </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt1-fsxs-op075">
           契约面 83 条操作里有 32 条挂着这道门禁，其中 32 条是页面上已
           接线的动作（配置、上传导出、增强、版本、数据集与备份读写、血缘登记/建边/注销/删边、翻译、可视化落盘与报告）。
           key 不对或没填一律回 401，错误提示会指回这张卡。
         </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt1-fsxs-op075">
           唯一一只挂着门禁的**读**操作是「读增强报告」：回落盘路径与失败预览，任务 id
           可由文件名推出， 不挂门禁会泄漏；开了鉴权后读它也要带
           key，通道对所有请求生效，配了照样读得到。
         </div>
-        <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
+        <div className="pct-aug-mt1-fsxs-op075">
           存哪儿：当前标签页的<strong>内存</strong>，不再明文写入 localStorage。刷新、换浏览器、
           换机器都要重填；它不是保密措施，也不替代 HTTPS。它更不是登录——
           服务端只做一次定长比较，没有用户身份、没有过期、没有权限分级。
         </div>
       </Card>
 
-      <Card title="配置说明">
+      <Card className="pct-reveal" title="配置说明">
         <p>
           配置文件位于: <code>config.yaml</code>
         </p>
@@ -676,7 +678,7 @@ export default function Settings() {
         </ul>
       </Card>
 
-      <Card title="上次保存的回执" style={{ marginBottom: 16 }}>
+      <Card title="上次保存的回执" className="pct-aug-mb4 pct-reveal">
         {saveResult ? (
           <>
             <Alert
@@ -687,7 +689,7 @@ export default function Settings() {
                 'success 两边都是 true（它只表示「请求被正常处理」），落没落盘要看这句的主干与下面的 ignored_keys。'
               }
             />
-            <div style={{ marginTop: 8 }}>
+            <div className="pct-aug-mt2">
               <Tag color={(saveResult.ignored_keys ?? []).length === 0 ? 'green' : 'orange'}>
                 ignored_keys: {(saveResult.ignored_keys ?? []).length} 个
               </Tag>
@@ -697,7 +699,7 @@ export default function Settings() {
                 </Tag>
               ))}
             </div>
-            <div style={{ marginTop: 4, fontSize: 12, opacity: 0.75 }}>
+            <div className="pct-aug-mt1-fsxs-op075">
               形状两种：<code>section.key</code> 是节内未知子键（被 <code>hasattr</code>{' '}
               丢回去的那些），
               <code>section</code> 是整节不在写入清单里或节名拼错——按有没有那个点就能分开看。
@@ -713,7 +715,7 @@ export default function Settings() {
         )}
       </Card>
 
-      <div style={{ marginTop: 16, textAlign: 'right' }}>
+      <div className="pct-aug-mt4-taright">
         <Button
           type="primary"
           icon={<SaveOutlined />}
