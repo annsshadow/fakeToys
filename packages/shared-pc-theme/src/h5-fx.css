@@ -1,0 +1,20 @@
+/* Shared GLASS — H5 轻量满档氛围层（仅 .pct-* / --pct-*，无 PC 专属玻璃/高级 CSS）
+   层叠约定（t1）：氛围层压到 uni-app 的 H5 结构之下，业务内容不受遮挡；
+   基底背景由 uni-app 自身的 page/body 规则提供，公共层不再越界写 body{background}。 */
+:root[data-pct-theme]{--pct-h5-aurora-boost:1.35}
+:root[data-pct-theme="light"]{--pct-h5-aurora-boost:.75}
+.pct-atmos{position:fixed;inset:0;z-index:-2;width:100%;height:100%;pointer-events:none;opacity:calc(var(--pct-h5-aurora-boost) / 1.35)}
+.pct-h5-aurora{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;opacity:calc(var(--pct-h5-aurora-boost) / 1.35);background:radial-gradient(ellipse 80% 55% at 18% 22%,var(--pct-accent-soft),transparent 72%),radial-gradient(ellipse 70% 50% at 82% 78%,var(--pct-accent-glow),transparent 70%)}
+.pct-h5-aurora::after{content:"";position:absolute;inset:0;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.pct-grad-text{background-image:linear-gradient(100deg,var(--pct-accent-ink),var(--pct-accent-2-ink) 30%,var(--pct-text-primary) 50%,var(--pct-accent-ink) 75%,var(--pct-accent-2-ink));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.pct-h5-float{animation:pct-h5-float 6s var(--pct-ease-in-out) infinite}
+.pct-reveal{opacity:1;transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .pct-reveal.pct-armed{opacity:0;transform:translate3d(0,10px,0);transition:opacity var(--pct-dur-4) var(--pct-ease-out),transform var(--pct-dur-4) var(--pct-ease-out)}
+  .pct-reveal.pct-armed.is-visible{opacity:1;transform:none}
+}
+@keyframes pct-h5-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-6px,0)}}
+@media (prefers-reduced-motion:reduce){
+  .pct-h5-aurora,.pct-grad-text,.pct-h5-float,.pct-reveal.pct-armed{animation:none!important;transition-duration:1ms!important;opacity:1!important;transform:none!important}
+}
+:root[data-pct-paused="true"] .pct-h5-aurora,:root[data-pct-paused="true"] .pct-h5-float{animation-play-state:paused!important}

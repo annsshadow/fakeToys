@@ -78,14 +78,14 @@ export default function Dashboard() {
           detail={serviceStatus.error}
           staleAt={serviceStatus.lastOkAt}
           onRetry={serviceStatus.run}
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
         />
       ) : null}
       {modelAvailable === false ? (
         <Alert
           type="warning"
           showIcon
-          style={{ marginBottom: 16 }}
+          className="pct-aug-mb4"
           title={`模型后端不可用：默认模型 ${modelDefault} 当前无法调用`}
           description={modelUnavailableHint(modelState)}
           action={
@@ -95,9 +95,12 @@ export default function Dashboard() {
           }
         />
       ) : null}
-      <Row gutter={16} style={{ marginBottom: 16 }}>
+      <Row gutter={16} className="pct-aug-mb4">
         <Col span={6}>
-          <Card loading={health.loading && !health.data}>
+          <Card
+            loading={health.loading && !health.data}
+            className="pct-spotlight pct-reveal pct-glow-border"
+          >
             {health.data ? (
               <>
                 <Statistic
@@ -105,18 +108,19 @@ export default function Dashboard() {
                   value={health.data.status === 'ok' ? '正常' : '异常'}
                   styles={{
                     content: {
-                      color: health.data.status === 'ok' ? '#3f8600' : '#cf1322',
+                      color:
+                        health.data.status === 'ok' ? 'var(--pct-success)' : 'var(--pct-danger)',
                     },
                   }}
                 />
-                <div style={{ color: '#888', fontSize: 12 }}>版本 {health.data.version || '-'}</div>
+                <div className="pct-aug-ctertiary-fsxs">版本 {health.data.version || '-'}</div>
                 {health.error ? (
                   <ResultError
                     title="服务健康检查失败"
                     detail={health.error}
                     staleAt={health.lastOkAt}
                     onRetry={health.run}
-                    style={{ marginTop: 8 }}
+                    className="pct-aug-mt2"
                   />
                 ) : null}
               </>
@@ -126,11 +130,14 @@ export default function Dashboard() {
           </Card>
         </Col>
         <Col span={6}>
-          <Card loading={config.loading && !config.data}>
+          <Card
+            loading={config.loading && !config.data}
+            className="pct-spotlight pct-reveal pct-glow-border"
+          >
             {config.data ? (
               <>
                 <Statistic title="默认模型" value={config.data.default_model || '-'} />
-                <div style={{ color: '#888', fontSize: 12 }}>
+                <div className="pct-aug-ctertiary-fsxs">
                   质量阈值 {config.data.quality?.threshold ?? '-'}
                 </div>
                 {config.error ? (
@@ -139,7 +146,7 @@ export default function Dashboard() {
                     detail={config.error}
                     staleAt={config.lastOkAt}
                     onRetry={config.run}
-                    style={{ marginTop: 8 }}
+                    className="pct-aug-mt2"
                   />
                 ) : null}
               </>
@@ -149,11 +156,14 @@ export default function Dashboard() {
           </Card>
         </Col>
         <Col span={6}>
-          <Card loading={models.loading && !models.data}>
+          <Card
+            loading={models.loading && !models.data}
+            className="pct-spotlight pct-reveal pct-glow-border"
+          >
             {models.data ? (
               <>
                 <Statistic title="已配置模型数" value={modelNames.length} />
-                <div style={{ color: '#888', fontSize: 12 }}>
+                <div className="pct-aug-ctertiary-fsxs">
                   去重阈值 {config.data?.dedup?.threshold ?? '-'}
                 </div>
                 {models.error ? (
@@ -162,7 +172,7 @@ export default function Dashboard() {
                     detail={models.error}
                     staleAt={models.lastOkAt}
                     onRetry={models.run}
-                    style={{ marginTop: 8 }}
+                    className="pct-aug-mt2"
                   />
                 ) : null}
               </>
@@ -172,11 +182,14 @@ export default function Dashboard() {
           </Card>
         </Col>
         <Col span={6}>
-          <Card loading={versions.loading && !versions.data}>
+          <Card
+            loading={versions.loading && !versions.data}
+            className="pct-spotlight pct-reveal pct-glow-border"
+          >
             {versionList ? (
               <>
                 <Statistic title="版本快照数" value={versionList.length} />
-                <div style={{ color: '#888', fontSize: 12 }}>
+                <div className="pct-aug-ctertiary-fsxs">
                   并发线程 {config.data?.augmentation?.num_threads ?? '-'}
                 </div>
                 {versions.error ? (
@@ -185,7 +198,7 @@ export default function Dashboard() {
                     detail={versions.error}
                     staleAt={versions.lastOkAt}
                     onRetry={versions.run}
-                    style={{ marginTop: 8 }}
+                    className="pct-aug-mt2"
                   />
                 ) : null}
               </>
@@ -205,7 +218,7 @@ export default function Dashboard() {
           <AugmentForm modelAvailable={modelAvailable} />
           <Card
             title="已配置模型"
-            style={{ marginTop: 16 }}
+            className="pct-aug-mt4 pct-reveal"
             loading={models.loading && !models.data}
             extra={
               <Button size="small" aria-label="刷新模型列表" onClick={() => void models.run()}>
@@ -222,7 +235,7 @@ export default function Dashboard() {
                     detail={models.error}
                     staleAt={models.lastOkAt}
                     onRetry={models.run}
-                    style={{ marginBottom: 12 }}
+                    className="pct-aug-mb3"
                   />
                 ) : null}
                 {modelNames.length ? (
@@ -234,7 +247,7 @@ export default function Dashboard() {
                     ))}
                   </Space>
                 ) : (
-                  <span style={{ color: '#888' }}>暂无已配置模型</span>
+                  <span className="pct-aug-ctertiary">暂无已配置模型</span>
                 )}
               </>
             ) : models.error ? (
@@ -251,7 +264,7 @@ export default function Dashboard() {
                   detail={versions.error}
                   staleAt={versions.lastOkAt}
                   onRetry={versions.run}
-                  style={{ marginBottom: 12 }}
+                  className="pct-aug-mb3"
                 />
               ) : null}
               <VersionTimeline
@@ -263,7 +276,7 @@ export default function Dashboard() {
               />
             </>
           ) : (
-            <Card title="版本历史" loading={versions.loading}>
+            <Card className="pct-reveal" title="版本历史" loading={versions.loading}>
               {versions.error ? (
                 <ResultError
                   title="加载版本列表失败"

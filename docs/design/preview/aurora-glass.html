@@ -1,0 +1,2688 @@
+<!doctype html>
+<html lang="zh-CN" data-pct-theme="dark" data-pct-scene="oa" data-pct-mode="dark" data-pct-motion="3" data-pct-material="aurora" data-pct-zone="oa" data-pct-tier="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ff6b3d'/%3E%3Cstop offset='.5' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M32 12l5.2 13.6L51 31l-13.8 5.4L32 50l-5.2-13.6L13 31l13.8-5.4z' fill='%23fff'/%3E%3C/svg%3E">
+<title>极光流体 × 静谧玻璃 · 2026 统一 PC 主题交互示例</title>
+<style data-source="tokens.css">
+/* ==========================================================================
+   Aurora Fluidity × Quiet Glass — 公共语义令牌（t4 本地示例实现）
+   对照 docs/design/shared-pc-theme-spec.md §3、§4、附录 A
+   命名空间：--pct-* / .pct-* / @keyframes pct-* / data-pct-*
+   ========================================================================== */
+
+:root[data-pct-theme="dark"] {
+  color-scheme: dark;
+  --pct-bg-base: #0A0D14;
+  --pct-bg-subtle: #0F131C;
+  --pct-bg-elevated: #151A25;
+  --pct-surface: #161B27;
+  --pct-surface-hover: #1C2333;
+  --pct-surface-active: #222B3D;
+  --pct-surface-solid: #161B27;
+  --pct-text-primary: #F3F6FB;
+  --pct-text-secondary: #B6C1D4;
+  --pct-text-tertiary: #8A97AD;
+  --pct-text-disabled: #5B6679;
+  --pct-border-hairline: rgba(255, 255, 255, .08);
+  --pct-border-strong: rgba(255, 255, 255, .14);
+  --pct-border-control: #64748B;
+  --pct-scrim: rgba(4, 6, 10, .72);
+  --pct-focus-ring: #8AB4FF;
+  --pct-success: #34D399;
+  --pct-warning: #FBBF24;
+  --pct-danger: #F87171;
+  --pct-info: #60A5FA;
+  --pct-success-fill: #15803D;
+  --pct-warning-fill: #FBBF24;
+  --pct-danger-fill: #DC2626;
+  --pct-info-fill: #1D4ED8;
+  --pct-success-soft: rgba(52, 211, 153, .14);
+  --pct-warning-soft: rgba(251, 191, 36, .14);
+  --pct-danger-soft: rgba(248, 113, 113, .14);
+  --pct-info-soft: rgba(96, 165, 250, .14);
+  --pct-on-success: #FFFFFF;
+  --pct-on-warning: #1A1203;
+  --pct-on-danger: #FFFFFF;
+  --pct-on-info: #FFFFFF;
+  --pct-spectrum-cyan: #22D3EE;
+  --pct-spectrum-blue: #4F7CFF;
+  --pct-spectrum-violet: #8B5CF6;
+  --pct-spectrum-pink: #F472B6;
+  --pct-spectrum-amber: #FBBF24;
+  --pct-glass-bg: rgba(18, 24, 36, .68);
+  --pct-glass-bg-strong: rgba(14, 19, 30, .86);
+  --pct-glass-border: rgba(255, 255, 255, .10);
+  --pct-glass-highlight: rgba(255, 255, 255, .14);
+  --pct-glass-blur: blur(18px) saturate(160%);
+  --pct-glass-shadow: 0 24px 64px -16px rgba(0, 0, 0, .70), inset 0 1px 0 rgba(255, 255, 255, .10);
+  --pct-glass-solid-fallback: #161B27;
+  --pct-skeleton-base: #1C2333;
+  --pct-shimmer-shine: rgba(148, 163, 184, .16);
+  --pct-shadow-1: inset 0 1px 0 rgba(255, 255, 255, .04), 0 1px 2px rgba(0, 0, 0, .40);
+  --pct-shadow-2: 0 12px 32px -12px rgba(0, 0, 0, .60);
+  --pct-shadow-3: 0 24px 64px -16px rgba(0, 0, 0, .70);
+  --pct-chart-1: #5B8CFF;
+  --pct-chart-2: #22D3EE;
+  --pct-chart-3: #8B5CF6;
+  --pct-chart-4: #F472B6;
+  --pct-chart-5: #FBBF24;
+  --pct-chart-6: #34D399;
+  --pct-element-fire: #FF6B35;
+  --pct-element-ice: #58A6FF;
+  --pct-element-lightning: #FFD33D;
+  --pct-element-corrosion: #7EE787;
+  --pct-element-kinetic: #C9A7FF;
+  --pct-rarity-common: #B6C1D4;
+  --pct-rarity-rare: #58A6FF;
+  --pct-rarity-epic: #C9A7FF;
+  --pct-rarity-legendary: #FFD33D;
+}
+
+:root[data-pct-theme="light"] {
+  color-scheme: light;
+  --pct-bg-base: #F5F4F1;
+  --pct-bg-subtle: #EEECE7;
+  --pct-bg-elevated: #FFFFFF;
+  --pct-surface: #FFFFFF;
+  --pct-surface-hover: #F7F6F3;
+  --pct-surface-active: #EFEDE8;
+  --pct-surface-solid: #FFFFFF;
+  --pct-text-primary: #16181D;
+  --pct-text-secondary: #4B5160;
+  --pct-text-tertiary: #636A78;
+  --pct-text-disabled: #A3A9B5;
+  --pct-border-hairline: rgba(22, 24, 29, .08);
+  --pct-border-strong: rgba(22, 24, 29, .16);
+  --pct-border-control: #7C8491;
+  --pct-scrim: rgba(22, 24, 29, .42);
+  --pct-focus-ring: #2F5FE8;
+  --pct-success: #15803D;
+  --pct-warning: #B45309;
+  --pct-danger: #DC2626;
+  --pct-info: #1D4ED8;
+  --pct-success-fill: #15803D;
+  --pct-warning-fill: #B45309;
+  --pct-danger-fill: #DC2626;
+  --pct-info-fill: #1D4ED8;
+  --pct-success-soft: rgba(21, 128, 61, .10);
+  --pct-warning-soft: rgba(180, 83, 9, .10);
+  --pct-danger-soft: rgba(220, 38, 38, .10);
+  --pct-info-soft: rgba(29, 78, 216, .10);
+  --pct-on-success: #FFFFFF;
+  --pct-on-warning: #FFFFFF;
+  --pct-on-danger: #FFFFFF;
+  --pct-on-info: #FFFFFF;
+  --pct-spectrum-cyan: #0891B2;
+  --pct-spectrum-blue: #2F5FE8;
+  --pct-spectrum-violet: #6D3FE0;
+  --pct-spectrum-pink: #DB2777;
+  --pct-spectrum-amber: #D97706;
+  --pct-glass-bg: rgba(255, 255, 255, .78);
+  --pct-glass-bg-strong: rgba(255, 255, 255, .92);
+  --pct-glass-border: rgba(22, 24, 29, .10);
+  --pct-glass-highlight: rgba(255, 255, 255, .90);
+  --pct-glass-blur: blur(18px) saturate(160%);
+  --pct-glass-shadow: 0 24px 64px -16px rgba(22, 24, 29, .18), inset 0 1px 0 rgba(255, 255, 255, .90);
+  --pct-glass-solid-fallback: #FFFFFF;
+  --pct-skeleton-base: #EFEDE8;
+  --pct-shimmer-shine: rgba(22, 24, 29, .06);
+  --pct-shadow-1: 0 1px 2px rgba(22, 24, 29, .06);
+  --pct-shadow-2: 0 8px 24px -8px rgba(22, 24, 29, .12);
+  --pct-shadow-3: 0 24px 64px -16px rgba(22, 24, 29, .18);
+  --pct-chart-1: #2F5FE8;
+  --pct-chart-2: #0A768C;
+  --pct-chart-3: #6D3FE0;
+  --pct-chart-4: #DB2777;
+  --pct-chart-5: #B45309;
+  --pct-chart-6: #15803D;
+  --pct-element-fire: #C2410C;
+  --pct-element-ice: #1D4ED8;
+  --pct-element-lightning: #B45309;
+  --pct-element-corrosion: #15803D;
+  --pct-element-kinetic: #6D28D9;
+  --pct-rarity-common: #4B5160;
+  --pct-rarity-rare: #1D4ED8;
+  --pct-rarity-epic: #6D28D9;
+  --pct-rarity-legendary: #B45309;
+}
+
+/* 场景皮肤槽位（暗） */
+:root[data-pct-theme="dark"][data-pct-scene="oa"] {
+  --pct-accent-fill: #818CF8; --pct-accent-hover: #A5B4FC;
+  --pct-on-accent: #0B1020; --pct-accent-ink: #A5B4FC;
+  --pct-accent-soft: rgba(129, 140, 248, .16); --pct-accent-glow: rgba(129, 140, 248, .35);
+  --pct-accent-2: #22D3EE; --pct-accent-2-ink: #22D3EE;
+  --pct-aurora-opacity: .22; --pct-glow-strength: .35;
+}
+:root[data-pct-theme="dark"][data-pct-scene="game"] {
+  --pct-accent-fill: #FF6B35; --pct-accent-hover: #FF8659;
+  --pct-on-accent: #1A0E07; --pct-accent-ink: #FF8659;
+  --pct-accent-soft: rgba(255, 107, 53, .18); --pct-accent-glow: rgba(255, 107, 53, .35);
+  --pct-accent-2: #C9A7FF; --pct-accent-2-ink: #C9A7FF;
+  --pct-aurora-opacity: .55; --pct-glow-strength: .90;
+}
+:root[data-pct-theme="dark"][data-pct-scene="ai"] {
+  --pct-accent-fill: #1677FF; --pct-accent-hover: #4096FF;
+  --pct-on-accent: #0B1020; --pct-accent-ink: #4096FF;
+  --pct-accent-soft: rgba(22, 119, 255, .16); --pct-accent-glow: rgba(22, 119, 255, .32);
+  --pct-accent-2: #8B5CF6; --pct-accent-2-ink: #A78BFA;
+  --pct-aurora-opacity: .45; --pct-glow-strength: .80;
+}
+
+/* 场景皮肤槽位（亮） */
+:root[data-pct-theme="light"][data-pct-scene="oa"] {
+  --pct-accent-fill: #4F46E5; --pct-accent-hover: #4338CA;
+  --pct-on-accent: #FFFFFF; --pct-accent-ink: #4338CA;
+  --pct-accent-soft: rgba(79, 70, 229, .12); --pct-accent-glow: rgba(79, 70, 229, .18);
+  --pct-accent-2: #0E7490; --pct-accent-2-ink: #0E7490;
+  --pct-aurora-opacity: .16; --pct-glow-strength: .25;
+}
+:root[data-pct-theme="light"][data-pct-scene="game"] {
+  --pct-accent-fill: #C2410C; --pct-accent-hover: #B93A08;
+  --pct-on-accent: #FFFFFF; --pct-accent-ink: #B93A08;
+  --pct-accent-soft: rgba(194, 65, 12, .10); --pct-accent-glow: rgba(194, 65, 12, .18);
+  --pct-accent-2: #7C3AED; --pct-accent-2-ink: #6D28D9;
+  --pct-aurora-opacity: .38; --pct-glow-strength: .55;
+}
+:root[data-pct-theme="light"][data-pct-scene="ai"] {
+  --pct-accent-fill: #0958D9; --pct-accent-hover: #0747B8;
+  --pct-on-accent: #FFFFFF; --pct-accent-ink: #0958D9;
+  --pct-accent-soft: rgba(22, 119, 255, .10); --pct-accent-glow: rgba(22, 119, 255, .16);
+  --pct-accent-2: #6D3FE0; --pct-accent-2-ink: #6D3FE0;
+  --pct-aurora-opacity: .32; --pct-glow-strength: .50;
+}
+
+/* 公共几何、动效与字体（不随主题变化） */
+:root {
+  --pct-radius-xs: 6px; --pct-radius-sm: 8px; --pct-radius-md: 12px;
+  --pct-radius-lg: 16px; --pct-radius-xl: 20px; --pct-radius-2xl: 28px;
+  --pct-radius-full: 9999px;
+  --pct-grid-unit: 8px;
+  --pct-space-1: 4px; --pct-space-2: 8px; --pct-space-3: 12px;
+  --pct-space-4: 16px; --pct-space-5: 20px; --pct-space-6: 24px;
+  --pct-space-8: 32px; --pct-space-10: 40px; --pct-space-12: 48px;
+  --pct-topbar-h: 60px; --pct-sidebar-w: 240px; --pct-sidebar-collapsed-w: 64px;
+  --pct-bottombar-h: 56px; --pct-content-max: 1600px;
+  --pct-control-sm: 28px; --pct-control-md: 32px; --pct-control-lg: 40px;
+  --pct-row-compact: 36px; --pct-row-default: 40px; --pct-row-relaxed: 48px;
+  --pct-command-w: 680px; --pct-drawer-w: 440px;
+  --pct-z-sticky: 200; --pct-z-dropdown: 300; --pct-z-overlay: 900;
+  --pct-z-modal: 1000; --pct-z-command: 1050; --pct-z-toast: 1100; --pct-z-skip: 1200;
+  --pct-dur-1: 100ms; --pct-dur-fast: var(--pct-dur-1); --pct-dur-2: 160ms; --pct-dur-3: 240ms;
+  --pct-dur-4: 360ms; --pct-dur-5: 600ms; --pct-dur-celebrate: 900ms;
+  --pct-dur-ambient: 24s; --pct-stagger: 40ms;
+  --pct-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --pct-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --pct-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --pct-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --pct-motion-scale: 1;
+  --pct-focus-width: 2px; --pct-focus-offset: 2px; --pct-hit-min: 24px;
+  --pct-font-sans: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --pct-font-display: "Geist Serif", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --pct-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --pct-font-pixel: "Geist Pixel", "Geist Mono", ui-monospace, monospace;
+  --pct-fs-xs: 12px; --pct-fs-sm: 13px; --pct-fs-base: 14px; --pct-fs-md: 16px;
+  --pct-fs-lg: 20px; --pct-fs-xl: 24px; --pct-fs-2xl: 32px; --pct-fs-3xl: 40px; --pct-fs-display: 56px;
+  --pct-glow-accent: 0 0 calc(24px * var(--pct-glow-strength)) var(--pct-accent-glow);
+}
+
+/* 派生渐变与降级 */
+:root[data-pct-theme] {
+  --pct-gradient-aurora: linear-gradient(120deg, #22D3EE 0%, #4F7CFF 32%, #8B5CF6 64%, #F472B6 100%);
+  --pct-aurora-blobs: radial-gradient(38% 42% at 22% 28%, rgba(79, 124, 255, .55), transparent 70%),
+                      radial-gradient(34% 38% at 78% 22%, rgba(139, 92, 246, .45), transparent 70%),
+                      radial-gradient(40% 44% at 62% 78%, rgba(34, 211, 238, .35), transparent 70%),
+                      radial-gradient(30% 32% at 18% 82%, rgba(244, 114, 182, .26), transparent 70%);
+  --pct-gradient-progress: linear-gradient(90deg, var(--pct-accent-fill), var(--pct-accent-2), var(--pct-spectrum-cyan));
+  --pct-gradient-shimmer: linear-gradient(100deg, transparent 20%, var(--pct-shimmer-shine) 50%, transparent 80%);
+  --pct-gradient-brand: linear-gradient(135deg, var(--pct-accent-fill), var(--pct-accent-2));
+  --pct-gradient-generative: linear-gradient(120deg, var(--pct-accent-fill), var(--pct-accent-2), var(--pct-spectrum-pink));
+  --pct-gradient-surface: linear-gradient(160deg, var(--pct-accent-soft) 0%, transparent 60%);
+}
+
+:root[data-pct-motion="0"] { --pct-motion-scale: 0; }
+
+/* 玻璃降级：不支持 backdrop-filter / 减少透明 / 实色材质 / lite */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pct-glass, .pct-glass-strong {
+    background: var(--pct-glass-solid-fallback) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: var(--pct-shadow-3) !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pct-glass, .pct-glass-strong {
+    background: var(--pct-glass-solid-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--pct-shadow-3);
+  }
+}
+:root[data-pct-material="solid"] .pct-glass,
+:root[data-pct-material="solid"] .pct-glass-strong,
+:root[data-pct-tier="lite"] .pct-glass,
+:root[data-pct-tier="lite"] .pct-glass-strong,
+:root[data-pct-degrade="no-backdrop"] .pct-glass,
+:root[data-pct-degrade="no-backdrop"] .pct-glass-strong,
+:root[data-pct-degrade="reduce-transparency"] .pct-glass,
+:root[data-pct-degrade="reduce-transparency"] .pct-glass-strong {
+  background: var(--pct-glass-solid-fallback);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--pct-shadow-3);
+}
+
+</style>
+<style data-source="effects.css">
+/* ==========================================================================
+   Aurora Fluidity × Quiet Glass — 特效层（FX-01…FX-27 本地示例实现）
+   所有氛围动画默认静态；只在 no-preference + L2+（或品牌时刻）启用
+   ========================================================================== */
+
+@property --pct-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+/* 示例层自用的派生令牌（不进入公共包契约） */
+:root[data-pct-theme] {
+  --pct-surface-subtle: var(--pct-bg-subtle);
+  --pct-aurora-boost: 1;
+  --pct-canvas-opacity: 1;
+  --pct-gradient-hero: linear-gradient(115deg,
+    color-mix(in srgb, var(--pct-accent-fill) 24%, var(--pct-surface)) 0%,
+    var(--pct-surface) 56%,
+    color-mix(in srgb, var(--pct-accent-2) 18%, var(--pct-surface)) 100%);
+}
+:root[data-pct-theme="light"] { color-scheme: light; --pct-aurora-boost: 1.08; }
+:root[data-pct-theme="dark"] { color-scheme: dark; --pct-aurora-boost: 1.45; }
+/* 本地示例的观感调音：暗色下让极光「看得见」，游戏场景保持最亮，亮色保持纸感 */
+:root[data-pct-theme="dark"][data-pct-scene="oa"] { --pct-aurora-boost: 2.2; }
+:root[data-pct-theme="dark"][data-pct-scene="ai"] { --pct-aurora-boost: 1.75; }
+
+/* 2026 高光点缀：渐变流光标题（大字号，暗/亮主题均取各场景高对比墨色） */
+.pct-grad-text {
+  background-image: linear-gradient(100deg,
+    var(--pct-accent-ink) 0%, var(--pct-accent-2-ink) 24%, var(--pct-text-primary) 46%,
+    var(--pct-accent-ink) 68%, var(--pct-accent-2-ink) 86%, var(--pct-accent-ink) 100%);
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  padding-right: .06em;
+}
+
+/* ---------- FX-04 极光氛围背景（品牌时刻主角） ---------- */
+.pct-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--pct-bg-base);
+  isolation: isolate;
+}
+.pct-aurora::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background: var(--pct-aurora-blobs);
+  filter: blur(44px) saturate(135%);
+  opacity: calc(var(--pct-aurora-opacity) * var(--pct-aurora-boost, 1) * var(--pct-boost-mult, 1));
+  transform: translate3d(0, 0, 0) scale(1.06);
+}
+.pct-aurora::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.pct-atmos {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: var(--pct-canvas-opacity, 1);
+}
+.pct-grid-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: .22;
+  background-image:
+    linear-gradient(to right, var(--pct-border-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pct-border-hairline) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 0%, transparent 85%);
+}
+
+/* ---------- FX-02 磨砂玻璃浮层（白名单：顶栏、浮层、控制条、命令面板） ---------- */
+.pct-glass, .pct-glass-strong {
+  border: 1px solid var(--pct-glass-border);
+  -webkit-backdrop-filter: var(--pct-glass-blur);
+  backdrop-filter: var(--pct-glass-blur);
+  box-shadow: var(--pct-glass-shadow);
+}
+.pct-glass { background: var(--pct-glass-bg); }
+.pct-glass-strong { background: var(--pct-glass-bg-strong); }
+
+/* ---------- FX-01 实色卡 + 发丝线 ---------- */
+.pct-card {
+  position: relative;
+  background: var(--pct-surface);
+  background-image: var(--pct-gradient-surface);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-lg);
+  box-shadow: var(--pct-shadow-1);
+  transition: border-color var(--pct-dur-fast) var(--pct-ease-out),
+              box-shadow var(--pct-dur-fast) var(--pct-ease-out),
+              transform var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-card:hover {
+  border-color: var(--pct-border-strong);
+  box-shadow: var(--pct-shadow-2);
+}
+
+/* ---------- FX-09 Spotlight hover（指针坐标 → --pct-mx/--pct-my） ---------- */
+.pct-spotlight { overflow: hidden; --pct-mx: 50%; --pct-my: 50%; }
+.pct-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(380px circle at var(--pct-mx) var(--pct-my), var(--pct-accent-soft), transparent 62%);
+  transition: opacity var(--pct-dur-2) var(--pct-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-pct-motion="1"] .pct-spotlight:hover::after,
+  :root[data-pct-motion="2"] .pct-spotlight:hover::after,
+  :root[data-pct-motion="3"] .pct-spotlight:hover::after { opacity: 1; }
+}
+
+/* ---------- FX-10 卡片 3D tilt（≤4°，仅 L2+ 精确指针） ---------- */
+.pct-tilt {
+  --pct-rx: 0deg; --pct-ry: 0deg;
+  transform: perspective(900px) rotateX(var(--pct-rx)) rotateY(var(--pct-ry));
+  transition: transform 140ms var(--pct-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-pct-motion="2"] .pct-tilt:hover,
+  :root[data-pct-motion="3"] .pct-tilt:hover { transition-duration: 80ms; }
+}
+
+/* ---------- FX-11 按钮微交互 ---------- */
+.pct-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--pct-control-md);
+  padding: 0 14px;
+  border: 1px solid var(--pct-border-control);
+  border-radius: var(--pct-radius-sm);
+  background: var(--pct-bg-elevated);
+  color: var(--pct-text-primary);
+  font: 500 var(--pct-fs-sm)/1 var(--pct-font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color var(--pct-dur-fast) var(--pct-ease-out),
+              border-color var(--pct-dur-fast) var(--pct-ease-out),
+              color var(--pct-dur-fast) var(--pct-ease-out),
+              box-shadow var(--pct-dur-fast) var(--pct-ease-out),
+              transform var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-btn:hover:not(:disabled) {
+  background: var(--pct-surface-hover);
+  border-color: var(--pct-accent-ink);
+}
+.pct-btn:active:not(:disabled) { transform: scale(.98); }
+.pct-btn:disabled { color: var(--pct-text-disabled); cursor: not-allowed; opacity: .72; }
+.pct-btn--sm { height: var(--pct-control-sm); padding: 0 10px; font-size: var(--pct-fs-xs); }
+.pct-btn--lg { height: var(--pct-control-lg); padding: 0 20px; font-size: var(--pct-fs-base); border-radius: var(--pct-radius-md); }
+.pct-btn--primary {
+  background: var(--pct-accent-fill);
+  border-color: var(--pct-accent-fill);
+  color: var(--pct-on-accent);
+  font-weight: 600;
+  box-shadow: var(--pct-glow-accent);
+}
+.pct-btn--primary:hover:not(:disabled) {
+  background: var(--pct-accent-hover);
+  border-color: var(--pct-accent-hover);
+  color: var(--pct-on-accent);
+  box-shadow: 0 0 calc(36px * var(--pct-glow-strength)) var(--pct-accent-glow);
+}
+.pct-btn--ghost { background: transparent; border-color: var(--pct-border-hairline); color: var(--pct-text-secondary); }
+.pct-btn--ghost:hover:not(:disabled) { color: var(--pct-text-primary); background: var(--pct-surface-hover); border-color: var(--pct-border-strong); }
+.pct-btn--soft { background: var(--pct-accent-soft); border-color: transparent; color: var(--pct-accent-ink); }
+.pct-btn--soft:hover:not(:disabled) { background: var(--pct-accent-soft); border-color: var(--pct-accent-ink); }
+.pct-btn--danger { background: var(--pct-danger-fill); border-color: var(--pct-danger-fill); color: var(--pct-on-danger); font-weight: 600; }
+.pct-btn--danger:hover:not(:disabled) { filter: brightness(1.1); border-color: var(--pct-danger); }
+.pct-btn[data-loading="true"] { position: relative; color: transparent !important; pointer-events: none; }
+.pct-btn[data-loading="true"]::after {
+  content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid currentColor; border-top-color: transparent;
+  color: var(--pct-on-accent);
+  animation: pct-spin .7s linear infinite;
+}
+.pct-btn--ghost[data-loading="true"]::after,
+.pct-btn--soft[data-loading="true"]::after { color: var(--pct-accent-ink); }
+
+.pct-btn:focus-visible,
+.pct-focusable:focus-visible,
+.pct-input:focus-visible,
+.pct-nav-item:focus-visible,
+.pct-seg button:focus-visible,
+.pct-icon-btn:focus-visible {
+  outline: var(--pct-focus-width) solid var(--pct-focus-ring);
+  outline-offset: var(--pct-focus-offset);
+}
+
+/* ---------- FX-15 旋转渐变描边与进度流光 ---------- */
+.pct-glow-border {
+  position: relative;
+  border: 1px solid var(--pct-accent-fill);
+}
+@supports (background: conic-gradient(from var(--pct-angle), red, blue)) {
+  :root[data-pct-motion="2"] .pct-glow-border,
+  :root[data-pct-motion="3"] .pct-glow-border,
+  .pct-glow-border.is-forced {
+    border-color: transparent;
+    background: linear-gradient(var(--pct-surface), var(--pct-surface)) padding-box,
+                conic-gradient(from var(--pct-angle),
+                  var(--pct-spectrum-cyan), var(--pct-spectrum-blue),
+                  var(--pct-spectrum-violet), var(--pct-spectrum-pink),
+                  var(--pct-spectrum-cyan)) border-box;
+  }
+  :root[data-pct-motion="3"] .pct-glow-border::before,
+  .pct-glow-border.is-forced::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit;
+    pointer-events: none; z-index: -1; filter: blur(14px); opacity: calc(.35 * var(--pct-glow-strength));
+    background: conic-gradient(from var(--pct-angle), var(--pct-spectrum-cyan), var(--pct-spectrum-blue), var(--pct-spectrum-violet), var(--pct-spectrum-cyan));
+  }
+}
+.pct-progress-glow {
+  position: relative;
+  height: 8px;
+  border-radius: var(--pct-radius-full);
+  background: var(--pct-skeleton-base);
+  overflow: hidden;
+}
+.pct-progress-glow > .pct-progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: inherit;
+  width: var(--pct-progress, 0%);
+  background: var(--pct-gradient-progress);
+  box-shadow: 0 0 14px var(--pct-accent-glow);
+  transition: width 300ms var(--pct-ease-out);
+}
+.pct-progress-glow > .pct-progress-fill::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 10%, rgba(255, 255, 255, .55) 50%, transparent 90%);
+  background-size: 220% 100%;
+  opacity: .7;
+}
+.pct-progress-glow.is-indeterminate > .pct-progress-fill { width: 38% !important; }
+
+/* ---------- FX-14 状态脉冲点 ---------- */
+.pct-status-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.pct-status-dot::after {
+  content: ""; position: absolute; inset: -4px;
+  border-radius: 50%; border: 1.5px solid currentColor; opacity: 0;
+}
+:root[data-pct-motion="2"] .pct-status-dot::after,
+:root[data-pct-motion="3"] .pct-status-dot::after { animation: pct-pulse 2s var(--pct-ease-out) infinite; }
+
+/* ---------- FX-13 骨架 shimmer ---------- */
+.pct-skeleton {
+  border-radius: var(--pct-radius-sm);
+  background: linear-gradient(100deg, transparent 20%, var(--pct-shimmer-shine) 50%, transparent 80%), var(--pct-skeleton-base);
+  background-size: 220% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* ---------- FX-16 流式光标 ---------- */
+.pct-stream-cursor {
+  display: inline-block;
+  width: 2px; height: 1em;
+  vertical-align: -.15em;
+  margin-left: 3px;
+  border-radius: 2px;
+  background: var(--pct-accent-ink);
+  box-shadow: 0 0 10px var(--pct-accent-glow);
+}
+:root[data-pct-motion="1"] .pct-stream-cursor,
+:root[data-pct-motion="2"] .pct-stream-cursor,
+:root[data-pct-motion="3"] .pct-stream-cursor { animation: pct-cursor-breathe 1s var(--pct-ease-in-out) infinite; }
+
+/* ---------- FX-19 稀有度光晕 ---------- */
+.pct-rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--pct-radius-xs);
+  border: 1px solid currentColor;
+  font: 600 11px/1.4 var(--pct-font-pixel);
+  letter-spacing: .06em;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.pct-rarity--n { color: var(--pct-rarity-common); }
+.pct-rarity--r { color: var(--pct-rarity-rare); box-shadow: 0 0 8px color-mix(in srgb, currentColor calc(40% * var(--pct-glow-strength)), transparent); }
+.pct-rarity--sr { color: var(--pct-rarity-epic); box-shadow: 0 0 16px color-mix(in srgb, currentColor calc(50% * var(--pct-glow-strength)), transparent); }
+.pct-rarity--ssr { color: var(--pct-rarity-legendary); box-shadow: 0 0 24px color-mix(in srgb, currentColor calc(60% * var(--pct-glow-strength)), transparent); }
+
+/* ---------- FX-21 一次性入场渐显 ---------- */
+.pct-reveal { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-pct-motion="2"] .pct-reveal.pct-armed,
+  :root[data-pct-motion="3"] .pct-reveal.pct-armed {
+    opacity: 0; transform: translate3d(0, 12px, 0);
+    transition: opacity var(--pct-dur-4) var(--pct-ease-out), transform var(--pct-dur-4) var(--pct-ease-out);
+  }
+  :root[data-pct-motion="2"] .pct-reveal.pct-armed.is-visible,
+  :root[data-pct-motion="3"] .pct-reveal.pct-armed.is-visible { opacity: 1; transform: none; }
+}
+.pct-scene-view.is-entering { animation: pct-view-in 240ms var(--pct-ease-out) both; }
+
+/* ---------- FX-25 图表路径入场 ---------- */
+.pct-chart-draw {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 0;
+}
+:root[data-pct-motion="1"] .pct-chart-draw,
+:root[data-pct-motion="2"] .pct-chart-draw,
+:root[data-pct-motion="3"] .pct-chart-draw { animation: pct-draw 700ms var(--pct-ease-out) both; }
+
+/* ---------- 关键帧 ---------- */
+@keyframes pct-aurora-drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1.06) rotate(0deg); }
+  to   { transform: translate3d(3%, 2%, 0) scale(1.12) rotate(6deg); }
+}
+@keyframes pct-angle-spin { to { --pct-angle: 360deg; } }
+@keyframes pct-shimmer { from { background-position: 200% 0, 0 0; } to { background-position: -200% 0, 0 0; } }
+@keyframes pct-pulse {
+  0% { opacity: .75; transform: scale(.65); }
+  70%, 100% { opacity: 0; transform: scale(1.9); }
+}
+@keyframes pct-cursor-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes pct-spin { to { transform: rotate(360deg); } }
+@keyframes pct-draw { from { stroke-dashoffset: 1400; } to { stroke-dashoffset: 0; } }
+@keyframes pct-view-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+@keyframes pct-progress-sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pct-orbit { to { transform: rotate(360deg); } }
+@keyframes pct-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -8px, 0); } }
+@keyframes pct-gradient-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+/* ---------- 动效启用：仅在 no-preference 且 L2+ 启动 A 层循环 ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-pct-theme][data-pct-motion="2"] .pct-aurora::before,
+  :root[data-pct-theme][data-pct-motion="3"] .pct-aurora::before {
+    animation: pct-aurora-drift var(--pct-dur-ambient) var(--pct-ease-in-out) infinite alternate;
+  }
+  :root[data-pct-theme][data-pct-motion="2"] .pct-skeleton,
+  :root[data-pct-theme][data-pct-motion="3"] .pct-skeleton { animation: pct-shimmer 1.4s linear infinite; }
+  :root[data-pct-theme][data-pct-motion="2"] .pct-glow-border,
+  :root[data-pct-theme][data-pct-motion="3"] .pct-glow-border { animation: pct-angle-spin 3.2s linear infinite; }
+  :root[data-pct-theme][data-pct-motion="2"] .pct-progress-glow > .pct-progress-fill::after,
+  :root[data-pct-theme][data-pct-motion="3"] .pct-progress-glow > .pct-progress-fill::after { animation: pct-progress-sheen 1.2s linear infinite; }
+  :root[data-pct-theme][data-pct-motion="2"] .pct-orbit,
+  :root[data-pct-theme][data-pct-motion="3"] .pct-orbit { animation: pct-orbit 18s linear infinite; }
+  :root[data-pct-theme][data-pct-motion="2"] .pct-float-gentle,
+  :root[data-pct-theme][data-pct-motion="3"] .pct-float-gentle { animation: pct-float 6s var(--pct-ease-in-out) infinite; }
+  :root[data-pct-theme][data-pct-motion="2"] .pct-grad-text,
+  :root[data-pct-theme][data-pct-motion="3"] .pct-grad-text { animation: pct-gradient-flow 7s linear infinite alternate; }
+}
+
+/* L1 允许低对比骨架 shimmer 与按钮 spinner，但不启动极光漂移/脉冲/流光 */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-pct-theme][data-pct-motion="1"] .pct-skeleton { animation: pct-shimmer 1.4s linear infinite; }
+}
+
+/* ---------- 降级总闸（严格收窄到 .pct-* 作用域） ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pct-aurora, .pct-aurora::before, .pct-aurora::after,
+  .pct-skeleton, .pct-glow-border, .pct-status-dot::after,
+  .pct-stream-cursor, .pct-progress-glow > .pct-progress-fill::after,
+  .pct-orbit, .pct-float-gentle, .pct-reveal, .pct-chart-draw,
+  .pct-scene-view.is-entering, .pct-grad-text {
+    animation: none !important;
+    transition-duration: 1ms !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+:root[data-pct-motion="0"] .pct-aurora,
+:root[data-pct-motion="0"] .pct-aurora::before,
+:root[data-pct-motion="0"] .pct-aurora::after,
+:root[data-pct-motion="0"] .pct-skeleton,
+:root[data-pct-motion="0"] .pct-glow-border,
+:root[data-pct-motion="0"] .pct-status-dot::after,
+:root[data-pct-motion="0"] .pct-stream-cursor,
+:root[data-pct-motion="0"] .pct-progress-glow > .pct-progress-fill::after,
+:root[data-pct-motion="0"] .pct-orbit,
+:root[data-pct-motion="0"] .pct-float-gentle,
+:root[data-pct-motion="0"] .pct-reveal,
+:root[data-pct-motion="0"] .pct-chart-draw,
+:root[data-pct-motion="0"] .pct-grad-text {
+  animation: none !important;
+  transition-duration: 1ms !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+:root[data-pct-degrade="reduce-motion"] .pct-aurora,
+:root[data-pct-degrade="reduce-motion"] .pct-aurora::before,
+:root[data-pct-degrade="reduce-motion"] .pct-aurora::after,
+:root[data-pct-degrade="reduce-motion"] .pct-skeleton,
+:root[data-pct-degrade="reduce-motion"] .pct-glow-border,
+:root[data-pct-degrade="reduce-motion"] .pct-status-dot::after,
+:root[data-pct-degrade="reduce-motion"] .pct-stream-cursor,
+:root[data-pct-degrade="reduce-motion"] .pct-progress-glow > .pct-progress-fill::after,
+:root[data-pct-degrade="reduce-motion"] .pct-orbit,
+:root[data-pct-degrade="reduce-motion"] .pct-float-gentle,
+:root[data-pct-degrade="reduce-motion"] .pct-reveal,
+:root[data-pct-degrade="reduce-motion"] .pct-chart-draw,
+:root[data-pct-degrade="reduce-motion"] .pct-grad-text {
+  animation: none !important;
+  transition-duration: 1ms !important;
+}
+:root[data-pct-paused="true"] .pct-aurora,
+:root[data-pct-paused="true"] .pct-aurora::before,
+:root[data-pct-paused="true"] .pct-aurora::after,
+:root[data-pct-paused="true"] .pct-status-dot::after,
+:root[data-pct-paused="true"] .pct-progress-glow > .pct-progress-fill::after,
+:root[data-pct-paused="true"] .pct-glow-border,
+:root[data-pct-paused="true"] .pct-orbit,
+:root[data-pct-paused="true"] .pct-float-gentle,
+:root[data-pct-paused="true"] .pct-grad-text {
+  animation-play-state: paused !important;
+}
+:root[data-pct-tier="lite"] .pct-atmos { display: none; }
+:root[data-pct-degrade="no-canvas"] .pct-atmos { display: none; }
+:root[data-pct-degrade="no-property"] .pct-glow-border {
+  border-color: var(--pct-accent-fill) !important;
+  animation: none !important;
+  background: var(--pct-surface) !important;
+}
+
+/* View Transition 圆形扩散（FX-20） */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) {
+  animation: pct-vt-reveal 320ms var(--pct-ease-out) both;
+}
+@keyframes pct-vt-reveal {
+  from { clip-path: circle(0 at var(--pct-vt-x, 50%) var(--pct-vt-y, 50%)); }
+  to   { clip-path: circle(150% at var(--pct-vt-x, 50%) var(--pct-vt-y, 50%)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) { animation: none; }
+}
+
+</style>
+<style data-source="layout.css">
+/* ==========================================================================
+   Aurora Fluidity × Quiet Glass — 布局与组件层（本地高保真示例）
+   仅用于 docs/design/preview，不改动三项目任何样式
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: dark; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--pct-bg-base);
+  color: var(--pct-text-primary);
+  font: var(--pct-fs-base)/1.55 var(--pct-font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+html[data-pct-lock="true"] { overflow: hidden; }
+.pct-sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.pct-skip-link {
+  position: fixed; top: -60px; left: 16px; z-index: var(--pct-z-toast);
+  padding: 10px 16px; border-radius: var(--pct-radius-sm);
+  background: var(--pct-accent-fill); color: var(--pct-on-accent); font-weight: 600;
+}
+.pct-skip-link:focus { top: 12px; }
+.pct-mono { font-family: var(--pct-font-mono); font-variant-numeric: tabular-nums; }
+.pct-pixel { font-family: var(--pct-font-pixel); letter-spacing: .06em; }
+.pct-muted { color: var(--pct-text-secondary); }
+.pct-tertiary { color: var(--pct-text-tertiary); }
+.pct-accent { color: var(--pct-accent-ink); }
+.pct-num { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.pct-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 顶栏 ---------- */
+.pct-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--pct-z-sticky);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 64px;
+  padding: 0 24px;
+  border-radius: 0;
+  border-left: 0; border-right: 0; border-top: 0;
+}
+.pct-brand { display: flex; align-items: center; gap: 11px; min-width: 214px; }
+.pct-brand-mark {
+  position: relative; width: 34px; height: 34px; border-radius: 11px;
+  display: grid; place-items: center;
+  background: var(--pct-gradient-brand);
+  color: var(--pct-on-accent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--pct-accent-fill) calc(50% * var(--pct-glow-strength)), transparent);
+  font: 700 15px/1 var(--pct-font-mono);
+  flex: none;
+}
+.pct-brand-mark::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--pct-accent-fill) 55%, transparent);
+}
+.pct-brand-name { font-weight: 700; font-size: var(--pct-fs-md); letter-spacing: -.01em; line-height: 1.15; }
+.pct-brand-sub { display: block; font: 500 10px/1.3 var(--pct-font-mono); color: var(--pct-text-tertiary); letter-spacing: .06em; }
+.pct-topnav { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--pct-radius-md); background: var(--pct-surface-subtle); border: 1px solid var(--pct-border-hairline); }
+.pct-nav-item {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 14px; border: 1px solid transparent;
+  border-radius: var(--pct-radius-sm);
+  background: transparent; color: var(--pct-text-secondary);
+  font-size: var(--pct-fs-sm); font-weight: 500; cursor: pointer;
+  transition: color var(--pct-dur-fast) var(--pct-ease-out), background-color var(--pct-dur-fast) var(--pct-ease-out), border-color var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-nav-item:hover { color: var(--pct-text-primary); background: var(--pct-surface-hover); }
+.pct-nav-item[aria-current="page"] {
+  background: var(--pct-accent-soft); border-color: color-mix(in srgb, var(--pct-accent-fill) 45%, transparent);
+  color: var(--pct-accent-ink); font-weight: 600;
+}
+.pct-nav-item .pct-nav-glyph { font-family: var(--pct-font-mono); font-size: 13px; opacity: .85; }
+.pct-top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.pct-cmd-trigger {
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 36px; padding: 0 10px 0 12px; min-width: 208px;
+  border: 1px solid var(--pct-border-control); border-radius: var(--pct-radius-sm);
+  background: var(--pct-bg-elevated); color: var(--pct-text-tertiary);
+  font-size: var(--pct-fs-sm); cursor: pointer;
+  transition: border-color var(--pct-dur-fast) var(--pct-ease-out), color var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-cmd-trigger:hover { border-color: var(--pct-accent-ink); color: var(--pct-text-primary); }
+.pct-kbd {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 20px; padding: 0 5px;
+  border: 1px solid var(--pct-border-strong); border-radius: var(--pct-radius-xs);
+  font: 500 11px/1 var(--pct-font-mono); color: var(--pct-text-tertiary);
+  background: var(--pct-surface-subtle);
+}
+.pct-icon-btn {
+  display: inline-grid; place-items: center;
+  width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--pct-border-control); border-radius: var(--pct-radius-sm);
+  background: var(--pct-bg-elevated); color: var(--pct-text-secondary);
+  font-size: 15px; cursor: pointer;
+  transition: color var(--pct-dur-fast) var(--pct-ease-out), border-color var(--pct-dur-fast) var(--pct-ease-out), background-color var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-icon-btn:hover, .pct-icon-btn[aria-pressed="true"] {
+  color: var(--pct-accent-ink); border-color: var(--pct-accent-ink); background: var(--pct-accent-soft);
+}
+.pct-brand-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 9px; border-radius: var(--pct-radius-full);
+  border: 1px solid var(--pct-border-hairline); background: var(--pct-surface-subtle);
+  font: 600 10px/1 var(--pct-font-pixel); color: var(--pct-accent-ink);
+}
+
+/* ---------- 场景容器 ---------- */
+.pct-main { position: relative; z-index: 2; }
+.pct-scene-view { display: none; }
+.pct-scene-view.is-active { display: block; }
+.pct-page { max-width: 1440px; margin: 0 auto; padding: 28px 28px 152px; }
+.pct-page-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 24px; margin-bottom: 24px; padding-bottom: 20px;
+  border-bottom: 1px solid var(--pct-border-hairline);
+}
+.pct-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 600 11px/1 var(--pct-font-pixel); letter-spacing: .1em;
+  color: var(--pct-accent-ink); margin-bottom: 10px;
+}
+.pct-eyebrow::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: var(--pct-accent-fill); }
+.pct-page-title { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
+.pct-page-desc { margin: 8px 0 0; color: var(--pct-text-secondary); font-size: var(--pct-fs-sm); max-width: 720px; }
+.pct-head-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.pct-zone-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; border-radius: var(--pct-radius-full);
+  border: 1px solid var(--pct-border-hairline); background: var(--pct-surface-subtle);
+  font: 500 11px/1 var(--pct-font-mono); color: var(--pct-text-secondary);
+}
+
+/* ---------- 通用网格与面板 ---------- */
+.pct-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.pct-grid-main { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(320px, 1fr); gap: 16px; margin-bottom: 16px; }
+.pct-grid-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pct-panel { padding: 18px 20px 20px; min-width: 0; }
+.pct-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.pct-panel-title { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.pct-panel-sub { margin: 3px 0 0; font-size: var(--pct-fs-xs); color: var(--pct-text-tertiary); }
+.pct-panel-tools { display: flex; align-items: center; gap: 6px; }
+.pct-kpi { padding: 16px 18px 14px; }
+.pct-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.pct-kpi-label { font-size: var(--pct-fs-xs); color: var(--pct-text-secondary); font-weight: 500; }
+.pct-kpi-icon { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--pct-accent-soft); color: var(--pct-accent-ink); font-size: 15px; }
+.pct-kpi-value { font-size: 28px; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pct-kpi-unit { font-size: 13px; font-weight: 500; color: var(--pct-text-tertiary); margin-left: 3px; }
+.pct-kpi-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.pct-delta { display: inline-flex; align-items: center; gap: 4px; font: 600 11px/1 var(--pct-font-mono); padding: 4px 7px; border-radius: var(--pct-radius-xs); background: var(--pct-success-soft); color: var(--pct-success); }
+.pct-delta--down { background: var(--pct-danger-soft); color: var(--pct-danger); }
+.pct-delta--neutral { background: var(--pct-accent-soft); color: var(--pct-accent-ink); }
+.pct-spark { width: 88px; height: 28px; overflow: visible; }
+
+/* ---------- 徽章 / 头像 / 列表 / 表格 ---------- */
+.pct-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px; border-radius: var(--pct-radius-xs);
+  font: 600 11px/1.35 var(--pct-font-sans);
+  border: 1px solid var(--pct-border-hairline);
+  background: var(--pct-surface-subtle); color: var(--pct-text-secondary);
+}
+.pct-badge--accent { background: var(--pct-accent-soft); border-color: transparent; color: var(--pct-accent-ink); }
+.pct-badge--success { background: var(--pct-success-soft); border-color: transparent; color: var(--pct-success); }
+.pct-badge--warn { background: var(--pct-warning-soft); border-color: transparent; color: var(--pct-warning); }
+.pct-badge--danger { background: var(--pct-danger-soft); border-color: transparent; color: var(--pct-danger); }
+.pct-avatar {
+  display: inline-grid; place-items: center; flex: none;
+  width: 30px; height: 30px; border-radius: 10px;
+  background: var(--pct-gradient-brand); color: var(--pct-on-accent);
+  font: 700 12px/1 var(--pct-font-mono);
+}
+.pct-avatar--alt { background: var(--pct-surface-hover); color: var(--pct-text-primary); border: 1px solid var(--pct-border-strong); }
+.pct-list { display: flex; flex-direction: column; gap: 1px; }
+.pct-row {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 58px; padding: 10px 10px;
+  border-radius: var(--pct-radius-md);
+  border: 1px solid transparent;
+  transition: background-color var(--pct-dur-fast) var(--pct-ease-out), border-color var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-row + .pct-row { border-top: 1px solid var(--pct-border-hairline); border-top-left-radius: 0; border-top-right-radius: 0; }
+.pct-row:hover { background: var(--pct-surface-hover); border-color: var(--pct-border-hairline); }
+.pct-row-main { min-width: 0; flex: 1; }
+.pct-row-title { font-size: var(--pct-fs-sm); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.pct-row-sub { margin-top: 3px; font-size: var(--pct-fs-xs); color: var(--pct-text-tertiary); }
+.pct-row-end { display: flex; align-items: center; gap: 8px; flex: none; }
+.pct-table { width: 100%; border-collapse: collapse; font-size: var(--pct-fs-sm); }
+.pct-table th {
+  text-align: left; padding: 10px 12px; font-size: var(--pct-fs-xs); font-weight: 600;
+  color: var(--pct-text-tertiary); border-bottom: 1px solid var(--pct-border-hairline); white-space: nowrap;
+}
+.pct-table td { padding: 12px; border-bottom: 1px solid var(--pct-border-hairline); vertical-align: middle; }
+.pct-table tr:last-child td { border-bottom: 0; }
+.pct-table tbody tr { transition: background-color var(--pct-dur-fast) var(--pct-ease-out); }
+.pct-table tbody tr:hover { background: var(--pct-surface-hover); }
+.pct-divider { height: 1px; background: var(--pct-border-hairline); margin: 16px 0; }
+
+/* ---------- 输入 / 分段 / 进度 ---------- */
+.pct-input, .pct-select, .pct-textarea {
+  height: var(--pct-control-md); padding: 0 12px;
+  border: 1px solid var(--pct-border-control); border-radius: var(--pct-radius-sm);
+  background: var(--pct-bg-elevated); color: var(--pct-text-primary);
+  font: 400 var(--pct-fs-sm)/1 var(--pct-font-sans);
+  transition: border-color var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-textarea { height: auto; min-height: 84px; padding: 10px 12px; line-height: 1.6; resize: vertical; }
+.pct-input::placeholder, .pct-textarea::placeholder { color: var(--pct-text-tertiary); }
+.pct-input:hover, .pct-select:hover, .pct-textarea:hover { border-color: var(--pct-accent-ink); }
+.pct-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--pct-radius-sm); background: var(--pct-surface-subtle); border: 1px solid var(--pct-border-hairline); }
+.pct-seg button {
+  height: 28px; padding: 0 10px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--pct-text-secondary);
+  font: 600 11px/1 var(--pct-font-mono); cursor: pointer;
+}
+.pct-seg button[aria-pressed="true"] { background: var(--pct-accent-fill); color: var(--pct-on-accent); }
+.pct-bar-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--pct-fs-xs); color: var(--pct-text-secondary); margin-bottom: 7px; }
+.pct-bar-meta strong { color: var(--pct-text-primary); font-variant-numeric: tabular-nums; }
+
+/* ---------- 图表 ---------- */
+.pct-chart-wrap { position: relative; width: 100%; }
+.pct-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.pct-chart-grid { stroke: var(--pct-border-hairline); stroke-width: 1; stroke-dasharray: 3 5; }
+.pct-chart-axis { fill: var(--pct-text-tertiary); font: 11px/1 var(--pct-font-mono); }
+.pct-chart-line { fill: none; stroke: var(--pct-accent-fill); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--pct-accent-glow)); }
+.pct-chart-line--alt { stroke: var(--pct-spectrum-cyan); stroke-dasharray: 5 4; filter: none; }
+.pct-chart-area { fill: url(#pct-area-grad); }
+.pct-legend { display: flex; align-items: center; gap: 14px; font-size: var(--pct-fs-xs); color: var(--pct-text-secondary); }
+.pct-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+
+/* ---------- OA 专有：审批流水线 ---------- */
+.pct-pipeline {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  padding: 12px; border-radius: var(--pct-radius-md);
+  background: var(--pct-surface-subtle); border: 1px solid var(--pct-border-hairline); margin-bottom: 14px;
+}
+.pct-stage { padding: 10px 12px; border-radius: var(--pct-radius-sm); border: 1px solid var(--pct-border-hairline); background: var(--pct-surface); }
+.pct-stage--active { border-color: var(--pct-accent-fill); box-shadow: 0 0 14px color-mix(in srgb, var(--pct-accent-fill) calc(28% * var(--pct-glow-strength)), transparent); }
+.pct-stage-name { font-size: var(--pct-fs-xs); color: var(--pct-text-secondary); }
+.pct-stage-val { font: 700 20px/1.3 var(--pct-font-mono); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.pct-approval-actions { display: flex; gap: 6px; }
+.pct-quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pct-quick-tile {
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+  padding: 14px; border-radius: var(--pct-radius-md);
+  border: 1px solid var(--pct-border-hairline); background: var(--pct-surface-subtle);
+  color: var(--pct-text-primary); cursor: pointer; text-align: left;
+  transition: border-color var(--pct-dur-fast) var(--pct-ease-out), transform var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-quick-tile:hover { border-color: var(--pct-accent-fill); transform: translateY(-2px); }
+.pct-quick-tile .pct-quick-ico { font-size: 19px; color: var(--pct-accent-ink); }
+.pct-quick-tile strong { font-size: var(--pct-fs-sm); }
+.pct-quick-tile span { font-size: var(--pct-fs-xs); color: var(--pct-text-tertiary); }
+
+/* ---------- Game 专有：英雄横幅 / 稀有度 / 事件流 ---------- */
+.pct-hero {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 26px 30px; margin-bottom: 18px;
+  border-radius: var(--pct-radius-xl);
+  border: 1px solid color-mix(in srgb, var(--pct-accent-fill) 42%, transparent);
+  background: var(--pct-gradient-hero);
+  box-shadow: var(--pct-shadow-2), 0 0 calc(48px * var(--pct-glow-strength)) color-mix(in srgb, var(--pct-accent-fill) calc(24% * var(--pct-glow-strength)), transparent);
+}
+.pct-hero::before {
+  content: ""; position: absolute; right: -10%; top: -70%; width: 480px; height: 480px;
+  border-radius: 50%; border: 1px solid color-mix(in srgb, var(--pct-accent-fill) 32%, transparent);
+  box-shadow: 0 0 0 36px color-mix(in srgb, var(--pct-accent-fill) 5%, transparent), inset 0 0 80px color-mix(in srgb, var(--pct-accent-fill) 16%, transparent);
+  pointer-events: none;
+}
+.pct-hero-copy { position: relative; z-index: 1; max-width: 620px; }
+.pct-hero-kicker { font: 700 11px/1 var(--pct-font-pixel); letter-spacing: .14em; color: var(--pct-accent-ink); margin-bottom: 10px; }
+.pct-hero h2 { margin: 0; font-size: 32px; letter-spacing: -.03em; line-height: 1.18; }
+.pct-hero p { margin: 10px 0 16px; color: var(--pct-text-secondary); font-size: var(--pct-fs-sm); }
+.pct-hero-cta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pct-hero-orb { position: relative; z-index: 1; flex: none; width: 132px; height: 132px; display: grid; place-items: center; }
+.pct-hero-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 55%, var(--pct-accent-fill) 70%, var(--pct-spectrum-amber) 88%, transparent 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+}
+.pct-hero-core {
+  position: relative; width: 84px; height: 84px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--pct-gradient-brand); color: var(--pct-on-accent);
+  box-shadow: 0 0 40px var(--pct-accent-glow);
+  font: 700 22px/1 var(--pct-font-pixel);
+}
+.pct-rarity-list { display: flex; flex-direction: column; gap: 10px; }
+.pct-rarity-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--pct-radius-md); background: var(--pct-surface-subtle); border: 1px solid var(--pct-border-hairline); }
+.pct-rarity-thumb { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; background: var(--pct-gradient-brand); color: var(--pct-on-accent); box-shadow: 0 0 14px var(--pct-accent-glow); }
+.pct-event-log { display: flex; flex-direction: column; gap: 7px; font: 12px/1.6 var(--pct-font-mono); }
+.pct-event-line { display: flex; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--pct-surface-subtle); border-left: 2px solid var(--pct-accent-fill); }
+.pct-event-line time { color: var(--pct-text-tertiary); flex: none; }
+
+/* ---------- AI 专有：三栏编辑台 ---------- */
+.pct-ai-grid { display: grid; grid-template-columns: 232px minmax(0, 1fr) 286px; gap: 14px; align-items: start; }
+.pct-workbench { overflow: hidden; }
+.pct-workbench-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 16px; height: 44px;
+  border-bottom: 1px solid var(--pct-border-hairline); background: var(--pct-surface-subtle);
+}
+.pct-file-tabs { display: flex; align-items: center; gap: 4px; height: 100%; }
+.pct-file-tab {
+  height: 100%; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px;
+  border: 0; border-bottom: 2px solid transparent; background: transparent;
+  color: var(--pct-text-tertiary); font: 500 12px/1 var(--pct-font-mono); cursor: pointer;
+}
+.pct-file-tab[aria-selected="true"] { color: var(--pct-text-primary); border-bottom-color: var(--pct-accent-fill); background: var(--pct-surface); }
+.pct-code {
+  margin: 0; padding: 20px 22px; min-height: 360px;
+  font: 12.5px/1.75 var(--pct-font-mono);
+  color: var(--pct-text-primary);
+  background: var(--pct-bg-base);
+  overflow-x: auto;
+}
+.pct-code .ln { display: inline-block; width: 32px; color: var(--pct-text-tertiary); user-select: none; }
+.pct-code .k { color: var(--pct-accent-ink); font-weight: 600; }
+.pct-code .s { color: var(--pct-success); }
+.pct-code .c { color: var(--pct-text-tertiary); }
+.pct-code .f { color: var(--pct-spectrum-cyan); }
+.pct-code .add { display: block; margin: 0 -22px; padding: 0 22px; background: color-mix(in srgb, var(--pct-success) 12%, transparent); border-left: 3px solid var(--pct-success); }
+.pct-code .del { display: block; margin: 0 -22px; padding: 0 22px; background: color-mix(in srgb, var(--pct-danger) 12%, transparent); border-left: 3px solid var(--pct-danger); }
+.pct-tree { display: flex; flex-direction: column; gap: 2px; font: 12px/1.6 var(--pct-font-mono); }
+.pct-tree-item { display: flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 7px; color: var(--pct-text-secondary); cursor: pointer; }
+.pct-tree-item:hover { background: var(--pct-surface-hover); color: var(--pct-text-primary); }
+.pct-tree-item[aria-current="true"] { background: var(--pct-accent-soft); color: var(--pct-accent-ink); }
+.pct-tree-item--child { padding-left: 24px; }
+.pct-tree-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pct-accent-fill); flex: none; }
+.pct-chat-bubble { padding: 10px 12px; border-radius: 10px; background: var(--pct-surface-subtle); border: 1px solid var(--pct-border-hairline); font-size: var(--pct-fs-xs); color: var(--pct-text-secondary); }
+.pct-chat-bubble--me { background: var(--pct-accent-soft); border-color: transparent; color: var(--pct-text-primary); }
+.pct-inspector-group { display: flex; flex-direction: column; gap: 14px; }
+.pct-field label { display: flex; justify-content: space-between; font-size: var(--pct-fs-xs); color: var(--pct-text-secondary); margin-bottom: 6px; }
+.pct-field input[type="range"] { width: 100%; accent-color: var(--pct-accent-fill); }
+.pct-toolcall { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--pct-surface-subtle); border: 1px solid var(--pct-border-hairline); font: 11px/1.4 var(--pct-font-mono); }
+.pct-toolcall .pct-status-dot { color: var(--pct-success); }
+
+/* ---------- 全局常驻控制条（Dock） ---------- */
+.pct-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: var(--pct-z-sticky);
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 14px;
+  border-radius: 18px;
+}
+.pct-dock-group { display: flex; align-items: center; gap: 6px; }
+.pct-dock-label { font: 600 10px/1 var(--pct-font-pixel); letter-spacing: .08em; color: var(--pct-text-tertiary); padding-right: 2px; }
+.pct-dock-sep { width: 1px; height: 24px; background: var(--pct-border-hairline); }
+.pct-dock-btn {
+  height: 30px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid var(--pct-border-control); background: var(--pct-bg-elevated);
+  color: var(--pct-text-secondary); font: 600 11px/1 var(--pct-font-mono); cursor: pointer;
+  transition: all var(--pct-dur-fast) var(--pct-ease-out);
+}
+.pct-dock-btn:hover { color: var(--pct-text-primary); border-color: var(--pct-accent-ink); }
+.pct-dock-btn[aria-pressed="true"] {
+  background: var(--pct-accent-fill); border-color: var(--pct-accent-fill); color: var(--pct-on-accent);
+  box-shadow: 0 0 12px var(--pct-accent-glow);
+}
+.pct-dock-btn--icon { width: 30px; padding: 0; display: grid; place-items: center; font-size: 14px; }
+.pct-dock-badge { display: inline-flex; align-items: center; gap: 6px; font: 600 10px/1 var(--pct-font-mono); color: var(--pct-text-tertiary); padding: 0 6px; }
+.pct-dock-badge .pct-status-dot { color: var(--pct-success); }
+
+/* ---------- 检查面板 ---------- */
+.pct-inspect {
+  position: fixed;
+  right: 18px; bottom: 104px;
+  z-index: var(--pct-z-toast);
+  width: min(330px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: 16px;
+  display: none;
+}
+.pct-inspect.is-open { display: block; }
+.pct-inspect h3 { margin: 0 0 4px; font-size: 14px; }
+.pct-kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 12px 0; font: 11px/1.5 var(--pct-font-mono); }
+.pct-kv dt { color: var(--pct-text-tertiary); }
+.pct-kv dd { margin: 0; color: var(--pct-text-primary); text-align: right; word-break: break-all; }
+.pct-swatch-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pct-swatch { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--pct-border-strong); }
+
+/* ---------- 命令面板（严格对齐 §7.8） ---------- */
+.pct-command-scrim {
+  position: fixed; inset: 0; z-index: var(--pct-z-command);
+  display: none; align-items: flex-start; justify-content: center;
+  padding: 15vh 16px 32px;
+  background: var(--pct-scrim);
+}
+.pct-command-scrim.is-open { display: flex; }
+.pct-command {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(72vh, 640px);
+  display: flex; flex-direction: column;
+  border-radius: 20px;
+  box-shadow: var(--pct-shadow-3);
+  overflow: hidden;
+}
+.pct-command-scrim.is-open .pct-command { animation: pct-cmd-in 200ms var(--pct-ease-out) both; }
+@keyframes pct-cmd-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+.pct-command-search {
+  display: flex; align-items: center; gap: 10px;
+  height: 52px; padding: 0 16px; flex: none;
+  border-bottom: 1px solid var(--pct-border-hairline);
+  color: var(--pct-text-tertiary);
+}
+.pct-command-search input {
+  flex: 1; height: 100%; border: 0; outline: 0; background: transparent;
+  color: var(--pct-text-primary); font: 400 var(--pct-fs-md)/1 var(--pct-font-sans);
+}
+.pct-command-search input::placeholder { color: var(--pct-text-tertiary); }
+.pct-command-list {
+  list-style: none; margin: 0; padding: 8px;
+  overflow-y: auto; overscroll-behavior: contain;
+  max-height: calc(min(72vh, 640px) - 104px);
+}
+.pct-command-group {
+  position: sticky; top: 0; z-index: 1;
+  padding: 8px 10px 5px; font-size: var(--pct-fs-xs); font-weight: 600;
+  color: var(--pct-text-tertiary); background: var(--pct-bg-elevated);
+}
+.pct-command-item {
+  display: flex; align-items: center; gap: 10px;
+  height: 44px; padding: 8px 12px; border-radius: var(--pct-radius-md);
+  cursor: pointer; color: var(--pct-text-primary);
+  border-left: 3px solid transparent;
+}
+.pct-command-item[aria-selected="true"] {
+  background: var(--pct-accent-soft);
+  border-left-color: var(--pct-accent-fill);
+}
+.pct-command-item mark { color: var(--pct-accent-ink); background: transparent; font-weight: 600; }
+.pct-command-icon { width: 20px; text-align: center; color: var(--pct-text-secondary); font-size: 14px; flex: none; }
+.pct-command-label { flex: 1; font-size: var(--pct-fs-sm); }
+.pct-command-meta { font: 500 12px/1 var(--pct-font-mono); color: var(--pct-text-tertiary); }
+.pct-command-empty { display: none; padding: 36px 20px; text-align: center; color: var(--pct-text-tertiary); font-size: var(--pct-fs-sm); }
+.pct-command-list:empty + .pct-command-empty { display: block; }
+.pct-command-footer {
+  display: flex; align-items: center; gap: 12px;
+  height: 36px; padding: 0 16px; flex: none;
+  border-top: 1px solid var(--pct-border-hairline);
+  font-size: var(--pct-fs-xs); color: var(--pct-text-tertiary);
+}
+.pct-command-footer span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- Toast ---------- */
+.pct-toasts {
+  position: fixed; right: 18px; top: 78px; z-index: var(--pct-z-toast);
+  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.pct-toast {
+  display: flex; align-items: center; gap: 10px;
+  min-width: 260px; max-width: 380px;
+  padding: 11px 14px; border-radius: 12px; font-size: var(--pct-fs-sm);
+  pointer-events: auto;
+}
+.pct-toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pct-accent-fill); flex: none; box-shadow: 0 0 8px var(--pct-accent-glow); }
+.pct-toast--success .pct-toast-dot { background: var(--pct-success); }
+.pct-toast--danger .pct-toast-dot { background: var(--pct-danger); }
+
+/* ---------- 断点 ---------- */
+@media (max-width: 1180px) {
+  .pct-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pct-grid-main { grid-template-columns: 1fr; }
+  .pct-brand { min-width: auto; }
+}
+@media (max-width: 1120px) {
+  /* 中等宽度：顶栏改为两行，避免导航与搜索框被挤压换行 */
+  .pct-topbar { height: auto; flex-wrap: wrap; padding: 10px 14px; gap: 10px; }
+  .pct-top-actions { width: 100%; margin-left: 0; }
+  .pct-cmd-trigger { flex: 1; min-width: 0; }
+  /* 编辑台在窄于 1120px 时才降为单栏，1180px 级小笔记本仍保留三栏 */
+  .pct-ai-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 780px) {
+  .pct-page { padding: 20px 14px 190px; }
+  .pct-page-head { flex-direction: column; align-items: flex-start; }
+  .pct-grid-even, .pct-quick-grid, .pct-pipeline { grid-template-columns: 1fr; }
+  .pct-hero { flex-direction: column; align-items: flex-start; }
+  .pct-dock { bottom: 8px; padding: 8px 10px; gap: 6px; }
+  .pct-dock-sep { display: none; }
+}
+@media (max-width: 520px) {
+  /* 手机宽度：导航单行等分、隐藏装饰字形，KPI 单列避免角标被挤成多行 */
+  .pct-topnav { width: 100%; }
+  .pct-nav-item { flex: 1; justify-content: center; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+  .pct-nav-item .pct-nav-glyph { display: none; }
+  .pct-kpi-row { grid-template-columns: 1fr; }
+  .pct-page-title { font-size: 27px; }
+}
+
+</style>
+</head>
+<body>
+<div class="pct-aurora" aria-hidden="true"></div>
+<canvas id="pct-atmos" class="pct-atmos" aria-hidden="true"></canvas>
+<div class="pct-grid-veil" aria-hidden="true"></div>
+<a class="pct-skip-link" href="#pct-main">跳到主要内容</a>
+
+<header class="pct-topbar pct-glass" role="banner">
+  <div class="pct-brand">
+    <div class="pct-brand-mark" aria-hidden="true">✦</div>
+    <div>
+      <div class="pct-brand-name">Aurora Glass <span class="pct-brand-pill">2026</span></div>
+      <span class="pct-brand-sub">SHARED PC THEME · LIVE LAB</span>
+    </div>
+  </div>
+  <nav class="pct-topnav" aria-label="示例场景">
+    <button class="pct-nav-item" type="button" data-go-scene="oa" aria-current="page"><span class="pct-nav-glyph">◈</span> oa4rust · 工作台</button>
+    <button class="pct-nav-item" type="button" data-go-scene="game"><span class="pct-nav-glyph">✧</span> laiyipao · 数据看板</button>
+    <button class="pct-nav-item" type="button" data-go-scene="ai"><span class="pct-nav-glyph">⌘</span> augmentor · 编辑台</button>
+  </nav>
+  <div class="pct-top-actions">
+    <button id="pct-cmd-trigger" class="pct-cmd-trigger" type="button" aria-haspopup="dialog" aria-controls="pct-command">
+      <span aria-hidden="true">⌕</span><span>搜索页面、命令或设置…</span><kbd class="pct-kbd">Ctrl K</kbd>
+    </button>
+    <button id="pct-theme-toggle" class="pct-icon-btn" type="button" title="切换暗/亮" aria-label="切换暗色与亮色主题">◐</button>
+    <button id="pct-inspect-toggle" class="pct-icon-btn" type="button" title="检查面板" aria-label="打开主题检查面板" aria-expanded="false" aria-pressed="false" aria-controls="pct-inspect">◎</button>
+  </div>
+</header>
+
+<main id="pct-main" class="pct-main" tabindex="-1">
+
+<!-- ============================ OA4RUST ============================ -->
+<section class="pct-scene-view is-active" data-scene="oa" aria-labelledby="pct-oa-title">
+<div class="pct-page">
+  <div class="pct-page-head pct-reveal">
+    <div>
+      <div class="pct-eyebrow">OA4RUST · 协作工作流</div>
+      <h1 id="pct-oa-title" class="pct-page-title">早安，今天的<span class="pct-grad-text">审批与协作</span></h1>
+      <p class="pct-page-desc">静谧靛紫的克制表达：实色卡片、发丝线边界、极光仅作远景氛围；高频表格与审批操作保持稳定、零干扰。</p>
+    </div>
+    <div class="pct-head-actions">
+      <span class="pct-zone-chip"><span class="pct-status-dot" style="color:var(--pct-success)"></span> 服务正常 · 99.98%</span>
+      <button class="pct-btn pct-btn--primary" type="button" data-toast="已创建新的审批流程草稿">＋ 发起审批</button>
+      <button class="pct-btn" type="button" data-toast="已导出本周报表 CSV">导出报表</button>
+    </div>
+  </div>
+
+  <div class="pct-kpi-row">
+    <article class="pct-card pct-kpi pct-spotlight">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">待我审批</span><span class="pct-kpi-icon" aria-hidden="true">✓</span></div>
+      <div class="pct-kpi-value pct-num" data-count="12">12<span class="pct-kpi-unit">件</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ 3 今日新增</span>
+        <svg class="pct-spark" viewBox="0 0 88 28" aria-hidden="true"><path class="pct-chart-line" d="M2 22 L14 18 L26 20 L38 12 L50 15 L62 8 L74 10 L86 4"/></svg>
+      </div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">本月流程完成率</span><span class="pct-kpi-icon" aria-hidden="true">◈</span></div>
+      <div class="pct-kpi-value pct-num" data-count="94.6" data-decimals="1">94.6<span class="pct-kpi-unit">%</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ +2.4pp</span>
+        <svg class="pct-spark" viewBox="0 0 88 28" aria-hidden="true"><path class="pct-chart-line" d="M2 24 L16 21 L30 15 L44 17 L58 10 L72 9 L86 3"/></svg>
+      </div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">平均处理时长</span><span class="pct-kpi-icon" aria-hidden="true">◷</span></div>
+      <div class="pct-kpi-value pct-num" data-count="2.4" data-decimals="1">2.4<span class="pct-kpi-unit">h</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta pct-delta--down">↘ -18min</span>
+        <svg class="pct-spark" viewBox="0 0 88 28" aria-hidden="true"><path class="pct-chart-line" d="M2 6 L16 11 L30 9 L44 16 L58 14 L72 21 L86 23"/></svg>
+      </div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">跨部门协作</span><span class="pct-kpi-icon" aria-hidden="true">◎</span></div>
+      <div class="pct-kpi-value pct-num" data-count="38">38<span class="pct-kpi-unit">项</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta pct-delta--neutral">● 5 个团队</span>
+        <svg class="pct-spark" viewBox="0 0 88 28" aria-hidden="true"><path class="pct-chart-line" d="M2 18 L16 15 L30 17 L44 11 L58 13 L72 7 L86 8"/></svg>
+      </div>
+    </article>
+  </div>
+
+  <div class="pct-grid-main">
+    <article class="pct-card pct-panel pct-spotlight">
+      <div class="pct-panel-head">
+        <div><h2 class="pct-panel-title">审批流管道</h2><p class="pct-panel-sub">实时流转 · 今日 24 笔申请</p></div>
+        <div class="pct-panel-tools"><span class="pct-badge pct-badge--accent">Live</span><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-toast="审批列表已刷新">刷新</button></div>
+      </div>
+      <div class="pct-pipeline">
+        <div class="pct-stage pct-stage--active"><div class="pct-stage-name">待提交</div><div class="pct-stage-val">6</div></div>
+        <div class="pct-stage pct-stage--active"><div class="pct-stage-name">直属审批</div><div class="pct-stage-val">12</div></div>
+        <div class="pct-stage"><div class="pct-stage-name">财务复核</div><div class="pct-stage-val">4</div></div>
+        <div class="pct-stage"><div class="pct-stage-name">已归档</div><div class="pct-stage-val">2</div></div>
+      </div>
+      <div class="pct-bar-meta"><span>本周 SLA 达成进度</span><strong>86%</strong></div>
+      <div class="pct-progress-glow" role="progressbar" aria-label="本周 SLA 达成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="86" style="--pct-progress:86%"><div class="pct-progress-fill"></div></div>
+      <div class="pct-divider"></div>
+      <div class="pct-list" id="pct-approval-list">
+        <div class="pct-row" data-approval>
+          <span class="pct-avatar">林</span>
+          <div class="pct-row-main"><div class="pct-row-title">Q4 云服务扩容采购 <span class="pct-badge pct-badge--warn">高优先</span></div><div class="pct-row-sub">林叙白 · 基础架构 · 12 分钟前 · ¥ 48,600</div></div>
+          <div class="pct-row-end pct-approval-actions"><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-approve>通过</button><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-reject>驳回</button></div>
+        </div>
+        <div class="pct-row" data-approval>
+          <span class="pct-avatar pct-avatar--alt">周</span>
+          <div class="pct-row-main"><div class="pct-row-title">年度休假申请（3 天） <span class="pct-badge">常规</span></div><div class="pct-row-sub">周以宁 · 设计中心 · 42 分钟前</div></div>
+          <div class="pct-row-end pct-approval-actions"><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-approve>通过</button><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-reject>驳回</button></div>
+        </div>
+        <div class="pct-row" data-approval>
+          <span class="pct-avatar">陈</span>
+          <div class="pct-row-main"><div class="pct-row-title">生产环境发布窗口变更 <span class="pct-badge pct-badge--accent">需复核</span></div><div class="pct-row-sub">陈砚 · 平台工程 · 1 小时前 · 变更单 #2841</div></div>
+          <div class="pct-row-end pct-approval-actions"><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-approve>通过</button><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-reject>驳回</button></div>
+        </div>
+        <div class="pct-row" data-approval>
+          <span class="pct-avatar pct-avatar--alt">苏</span>
+          <div class="pct-row-main"><div class="pct-row-title">差旅报销 · 上海技术峰会 <span class="pct-badge">常规</span></div><div class="pct-row-sub">苏禾 · 产品部 · 2 小时前 · ¥ 3,240</div></div>
+          <div class="pct-row-end pct-approval-actions"><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-approve>通过</button><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-reject>驳回</button></div>
+        </div>
+      </div>
+    </article>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <article class="pct-card pct-panel pct-spotlight">
+        <div class="pct-panel-head">
+          <div><h2 class="pct-panel-title">流程吞吐趋势</h2><p class="pct-panel-sub">近 12 周 · 提交 vs 完成</p></div>
+          <div class="pct-legend"><span><i style="background:var(--pct-accent-fill)"></i>完成</span><span><i style="background:var(--pct-spectrum-cyan)"></i>提交</span></div>
+        </div>
+        <div class="pct-chart-wrap">
+          <svg class="pct-chart" viewBox="0 0 420 168" role="img" aria-label="近 12 周流程完成与提交趋势折线图">
+            <defs><linearGradient id="pct-area-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--pct-accent-fill)" stop-opacity=".30"/><stop offset="100%" stop-color="var(--pct-accent-fill)" stop-opacity="0"/></linearGradient></defs>
+            <path class="pct-chart-grid" d="M28 24H408 M28 64H408 M28 104H408 M28 144H408"/>
+            <path class="pct-chart-area" d="M30 130 L64 118 L98 122 L132 98 L166 104 L200 82 L234 88 L268 66 L302 72 L336 50 L370 56 L404 36 L404 144 L30 144Z"/>
+            <path class="pct-chart-line pct-chart-draw" d="M30 130 L64 118 L98 122 L132 98 L166 104 L200 82 L234 88 L268 66 L302 72 L336 50 L370 56 L404 36"/>
+            <path class="pct-chart-line pct-chart-line--alt" d="M30 120 L64 126 L98 110 L132 114 L166 94 L200 98 L234 78 L268 84 L302 62 L336 68 L370 46 L404 48"/>
+            <text class="pct-chart-axis" x="30" y="160">W1</text><text class="pct-chart-axis" x="196" y="160">W6</text><text class="pct-chart-axis" x="370" y="160">W12</text>
+          </svg>
+        </div>
+      </article>
+      <article class="pct-card pct-panel pct-spotlight">
+        <div class="pct-panel-head"><div><h2 class="pct-panel-title">快捷入口</h2><p class="pct-panel-sub">高频协作动作</p></div></div>
+        <div class="pct-quick-grid">
+          <button class="pct-quick-tile" type="button" data-toast="已打开：请假与考勤"><span class="pct-quick-ico">◷</span><strong>考勤假期</strong><span>4 项待办</span></button>
+          <button class="pct-quick-tile" type="button" data-toast="已打开：费用报销"><span class="pct-quick-ico">¥</span><strong>费用报销</strong><span>本月 12 笔</span></button>
+          <button class="pct-quick-tile" type="button" data-toast="已打开：知识库"><span class="pct-quick-ico">▤</span><strong>团队文档</strong><span>3 篇更新</span></button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <article class="pct-card pct-panel">
+    <div class="pct-panel-head"><div><h2 class="pct-panel-title">部门合同台账</h2><p class="pct-panel-sub">表格密集场景：实底 + 1px 发丝线，无背景模糊</p></div><span class="pct-badge pct-badge--success">已同步</span></div>
+    <div style="overflow-x:auto"><table class="pct-table">
+      <thead><tr><th>编号</th><th>合作方</th><th>归属</th><th>金额</th><th>状态</th><th>更新时间</th></tr></thead>
+      <tbody>
+        <tr><td class="pct-mono">CT-2026-084</td><td>星澜云科技</td><td>基础架构</td><td class="pct-mono">¥ 186,000</td><td><span class="pct-badge pct-badge--success">生效中</span></td><td class="pct-mono pct-tertiary">10-28</td></tr>
+        <tr><td class="pct-mono">CT-2026-081</td><td>北辰数据服务</td><td>数据平台</td><td class="pct-mono">¥ 92,400</td><td><span class="pct-badge pct-badge--warn">待签署</span></td><td class="pct-mono pct-tertiary">10-27</td></tr>
+        <tr><td class="pct-mono">CT-2026-079</td><td>青岚设计事务所</td><td>品牌中心</td><td class="pct-mono">¥ 54,000</td><td><span class="pct-badge pct-badge--success">生效中</span></td><td class="pct-mono pct-tertiary">10-25</td></tr>
+        <tr><td class="pct-mono">CT-2026-076</td><td>远景安全实验室</td><td>安全合规</td><td class="pct-mono">¥ 240,000</td><td><span class="pct-badge pct-badge--danger">即将到期</span></td><td class="pct-mono pct-tertiary">10-24</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+</div>
+</section>
+
+<!-- ============================ LAIYIPAO ============================ -->
+<section class="pct-scene-view" data-scene="game" aria-labelledby="pct-game-title">
+<div class="pct-page">
+  <div class="pct-page-head pct-reveal">
+    <div>
+      <div class="pct-eyebrow">LAIYIPAO · 赛季运营指挥台</div>
+      <h1 id="pct-game-title" class="pct-page-title"><span class="pct-grad-text">S9「熔光纪元」</span>实时战报</h1>
+      <p class="pct-page-desc">品牌时刻：极光亮度抬升、熔金与霓虹光谱、稀有度光晕与旋转描边；数据主体仍落在实色卡片上，保证可读性。</p>
+    </div>
+    <div class="pct-head-actions">
+      <span class="pct-zone-chip"><span class="pct-status-dot" style="color:var(--pct-success)"></span> 3 个区服在线</span>
+      <button class="pct-btn pct-btn--primary" type="button" data-fx="boost" aria-pressed="false">✦ 点亮品牌时刻</button>
+    </div>
+  </div>
+
+  <div class="pct-hero pct-glow-border">
+    <div class="pct-hero-copy">
+      <div class="pct-hero-kicker">SEASON 09 · LIVE EVENT</div>
+      <h2><span class="pct-grad-text">熔光远征 · 限时联动开启</span></h2>
+      <p>今日 20:00 开启「星陨回廊」团队副本，SSR 角色「烬羽」概率提升，参与即可领取赛季限定光效头像框。</p>
+      <div class="pct-hero-cta">
+        <button class="pct-btn pct-btn--primary pct-btn--lg" type="button" data-toast="已预约 20:00 熔光远征">立即预约</button>
+        <button class="pct-btn pct-btn--lg pct-btn--ghost" type="button" data-toast="已打开活动详情页">活动详情 ↗</button>
+        <span class="pct-rarity pct-rarity--ssr">SSR · 烬羽</span>
+        <span class="pct-rarity pct-rarity--sr">SR · 霜弦</span>
+      </div>
+    </div>
+    <div class="pct-hero-orb pct-float-gentle" aria-hidden="true">
+      <div class="pct-hero-ring pct-orbit"></div>
+      <div class="pct-hero-core">S9</div>
+    </div>
+  </div>
+
+  <div class="pct-kpi-row">
+    <article class="pct-card pct-kpi pct-spotlight pct-tilt">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">同时在线 (CCU)</span><span class="pct-kpi-icon" aria-hidden="true">⚡</span></div>
+      <div class="pct-kpi-value pct-num" data-count="128450">128,450</div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ +14.2%</span><span class="pct-pixel pct-tertiary" style="font-size:10px">PEAK 19:40</span></div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight pct-tilt">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">日活跃 (DAU)</span><span class="pct-kpi-icon" aria-hidden="true">◈</span></div>
+      <div class="pct-kpi-value pct-num" data-count="392.8" data-decimals="1">392.8<span class="pct-kpi-unit">k</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ +6.8%</span><span class="pct-pixel pct-tertiary" style="font-size:10px">RETENTION 41%</span></div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight pct-tilt">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">今日付费转化</span><span class="pct-kpi-icon" aria-hidden="true">✦</span></div>
+      <div class="pct-kpi-value pct-num" data-count="8.74" data-decimals="2">8.74<span class="pct-kpi-unit">%</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta">↗ +0.9pp</span><span class="pct-pixel pct-tertiary" style="font-size:10px">ARPPU ¥ 168</span></div>
+    </article>
+    <article class="pct-card pct-kpi pct-spotlight pct-tilt">
+      <div class="pct-kpi-top"><span class="pct-kpi-label">卡池抽取</span><span class="pct-kpi-icon" aria-hidden="true">✧</span></div>
+      <div class="pct-kpi-value pct-num" data-count="64.2" data-decimals="1">64.2<span class="pct-kpi-unit">k</span></div>
+      <div class="pct-kpi-foot"><span class="pct-delta pct-delta--neutral">● 稳定</span><span class="pct-pixel pct-tertiary" style="font-size:10px">SSR 1.8%</span></div>
+    </article>
+  </div>
+
+  <div class="pct-grid-main">
+    <article class="pct-card pct-panel pct-spotlight">
+      <div class="pct-panel-head">
+        <div><h2 class="pct-panel-title">在线与活跃曲线</h2><p class="pct-panel-sub">过去 24 小时 · 分服汇总</p></div>
+        <div class="pct-seg" role="group" aria-label="时间粒度"><button type="button" aria-pressed="true">24H</button><button type="button" aria-pressed="false" data-toast="已切换至 7 日视图">7D</button><button type="button" aria-pressed="false" data-toast="已切换至 30 日视图">30D</button></div>
+      </div>
+      <div class="pct-chart-wrap">
+        <svg class="pct-chart" viewBox="0 0 620 210" role="img" aria-label="过去 24 小时在线与活跃曲线">
+          <defs><linearGradient id="pct-area-game" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--pct-accent-fill)" stop-opacity=".42"/><stop offset="100%" stop-color="var(--pct-accent-fill)" stop-opacity="0"/></linearGradient></defs>
+          <path class="pct-chart-grid" d="M40 24H600 M40 68H600 M40 112H600 M40 156H600"/>
+          <path d="M40 150 L88 138 L136 142 L184 118 L232 126 L280 96 L328 84 L376 92 L424 54 L472 44 L520 62 L568 30 L600 22 L600 180 L40 180Z" fill="url(#pct-area-game)"/>
+          <path class="pct-chart-line pct-chart-draw" d="M40 150 L88 138 L136 142 L184 118 L232 126 L280 96 L328 84 L376 92 L424 54 L472 44 L520 62 L568 30 L600 22"/>
+          <path class="pct-chart-line pct-chart-line--alt" d="M40 166 L88 160 L136 154 L184 148 L232 140 L280 134 L328 126 L376 118 L424 108 L472 100 L520 92 L568 84 L600 78"/>
+          <text class="pct-chart-axis" x="40" y="198">00:00</text><text class="pct-chart-axis" x="290" y="198">12:00</text><text class="pct-chart-axis" x="550" y="198">23:00</text>
+        </svg>
+      </div>
+      <div class="pct-divider"></div>
+      <div class="pct-bar-meta"><span>服务器负载 · 华东一区</span><strong>72%</strong></div>
+      <div class="pct-progress-glow" role="progressbar" aria-label="服务器负载" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72" style="--pct-progress:72%"><div class="pct-progress-fill"></div></div>
+    </article>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <article class="pct-card pct-panel pct-spotlight">
+        <div class="pct-panel-head"><div><h2 class="pct-panel-title">卡池稀有度分布</h2><p class="pct-panel-sub">S9 熔光祈愿 · 今日</p></div><span class="pct-badge pct-badge--accent">概率公示</span></div>
+        <div class="pct-rarity-list">
+          <div class="pct-rarity-row"><div class="pct-rarity-thumb">✦</div><div class="pct-row-main"><div class="pct-row-title">烬羽 · 赤焰剑士</div><div class="pct-row-sub">SSR · 1.8% · 新登场</div></div><span class="pct-rarity pct-rarity--ssr">SSR</span></div>
+          <div class="pct-rarity-row"><div class="pct-rarity-thumb">✧</div><div class="pct-row-main"><div class="pct-row-title">霜弦 · 极夜弓手</div><div class="pct-row-sub">SR · 12.2%</div></div><span class="pct-rarity pct-rarity--sr">SR</span></div>
+          <div class="pct-rarity-row"><div class="pct-rarity-thumb">◈</div><div class="pct-row-main"><div class="pct-row-title">苍岚 · 潮汐守卫</div><div class="pct-row-sub">R · 36.0%</div></div><span class="pct-rarity pct-rarity--r">R</span></div>
+          <div class="pct-rarity-row"><div class="pct-rarity-thumb">·</div><div class="pct-row-main"><div class="pct-row-title">制式装备与素材</div><div class="pct-row-sub">N · 50.0%</div></div><span class="pct-rarity pct-rarity--n">N</span></div>
+        </div>
+      </article>
+      <article class="pct-card pct-panel">
+        <div class="pct-panel-head"><div><h2 class="pct-panel-title">实时事件流</h2><p class="pct-panel-sub">FX-16 流式光标示例</p></div><span class="pct-status-dot" style="color:var(--pct-success)"></span></div>
+        <div class="pct-event-log" id="pct-event-log" aria-live="off">
+          <div class="pct-event-line"><time>20:41:08</time><span>玩家「夜航」抽出 SSR 烬羽 <span class="pct-stream-cursor"></span></span></div>
+        </div>
+      </article>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================ AUGMENTOR ============================ -->
+<section class="pct-scene-view" data-scene="ai" aria-labelledby="pct-ai-title">
+<div class="pct-page">
+  <div class="pct-page-head pct-reveal">
+    <div>
+      <div class="pct-eyebrow">AUGMENTOR · AI 原生编辑台</div>
+      <h1 id="pct-ai-title" class="pct-page-title"><span class="pct-grad-text">代码生成与审查</span>工作区</h1>
+      <p class="pct-page-desc">电竞蓝的高对比专注态：IDE 三栏、语法与 diff 语义色、流式输出光标与可解释的工具调用；A 层极光仅在边缘低亮呼吸。</p>
+    </div>
+    <div class="pct-head-actions">
+      <span class="pct-zone-chip pct-mono">model: aurora-coder-v4</span>
+      <button class="pct-btn pct-btn--primary" type="button" data-toast="已应用 3 处建议修改">应用全部修改</button>
+      <button class="pct-btn" type="button" data-toast="已发起代码审查">提交审查</button>
+    </div>
+  </div>
+
+  <div class="pct-ai-grid">
+    <aside style="display:flex;flex-direction:column;gap:14px;">
+      <article class="pct-card pct-panel">
+        <div class="pct-panel-head"><h2 class="pct-panel-title">工作区文件</h2><span class="pct-badge pct-badge--accent">src/</span></div>
+        <div class="pct-tree" role="tree" aria-label="工作区文件树">
+          <div class="pct-tree-item" role="treeitem" aria-selected="false">▾ theme/</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-current="true"><span class="pct-tree-dot"></span>tokens.css</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-selected="false">effects.css</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-selected="false">runtime.ts</div>
+          <div class="pct-tree-item" role="treeitem" aria-selected="false">▾ components/</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-selected="false">CommandPalette.tsx</div>
+          <div class="pct-tree-item pct-tree-item--child" role="treeitem" aria-selected="false">Dock.tsx</div>
+        </div>
+      </article>
+      <article class="pct-card pct-panel">
+        <div class="pct-panel-head"><h2 class="pct-panel-title">会话上下文</h2></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="pct-chat-bubble pct-chat-bubble--me">为三项目设计统一极光玻璃氛围，要求不改变现有业务变量。</div>
+          <div class="pct-chat-bubble">已生成 <span class="pct-mono">--pct-*</span> 公共层与玻璃令牌；建议将持续动画限制在每页 ≤1 个 canvas。</div>
+        </div>
+      </article>
+    </aside>
+
+    <article class="pct-card pct-workbench pct-spotlight">
+      <div class="pct-workbench-bar">
+        <div class="pct-file-tabs" role="tablist" aria-label="打开的文件">
+          <button class="pct-file-tab" role="tab" type="button" aria-selected="true">tokens.css</button>
+          <button class="pct-file-tab" role="tab" type="button" aria-selected="false">effects.css</button>
+          <button class="pct-file-tab" role="tab" type="button" aria-selected="false">runtime.ts</button>
+        </div>
+        <span class="pct-badge pct-badge--warn">▲ 3 处建议</span>
+      </div>
+      <pre class="pct-code"><code><span class="c"><span class="ln">01</span>/* 公共层只加令牌，不覆写业务变量 */</span>
+<span class="k"><span class="ln">02</span>:root</span> {
+<span class="ln">03</span>  <span class="f">--pct-dur-ambient</span>: 28s;
+<span class="ln">04</span>  <span class="f">--pct-glow-strength</span>: 1;
+<span class="del"><span class="ln">05</span>  --pct-glass-blur: blur(30px) saturate(180%);</span>
+<span class="add"><span class="ln">05</span>  --pct-glass-blur: blur(18px) saturate(140%);</span>
+<span class="add"><span class="ln">06</span>  --pct-border-control: #64748B;</span>
+<span class="ln">07</span>}
+<span class="ln">08</span>
+<span class="k"><span class="ln">09</span>@media</span> (<span class="f">prefers-reduced-motion</span>: reduce) {
+<span class="ln">10</span>  <span class="f">:root</span>[data-pct-motion] {
+<span class="add"><span class="ln">11</span>    --pct-motion-effective: 0;</span>
+<span class="ln">12</span>  }
+<span class="ln">13</span>}
+<span class="ln">14</span>
+<span class="k"><span class="ln">15</span>export function</span> <span class="f">resolveMotion</span>(pref: Level): Level {
+<span class="ln">16</span>  <span class="k">if</span> (matchMedia(<span class="s">'(prefers-reduced-motion: reduce)'</span>).matches)
+<span class="ln">17</span>    <span class="k">return</span> <span class="s">'L0'</span>;
+<span class="ln">18</span>  <span class="k">return</span> pref;
+<span class="ln">19</span>} <span class="pct-stream-cursor" aria-hidden="true"></span></code></pre>
+      <div class="pct-workbench-bar" style="border-bottom:0;border-top:1px solid var(--pct-border-hairline);height:40px;">
+        <span id="pct-workbench-status" class="pct-mono pct-tertiary" style="font-size:11px">UTF-8 · CSS · Ln 19, Col 34</span>
+        <div style="display:flex;gap:8px;"><button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-toast="已取消建议">拒绝</button><button class="pct-btn pct-btn--sm pct-btn--primary" type="button" data-toast="已应用建议补丁">采纳建议</button></div>
+      </div>
+    </article>
+
+    <aside style="display:flex;flex-direction:column;gap:14px;">
+      <article class="pct-card pct-panel pct-spotlight">
+        <div class="pct-panel-head"><h2 class="pct-panel-title">模型参数</h2><span class="pct-badge pct-badge--accent">AUTO</span></div>
+        <div class="pct-inspector-group">
+          <div class="pct-field"><label for="pct-temp">Temperature <span class="pct-mono" data-out="pct-temp">0.20</span></label><input id="pct-temp" type="range" min="0" max="1" step="0.05" value="0.2"></div>
+          <div class="pct-field"><label for="pct-topp">Top-P <span class="pct-mono" data-out="pct-topp">0.95</span></label><input id="pct-topp" type="range" min="0.1" max="1" step="0.05" value="0.95"></div>
+          <div class="pct-field"><label for="pct-ctx">上下文窗口 <span class="pct-mono" data-out="pct-ctx">128k</span></label><input id="pct-ctx" type="range" min="8" max="256" step="8" value="128"></div>
+        </div>
+        <div class="pct-divider"></div>
+        <div class="pct-bar-meta"><span>上下文占用</span><strong>62%</strong></div>
+        <div class="pct-progress-glow" role="progressbar" aria-label="上下文占用" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" style="--pct-progress:62%"><div class="pct-progress-fill"></div></div>
+      </article>
+      <article class="pct-card pct-panel">
+        <div class="pct-panel-head"><h2 class="pct-panel-title">工具调用</h2><span class="pct-badge pct-badge--success">3 / 3</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="pct-toolcall"><span class="pct-status-dot"></span><span>read_file · tokens.css</span></div>
+          <div class="pct-toolcall"><span class="pct-status-dot"></span><span>diff_patch · 3 hunks</span></div>
+          <div class="pct-toolcall"><span class="pct-status-dot"></span><span>a11y_check · AA pass</span></div>
+        </div>
+      </article>
+    </aside>
+  </div>
+</div>
+</section>
+
+</main>
+
+<!-- 全局常驻控制条 -->
+<aside id="pct-dock" class="pct-dock pct-glass-strong" aria-label="主题控制条">
+  <div class="pct-dock-group"><span class="pct-dock-label">SCENE</span>
+    <button class="pct-dock-btn" type="button" data-set-scene="oa" aria-pressed="true">OA</button>
+    <button class="pct-dock-btn" type="button" data-set-scene="game" aria-pressed="false">GAME</button>
+    <button class="pct-dock-btn" type="button" data-set-scene="ai" aria-pressed="false">AI</button>
+  </div>
+  <span class="pct-dock-sep" aria-hidden="true"></span>
+  <div class="pct-dock-group"><span class="pct-dock-label">MODE</span>
+    <button class="pct-dock-btn" type="button" data-set-mode="dark" aria-pressed="true">暗</button>
+    <button class="pct-dock-btn" type="button" data-set-mode="light" aria-pressed="false">亮</button>
+  </div>
+  <span class="pct-dock-sep" aria-hidden="true"></span>
+  <div class="pct-dock-group">
+    <button id="pct-pause-btn" class="pct-dock-btn pct-dock-btn--icon" type="button" title="暂停 / 继续 A 层环境动效" aria-label="暂停环境动效" aria-pressed="false">⏸</button>
+    <span class="pct-dock-badge"><span class="pct-status-dot"></span>GLASS</span>
+  </div>
+</aside>
+
+<!-- 检查面板 -->
+<section id="pct-inspect" class="pct-inspect pct-glass-strong" aria-label="主题检查面板" aria-hidden="true">
+  <h3>主题运行检查</h3>
+  <p class="pct-tertiary" style="margin:0;font-size:11px">实时读取计算样式与运行状态</p>
+  <dl class="pct-kv" id="pct-inspect-kv"></dl>
+  <div class="pct-swatch-row" id="pct-inspect-swatches"></div>
+  <div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="oa,dark,3">OA 暗</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="oa,light,3">OA 亮</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="game,dark,3">Game 暗</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="game,light,3">Game 亮</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="ai,dark,3">AI 暗</button>
+    <button class="pct-btn pct-btn--sm pct-btn--ghost" type="button" data-combo="ai,light,3">AI 亮</button>
+  </div>
+</section>
+
+<!-- 命令面板（§7.8 完整契约） -->
+<div id="pct-command-scrim" class="pct-command-scrim" hidden>
+  <div id="pct-command" class="pct-command pct-glass-strong" role="dialog" aria-modal="true" aria-labelledby="pct-cmd-title">
+    <h2 id="pct-cmd-title" class="pct-sr-only">命令面板</h2>
+    <div class="pct-command-search">
+      <span aria-hidden="true">⌕</span>
+      <input id="pct-cmd-input" type="text" role="combobox" aria-expanded="false" aria-controls="pct-cmd-list" aria-activedescendant="" aria-autocomplete="list" aria-label="搜索页面、命令或设置" placeholder="搜索页面、命令或设置…" autocomplete="off" spellcheck="false">
+      <kbd class="pct-kbd">Esc</kbd>
+    </div>
+    <ul id="pct-cmd-list" class="pct-command-list" role="listbox" aria-label="命令结果"></ul>
+    <div class="pct-command-empty" id="pct-cmd-empty"></div>
+    <footer class="pct-command-footer">
+      <span><kbd class="pct-kbd">↑</kbd><kbd class="pct-kbd">↓</kbd> 选择</span>
+      <span><kbd class="pct-kbd">↵</kbd> 打开</span>
+      <span><kbd class="pct-kbd">Esc</kbd> 关闭</span>
+      <span id="pct-cmd-count" aria-live="polite" style="margin-left:auto"></span>
+    </footer>
+  </div>
+</div>
+
+<div id="pct-toasts" class="pct-toasts" aria-live="polite" aria-atomic="false"></div>
+<script data-source="demo.js">
+/* Aurora Fluidity × Quiet Glass — 本地示例交互运行时
+   仅服务 docs/design/preview；公共包落地时拆分为 runtime.ts / effects 适配器 */
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+  const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mqFine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const fmt = new Intl.NumberFormat('en-US');
+
+  const DEGRADES = ['none', 'reduce-motion', 'reduce-transparency', 'no-backdrop', 'no-property', 'no-canvas'];
+  const DEGRADE_LABEL = { none: '无', 'reduce-motion': '减弱动效', 'reduce-transparency': '降低透明', 'no-backdrop': '无背景滤镜', 'no-property': '无 @property', 'no-canvas': '禁用 Canvas' };
+  const SCENE_ZONE = { oa: 'oa', game: 'game', ai: 'ai' };
+  const SCENE_TITLE = { oa: 'oa4rust · 工作台', game: 'laiyipao · 数据看板', ai: 'augmentor · 编辑台' };
+  const LEVEL_LABEL = ['L0 · 静态', 'L1 · 克制', 'L2 · 平衡', 'L3 · 沉浸'];
+
+  const state = { scene: 'oa', mode: 'dark', motion: 3, material: 'aurora', paused: false, degrade: 'none', boost: false, inspect: false };
+
+  /* ======================================================================
+     派生状态
+     ====================================================================== */
+  function effectiveMotion() {
+    if (mqReduce.matches || state.degrade === 'reduce-motion') return 0;
+    return state.motion;
+  }
+  function shouldAnimate() {
+    return effectiveMotion() >= 2 && !state.paused && state.degrade !== 'no-canvas' && !document.hidden;
+  }
+
+  /* ======================================================================
+     Canvas 氛围层：极光软团 + 光尘粒子 + 指针光丝 + 流动光带（全站仅此 1 个）
+     ====================================================================== */
+  const canvas = $('#pct-atmos');
+  const ctx = canvas.getContext('2d');
+  const PALETTES = {
+    dark: {
+      oa: ['#818CF8', '#A78BFA', '#60A5FA', '#22D3EE'],
+      game: ['#FF6B35', '#FFD33D', '#FF8659', '#22D3EE', '#F472B6'],
+      ai: ['#1677FF', '#40A7FF', '#22D3EE', '#818CF8', '#60A5FA']
+    },
+    light: {
+      oa: ['#4F46E5', '#7C3AED', '#2563EB', '#0891B2'],
+      game: ['#C2410C', '#D97706', '#EA580C', '#0891B2', '#DB2777'],
+      ai: ['#0958D9', '#1677FF', '#0891B2', '#4F46E5', '#2563EB']
+    }
+  };
+  const ORBS = [
+    { cx: .18, cy: .26, r: .46, sx: .00011, sy: .00016, ph: 0, idx: 0 },
+    { cx: .82, cy: .22, r: .40, sx: .00014, sy: .00010, ph: 1.7, idx: 1 },
+    { cx: .64, cy: .82, r: .44, sx: .00009, sy: .00013, ph: 3.1, idx: 2 }
+  ];
+  const view = { W: 0, H: 0, DPR: 1 };
+  const pointer = { x: -9999, y: -9999, active: false };
+  const stats = { fps: 60, frames: 0, ft: 0, particles: 0 };
+  let particles = [];
+  let rafId = 0;
+  let lastTs = 0;
+
+  function hexToRgba(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function palette() { return (PALETTES[state.mode] || PALETTES.dark)[state.scene] || PALETTES.dark.oa; }
+  function particleTarget() {
+    const eff = effectiveMotion();
+    if (eff >= 3) return state.scene === 'game' ? 88 : 68;
+    if (eff === 2) return 48;
+    return 36;
+  }
+  function resizeCanvas() {
+    view.DPR = Math.min(window.devicePixelRatio || 1, 2);
+    view.W = window.innerWidth;
+    view.H = window.innerHeight;
+    canvas.width = Math.round(view.W * view.DPR);
+    canvas.height = Math.round(view.H * view.DPR);
+    ctx.setTransform(view.DPR, 0, 0, view.DPR, 0, 0);
+  }
+  function seedParticles(force) {
+    const n = particleTarget();
+    if (!force && particles.length === n) { particles.forEach((p, i) => { p.c = palette()[i % palette().length]; }); return; }
+    const pal = palette();
+    particles = Array.from({ length: n }, (_, i) => ({
+      x: Math.random() * view.W,
+      y: Math.random() * view.H,
+      r: .7 + Math.random() * 2.1,
+      vx: (Math.random() - .5) * .16,
+      vy: -(0.06 + Math.random() * .24),
+      a: .22 + Math.random() * .5,
+      tw: Math.random() * Math.PI * 2,
+      tws: .004 + Math.random() * .01,
+      c: pal[i % pal.length]
+    }));
+    stats.particles = n;
+  }
+  function stepParticles(dt) {
+    const k = dt / 16.67;
+    for (const p of particles) {
+      p.x += p.vx * k;
+      p.y += p.vy * k;
+      p.tw += p.tws * k;
+      if (p.y < -12) { p.y = view.H + 12; p.x = Math.random() * view.W; }
+      if (p.x < -12) p.x = view.W + 12;
+      if (p.x > view.W + 12) p.x = -12;
+    }
+  }
+  function draw(ts, staticFrame) {
+    const { W, H } = view;
+    if (!W || !H) return;
+    const pal = palette();
+    const light = state.mode === 'light';
+    const boost = state.boost ? 1.35 : 1;
+    const baseA = (light ? .55 : 1) * (state.scene === 'game' ? 1.1 : .9);
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+
+    // 1) 缓慢呼吸的极光软团
+    for (const o of ORBS) {
+      const t = staticFrame ? 0 : ts;
+      const cx = (o.cx + Math.sin(t * o.sx + o.ph) * .06) * W;
+      const cy = (o.cy + Math.cos(t * o.sy + o.ph * 1.3) * .05) * H;
+      const rad = o.r * Math.min(W, H) * (1 + Math.sin(t * .0002 + o.ph) * .08);
+      const col = pal[o.idx % pal.length];
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      g.addColorStop(0, hexToRgba(col, (light ? .07 : .13) * baseA * boost));
+      g.addColorStop(.55, hexToRgba(col, (light ? .025 : .05) * baseA * boost));
+      g.addColorStop(1, hexToRgba(col, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // 2) 流动光带（game 场景最明显，其余克制）
+    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+    const ribbonCount = state.scene === 'game' ? 3 : 2;
+    for (let r = 0; r < ribbonCount; r++) {
+      const col = pal[r % pal.length];
+      const yBase = H * (.28 + r * .22);
+      const amp = H * (state.scene === 'game' ? .075 : .045);
+      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0, hexToRgba(col, 0));
+      grad.addColorStop(.3, hexToRgba(col, (light ? .06 : .14) * baseA));
+      grad.addColorStop(.7, hexToRgba(col, (light ? .05 : .12) * baseA));
+      grad.addColorStop(1, hexToRgba(col, 0));
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.4 + r * .6;
+      ctx.beginPath();
+      const t = staticFrame ? 0 : ts;
+      for (let x = -40; x <= W + 40; x += 36) {
+        const y = yBase + Math.sin(x * .0042 + t * .00028 + r * 1.9) * amp + Math.sin(x * .0091 - t * .00017 + r) * amp * .35;
+        if (x === -40) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // 3) 光尘粒子 + 近距离连线
+    const linkDist = 108;
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const tw = staticFrame ? 1 : (.62 + .38 * Math.sin(p.tw));
+      const alpha = p.a * baseA * tw;
+      ctx.fillStyle = hexToRgba(p.c, Math.min(.85, alpha));
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      if (!light && p.r > 1.8) {
+        ctx.fillStyle = hexToRgba(p.c, alpha * .16);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let j = i + 1; j < particles.length; j++) {
+        const q = particles[j];
+        const dx = p.x - q.x, dy = p.y - q.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < linkDist * linkDist) {
+          const a = (1 - Math.sqrt(d2) / linkDist) * (light ? .07 : .12) * baseA;
+          ctx.strokeStyle = hexToRgba(pal[0], a);
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+        }
+      }
+    }
+
+    // 4) 指针光丝（仅精确指针且 L2+ 点亮）
+    if (pointer.active && effectiveMotion() >= 2 && mqFine.matches) {
+      const R = 180;
+      for (const p of particles) {
+        const dx = p.x - pointer.x, dy = p.y - pointer.y;
+        const d = Math.hypot(dx, dy);
+        if (d < R) {
+          const a = (1 - d / R) * (light ? .22 : .38);
+          ctx.strokeStyle = hexToRgba(pal[1 % pal.length], a);
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(pointer.x, pointer.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        }
+      }
+      const pg = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 120);
+      pg.addColorStop(0, hexToRgba(pal[0], light ? .10 : .16));
+      pg.addColorStop(1, hexToRgba(pal[0], 0));
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 120, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function frame(now) {
+    rafId = 0;
+    if (!shouldAnimate()) return;
+    const dt = Math.min(48, Math.max(1, now - lastTs));
+    lastTs = now;
+    stepParticles(dt);
+    draw(now, false);
+    stats.frames++;
+    stats.ft += dt;
+    if (stats.ft >= 500) {
+      stats.fps = Math.round((stats.frames * 1000) / stats.ft);
+      stats.frames = 0;
+      stats.ft = 0;
+      if (state.inspect) refreshInspect();
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+  function syncCanvas(forceSeed) {
+    const noCanvas = state.degrade === 'no-canvas';
+    canvas.style.display = noCanvas ? 'none' : '';
+    if (noCanvas) {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      stats.fps = 0;
+      if (state.inspect) refreshInspect();
+      return;
+    }
+    if (forceSeed) seedParticles(true);
+    if (shouldAnimate()) {
+      if (!rafId) { lastTs = performance.now(); rafId = requestAnimationFrame(frame); }
+    } else {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+      stats.fps = 0;
+      draw(performance.now(), true);
+    }
+  }
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    seedParticles(true);
+    if (!shouldAnimate()) draw(performance.now(), true);
+  }, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && shouldAnimate() && !rafId) { lastTs = performance.now(); rafId = requestAnimationFrame(frame); }
+  });
+
+  /* ======================================================================
+     应用状态
+     ====================================================================== */
+  let revealObserver = null;
+  let sceneEnterTimer = 0;
+  let activeTransition = null;
+  const counterRafs = new WeakMap();
+
+  /* FX-20：过渡期间任何新输入先跳过在途过渡，避免伪元素命中锁吞掉点击 */
+  function finishViewTransition() {
+    if (!activeTransition) return;
+    const vt = activeTransition;
+    activeTransition = null;
+    try { vt.skipTransition(); } catch (_) { /* 过渡已结束 */ }
+  }
+  document.addEventListener('pointerdown', finishViewTransition, true);
+  document.addEventListener('keydown', finishViewTransition, true);
+
+  function apply(opts = {}) {
+    const eff = effectiveMotion();
+    root.dataset.pctTheme = state.mode;
+    root.dataset.pctMode = state.mode;
+    root.dataset.pctScene = state.scene;
+    root.dataset.pctZone = SCENE_ZONE[state.scene];
+    root.dataset.pctMotion = String(eff);
+    root.dataset.pctMaterial = state.material;
+    root.dataset.pctPaused = String(state.paused);
+    root.dataset.pctDegrade = state.degrade;
+    root.dataset.pctBoost = String(state.boost);
+    /* 品牌时刻只叠加倍率；基础亮度由 effects.css 按场景/主题调音，二者相乘 */
+    root.style.setProperty('--pct-boost-mult', state.boost ? '1.55' : '1');
+    root.style.setProperty('--pct-canvas-opacity', state.degrade === 'no-canvas' ? '0' : '1');
+
+    // 导航与场景
+    $$('.pct-nav-item').forEach(b => {
+      if (b.dataset.goScene === state.scene) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    $$('.pct-scene-view').forEach(sec => {
+      const on = sec.dataset.scene === state.scene;
+      sec.classList.toggle('is-active', on);
+      sec.setAttribute('aria-hidden', String(!on));
+    });
+    if (opts.entrance) {
+      const sec = $(`.pct-scene-view[data-scene="${state.scene}"]`);
+      if (sec) {
+        sec.classList.remove('is-entering');
+        void sec.offsetWidth;
+        if (eff >= 2) sec.classList.add('is-entering');
+        clearTimeout(sceneEnterTimer);
+        sceneEnterTimer = setTimeout(() => sec.classList.remove('is-entering'), 320);
+      }
+    }
+    document.title = `${SCENE_TITLE[state.scene]} · Aurora Glass 2026`;
+
+    // 控制条状态
+    $$('[data-set-scene]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setScene === state.scene)));
+    $$('[data-set-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setMode === state.mode)));
+    const pauseBtn = $('#pct-pause-btn');
+    pauseBtn.setAttribute('aria-pressed', String(state.paused));
+    pauseBtn.textContent = state.paused ? '▶' : '⏸';
+    pauseBtn.setAttribute('aria-label', state.paused ? '继续环境动效' : '暂停环境动效');
+    pauseBtn.title = state.paused ? '继续 A 层环境动效（P）' : '暂停 A 层环境动效（P）';
+    const themeBtn = $('#pct-theme-toggle');
+    themeBtn.textContent = state.mode === 'dark' ? '☾' : '☀';
+    themeBtn.setAttribute('aria-label', state.mode === 'dark' ? '切换为亮色主题' : '切换为暗色主题');
+    themeBtn.title = state.mode === 'dark' ? '切换为亮色主题' : '切换为暗色主题';
+    const boostBtn = $('[data-fx="boost"]');
+    if (boostBtn) {
+      boostBtn.setAttribute('aria-pressed', String(state.boost));
+      boostBtn.textContent = state.boost ? '✦ 品牌时刻已点亮' : '✦ 点亮品牌时刻';
+    }
+
+    syncCanvas(opts.reseed);
+    if (opts.entrance) {
+      runCounters();
+      animateProgress();
+      armReveals();
+    }
+    if (state.inspect) refreshInspect();
+  }
+
+  /* ---------- 数字滚动（L2+，尊重暂停/减弱） ---------- */
+  function formatCount(val, decimals) {
+    return fmt.format(Number(val.toFixed(decimals)));
+  }
+  function stopCounter(el) {
+    const raf = counterRafs.get(el);
+    if (raf) cancelAnimationFrame(raf);
+    counterRafs.delete(el);
+    el.dataset.animating = 'false';
+  }
+  function runCounters(scope) {
+    const eff = effectiveMotion();
+    const els = $$('[data-count]', scope || document);
+    for (const el of els) {
+      stopCounter(el);
+      const target = () => parseFloat(el.dataset.count);
+      const decimals = parseInt(el.dataset.decimals || '0', 10);
+      const unit = el.querySelector('.pct-kpi-unit');
+      const unitHtml = unit ? unit.outerHTML : '';
+      if (eff < 2) { el.innerHTML = formatCount(target(), decimals) + unitHtml; continue; }
+      const start = performance.now();
+      const dur = 720;
+      el.dataset.animating = 'true';
+      const tick = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const cur = target();
+        el.innerHTML = formatCount(cur * eased, decimals) + unitHtml;
+        if (p < 1) counterRafs.set(el, requestAnimationFrame(tick));
+        else { counterRafs.delete(el); el.dataset.animating = 'false'; el.innerHTML = formatCount(cur, decimals) + unitHtml; }
+      };
+      counterRafs.set(el, requestAnimationFrame(tick));
+    }
+  }
+  function animateProgress() {
+    const eff = effectiveMotion();
+    const bars = $$('.pct-scene-view.is-active .pct-progress-glow');
+    for (const bar of bars) {
+      const target = bar.style.getPropertyValue('--pct-progress') || '0%';
+      const fill = bar.querySelector('.pct-progress-fill');
+      if (!fill) continue;
+      if (eff < 2) { fill.style.width = target; continue; }
+      fill.style.transition = 'none';
+      fill.style.width = '0%';
+      void fill.offsetWidth;
+      fill.style.transition = '';
+      requestAnimationFrame(() => { fill.style.width = target; });
+    }
+  }
+
+  /* ---------- 一次性入场（IntersectionObserver） ---------- */
+  function armReveals() {
+    const eff = effectiveMotion();
+    const items = $$('.pct-reveal');
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        }
+      }, { rootMargin: '0px 0px -6% 0px', threshold: .05 });
+    }
+    for (const el of items) {
+      const inActive = !!el.closest('.pct-scene-view.is-active');
+      if (eff >= 2 && inActive) {
+        if (!el.classList.contains('is-visible')) {
+          el.classList.add('pct-armed');
+          el.classList.remove('is-visible');
+          revealObserver.observe(el);
+          // 已在视口内立即显示，避免空白等待
+          const r = el.getBoundingClientRect();
+          if (r.top < window.innerHeight && r.bottom > 0) {
+            requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-visible')));
+          }
+        }
+      } else {
+        el.classList.remove('pct-armed', 'is-visible');
+      }
+    }
+  }
+
+  /* ---------- 场景 / 模式 / 档位操作 ---------- */
+  function switchScene(scene, origin) {
+    if (!(scene in SCENE_TITLE) || scene === state.scene) return;
+    const commit = () => { state.scene = scene; apply({ entrance: true, reseed: true }); };
+    const eff = effectiveMotion();
+    /* Dock 为连续控制区，跳过 FX-20 避免 320ms 命中锁；顶栏/快捷键/命令面板保留圆形扩散 */
+    const eventLike = origin && typeof origin.clientX === 'number' ? origin : (origin && origin.target);
+    const el = origin instanceof Element ? origin : (eventLike && eventLike.target instanceof Element ? eventLike.target : null);
+    const fromDock = Boolean(el && el.closest('#pct-dock'));
+    finishViewTransition();
+    if (typeof document.startViewTransition === 'function' && eff >= 2 && !mqReduce.matches && !fromDock) {
+      const rect = el ? el.getBoundingClientRect() : null;
+      const x = eventLike && eventLike.clientX > 0 ? eventLike.clientX : (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
+      const y = eventLike && eventLike.clientY > 0 ? eventLike.clientY : (rect ? rect.top + rect.height / 2 : 40);
+      root.style.setProperty('--pct-vt-x', `${Math.round(x)}px`);
+      root.style.setProperty('--pct-vt-y', `${Math.round(y)}px`);
+      try {
+        const vt = document.startViewTransition(commit);
+        activeTransition = vt;
+        vt.finished.then(() => { if (activeTransition === vt) activeTransition = null; },
+                         () => { if (activeTransition === vt) activeTransition = null; });
+      } catch (_) { commit(); }
+    } else {
+      commit();
+    }
+  }
+  function setMode(mode) {
+    if (mode !== 'dark' && mode !== 'light') return;
+    state.mode = mode;
+    apply({ reseed: true });
+  }
+  function setMotion(level) {
+    const n = Math.max(0, Math.min(3, Number(level) || 0));
+    state.motion = n;
+    if (n >= 2) state.paused = false;
+    apply({ reseed: true, entrance: n >= 2 });
+  }
+  function setMaterial(material) {
+    state.material = material === 'solid' ? 'solid' : 'aurora';
+    apply();
+  }
+  function togglePause() {
+    state.paused = !state.paused;
+    apply();
+    toast(state.paused ? '已暂停 A 层环境动效；按钮、命令面板等 B/C 层交互照常' : '已继续环境动效', 'info');
+  }
+  function cycleDegrade() {
+    const i = DEGRADES.indexOf(state.degrade);
+    state.degrade = DEGRADES[(i + 1) % DEGRADES.length];
+    apply({ reseed: true });
+    toast(`降级模拟：${DEGRADE_LABEL[state.degrade]}（生效档位 L${effectiveMotion()}）`, 'info');
+  }
+  function toggleBoost() {
+    state.boost = !state.boost;
+    apply();
+    toast(state.boost ? '品牌时刻已点亮：极光亮度与光晕增强（FX-04）' : '已恢复日常极光强度', 'success');
+  }
+  function resetAll() {
+    state.scene = 'oa'; state.mode = 'dark'; state.motion = 3; state.material = 'aurora';
+    state.paused = false; state.degrade = 'none'; state.boost = false;
+    apply({ entrance: true, reseed: true });
+    toast('已重置为默认体验：OA · 暗色 · 极光玻璃', 'success');
+  }
+
+  /* ======================================================================
+     检查面板
+     ====================================================================== */
+  function refreshInspect() {
+    const panel = $('#pct-inspect');
+    if (!state.inspect) return;
+    const cs = getComputedStyle(root);
+    const eff = effectiveMotion();
+    const anims = typeof document.getAnimations === 'function'
+      ? document.getAnimations().filter(a => a.playState === 'running').length : 'n/a';
+    const rows = [
+      ['场景', `${state.scene} · ${SCENE_TITLE[state.scene]}`],
+      ['明暗', state.mode === 'dark' ? '暗色' : '亮色'],
+      ['氛围', '极光玻璃 · 满档'],
+      ['backdrop-filter', CSS.supports('backdrop-filter', 'blur(1px)') ? '支持' : '不支持（已回退实底）'],
+      ['Canvas 粒子', `${stats.particles} 个`],
+      ['估算 FPS', shouldAnimate() ? `${stats.fps}` : '静止帧'],
+      ['运行中动画', String(anims)],
+      ['运行中过渡', String(document.getAnimations ? document.getAnimations().filter(a => a instanceof CSSTransition && a.playState === 'running').length : 'n/a')],
+      ['--pct-accent-fill', cs.getPropertyValue('--pct-accent-fill').trim()],
+      ['--pct-glow-strength', cs.getPropertyValue('--pct-glow-strength').trim()],
+      ['--pct-aurora-opacity', cs.getPropertyValue('--pct-aurora-opacity').trim()],
+      ['--pct-dur-ambient', cs.getPropertyValue('--pct-dur-ambient').trim()],
+      ['--pct-motion-scale', cs.getPropertyValue('--pct-motion-scale').trim()]
+    ];
+    const dl = $('#pct-inspect-kv');
+    dl.replaceChildren();
+    for (const [k, v] of rows) {
+      const dt = document.createElement('dt'); dt.textContent = k;
+      const dd = document.createElement('dd'); dd.textContent = v;
+      dl.append(dt, dd);
+    }
+    const sw = $('#pct-inspect-swatches');
+    sw.replaceChildren();
+    for (const name of ['--pct-accent-fill', '--pct-accent-ink', '--pct-on-accent', '--pct-bg-base', '--pct-surface', '--pct-text-primary', '--pct-border-hairline', '--pct-rarity-legendary']) {
+      const s = document.createElement('span');
+      s.className = 'pct-swatch';
+      s.style.background = `var(${name})`;
+      s.title = `${name}: ${cs.getPropertyValue(name).trim()}`;
+      sw.append(s);
+    }
+  }
+  function toggleInspect(force) {
+    state.inspect = typeof force === 'boolean' ? force : !state.inspect;
+    const panel = $('#pct-inspect');
+    panel.classList.toggle('is-open', state.inspect);
+    panel.setAttribute('aria-hidden', String(!state.inspect));
+    $('#pct-inspect-toggle').setAttribute('aria-expanded', String(state.inspect));
+    $('#pct-inspect-toggle').setAttribute('aria-pressed', String(state.inspect));
+    if (state.inspect) refreshInspect();
+  }
+  setInterval(() => { if (state.inspect) refreshInspect(); }, 900);
+
+  /* ======================================================================
+     Toast
+     ====================================================================== */
+  const toastBox = $('#pct-toasts');
+  function toast(message, kind = 'info') {
+    const el = document.createElement('div');
+    el.className = `pct-toast pct-glass-strong${kind === 'danger' ? ' pct-toast--danger' : kind === 'success' ? ' pct-toast--success' : ''}`;
+    el.setAttribute('role', kind === 'danger' ? 'alert' : 'status');
+    const dot = document.createElement('span');
+    dot.className = 'pct-toast-dot'; dot.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.textContent = message;
+    el.append(dot, text);
+    toastBox.append(el);
+    while (toastBox.children.length > 3) toastBox.firstElementChild.remove();
+    const ttl = kind === 'danger' ? 8000 : 4000;
+    let timer = setTimeout(() => el.remove(), ttl);
+    el.addEventListener('mouseenter', () => clearTimeout(timer));
+    el.addEventListener('mouseleave', () => { timer = setTimeout(() => el.remove(), 1200); });
+  }
+
+  /* ======================================================================
+     命令面板（§7.8 契约：combobox / listbox / option / aria-activedescendant）
+     ====================================================================== */
+  const scrim = $('#pct-command-scrim');
+  const dialog = $('#pct-command');
+  const cmdInput = $('#pct-cmd-input');
+  const cmdList = $('#pct-cmd-list');
+  const cmdEmpty = $('#pct-cmd-empty');
+  const cmdCount = $('#pct-cmd-count');
+  const inertTargets = [document.querySelector('.pct-topbar'), $('#pct-main'), $('#pct-dock'), $('#pct-inspect')];
+  let paletteOpen = false;
+  let paletteTrigger = null;
+  let paletteVisible = [];
+  let paletteIndex = 0;
+  let paletteTimer = 0;
+  let pendingQuery = '';
+  const recent = [];
+
+  function commandCatalog() {
+    const isDark = state.mode === 'dark';
+    return [
+      { group: '页面', icon: '◈', label: '前往 oa4rust 工作台', meta: '1', keywords: 'oa oa4rust 审批 工作台 首页', run: () => switchScene('oa') },
+      { group: '页面', icon: '✧', label: '前往 laiyipao 数据看板', meta: '2', keywords: 'game laiyipao 游戏 赛季 数据看板', run: () => switchScene('game') },
+      { group: '页面', icon: '⌘', label: '前往 augmentor 编辑台', meta: '3', keywords: 'ai augmentor 编辑 代码 工作区', run: () => switchScene('ai') },
+      { group: '页面', icon: '◎', label: state.inspect ? '关闭主题检查面板' : '打开主题检查面板', meta: '⌘I', keywords: 'inspect 检查 面板 令牌 对比度', run: () => toggleInspect() },
+      { group: '外观', icon: '◐', label: isDark ? '切换为亮色主题' : '切换为暗色主题', meta: '明暗', keywords: 'light dark 亮色 暗色 主题 切换', run: () => { setMode(isDark ? 'light' : 'dark'); toast(isDark ? '已切换为亮色 · 暖纸底 + 白色实面卡' : '已切换为暗色 · 深墨底 + 极光', 'success'); } },
+      { group: '外观', icon: '✦', label: state.boost ? '关闭品牌时刻增亮' : '点亮品牌时刻（FX-04）', meta: 'FX', keywords: 'boost 品牌 时刻 极光 增亮 game', run: () => toggleBoost() },
+      { group: '外观', icon: '⧉', label: '复制当前主题组合', meta: '复制', keywords: 'copy 复制 组合 分享 参数', run: () => {
+          const combo = `scene=${state.scene}&mode=${state.mode}&material=aurora&paused=${state.paused}`;
+          const done = () => toast(`已复制组合：${combo}`, 'success');
+          if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(combo).then(done, () => toast(combo, 'info'));
+          else { const ta = document.createElement('textarea'); ta.value = combo; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (_) { toast(combo, 'info'); } ta.remove(); }
+        } },
+      { group: '动效', icon: '⏸', label: state.paused ? '继续环境动效' : '暂停环境动效（仅 A 层）', meta: 'P', keywords: 'pause 暂停 继续 冻结 动效 motion', run: () => togglePause() },
+      { group: '动效', icon: '↺', label: '重置为默认体验', meta: '重置', keywords: 'reset 重置 默认 恢复', run: () => resetAll() },
+      { group: '帮助', icon: '?', label: '查看键盘快捷键', meta: '?', keywords: 'help 帮助 快捷键 键盘 说明', run: () => toast('Ctrl/⌘ K 命令面板 · 1/2/3 切换场景 · P 暂停环境动效 · Esc 关闭浮层', 'info') },
+      { group: '帮助', icon: 'ⓘ', label: '关于本示例', meta: 'About', keywords: 'about 关于 示例 版本 说明', run: () => toast('Aurora Glass 2026 · 纯本地高保真示例，零外部依赖，不改动三项目代码', 'info') }
+    ];
+  }
+
+  function highlight(label, query) {
+    const frag = document.createDocumentFragment();
+    if (!query) { frag.append(document.createTextNode(label)); return frag; }
+    const lower = label.toLowerCase();
+    const q = query.toLowerCase();
+    let from = 0, idx;
+    while ((idx = lower.indexOf(q, from)) !== -1) {
+      if (idx > from) frag.append(document.createTextNode(label.slice(from, idx)));
+      const mark = document.createElement('mark');
+      mark.textContent = label.slice(idx, idx + q.length);
+      frag.append(mark);
+      from = idx + q.length;
+    }
+    if (from < label.length) frag.append(document.createTextNode(label.slice(from)));
+    return frag;
+  }
+
+  function filterCommands(query) {
+    const q = query.trim().toLowerCase();
+    const all = commandCatalog();
+    let matched = all.filter(c => !q || c.label.toLowerCase().includes(q) || c.keywords.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
+    if (!q && recent.length) {
+      const ordered = [];
+      for (const key of recent) {
+        const found = matched.find(c => c.label === key);
+        if (found) ordered.push({ ...found, group: '最近使用' });
+      }
+      for (const c of matched) if (!recent.includes(c.label)) ordered.push(c);
+      matched = ordered;
+    }
+    return matched;
+  }
+
+  function renderPalette(query) {
+    paletteVisible = filterCommands(query);
+    if (paletteIndex >= paletteVisible.length) paletteIndex = 0;
+    if (paletteIndex < 0) paletteIndex = Math.max(0, paletteVisible.length - 1);
+    cmdList.replaceChildren();
+    let lastGroup = '';
+    paletteVisible.forEach((cmd, i) => {
+      if (cmd.group !== lastGroup) {
+        lastGroup = cmd.group;
+        const head = document.createElement('li');
+        head.className = 'pct-command-group';
+        head.setAttribute('role', 'presentation');
+        head.textContent = cmd.group;
+        cmdList.append(head);
+      }
+      const li = document.createElement('li');
+      li.className = 'pct-command-item';
+      li.id = `pct-cmd-opt-${i + 1}`;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(i === paletteIndex));
+      li.dataset.index = String(i);
+      const icon = document.createElement('span'); icon.className = 'pct-command-icon'; icon.setAttribute('aria-hidden', 'true'); icon.textContent = cmd.icon;
+      const label = document.createElement('span'); label.className = 'pct-command-label'; label.append(highlight(cmd.label, query.trim()));
+      const meta = document.createElement('span'); meta.className = 'pct-command-meta'; meta.textContent = cmd.meta;
+      li.append(icon, label, meta);
+      cmdList.append(li);
+    });
+    if (paletteVisible.length) {
+      cmdInput.setAttribute('aria-activedescendant', `pct-cmd-opt-${paletteIndex + 1}`);
+      cmdEmpty.textContent = '';
+    } else {
+      cmdInput.removeAttribute('aria-activedescendant');
+      cmdEmpty.textContent = `没有匹配「${query.trim()}」的命令。试试：模型设置、发布、亮色、暂停、降级…`;
+    }
+    cmdCount.textContent = paletteVisible.length ? `${paletteVisible.length} 条结果` : '0 条结果';
+    const active = cmdList.querySelector('[aria-selected="true"]');
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+  }
+
+  function setActive(i) {
+    if (!paletteVisible.length) return;
+    const n = paletteVisible.length;
+    paletteIndex = ((i % n) + n) % n;
+    $$('.pct-command-item', cmdList).forEach((li, idx) => li.setAttribute('aria-selected', String(idx === paletteIndex)));
+    cmdInput.setAttribute('aria-activedescendant', `pct-cmd-opt-${paletteIndex + 1}`);
+    const active = cmdList.querySelector('[aria-selected="true"]');
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+  }
+
+  function flushPalette() {
+    clearTimeout(paletteTimer);
+    paletteTimer = 0;
+    const q = cmdInput.value;
+    pendingQuery = q;
+    paletteIndex = 0;
+    renderPalette(q);
+  }
+
+  function openPalette(trigger, initialQuery = '') {
+    if (paletteOpen) return;
+    paletteOpen = true;
+    paletteTrigger = trigger || document.activeElement;
+    const sbw = window.innerWidth - root.clientWidth;
+    document.body.style.paddingRight = sbw > 0 ? `${sbw}px` : '';
+    root.dataset.pctLock = 'true';
+    scrim.hidden = false;
+    scrim.classList.add('is-open');
+    for (const el of inertTargets) { if (el) el.inert = true; }
+    cmdInput.value = initialQuery;
+    cmdInput.setAttribute('aria-expanded', 'true');
+    paletteIndex = 0;
+    flushPalette();
+    requestAnimationFrame(() => cmdInput.focus({ preventScroll: true }));
+  }
+
+  function closePalette(restoreFocus = true) {
+    if (!paletteOpen) return;
+    paletteOpen = false;
+    clearTimeout(paletteTimer);
+    paletteTimer = 0;
+    scrim.classList.remove('is-open');
+    scrim.hidden = true;
+    delete root.dataset.pctLock;
+    document.body.style.paddingRight = '';
+    for (const el of inertTargets) { if (el) el.inert = false; }
+    cmdInput.setAttribute('aria-expanded', 'false');
+    cmdInput.removeAttribute('aria-activedescendant');
+    if (restoreFocus) {
+      const target = paletteTrigger && paletteTrigger.isConnected ? paletteTrigger : $('#pct-main');
+      if (target && target.focus) target.focus({ preventScroll: true });
+    }
+  }
+
+  function runCommand(index) {
+    const cmd = paletteVisible[index];
+    if (!cmd) return;
+    const label = cmd.label;
+    const i = recent.indexOf(label);
+    if (i !== -1) recent.splice(i, 1);
+    recent.unshift(label);
+    if (recent.length > 5) recent.pop();
+    closePalette(false);
+    cmd.run();
+    const main = $('#pct-main');
+    if (main) main.focus({ preventScroll: true });
+  }
+
+  cmdInput.addEventListener('input', () => {
+    pendingQuery = cmdInput.value;
+    clearTimeout(paletteTimer);
+    paletteTimer = setTimeout(flushPalette, 70);
+  });
+  cmdInput.addEventListener('keydown', (e) => {
+    if (paletteTimer) flushPalette();
+    switch (e.key) {
+      case 'ArrowDown': e.preventDefault(); setActive(paletteIndex + 1); break;
+      case 'ArrowUp': e.preventDefault(); setActive(paletteIndex - 1); break;
+      case 'Home': e.preventDefault(); setActive(0); break;
+      case 'End': e.preventDefault(); setActive(paletteVisible.length - 1); break;
+      case 'Enter': e.preventDefault(); runCommand(paletteIndex); break;
+      case 'Escape': e.preventDefault(); e.stopPropagation(); closePalette(); break;
+      case 'Tab': e.preventDefault(); cmdInput.focus({ preventScroll: true }); break;
+      default: break;
+    }
+  });
+  cmdList.addEventListener('mousemove', (e) => {
+    const li = e.target.closest('.pct-command-item');
+    if (!li) return;
+    const idx = Number(li.dataset.index);
+    if (idx !== paletteIndex) { paletteIndex = idx; setActive(idx); }
+  });
+  cmdList.addEventListener('click', (e) => {
+    const li = e.target.closest('.pct-command-item');
+    if (!li) return;
+    runCommand(Number(li.dataset.index));
+  });
+  scrim.addEventListener('mousedown', (e) => { if (e.target === scrim) closePalette(); });
+
+  document.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (paletteOpen) closePalette(); else openPalette(document.activeElement);
+      return;
+    }
+    if (paletteOpen) {
+      if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
+      return;
+    }
+    const t = e.target;
+    const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '1') switchScene('oa');
+    else if (e.key === '2') switchScene('game');
+    else if (e.key === '3') switchScene('ai');
+    else if (e.key === 'p' || e.key === 'P') { if (effectiveMotion() >= 1) togglePause(); }
+    else if (e.key === '?') { e.preventDefault(); openPalette(document.activeElement, '快捷'); }
+  });
+
+  /* ======================================================================
+     指针：Spotlight 坐标 + 卡片 3D tilt + Canvas 指针光丝
+     ====================================================================== */
+  window.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
+    if (e.pointerType === 'touch') return;
+    const spot = e.target.closest ? e.target.closest('.pct-spotlight') : null;
+    if (spot) {
+      const r = spot.getBoundingClientRect();
+      spot.style.setProperty('--pct-mx', `${((e.clientX - r.left) / r.width * 100).toFixed(1)}%`);
+      spot.style.setProperty('--pct-my', `${((e.clientY - r.top) / r.height * 100).toFixed(1)}%`);
+    }
+    if (mqFine.matches && effectiveMotion() >= 2) {
+      const tilt = e.target.closest ? e.target.closest('.pct-tilt') : null;
+      if (tilt) {
+        const r = tilt.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - .5;
+        const py = (e.clientY - r.top) / r.height - .5;
+        tilt.style.setProperty('--pct-rx', `${(-py * 6).toFixed(2)}deg`);
+        tilt.style.setProperty('--pct-ry', `${(px * 6).toFixed(2)}deg`);
+      }
+    }
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { pointer.active = false; });
+  document.addEventListener('pointerover', (e) => {
+    // 离开 tilt 卡时复位
+    const from = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.pct-tilt') : null;
+    if (from && !(e.target.closest && e.target.closest('.pct-tilt') === from)) {
+      from.style.setProperty('--pct-rx', '0deg'); from.style.setProperty('--pct-ry', '0deg');
+    }
+  });
+  window.addEventListener('blur', () => { pointer.active = false; });
+
+  /* ======================================================================
+     控件与内容交互
+     ====================================================================== */
+  /* ---------- 编辑器：文件标签 / 文件树真实切换代码内容 ---------- */
+  const workbenchCode = $('.pct-code code');
+  const workbenchStatus = $('#pct-workbench-status');
+  const fileCode = {
+    'tokens.css': workbenchCode.innerHTML,
+    'effects.css': `<span class="c">/* effects.css · 极光漂移只作用于装饰层 */</span>
+<span class="k">:root</span> {
+  <span class="f">--pct-aurora-opacity</span>: .22;
+  <span class="f">--pct-dur-ambient</span>: 24s;
+  <span class="f">--pct-ease-in-out</span>: cubic-bezier(.65, 0, .35, 1);
+}
+<span class="del"><span class="ln">06</span>  --pct-aurora-blur: blur(42px);</span>
+<span class="add"><span class="ln">06</span>  --pct-aurora-blur: blur(56px);</span>
+<span class="ln">07</span>
+<span class="k">.pct-aurora::before</span> {
+  <span class="f">background</span>: <span class="k">var</span>(--pct-aurora-blobs);
+  <span class="f">animation</span>: pct-aurora-drift <span class="k">var</span>(--pct-dur-ambient) infinite alternate;
+  <span class="f">will-change</span>: transform;
+}
+<span class="ln">13</span>
+<span class="k">@media</span> (<span class="f">prefers-reduced-motion</span>: reduce) {
+  <span class="f">.pct-aurora::before</span> { <span class="f">animation</span>: none; }
+} <span class="pct-stream-cursor" aria-hidden="true"></span>`,
+    'runtime.ts': `<span class="c">// runtime.ts · 档位解析只读系统偏好与降级状态</span>
+<span class="k">export type</span> <span class="f">Level</span> = 0 | 1 | 2 | 3;
+<span class="k">export interface</span> <span class="f">MotionState</span> {
+  motion: Level;
+  degrade: <span class="s">"none"</span> | <span class="s">"reduce-motion"</span> | <span class="s">"no-canvas"</span>;
+  paused: boolean;
+}
+<span class="ln">07</span>
+<span class="k">export function</span> <span class="f">effectiveMotion</span>(s: MotionState, reduce: boolean): Level {
+  <span class="k">if</span> (reduce || s.degrade === <span class="s">"reduce-motion"</span>) <span class="k">return</span> 0;
+  <span class="k">return</span> s.motion;
+}
+<span class="ln">12</span>
+<span class="k">export function</span> <span class="f">shouldAnimate</span>(s: MotionState, reduce: boolean): boolean {
+  <span class="k">return</span> !s.paused && s.degrade !== <span class="s">"no-canvas"</span> && <span class="f">effectiveMotion</span>(s, reduce) >= 2;
+} <span class="pct-stream-cursor" aria-hidden="true"></span>`
+  };
+  const fileStatus = {
+    'tokens.css': 'UTF-8 · CSS · Ln 19, Col 34',
+    'effects.css': 'UTF-8 · CSS · Ln 20, Col 2',
+    'runtime.ts': 'UTF-8 · TypeScript · Ln 15, Col 2'
+  };
+  function selectFile(name) {
+    if (!fileCode[name]) return;
+    $$('.pct-file-tab').forEach(b => b.setAttribute('aria-selected', String(b.textContent.trim() === name)));
+    $$('.pct-tree-item').forEach(t => {
+      if (t.textContent.trim() === name) t.setAttribute('aria-current', 'true');
+      else t.removeAttribute('aria-current');
+    });
+    workbenchCode.innerHTML = fileCode[name];
+    if (workbenchStatus) workbenchStatus.textContent = fileStatus[name];
+  }
+
+  let pendingApprovals = 12;
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+
+    const nav = t.closest('[data-go-scene]');
+    if (nav) { switchScene(nav.dataset.goScene, e); return; }
+
+    const sceneBtn = t.closest('[data-set-scene]');
+    if (sceneBtn) { switchScene(sceneBtn.dataset.setScene, e); return; }
+
+    const modeBtn = t.closest('[data-set-mode]');
+    if (modeBtn) { setMode(modeBtn.dataset.setMode, e); return; }
+
+    if (t.closest('#pct-pause-btn')) { togglePause(); return; }
+    if (t.closest('#pct-theme-toggle')) { setMode(state.mode === 'dark' ? 'light' : 'dark'); return; }
+    if (t.closest('#pct-inspect-toggle')) { toggleInspect(); return; }
+    if (t.closest('#pct-cmd-trigger')) { openPalette(t.closest('#pct-cmd-trigger')); return; }
+
+    const boostBtn = t.closest('[data-fx="boost"]');
+    if (boostBtn) { toggleBoost(); return; }
+
+    const combo = t.closest('[data-combo]');
+    if (combo) {
+      const [scene, mode, motion] = combo.dataset.combo.split(',');
+      state.scene = scene; state.mode = mode; state.motion = Number(motion); state.paused = false;
+      apply({ entrance: true, reseed: true });
+      toast(`已切换组合：${SCENE_TITLE[scene]} · ${mode === 'dark' ? '暗色' : '亮色'} · L${motion}`, 'success');
+      return;
+    }
+
+    const approveBtn = t.closest('[data-approve], [data-reject]');
+    if (approveBtn) {
+      const row = approveBtn.closest('[data-approval]');
+      const actions = approveBtn.closest('.pct-approval-actions');
+      const approved = approveBtn.hasAttribute('data-approve');
+      const title = row.querySelector('.pct-row-title');
+      const badge = title.querySelector('.pct-badge');
+      if (badge) { badge.className = `pct-badge ${approved ? 'pct-badge--success' : 'pct-badge--danger'}`; badge.textContent = approved ? '已通过' : '已驳回'; }
+      const done = document.createElement('span');
+      done.className = 'pct-badge pct-badge--success';
+      done.innerHTML = approved ? '<span class="pct-status-dot"></span> 已通过' : '已驳回';
+      actions.replaceChildren(done);
+      if (pendingApprovals > 0) {
+        pendingApprovals--;
+        const kpi = $('[data-scene="oa"] .pct-kpi-value');
+        if (kpi) {
+          stopCounter(kpi);
+          kpi.dataset.count = String(pendingApprovals);
+          const unit = kpi.querySelector('.pct-kpi-unit');
+          kpi.innerHTML = `${pendingApprovals}${unit ? unit.outerHTML : ''}`;
+        }
+      }
+      toast(approved ? '已通过审批，流程进入下一节点' : '已驳回申请，发起人将收到通知', approved ? 'success' : 'info');
+      return;
+    }
+
+    const segBtn = t.closest('.pct-seg button');
+    if (segBtn) {
+      $$('button', segBtn.parentElement).forEach(b => b.setAttribute('aria-pressed', String(b === segBtn)));
+      if (segBtn.dataset.toast) toast(segBtn.dataset.toast, 'info');
+      return;
+    }
+
+    const toastBtn = t.closest('[data-toast]');
+    if (toastBtn) { toast(toastBtn.dataset.toast, 'success'); return; }
+
+    const tab = t.closest('.pct-file-tab');
+    if (tab) { selectFile(tab.textContent.trim()); return; }
+
+    const tree = t.closest('.pct-tree-item');
+    if (tree) {
+      const name = tree.textContent.trim();
+      if (fileCode[name]) { selectFile(name); return; }
+      $$('.pct-tree-item', tree.parentElement).forEach(b => b.removeAttribute('aria-current'));
+      tree.setAttribute('aria-current', 'true');
+    }
+  });
+
+  $$('input[type="range"]').forEach(input => {
+    const out = $(`[data-out="${input.id}"]`);
+    const sync = () => {
+      if (!out) return;
+      const v = Number(input.value);
+      out.textContent = input.id === 'pct-ctx' ? `${v}k` : v.toFixed(2);
+    };
+    input.addEventListener('input', sync);
+    sync();
+  });
+
+  /* ======================================================================
+     游戏场景实时事件流（流式光标；暂停/减弱时停止追加）
+     ====================================================================== */
+  const eventLog = $('#pct-event-log');
+  const players = ['夜航', '星野拾光', '北岸有雪', '一只团子', '雾屿听风', '南栀北辰'];
+  let eventClock = 20 * 3600 + 41 * 60 + 8;
+  function stamp(sec) {
+    const h = String(Math.floor(sec / 3600) % 24).padStart(2, '0');
+    const m = String(Math.floor(sec / 60) % 60).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+  setInterval(() => {
+    if (state.scene !== 'game' || effectiveMotion() < 2 || state.paused || document.hidden) return;
+    eventClock += 4;
+    const name = players[Math.floor(Math.random() * players.length)];
+    const acts = ['击败了世界首领「熔核巨像」', '抽出 SSR 烬羽', '完成星陨回廊第 9 层', '在竞技场达成五连胜', '解锁赛季限定头像框'];
+    const line = document.createElement('div');
+    line.className = 'pct-event-line';
+    const time = document.createElement('time'); time.textContent = stamp(eventClock);
+    const text = document.createElement('span'); text.textContent = `玩家「${name}」${acts[Math.floor(Math.random() * acts.length)]}`;
+    const cursor = document.createElement('span'); cursor.className = 'pct-stream-cursor'; cursor.setAttribute('aria-hidden', 'true');
+    text.append(cursor);
+    line.append(time, text);
+    $$('.pct-stream-cursor', eventLog).forEach(c => c.remove());
+    eventLog.prepend(line);
+    while (eventLog.children.length > 4) eventLog.lastElementChild.remove();
+  }, 3200);
+
+  /* ======================================================================
+     启动
+     ====================================================================== */
+  resizeCanvas();
+  seedParticles(true);
+  mqReduce.addEventListener('change', () => {
+    apply({ reseed: true });
+    toast(mqReduce.matches ? '检测到系统减弱动效偏好 → 已强制 L0' : '系统减弱动效偏好已关闭 → 恢复所选档位', 'info');
+  });
+  apply({ reseed: false });
+  armReveals();
+  runCounters();
+
+  // 暴露只读诊断句柄，便于自动化验收（不影响业务）
+  window.__pctDemo = {
+    state,
+    effectiveMotion,
+    openPalette: () => openPalette($('#pct-cmd-trigger')),
+    closePalette: () => closePalette(),
+    switchScene, setMode, setMotion, setMaterial, togglePause, cycleDegrade, toggleInspect,
+    stats: () => ({ ...stats, particles: particles.length })
+  };
+})();
+
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiGet = vi.hoisted(() => vi.fn())
 // 2026-10-21（P2-5）：文档站现在用 **soft** 版看板请求
-// （401 是预期答案，不该把访客踢去运营后台登录页）。
+// （401 是预期答案，不该把访客踢去管理后台登录页）。
 const fetchDashboardSoft = vi.hoisted(() => vi.fn())
 
 vi.mock('@/api/client', () => ({ api: { get: apiGet } }))

@@ -32,6 +32,8 @@ export default defineConfig({
       // 避免 CI 上未构建 @oa4rust/sdk/dist 时解析失败。
       '@oa4rust/sdk': resolve(import.meta.dirname, '../frontend/packages/sdk/src'),
       '@oa4rust/core': resolve(import.meta.dirname, '../frontend/packages/core/src'),
+      // 五端共享 GLASS 公共层（不新增 package.json 依赖与 lockfile 变更）。
+      '@shared-pc/theme': resolve(import.meta.dirname, '../../packages/shared-pc-theme'),
       '@vue/devtools-api': new URL('./src/devtools-stub.ts', import.meta.url).pathname,
       '@vue/devtools-kit': new URL('./src/devtools-stub.ts', import.meta.url).pathname,
     },
@@ -52,6 +54,8 @@ export default defineConfig({
   server: {
     port: 5174,
     host: true,
+    // 允许 Vite dev server 读取仓库根的共享主题包。
+    fs: { allow: [resolve(import.meta.dirname, '../../')] },
     proxy: {
       '/oa4rust-api': { target: 'http://localhost:3000', changeOrigin: true, rewrite: (p) => p.replace(/^\/oa4rust-api/, '') },
       // 与 desktop 对齐：生产网关剥离 /oa4rust-ws，dev/e2e 也需要同一前缀代理，
