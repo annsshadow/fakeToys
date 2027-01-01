@@ -2,14 +2,20 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <template>
-  <div v-if="mode === 'empty'" class="list-error-empty" role="alert" aria-live="assertive">
-    <div class="list-error-icon">⚠️</div>
+  <div v-if="mode === 'empty'" class="list-error-empty pct-error-state" role="alert" aria-live="assertive">
+    <div class="list-error-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 8v5" />
+        <path d="M12 16h.01" />
+      </svg>
+    </div>
     <p class="list-error-text">{{ message }}</p>
-    <button class="list-error-retry" @click="emit('retry')">重试</button>
+    <button type="button" class="list-error-retry" aria-label="重试加载" @click="emit('retry')">重试</button>
   </div>
   <div v-else class="list-error-banner" role="alert" aria-live="assertive">
     <span class="list-error-text">{{ message }}</span>
-    <button class="list-error-retry" @click="emit('retry')">重试</button>
+    <button type="button" class="list-error-retry" aria-label="重试加载" @click="emit('retry')">重试</button>
   </div>
 </template>
 
@@ -26,38 +32,59 @@ const emit = defineEmits<{ retry: [] }>()
 
 <style scoped>
 .list-error-empty {
-  padding: 40px;
+  width: min(520px, 100%);
+  margin: 0 auto;
+  padding: var(--pct-space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pct-space-3);
   text-align: center;
-  color: var(--ink-muted);
+  border-radius: var(--pct-radius-lg);
+  border: 1px solid var(--pct-border-hairline);
+  background: var(--pct-surface-solid);
+  color: var(--pct-text-secondary);
 }
 .list-error-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+  width: var(--pct-control-lg);
+  height: var(--pct-control-lg);
+  display: grid;
+  place-items: center;
+  border-radius: var(--pct-radius-md);
+  background: var(--pct-danger-soft);
+  color: var(--pct-danger-fill);
+}
+.list-error-icon svg {
+  width: var(--pct-space-5);
+  height: var(--pct-space-5);
 }
 .list-error-text {
-  color: var(--color-danger);
-  margin: 0 0 12px;
+  color: var(--pct-danger, var(--color-danger));
+  margin: 0;
+  font-size: var(--pct-fs-sm);
   line-height: 1.5;
   word-break: break-word;
 }
 .list-error-retry {
-  padding: 6px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-danger);
+  min-height: var(--pct-control-lg);
+  padding: 0 var(--pct-space-4);
+  border-radius: var(--pct-radius-sm);
+  border: 1px solid var(--pct-border-control);
   background: transparent;
-  color: var(--color-danger);
+  color: var(--pct-text-primary);
+  font-size: var(--pct-fs-sm);
   cursor: pointer;
 }
 .list-error-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--color-danger);
-  border-radius: var(--radius-md);
+  gap: var(--pct-space-3);
+  padding: var(--pct-space-4);
+  margin-bottom: var(--pct-space-4);
+  background: var(--pct-surface-solid);
+  border: 1px solid var(--pct-border-hairline);
+  border-radius: var(--pct-radius-md);
 }
 .list-error-banner .list-error-text {
   margin: 0;

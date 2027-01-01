@@ -12,6 +12,7 @@ export default defineConfig({
       '@oa4rust/sdk': resolve(__dirname, 'frontend/packages/sdk/src'),
       '@oa4rust/core': resolve(__dirname, 'frontend/packages/core/src'),
       '@oa4rust/ui': resolve(__dirname, 'frontend/packages/ui/src'),
+      '@shared-pc/theme': resolve(__dirname, '../packages/shared-pc-theme'),
     },
   },
   test: {

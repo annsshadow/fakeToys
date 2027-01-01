@@ -18,22 +18,22 @@ defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <el-alert
+  <div
     v-if="error"
-    class="load-error"
-    type="error"
-    :closable="false"
-    show-icon
-    :title="`${what ?? '数据'}加载失败：${error}`"
+    class="pct-error-state load-error"
+    role="alert"
   >
-    <template #default>
-      <el-button size="small" @click="$emit('retry')">重试</el-button>
-    </template>
-  </el-alert>
+    <div class="pct-error-state__glyph pct-error-state__glyph--danger" aria-hidden="true">!</div>
+    <div class="pct-error-state__title">{{ `${what ?? '数据'}加载失败：${error}` }}</div>
+    <p class="pct-error-state__desc">请检查服务状态后重试，已加载的数据仍保留在当前页面。</p>
+    <div class="pct-error-state__actions">
+      <el-button size="small" aria-label="重试加载" @click="$emit('retry')">重试</el-button>
+    </div>
+  </div>
 </template>
 
 <style scoped>
 .load-error {
-  margin-bottom: 10px;
+  margin: 0 0 var(--pct-space-4);
 }
 </style>

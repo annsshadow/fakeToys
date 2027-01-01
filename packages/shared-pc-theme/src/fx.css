@@ -1,0 +1,79 @@
+/* Shared GLASS — 满档招牌特效异步层（仅 .pct-* / --pct-*，零依赖，自动兜底）
+   仅通过 fx/loader.js 空闲注入；不暴露任何档位/降级 UI 或 data-pct-tier/material/motion/degrade。 */
+:root[data-pct-theme]{--pct-aurora-boost:1.45}
+:root[data-pct-theme="light"]{--pct-aurora-boost:1.08}
+:root[data-pct-theme="dark"][data-pct-scene="oa"]{--pct-aurora-boost:2.2}
+:root[data-pct-theme="dark"][data-pct-scene="ai"]{--pct-aurora-boost:1.75}
+/* 满档特效 Canvas/网格面纱/极光软团统一压在静态内容之下（配合 pc-glass.css 的 z-index:-1） */
+.pct-atmos{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;opacity:calc(var(--pct-aurora-boost) / 2.2)}
+.pct-aurora::before{opacity:calc(var(--pct-aurora-opacity) * var(--pct-aurora-boost,1))}
+.pct-aurora::after{content:"";position:absolute;inset:0;opacity:.045;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* 强化玻璃高光与投影（不覆盖 @supports not 实底兜底） */
+.pct-glass,.pct-glass-strong{border-color:var(--pct-glass-border);box-shadow:var(--pct-glass-shadow),inset 0 1px 0 var(--pct-glass-highlight)}
+.pct-glass-strong{box-shadow:var(--pct-glass-shadow),inset 0 1px 0 var(--pct-glass-highlight),0 0 24px var(--pct-accent-glow)}
+.pct-grad-text{background-image:linear-gradient(100deg,var(--pct-accent-ink),var(--pct-accent-2-ink) 24%,var(--pct-text-primary) 46%,var(--pct-accent-ink) 68%,var(--pct-accent-2-ink) 86%,var(--pct-accent-ink));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:pct-gradient-flow 7s linear infinite alternate}
+.pct-spotlight{overflow:hidden;--pct-mx:50%;--pct-my:50%}
+.pct-spotlight::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(380px circle at var(--pct-mx) var(--pct-my),var(--pct-accent-soft),transparent 62%);transition:opacity var(--pct-dur-2) var(--pct-ease-out)}
+@media (hover:hover) and (pointer:fine){.pct-spotlight:hover::after{opacity:1}}
+.pct-grid-veil{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;color:var(--pct-text-primary);background-image:linear-gradient(to right,var(--pct-border-hairline) 1px,transparent 1px),linear-gradient(to bottom,var(--pct-border-hairline) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse 75% 55% at 50% 0%,currentColor 0%,transparent 85%)}
+.pct-card{position:relative;background:var(--pct-surface);background-image:var(--pct-gradient-surface);border:1px solid var(--pct-border-hairline);border-radius:var(--pct-radius-lg);box-shadow:var(--pct-shadow-1);transition:border-color var(--pct-dur-fast) var(--pct-ease-out),box-shadow var(--pct-dur-fast) var(--pct-ease-out),transform var(--pct-dur-fast) var(--pct-ease-out)}
+.pct-card:hover{border-color:var(--pct-border-strong);box-shadow:var(--pct-shadow-2),inset 0 1px 0 var(--pct-glass-highlight),0 0 22px var(--pct-accent-glow)}
+.pct-tilt{--pct-rx:0deg;--pct-ry:0deg;transform:perspective(900px) rotateX(var(--pct-rx)) rotateY(var(--pct-ry));transition:transform 140ms var(--pct-ease-out)}
+@media (hover:hover) and (pointer:fine){.pct-tilt:hover{transition-duration:80ms}}
+.pct-btn--sm{height:var(--pct-control-sm);padding:0 10px;font-size:var(--pct-fs-xs)}
+.pct-btn--lg{height:var(--pct-control-lg);padding:0 20px;font-size:var(--pct-fs-base);border-radius:var(--pct-radius-md)}
+.pct-btn--ghost{background:transparent;border-color:var(--pct-border-hairline);color:var(--pct-text-secondary)}
+.pct-btn--ghost:hover:not(:disabled){color:var(--pct-text-primary);background:var(--pct-surface-hover);border-color:var(--pct-border-strong)}
+.pct-btn--soft{background:var(--pct-accent-soft);border-color:transparent;color:var(--pct-accent-ink)}
+.pct-btn--soft:hover:not(:disabled){border-color:var(--pct-accent-ink)}
+.pct-btn--danger{background:var(--pct-danger-fill);border-color:var(--pct-danger-fill);color:var(--pct-on-danger);font-weight:600}
+.pct-btn:active:not(:disabled){transform:scale(.98)}
+.pct-btn:disabled{color:var(--pct-text-disabled);cursor:not-allowed;opacity:.72}
+.pct-btn[data-loading="true"]{color:transparent;pointer-events:none}
+.pct-btn[data-loading="true"]::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid var(--pct-on-accent);border-top-color:transparent;animation:pct-spin .7s linear infinite}
+.pct-btn--ghost[data-loading="true"]::after,.pct-btn--soft[data-loading="true"]::after{border-color:var(--pct-accent-ink);border-top-color:transparent}
+.pct-glow-border{position:relative;isolation:isolate}
+.pct-glow-border::before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:-1;filter:blur(14px);opacity:calc(.35 * var(--pct-glow-strength));background:conic-gradient(from var(--pct-angle),var(--pct-spectrum-cyan),var(--pct-spectrum-blue),var(--pct-spectrum-violet),var(--pct-spectrum-cyan))}
+.pct-progress-glow{--pct-progress:0%;position:relative;height:8px;border-radius:var(--pct-radius-full);background:var(--pct-skeleton-base);overflow:hidden}
+.pct-progress-glow>.pct-progress-fill{position:relative;height:100%;border-radius:inherit;width:var(--pct-progress);background:var(--pct-gradient-progress);box-shadow:0 0 14px var(--pct-accent-glow);transition:width 300ms var(--pct-ease-out)}
+.pct-progress-glow>.pct-progress-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 10%,var(--pct-shimmer-shine) 50%,transparent 90%);background-size:220% 100%;opacity:.7;animation:pct-progress-sheen 1.2s linear infinite}
+.pct-status-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid currentColor;opacity:0;animation:pct-pulse 2s var(--pct-ease-out) infinite}
+.pct-skeleton{border-radius:var(--pct-radius-sm);background:linear-gradient(100deg,transparent 20%,var(--pct-shimmer-shine) 50%,transparent 80%),var(--pct-skeleton-base);background-size:220% 100%,100% 100%;background-repeat:no-repeat;animation:pct-shimmer 1.4s linear infinite}
+.pct-stream-cursor{display:inline-block;width:2px;height:1em;vertical-align:-.15em;margin-left:3px;border-radius:2px;background:var(--pct-accent-ink);box-shadow:0 0 10px var(--pct-accent-glow);animation:pct-cursor-breathe 1s var(--pct-ease-in-out) infinite}
+.pct-rarity{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:var(--pct-radius-xs);border:1px solid currentColor;font:600 11px/1.4 var(--pct-font-pixel);letter-spacing:.06em;background:color-mix(in srgb,currentColor 10%,transparent)}
+.pct-rarity--n{color:var(--pct-rarity-common)}
+.pct-rarity--r{color:var(--pct-rarity-rare);box-shadow:0 0 8px color-mix(in srgb,currentColor calc(40% * var(--pct-glow-strength)),transparent)}
+.pct-rarity--sr{color:var(--pct-rarity-epic);box-shadow:0 0 16px color-mix(in srgb,currentColor calc(50% * var(--pct-glow-strength)),transparent)}
+.pct-rarity--ssr{color:var(--pct-rarity-legendary);box-shadow:0 0 24px color-mix(in srgb,currentColor calc(60% * var(--pct-glow-strength)),transparent)}
+.pct-scene-view.is-entering{animation:pct-view-in 240ms var(--pct-ease-out) both}
+.pct-chart-draw{stroke-dasharray:1400;animation:pct-draw 700ms var(--pct-ease-out) both}
+.pct-orbit{animation:pct-orbit 18s linear infinite}
+.pct-float-gentle{animation:pct-float 6s var(--pct-ease-in-out) infinite}
+/* 数字滚动：由 fx/loader.js 更新 --pct-num-from/--pct-num-to，或使用序列帧 */
+.pct-num-roll{display:inline-block;font-variant-numeric:tabular-nums;letter-spacing:.02em;transition:opacity var(--pct-dur-fast) var(--pct-ease-out)}
+.pct-num-roll.is-rolling{animation:pct-num-pop 320ms var(--pct-ease-out) both}
+/* 品牌时刻：极光高亮 + 主色脉冲，不改变布局 */
+.pct-brand-moment{position:relative;overflow:hidden}
+.pct-brand-moment::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:calc(.45 * var(--pct-glow-strength));background:radial-gradient(circle at 50% 0%,var(--pct-accent-glow),transparent 70%);animation:pct-moment 2.4s var(--pct-ease-out) infinite}
+/* 粒子思考态：纯 CSS 点阵呼吸，零 canvas */
+.pct-thinking{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--pct-radius-full);background:var(--pct-accent-soft);color:var(--pct-accent-ink)}
+.pct-thinking>.pct-thinking-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pct-think 1.2s var(--pct-ease-in-out) infinite}
+.pct-thinking>.pct-thinking-dot:nth-child(2){animation-delay:160ms}
+.pct-thinking>.pct-thinking-dot:nth-child(3){animation-delay:320ms}
+@keyframes pct-shimmer{from{background-position:200% 0,0 0}to{background-position:-200% 0,0 0}}
+@keyframes pct-pulse{0%{opacity:.75;transform:scale(.65)}70%,100%{opacity:0;transform:scale(1.9)}}
+@keyframes pct-cursor-breathe{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes pct-spin{to{transform:rotate(360deg)}}
+@keyframes pct-draw{from{stroke-dashoffset:1400}to{stroke-dashoffset:0}}
+@keyframes pct-view-in{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+@keyframes pct-progress-sheen{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes pct-orbit{to{transform:rotate(360deg)}}
+@keyframes pct-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-8px,0)}}
+@keyframes pct-num-pop{0%{opacity:.4;transform:translateY(4px)}100%{opacity:1;transform:none}}
+@keyframes pct-moment{0%,100%{opacity:.2}50%{opacity:.7}}
+@keyframes pct-think{0%,100%{opacity:.35;transform:scale(.75)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes pct-gradient-flow{from{background-position:0% 50%}to{background-position:100% 50%}}
+@media (prefers-reduced-motion:reduce){
+  .pct-grid-veil,.pct-card,.pct-tilt,.pct-btn,.pct-glow-border::before,.pct-progress-glow>.pct-progress-fill::after,.pct-status-dot,.pct-status-dot::after,.pct-skeleton,.pct-stream-cursor,.pct-rarity,.pct-scene-view.is-entering,.pct-chart-draw,.pct-orbit,.pct-float-gentle,.pct-num-roll.is-rolling,.pct-brand-moment::after,.pct-thinking>.pct-thinking-dot,.pct-grad-text,.pct-spotlight::after{animation:none!important;transition-duration:1ms!important;opacity:1!important;transform:none!important}
+}
+:root[data-pct-paused="true"] .pct-glow-border::before,:root[data-pct-paused="true"] .pct-progress-glow>.pct-progress-fill::after,:root[data-pct-paused="true"] .pct-status-dot::after,:root[data-pct-paused="true"] .pct-skeleton,:root[data-pct-paused="true"] .pct-stream-cursor,:root[data-pct-paused="true"] .pct-scene-view.is-entering,:root[data-pct-paused="true"] .pct-chart-draw,:root[data-pct-paused="true"] .pct-orbit,:root[data-pct-paused="true"] .pct-float-gentle,:root[data-pct-paused="true"] .pct-num-roll.is-rolling,:root[data-pct-paused="true"] .pct-brand-moment::after,:root[data-pct-paused="true"] .pct-thinking>.pct-thinking-dot,:root[data-pct-paused="true"] .pct-grad-text{animation-play-state:paused!important}

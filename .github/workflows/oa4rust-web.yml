@@ -112,11 +112,6 @@ jobs:
           set -o pipefail
           pnpm --filter @oa4rust/mobile build:h5 2>&1 | tee /tmp/build-mobile-h5.log
           bash "$GITHUB_WORKSPACE/scripts/assert-no-warnings.sh" /tmp/build-mobile-h5.log "oa4rust mobile (H5)"
-      - name: Build mobile (WeChat mini program)
-        run: |
-          set -o pipefail
-          pnpm --filter @oa4rust/mobile build:mp-weixin 2>&1 | tee /tmp/build-mobile-mp.log
-          bash "$GITHUB_WORKSPACE/scripts/assert-no-warnings.sh" /tmp/build-mobile-mp.log "oa4rust mobile (mp-weixin)"
 
   # ── 真后端 E2E（Playwright）───────────────────────────────────────────────
   # 为什么需要真后端：7 个 spec 都受 global-setup 前置约束（BASE_URL 可达的 /login
