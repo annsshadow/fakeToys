@@ -1,6 +1,6 @@
 # 项目文档索引
 
-四个项目的**已发布文档源**目录。Hugo 站点通过 `docs/site/hugo.yaml` 的 `module.mounts` 直接挂载这些目录，不复制文件；本索引只回答「有哪些文件、分别讲什么、从哪进」。
+五个项目的**已发布文档源**目录。Hugo 站点通过 `docs/site/hugo.yaml` 的 `module.mounts` 直接挂载这些目录，不复制文件；本索引只回答「有哪些文件、分别讲什么、从哪进」。
 
 | 项目 | 目录 | 站点路径 | 文档数 |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@
 | LLM 实验 | [llm-lab/](llm-lab/) | `/llm-lab/` | 13 |
 | OA4Rust | [oa4rust/](oa4rust/) | `/oa4rust/` | 11 |
 | Augmentor | [augmentor/](augmentor/) | `/augmentor/` | 13 |
+| PhotoMosaic | [photomosaic/](photomosaic/) | `/photomosaic/` | 3 |
 
 > 目录里可能还有开发过程留下的运行时日志等非文档文件；它们不进入站点，也不属于文档集。文档站本身的说明见 [docs/README.md](../README.md)。
 
@@ -89,3 +90,12 @@
 | [10-部署指南.md](augmentor/10-部署指南.md) | 10 · 部署指南 |
 | [11-部署运维观察.md](augmentor/11-部署运维观察.md) | 11 · 部署运维观察 |
 | [12-常见问题.md](augmentor/12-常见问题.md) | 12 · 常见问题 |
+
+## PhotoMosaic · photomosaic
+
+入口：[photomosaic/README.md](photomosaic/README.md)（纯本机 Android 照片拼贴应用，v0.0.1）。
+
+| 文件 | 标题 |
+| --- | --- |
+| [01-架构与实现.md](photomosaic/01-架构与实现.md) | 01 · 架构与实现 |
+| [02-使用与验证.md](photomosaic/02-使用与验证.md) | 02 · 使用与验证 |

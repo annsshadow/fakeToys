@@ -17,7 +17,7 @@ weight: 90
 
 ## 内容边界
 
-- 发布四个项目：laiyipao、llm-lab、oa4rust、augmentor，文档源文件仍在 docs/ 下各项目目录中。
+- 发布五个项目：laiyipao、llm-lab、oa4rust、augmentor、photomosaic，文档源文件仍在 docs/ 下各项目目录中。
 - 不发布源码目录、审计原始数据、密钥文件或任何环境真值。
 - 文中 laiyipao/server/...、oa4rust/backend/... 等路径均相对源码仓库根目录，本站只包含文档。
 

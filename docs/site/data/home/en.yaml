@@ -4,9 +4,9 @@ hero:
   align: center
   eyebrow: fakeToys Docs · Hugo + OINK
   title_lines:
-    - words: [{ text: Four projects }]
+    - words: [{ text: Five projects }]
     - words: [{ text: One documentation site }]
-  lead: From games to LLMs, enterprise OA to training data — design, implementation, audits and lessons, each in its own shelf.
+  lead: From games to LLMs, enterprise OA, training data to on-device Android apps — design, implementation, audits and lessons, each in its own shelf.
   note: Local search · Dark mode · Markdown & LLMS output
   actions:
     - { label: Start reading, url: laiyipao/, icon: fa-solid fa-rocket, style: primary }
@@ -15,8 +15,8 @@ hero:
 metrics:
   title: What's inside
   items:
-    - { value: '4', label: projects, desc: laiyipao · llm-lab · oa4rust · augmentor }
-    - { value: '52', label: source documents, desc: four curated projects }
+    - { value: '5', label: projects, desc: laiyipao · llm-lab · oa4rust · augmentor · photomosaic }
+    - { value: '56', label: source documents, desc: five curated projects }
     - { value: '2', label: languages, desc: Chinese primary, English entry }
 
 cards:
@@ -27,6 +27,7 @@ cards:
     - { title: LLM Lab, icon: fa-solid fa-brain, desc: Build a GPT from scratch in 11 lessons. }
     - { title: OA4Rust, icon: fa-solid fa-building, desc: Rust axum + Vue3 + uni-app enterprise OA. }
     - { title: Augmentor, icon: fa-solid fa-wand-magic-sparkles, desc: Enterprise AI training-data platform. }
+    - { title: PhotoMosaic, icon: fa-solid fa-images, desc: Pure on-device Android photo mosaic & wall builder for up to 1000 photos. }
 
 cta:
   title: Want the source?

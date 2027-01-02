@@ -4,7 +4,7 @@
 
 ## 目录来源
 
-四个子项目的 Markdown 文档通过 `docs/site/hugo.yaml` 里的 `module.mounts` 直接挂载，源文件归位在 `docs/projects/<project>/`，不复制：
+五个子项目的 Markdown 文档通过 `docs/site/hugo.yaml` 里的 `module.mounts` 直接挂载，源文件归位在 `docs/projects/<project>/`，不复制：
 
 | 项目 | 源目录 | 站点路径 |
 | --- | --- | --- |
@@ -12,6 +12,7 @@
 | LLM 实验 | `docs/projects/llm-lab/` | `/llm-lab/` |
 | OA4Rust | `docs/projects/oa4rust/` | `/oa4rust/` |
 | Augmentor | `docs/projects/augmentor/` | `/augmentor/` |
+| PhotoMosaic | `docs/projects/photomosaic/` | `/photomosaic/` |
 
 首页、关于页、首页数据块与样式在 `docs/site/content/`、`docs/site/data/home/`、`docs/site/assets/css/`。
 
@@ -39,8 +40,8 @@ hugo --noBuildLock --cleanDestinationDir --gc --minify --environment production
 
 ## 模板覆盖
 
-`docs/site/layouts/` 覆盖 OINK 的两个局部模板：`_partials/page-title.html` 在没有 frontmatter 的页面上不输出空 `<h1>`；`_partials/shell/sidebar-node.html` 在 `linkTitle` 缺失时从正文首个 `<h1>` 取侧边栏标签。这样挂载的四个项目原始 Markdown 无需批量加 frontmatter。
+`docs/site/layouts/` 覆盖 OINK 的两个局部模板：`_partials/page-title.html` 在没有 frontmatter 的页面上不输出空 `<h1>`；`_partials/shell/sidebar-node.html` 在 `linkTitle` 缺失时从正文首个 `<h1>` 取侧边栏标签。这样挂载的五个项目原始 Markdown 无需批量加 frontmatter。
 
 ## 发布
 
-push 到 `main` 分支时，`.github/workflows/docs.yml` 会构建并发布到 GitHub Pages；也支持在 Actions 页手动触发。发布前会校验四个项目栏目页面均存在。
+push 到 `main` 分支时，`.github/workflows/docs.yml` 会构建并发布到 GitHub Pages；也支持在 Actions 页手动触发。发布前会校验五个项目栏目页面均存在。

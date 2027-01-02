@@ -53,20 +53,20 @@ jobs:
           HUGO_ENVIRONMENT: production
         run: hugo --noBuildLock --cleanDestinationDir --gc --minify --environment production
 
-      - name: Verify published pages include all four projects
+      - name: Verify published pages include all five projects
         working-directory: docs/site
         run: |
           set -euo pipefail
-          for p in laiyipao llm-lab oa4rust augmentor; do
+          for p in laiyipao llm-lab oa4rust augmentor photomosaic; do
             test -f "public/$p/index.html" || { echo "::error::missing public/$p/index.html"; exit 1; }
           done
-          echo "All four project sections are present."
+          echo "All five project sections are present."
 
       - name: Verify section indexes and sidebar labels render
         working-directory: docs/site
         run: |
           set -euo pipefail
-          for p in laiyipao llm-lab oa4rust augmentor; do
+          for p in laiyipao llm-lab oa4rust augmentor photomosaic; do
             page="public/$p/index.html"
             ! grep -q '<span></span></a>' "$page"
             grep -q 'class=cards' "$page"

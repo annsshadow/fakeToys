@@ -4,7 +4,7 @@
 
 ## 四类角色
 
-- `projects/` — 四个项目的**已发布文档源**，也是 Hugo mounts 唯一指向的地方。
+- `projects/` — 五个项目的**已发布文档源**，也是 Hugo mounts 唯一指向的地方。
 - `shared/` — 真正跨项目、值得长期复用的知识资产。目前只有 `solutions/`（按主题分类的解决方案）；`reports/` 已取消，原先的报告已按归属移入 `work/oa4rust/audits/`。
 - `work/` — 过程留痕，**不进站点**；按**归属**分层，每个归属目录内部再用**同一套六类**分类。
 - `site/` — Hugo 构建输入（`hugo.yaml` / `content` / `layouts` / `assets` / `data` / `go.sum`）。
@@ -39,7 +39,7 @@ laiyipao 的逐轮审计/复核/侦察过程文件全部在 `work/laiyipao/`，�
 3. 过程留痕（计划/审计/状态/调研/归档/笔记）？ → `work/<归属>/<六类之一>/`
 4. Hugo 构建输入？ → `site/`
 
-归属规则：能明确归到单一项目（oa4rust / augmentor / laiyipao）就放对应目录；确实跨项目无法归属的才放 `cross/`。
+归属规则：能明确归到单一项目（oa4rust / augmentor / laiyipao / photomosaic）就放对应目录；确实跨项目无法归属的才放 `cross/`。
 
 ## 修改时的检查清单
 
