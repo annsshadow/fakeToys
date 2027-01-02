@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">照片马赛克</string>
+    <string name="app_name">千图拼画</string>
+    <string name="app_version">0.0.1</string>
+    <string name="ui_brand_footer">\@annsshadow/faketoys · v%1$s</string>
 
     <!-- Common -->
     <string name="ui_back">返回</string>
@@ -18,7 +20,8 @@
     <string name="ui_mode_wall_desc">照片直接排成整齐的照片墙。</string>
 
     <!-- Project library -->
-    <string name="ui_library_title">照片马赛克</string>
+    <string name="ui_library_title">千图拼画</string>
+    <string name="ui_library_subtitle">把千张照片拼成一幅画 · 纯本机处理</string>
     <string name="ui_appearance">外观</string>
     <string name="ui_privacy">隐私</string>
     <string name="ui_library_projects_header">本地项目（%1$d）</string>
@@ -51,7 +54,7 @@
     <string name="ui_theme_dark">深色</string>
     <string name="ui_privacy_title">关于与隐私</string>
     <string name="ui_privacy_body">照片仅在本机处理与保存，应用不申请联网权限，也没有广告、统计或崩溃上报。\n\n应用内数据（项目、工作副本与设置）不参与系统备份与迁移。\n\n只有你主动导出或分享时，才会生成应用外的副本。\n\n系统照片选择器可能显示云端媒体来源；选中后由系统服务取回，不是本应用联网。离线或无法读取时，该条会按不可用处理，其余照片不受影响。\n\n导出到系统相册或你选择的位置后，文件可能被系统相册或云同步读取；删除项目、清除应用数据或卸载应用都不会删除已导出的图片。\n\n分享时由你选择接收应用，接收方如何使用文件不在本应用控制范围内。</string>
-    <string name="ui_welcome_title">欢迎使用照片马赛克</string>
+    <string name="ui_welcome_title">欢迎使用千图拼画</string>
     <string name="ui_welcome_body">把最多 1000 张本地照片，拼成一张属于你的马赛克画。\n\n照片仅在本机处理与保存，应用不申请联网权限；只有你主动导出或分享时，才会生成应用外的副本。\n\n系统照片选择器可能显示云端媒体来源，选中后由系统服务取回；导出到相册的文件可能被系统相册或云同步读取。</string>
     <string name="ui_welcome_confirm">开始使用</string>
     <string name="ui_project_missing">项目不存在或已被删除</string>

@@ -136,6 +136,10 @@ object ExportOptionsPolicy {
     /** Long edge requested by [request]: explicit option first, otherwise the requested legacy tier. */
     fun requestedLongEdge(request: ExportRequest): Int = request.options.longEdge ?: request.tier.longEdge
 
+    /** A 16 GB-class flagship with largeHeap may attempt the 12K preset; OOM falls back safely. */
+    private fun isFlagshipLargeHeap(profile: DeviceProfile, totalMemBytes: Long?): Boolean =
+        !profile.isLowRam && totalMemBytes != null && totalMemBytes > 12L * GIB && profile.maxHeapMiB >= 512
+
     /** Total-RAM ceiling in long-edge pixels, or null when the device did not report total memory. */
     fun totalMemoryCapLongEdge(totalMemBytes: Long?): Int? = when {
         totalMemBytes == null || totalMemBytes <= 0L -> null
@@ -165,6 +169,7 @@ object ExportOptionsPolicy {
     fun maxAllowedLongEdge(profile: DeviceProfile, totalMemBytes: Long?): Int {
         val heapCap = heapCapLongEdge(profile)
         if (profile.isLowRam) return EXPORT_LONG_EDGE_MIN
+        if (isFlagshipLargeHeap(profile, totalMemBytes)) return 12288
         val totalCap = totalMemoryCapLongEdge(totalMemBytes) ?: return heapCap
         if (heapCap > totalCap && profile.maxHeapMiB >= 576) {
             val next = PRESET_LONG_EDGES.firstOrNull { it > totalCap } ?: totalCap

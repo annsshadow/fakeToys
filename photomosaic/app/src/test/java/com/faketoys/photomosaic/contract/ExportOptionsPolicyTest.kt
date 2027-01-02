@@ -49,6 +49,11 @@ class ExportOptionsPolicyTest {
         assertEquals(10000, ExportOptionsPolicy.maxAllowedLongEdge(DeviceProfile(512, 1024, false), 12L * gib))
         // 16 GB / 1.5 GB heap: experimental 12K.
         assertEquals(12288, ExportOptionsPolicy.maxAllowedLongEdge(DeviceProfile(512, 1536, false), 16L * gib))
+        // 16 GB flagship with largeHeap: 12K is unlocked even when the reported heap is 512 MiB.
+        assertEquals(12288, ExportOptionsPolicy.maxAllowedLongEdge(DeviceProfile(512, 512, false), 16L * gib))
+        assertEquals(12288, ExportOptionsPolicy.maxAllowedLongEdge(DeviceProfile(512, 768, false), 16L * gib))
+        // 16 GB with a small 384 MiB heap stays at its 6K heap cap, not the 12K flagship tier.
+        assertEquals(6144, ExportOptionsPolicy.maxAllowedLongEdge(DeviceProfile(512, 384, false), 16L * gib))
         // Generous-heap 4 GB emulator (576 MiB heap) may try 6K, one preset above its RAM band.
         assertEquals(6144, ExportOptionsPolicy.maxAllowedLongEdge(DeviceProfile(512, 576, false), 4L * gib))
         // A 4 GB phone with a 512 MiB heap stays at 4K.
