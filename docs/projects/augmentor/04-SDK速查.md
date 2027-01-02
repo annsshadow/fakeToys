@@ -31,8 +31,8 @@ from augmentor.pipeline import AugmentorPipeline
 
 config = load_config()                    # 读默认 config.yaml
 pipeline = AugmentorPipeline(config)
-report = pipeline.analyze_dataset("data/train.json")
-print(report.summary())
+report = pipeline.analyze_dataset("data/train.json")  # 路径是 data_roots 内的示例占位，需替换为实际存在的 JSON 文件
+print(sorted(report))  # ['coverage_analysis', 'dedup_report', 'statistics'] —— 返回 dict，不是带 summary() 的对象
 ```
 
 REST 侧暴露 83 个操作 / 78 个路径（含内联 `GET /api/health`），前端有 83 个调用形状；完整清单见 [03-API文档.md](03-API文档.md)。命令行共 37 个子命令分 9 组，见 [07-CLI.md](07-CLI.md)。
@@ -42,5 +42,5 @@ REST 侧暴露 83 个操作 / 78 个路径（含内联 `GET /api/health`），�
 ## 4. 约定
 
 - 所有文件路径必须是服务端白名单根目录下的路径，不接受 URL。
-- 模型输出的结构化报告以 dataclass 返回，不是裸字典；字段定义以类本身为准。
+- 结构化结果按接口而定：`QualityScore` 等是 dataclass（例如 `scorer.score(...).total_score`）；而 `AugmentorPipeline.analyze_dataset()` / `augment_dataset()` 返回普通 `dict`，没有 `.summary()` 方法。`analyze_dataset` 的键为 `coverage_analysis` / `statistics` / `dedup_report`；`augment_dataset` 的报告含 `task_id` / `input_file` / `output_file` / `input_count` / `output_count` / `errors` 等，字段以源码返回为准。
 - 更完整的端到端示例见 [09-使用示例.md](09-使用示例.md)。

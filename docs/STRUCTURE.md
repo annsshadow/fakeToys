@@ -13,10 +13,11 @@
 
 ```
 docs/work/
-├── oa4rust/   ─┐
-├── laiyipao/   ├─ 每个目录下都用同一套子分类：
-├── augmentor/  │   plans/  audits/  ops/  research/  archive/  notes/
-└── cross/     ─┘
+├── photomosaic/ ─┐
+├── oa4rust/      │
+├── laiyipao/     ├─ 各归属目录沿用同一套子分类（按实际需要建立）：
+├── augmentor/    │   plans/  audits/  ops/  research/  archive/  notes/
+└── cross/        ─┘
 ```
 
 六类含义（点开任何归属目录，体验完全一致）：
@@ -28,7 +29,7 @@ docs/work/
 - `archive/` — 归档、废弃、遗留旧文档。
 - `notes/` — 其它过程笔记（兜底）。
 
-当前分布：oa4rust（ROOT 134）；augmentor（ROOT 11）；laiyipao（ROOT 450）；cross（ROOT 76）。
+当前分布（已跟踪 Markdown 文档数，按 `docs/work/<归属>/` 递归清点，2027-01-03）：photomosaic 15；oa4rust 611；laiyipao 611；augmentor 85；cross 138；另有 `pr/`（PR 审计流水线留痕）1 篇。
 
 laiyipao 的逐轮审计/复核/侦察过程文件全部在 `work/laiyipao/`，不发布；站点首页写明「详细报告仅留在仓库」。
 
@@ -39,7 +40,7 @@ laiyipao 的逐轮审计/复核/侦察过程文件全部在 `work/laiyipao/`，�
 3. 过程留痕（计划/审计/状态/调研/归档/笔记）？ → `work/<归属>/<六类之一>/`
 4. Hugo 构建输入？ → `site/`
 
-归属规则：能明确归到单一项目（oa4rust / augmentor / laiyipao / photomosaic）就放对应目录；确实跨项目无法归属的才放 `cross/`。
+归属规则：能明确归到单一项目（photomosaic / oa4rust / laiyipao / augmentor）就放对应目录；确实跨项目无法归属的才放 `cross/`。
 
 ## 修改时的检查清单
 

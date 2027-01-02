@@ -12,7 +12,7 @@
 先在原理轨把主线吃透，再来看这些变体。这里有两个必须说清楚的事实：
 
 - **主线未采用**：`minigrad/nn.py` 的真实实现是 LayerNorm、GELU 和 4 头标准 MHA（`q/k/v` 三个独立 `Linear`），`torchgpt/model.py` 同构。不要以为项目里已经在用 RoPE 或 RMSNorm。
-- **这些是延伸实现**：`minigrad/modern.py` 另起模块，把 RMSNorm、RoPE、SwiGLU、GQA 做成**纯 numpy + `engine.Tensor`** 的教学实现，同样自动反向传播，**不引入 torch 硬依赖**。它们和主线是「对照」关系，不是「替换」关系。
+- **这些是延伸实现**：`minigrad/modern.py` 另起模块，把 RMSNorm、RoPE、SwiGLU、GQA 做成**纯 numpy + `engine.Tensor`** 的教学实现，**不引入 torch 硬依赖**。其中 RMSNorm、SwiGLU 完全由 `engine` 可微算子组合，反向传播自动且完整；RoPE 与 GQA 的当前实现只保证前向数值/形状正确，反向覆盖不完整（实测见文末「局限与未接入项」）。它们和主线是「对照」关系，不是「替换」关系。
 
 下面每个代码块都直接摘自 `minigrad/modern.py`，可以逐字对照源码。
 
@@ -83,7 +83,7 @@ def swiglu(x, gate):
 
 ## GQA（分组查询注意力）
 
-标准 MHA 里每个查询头各配一组 K/V；GQA 让多个查询头**共享**少量 K/V 头（`n_q_head` 必须能被 `n_kv_head` 整除），大幅省下 KV cache 显存。`Hq == Hkv` 退化为 MHA，`Hkv == 1` 即 MQA。这里 K/V 以 `(B, Hkv, T, d)` 传入，再扩到 Hq 个头：
+标准 MHA 里每个查询头各配一组 K/V；GQA 让多个查询头**共享**少量 K/V 头（`n_q_head` 必须能被 `n_kv_head` 整除），在真实推理引擎里可大幅省下 KV cache 显存（只需缓存 Hkv 组 K/V）。`Hq == Hkv` 退化为 MHA，`Hkv == 1` 即 MQA。这里 K/V 以 `(B, Hkv, T, d)` 传入，再扩到 Hq 个头：
 
 ```python
 class GroupedQueryAttention(Module):
@@ -105,6 +105,13 @@ class GroupedQueryAttention(Module):
 
 注意它和主线 `CausalSelfAttention` 的分工：主线带因果 mask 与 KV cache，用于自回归生成；这里的 GQA 只演示「分组共享 KV 头」这一件事，没加 mask——想接回生成流程，把分组逻辑并回主线的注意力块即可。
 
+## 局限与未接入项（以当前实现为准）
+
+- **未接入主线**：`minigrad/nn.py` 与 `torchgpt/model.py` 都不导入 `modern.py`；`GPT.forward` 仍使用 `wpe` 可学习绝对位置、LayerNorm、GELU、MHA。
+- **RoPE 反向不完整、且只接受偶数头维**：`rope_rotate_half` 用 `np.stack` 从 `x.data` 重建 `Tensor`，没有把结果接回 `x` 的计算图。因此 `apply_rope` 对 q/k 的梯度只来自 `q * cos_t + ...` 的直接项（等于 `cos`），旋转分支的 `sin` 贡献没有回传。实测 `qr.sum()+kr.sum()` 反向后，在 `sin != 0` 的位置解析梯度与中心差分数值梯度不一致（例如 t=1、d=0 处解析值约 0.5403，数值梯度约 1.3818）。它只适合前向演示/数值检查，不能直接用于训练。另外 `rope_rotate_half` 要求最后一维为偶数，奇数维会在 `reshape` 处抛 `ValueError`。
+- **GQA 的梯度与显存**：`GroupedQueryAttention.forward` 用 `np.repeat(k.data, ...)`、`np.repeat(v.data, ...)` 重新包成 `Tensor`，切断了 K/V 与计算图的连接——实测 `out.sum().backward()` 后只有 `q.grad` 非零，`k.grad`/`v.grad` 全为 0。同时它把 K/V 物理复制到 Hq 个头，并不真正节省显存，也没有因果 mask 与 KV cache；它演示的是分组共享的数学形状，不能直接替换主线注意力或用于训练 K/V 投影。
+- **RMSNorm / SwiGLU**：完全由 `engine.Tensor` 可微算子组合，前向与反向都完整（实测 `rmsnorm` 对输入和 weight、`swiglu` 对输入和 gate 的梯度均非零），但同样未接入主线。
+
 ## 小结与对照
 
 | 组件 | 主线 `nn.py` | 延伸 `modern.py` |
@@ -114,7 +121,7 @@ class GroupedQueryAttention(Module):
 | FFN 激活 | GELU | SwiGLU（门控） |
 | 注意力 | 标准 MHA（每头独立 KV） | GQA（多头共享 KV） |
 
-契约测试 `tests/test_lecture_modern_blocks_c22.py` 会逐字核对这些代码块与 `modern.py` 一致，任一侧漂移都会让测试变红。
+契约测试 `tests/test_lecture_modern_blocks_c22.py` 会核对上述代码块的关键签名/片段在讲义中存在，并对 RMSNorm、SwiGLU、RoPE 前向与 GQA 输出形状做数值检查；改动实现或讲义任一侧都可能让它变红。但注意它只断言 GQA 的 `q.grad` 非零，并不检查 `k.grad`/`v.grad`，也不校验 RoPE 的完整梯度——见上文「局限与未接入项」。
 
 ## 练习
 

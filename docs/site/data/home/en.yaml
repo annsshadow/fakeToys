@@ -1,4 +1,4 @@
-sections: [hero, metrics, cards, cta]
+sections: [hero, metrics, cards, steps, timeline, cta]
 
 hero:
   align: center
@@ -6,32 +6,76 @@ hero:
   title_lines:
     - words: [{ text: Five projects }]
     - words: [{ text: One documentation site }]
-  lead: From games to LLMs, enterprise OA, training data to on-device Android apps — design, implementation, audits and lessons, each in its own shelf.
+  lead: From PhotoMosaic, a pure on-device Android photo mosaic app, to enterprise OA, a tower-defense game, an AI training-data platform and from-scratch LLM lessons — design, implementation, audits and teaching, each in its own shelf.
   note: Local search · Dark mode · Markdown & LLMS output
+  note_icon: fa-solid fa-circle-check
   actions:
-    - { label: Start reading, url: laiyipao/, icon: fa-solid fa-rocket, style: primary }
+    - { label: Start reading, url: photomosaic/, icon: fa-solid fa-rocket, style: primary }
     - { label: GitHub, url: 'https://github.com/annsshadow/fakeToys', external: true, style: ghost }
 
 metrics:
+  eyebrow: At a glance
   title: What's inside
   items:
-    - { value: '5', label: projects, desc: laiyipao · llm-lab · oa4rust · augmentor · photomosaic }
-    - { value: '56', label: source documents, desc: five curated projects }
-    - { value: '2', label: languages, desc: Chinese primary, English entry }
+    - { value: '5', label: projects, desc: photomosaic · oa4rust · laiyipao · augmentor · llm-lab }
+    - { value: '56', label: source documents, desc: includes each project README; counted from actual Markdown under docs/projects }
+    - { value: '2', label: languages, desc: "Chinese primary, English entry and homepage data kept in sync" }
+    - { value: '0', label: private dependencies, desc: Hugo Module + GitHub Pages }
 
 cards:
-  title: Pick a project
+  eyebrow: Browse by project
+  title: One entry per project
   columns: 2
   items:
-    - { title: laiyipao, icon: fa-solid fa-gamepad, desc: Tower-defense + elemental-reaction H5 game. }
-    - { title: LLM Lab, icon: fa-solid fa-brain, desc: Build a GPT from scratch in 11 lessons. }
-    - { title: OA4Rust, icon: fa-solid fa-building, desc: Rust axum + Vue3 + uni-app enterprise OA. }
-    - { title: Augmentor, icon: fa-solid fa-wand-magic-sparkles, desc: Enterprise AI training-data platform. }
-    - { title: PhotoMosaic, icon: fa-solid fa-images, desc: Pure on-device Android photo mosaic & wall builder for up to 1000 photos. }
+    - title: PhotoMosaic
+      meta: Android · local-first
+      icon: fa-solid fa-images
+      desc: 'Pure on-device Android photo mosaic app (v0.0.1): zero declared permissions, up to 1000 photos in a main mosaic or photo wall, grids up to 40×40 and 2K–12K local export.'
+      url: photomosaic/
+    - title: OA4Rust
+      meta: Enterprise app
+      icon: fa-solid fa-building
+      desc: 'Rust axum backend + Vue3 desktop + uni-app mobile: architecture and maintenance for a 76-crate workspace (75 members + root package).'
+      url: oa4rust/
+    - title: laiyipao
+      meta: Game
+      icon: fa-solid fa-gamepad
+      desc: 'Tower-defense + elemental-reaction H5 game: game design, architecture, implementation verification, engineering constraints, contracts and operations.'
+      url: laiyipao/
+    - title: Augmentor
+      meta: Data platform
+      icon: fa-solid fa-wand-magic-sparkles
+      desc: 'Enterprise AI training-data platform (v3.0.0): augmentation, quality, versioning, 13 export formats, 83 REST endpoints and a React web UI.'
+      url: augmentor/
+    - title: LLM Lab
+      meta: Teaching
+      icon: fa-solid fa-brain
+      desc: 'Build a GPT from scratch through 12 Chinese lessons (00–11): tokenization, attention, Transformers, pretraining, fine-tuning, alignment and inference.'
+      url: llm-lab/
+
+steps:
+  eyebrow: Reading path
+  title: First time here? Start here
+  items:
+    - title: Pick a project
+      text: Enter a project overview from the cards above, with PhotoMosaic first; the sidebar expands every chapter.
+    - title: Read the overview and navigation
+      text: Each project README is the outline and links to architecture, implementation, FAQ and other topics.
+    - title: Go deeper on demand
+      text: Press / for local search and T to switch themes; chapter pages support printing and Markdown download.
+
+timeline:
+  eyebrow: Site history
+  title: From MkDocs to OINK
+  items:
+    - { date: '2026-11', title: Three-project era, text: 'MkDocs Material published laiyipao / llm-lab / oa4rust; augmentor was not yet included.' }
+    - { date: '2026-12', title: Migrated to Hugo + OINK, text: 'The project source trees published at that stage are mounted directly, without copying.' }
+    - { date: '2027-01', title: Five projects complete, text: 'PhotoMosaic docs joined the site; all five project trees are mounted directly, and PhotoMosaic leads the homepage cards, navigation and document index.' }
+    - { date: 'now', title: Full publishing, text: 'Local search, LLMS index, reading shell and theme presets work out of the box across all five projects.' }
 
 cta:
-  title: Want the source?
-  text: Code and docs live together in the fakeToys repository.
+  title: Want to see the implementation?
+  text: Source code and docs for all five projects live together in the fakeToys repository; this site publishes the Markdown layer.
   label: Open GitHub
   url: 'https://github.com/annsshadow/fakeToys'
   style: primary

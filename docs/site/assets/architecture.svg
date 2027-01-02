@@ -1,13 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-label="fakeToys architecture">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-label="fakeToys 架构总览：photomosaic、oa4rust、laiyipao、augmentor、llm-lab">
   <defs>
     <linearGradient id="abg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#080c1c"/>
       <stop offset="1" stop-color="#0b1024"/>
     </linearGradient>
+    <linearGradient id="cardSky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0ea5e9"/>
+    </linearGradient>
     <linearGradient id="cardRust" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#f0874a"/><stop offset="1" stop-color="#e0653a"/>
     </linearGradient>
-    <linearGradient id="cardGo" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="cardGo" x1="50%" y1="0" x2="50%" y2="1">
       <stop offset="0" stop-color="#00b8d4"/><stop offset="1" stop-color="#0e9aa8"/>
     </linearGradient>
     <linearGradient id="cardPy" x1="0" y1="0" x2="1" y2="1">
@@ -26,77 +29,91 @@
   <text x="600" y="46" text-anchor="middle" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif"
         font-size="21" font-weight="700" fill="#e2e8f0">架构总览</text>
   <text x="600" y="70" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif"
-        font-size="13" fill="#8b9ac4">四个子项目 · 一条统一门禁 · 零编译告警</text>
+        font-size="13" fill="#8b9ac4">五个子项目 · PhotoMosaic 排第一 · 各走 CI 门禁 · 告警零容忍</text>
 
-  <!-- 门禁层 -->
-  <rect x="330" y="92" width="540" height="52" rx="12" fill="#1e1b4b" stroke="#818cf8" stroke-opacity="0.55"/>
-  <text x="600" y="115" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="14" fill="#c7d2fe">
-    🚦 warnings-gate · node scripts/check-warnings.mjs
-  </text>
-  <text x="600" y="134" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11" fill="#818cf8">
-    编译器输出判据 · 告警即失败 · 19 项统一检查
-  </text>
+  <!-- 门禁 A（PhotoMosaic 专属，位于最左、最先阅读） -->
+  <rect x="40" y="88" width="260" height="64" rx="12" fill="#0c2033" stroke="#38bdf8" stroke-opacity="0.65"/>
+  <text x="170" y="113" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13.5" font-weight="700" fill="#bae6fd">⚙️ photomosaic-ci</text>
+  <text x="170" y="134" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11" fill="#7dd3fc">Gradle 构建 · JVM 单测 · lint 报告门禁</text>
 
-  <!-- 连线：门禁 -> 各项目 -->
-  <path d="M600 144 L600 168" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
-  <path d="M312 168 L888 168" stroke="#5b6b9c" stroke-width="1.6" fill="none"/>
-  <path d="M312 168 L312 196" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
-  <path d="M504 168 L504 196" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
-  <path d="M696 168 L696 196" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
-  <path d="M888 168 L888 196" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
+  <!-- 门禁 B（其余四个工程的统一告警门禁） -->
+  <rect x="330" y="88" width="830" height="64" rx="12" fill="#1e1b4b" stroke="#818cf8" stroke-opacity="0.55"/>
+  <text x="745" y="113" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="14" fill="#c7d2fe">🚦 warnings-gate · node scripts/check-warnings.mjs</text>
+  <text x="745" y="134" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11" fill="#818cf8">编译器输出判据 · 告警即失败 · 19 项统一检查（oa4rust / laiyipao / augmentor / llm-lab）</text>
 
-  <!-- 卡片 1 oa4rust -->
-  <rect x="222" y="200" width="180" height="150" rx="12" fill="#12182e" stroke="url(#cardRust)" stroke-opacity="0.85" stroke-width="1.6"/>
-  <rect x="222" y="200" width="180" height="34" rx="12" fill="url(#cardRust)"/>
-  <rect x="222" y="222" width="180" height="12" fill="url(#cardRust)"/>
-  <text x="312" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#1a1005">🦀 oa4rust</text>
-  <text x="238" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">Rust · Axum · Tokio</text>
-  <text x="238" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">97 crate · 652 .rs</text>
-  <text x="238" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">PostgreSQL 持久化</text>
-  <text x="238" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">桌面 Vue3 + 移动 uni-app</text>
-  <text x="238" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">行覆盖 95.01%</text>
+  <!-- 连线：PhotoMosaic CI → 首位卡片 -->
+  <path d="M170 152 L170 196" stroke="#38bdf8" stroke-opacity="0.8" stroke-width="1.8" marker-end="url(#arw)" fill="none"/>
+  <!-- 连线：warnings-gate → oa4rust / laiyipao / augmentor / llm-lab -->
+  <path d="M745 152 L745 168" stroke="#5b6b9c" stroke-width="1.6" fill="none"/>
+  <path d="M385 168 L1030 168" stroke="#5b6b9c" stroke-width="1.6" fill="none"/>
+  <path d="M385 168 L385 196" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
+  <path d="M600 168 L600 196" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
+  <path d="M815 168 L815 196" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
+  <path d="M1030 168 L1030 196" stroke="#5b6b9c" stroke-width="1.6" marker-end="url(#arw)" fill="none"/>
 
-  <!-- 卡片 2 laiyipao -->
-  <rect x="414" y="200" width="180" height="150" rx="12" fill="#12182e" stroke="url(#cardGo)" stroke-opacity="0.85" stroke-width="1.6"/>
-  <rect x="414" y="200" width="180" height="34" rx="12" fill="url(#cardGo)"/>
-  <rect x="414" y="222" width="180" height="12" fill="url(#cardGo)"/>
-  <text x="504" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#03202a">💥 laiyipao</text>
-  <text x="430" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">Go · Fiber v2 · GORM</text>
-  <text x="430" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">50 表 · 23 迁移</text>
-  <text x="430" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">确定性战斗 · 元素反应</text>
-  <text x="430" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">mini-app + Vue Admin</text>
-  <text x="430" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">语句覆盖 85.8%</text>
+  <!-- 卡片 1 photomosaic（首位） -->
+  <rect x="70" y="200" width="200" height="164" rx="12" fill="#12182e" stroke="url(#cardSky)" stroke-opacity="0.85" stroke-width="1.6"/>
+  <rect x="70" y="200" width="200" height="34" rx="12" fill="url(#cardSky)"/>
+  <rect x="70" y="222" width="200" height="12" fill="url(#cardSky)"/>
+  <text x="170" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#04212e">🖼️ photomosaic</text>
+  <text x="86" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">Kotlin · Compose · Room</text>
+  <text x="86" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">零权限 · 纯本机拼贴</text>
+  <text x="86" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">主图拼贴最高 40×40 网格</text>
+  <text x="86" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">导出 2K–12K · JPG/PNG</text>
+  <text x="86" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">v0.0.1 · 84 .kt · 17 单测文件</text>
 
-  <!-- 卡片 3 augmentor -->
-  <rect x="606" y="200" width="180" height="150" rx="12" fill="#12182e" stroke="url(#cardPy)" stroke-opacity="0.85" stroke-width="1.6"/>
-  <rect x="606" y="200" width="180" height="34" rx="12" fill="url(#cardPy)"/>
-  <rect x="606" y="222" width="180" height="12" fill="url(#cardPy)"/>
-  <text x="696" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#f0eaff">🧪 augmentor</text>
-  <text x="622" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">Python · FastAPI</text>
-  <text x="622" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">79 端点 · 多模型接入</text>
-  <text x="622" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">语义去重 · 隐私脱敏</text>
-  <text x="622" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">React 11 页 · Ant Design</text>
-  <text x="622" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">行覆盖 99.53%</text>
+  <!-- 卡片 2 oa4rust -->
+  <rect x="285" y="200" width="200" height="164" rx="12" fill="#12182e" stroke="url(#cardRust)" stroke-opacity="0.85" stroke-width="1.6"/>
+  <rect x="285" y="200" width="200" height="34" rx="12" fill="url(#cardRust)"/>
+  <rect x="285" y="222" width="200" height="12" fill="url(#cardRust)"/>
+  <text x="385" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#1a1005">🦀 oa4rust</text>
+  <text x="301" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">Rust · Axum · Tokio</text>
+  <text x="301" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">76 crate · 877 个 .rs</text>
+  <text x="301" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">PostgreSQL 持久化</text>
+  <text x="301" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">桌面 Vue3 + 移动 uni-app</text>
+  <text x="301" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">家族行覆盖 93.07% · 2026-12-18</text>
 
-  <!-- 卡片 4 llm-lab -->
-  <rect x="798" y="200" width="180" height="150" rx="12" fill="#12182e" stroke="url(#cardVue)" stroke-opacity="0.85" stroke-width="1.6"/>
-  <rect x="798" y="200" width="180" height="34" rx="12" fill="url(#cardVue)"/>
-  <rect x="798" y="222" width="180" height="12" fill="url(#cardVue)"/>
-  <text x="888" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#04261a">🧠 llm-lab</text>
-  <text x="814" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">NumPy 手写 autograd</text>
-  <text x="814" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">PyTorch 复刻 nanoGPT</text>
-  <text x="814" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">11 篇中文讲义</text>
-  <text x="814" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">梯度校验 · KV cache</text>
-  <text x="814" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">95 个验证用例</text>
+  <!-- 卡片 3 laiyipao -->
+  <rect x="500" y="200" width="200" height="164" rx="12" fill="#12182e" stroke="url(#cardGo)" stroke-opacity="0.85" stroke-width="1.6"/>
+  <rect x="500" y="200" width="200" height="34" rx="12" fill="url(#cardGo)"/>
+  <rect x="500" y="222" width="200" height="12" fill="url(#cardGo)"/>
+  <text x="600" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#03202a">💥 laiyipao</text>
+  <text x="516" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">Go · Fiber v3 · pgx</text>
+  <text x="516" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">44 goose 迁移 · 62 建表</text>
+  <text x="516" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">元素反应 · 确定性战斗</text>
+  <text x="516" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">uni-app H5 + Vue Admin</text>
+  <text x="516" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">语句覆盖 86.75% · 2026-12-18</text>
 
-  <!-- 底部：docs / scripts / CI -->
+  <!-- 卡片 4 augmentor -->
+  <rect x="715" y="200" width="200" height="164" rx="12" fill="#12182e" stroke="url(#cardPy)" stroke-opacity="0.85" stroke-width="1.6"/>
+  <rect x="715" y="200" width="200" height="34" rx="12" fill="url(#cardPy)"/>
+  <rect x="715" y="222" width="200" height="12" fill="url(#cardPy)"/>
+  <text x="815" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#f0eaff">🧪 augmentor</text>
+  <text x="731" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">Python · FastAPI</text>
+  <text x="731" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">83 REST 端点 · 多模型接入</text>
+  <text x="731" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">隐私脱敏 · 泄漏检测</text>
+  <text x="731" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">React 12 页 · Ant Design</text>
+  <text x="731" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">全量 11341 passed · 2027-01-01</text>
+
+  <!-- 卡片 5 llm-lab -->
+  <rect x="930" y="200" width="200" height="164" rx="12" fill="#12182e" stroke="url(#cardVue)" stroke-opacity="0.85" stroke-width="1.6"/>
+  <rect x="930" y="200" width="200" height="34" rx="12" fill="url(#cardVue)"/>
+  <rect x="930" y="222" width="200" height="12" fill="url(#cardVue)"/>
+  <text x="1030" y="223" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="700" fill="#04261a">🧠 llm-lab</text>
+  <text x="946" y="256" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">NumPy 手写 autograd</text>
+  <text x="946" y="278" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">PyTorch 复刻 nanoGPT</text>
+  <text x="946" y="300" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">12 篇讲义 · 172 用例</text>
+  <text x="946" y="330" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#7dd3fc">梯度校验 · KV cache</text>
+  <text x="946" y="342" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10" fill="#94a3b8">172/172 通过 · 2027-01-03 实跑</text>
+
+  <!-- 底部：docs / scripts / CI / 数据来源 -->
   <rect x="40" y="382" width="1120" height="64" rx="12" fill="#111735" stroke="#818cf8" stroke-opacity="0.35"/>
   <text x="70" y="410" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#a5b4fc">📚 docs/</text>
-  <text x="70" y="432" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">292 篇方案 / 审计 / 计划</text>
+  <text x="70" y="432" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">全目录 1,602 篇 Markdown · 五个项目文档源</text>
   <text x="360" y="410" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#a5b4fc">🛠️ scripts/</text>
-  <text x="360" y="432" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">全仓门禁一键核验</text>
+  <text x="360" y="432" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">全仓门禁一键核验 · 19 项告警检查</text>
   <text x="640" y="410" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#a5b4fc">🤖 .github/workflows</text>
-  <text x="640" y="432" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">14 条流水线 · 供应链审计 · 三端契约</text>
+  <text x="640" y="432" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">15 条流水线 · 供应链审计 · 三端契约</text>
   <text x="930" y="410" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#a5b4fc">🎨 自绘 SVG</text>
-  <text x="930" y="432" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">数据均来自仓库实测</text>
+  <text x="930" y="432" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">数据来自实测记录与源码清点</text>
 </svg>

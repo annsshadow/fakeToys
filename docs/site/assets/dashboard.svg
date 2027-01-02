@@ -1,90 +1,141 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="336" viewBox="0 0 1200 336" role="img" aria-label="fakeToys quality dashboard">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="432" viewBox="0 0 1200 432" role="img" aria-label="fakeToys 质量仪表盘：photomosaic、oa4rust、laiyipao、augmentor、llm-lab">
   <defs>
     <linearGradient id="dbg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#080c1c"/>
       <stop offset="1" stop-color="#0c1228"/>
     </linearGradient>
+    <linearGradient id="gSky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#7dd3fc"/>
+    </linearGradient>
     <linearGradient id="gRust" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#f0874a"/><stop offset="1" stop-color="#f6c453"/>
-    </linearGradient>
-    <linearGradient id="gPy" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6d5efc"/><stop offset="1" stop-color="#a78bfa"/>
     </linearGradient>
     <linearGradient id="gGo" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#00b8d4"/><stop offset="1" stop-color="#5eead4"/>
     </linearGradient>
+    <linearGradient id="gPy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6d5efc"/><stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="gLab" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#42b883"/><stop offset="1" stop-color="#6ee7b7"/>
+    </linearGradient>
     <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feGaussianBlur stdDeviation="5" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
 
-  <rect width="1200" height="336" rx="18" fill="url(#dbg)" stroke="#ffffff" stroke-opacity="0.10"/>
+  <rect width="1200" height="432" rx="18" fill="url(#dbg)" stroke="#ffffff" stroke-opacity="0.10"/>
 
   <text x="46" y="52" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">
     质量仪表盘
   </text>
   <text x="46" y="76" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#94a3b8">
-    实测覆盖率 · 非宣称值 · 口径见各项目文档
+    五个独立项目 · 仓内实测记录与日期口径 · 非宣称值 · 口径与来源见 README
   </text>
+  <text x="1154" y="52" text-anchor="end" font-family="ui-monospace,Consolas,monospace" font-size="11.5" fill="#64748b">基线 cfa7cd65a · 2027-01-03 校订</text>
 
-  <!-- 圆环 1: oa4rust Rust shared -->
-  <g transform="translate(250,150)">
-    <circle r="62" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="13"/>
-    <circle r="62" fill="none" stroke="url(#gRust)" stroke-width="13" stroke-linecap="round"
-            stroke-dasharray="370.22 389.56" stroke-dashoffset="389.56"
-            transform="rotate(-90)" filter="url(#soft)">
-      <animate attributeName="stroke-dashoffset" from="389.56" to="19.34" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.22 1 0.36 1"/>
-    </circle>
-    <text y="2" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="30" font-weight="700" fill="#f6c453">95.01%</text>
-    <text y="26" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#94a3b8">行覆盖</text>
-    <text y="88" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#e2e8f0">🦀 oa4rust</text>
-    <text y="106" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11" fill="#64748b">Rust · shared crate</text>
-  </g>
+  <!-- 卡片 1: photomosaic -->
+  <rect x="40" y="100" width="212" height="248" rx="16" fill="#ffffff" fill-opacity="0.07" stroke="#38bdf8" stroke-opacity="0.62"/>
+    <!-- 圆环 1（首位）: photomosaic -->
+    <g transform="translate(146,172)">
+      <circle r="48" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="9"/>
+      <circle r="48" fill="none" stroke="url(#gSky)" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="301.59 301.59" stroke-dashoffset="301.59"
+              transform="rotate(-90)" filter="url(#soft)">
+        <animate attributeName="stroke-dashoffset" from="301.59" to="0.00" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.22 1 0.36 1"/>
+      </circle>
+      <text y="8" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="30" font-weight="700" fill="#7dd3fc">0</text>
+      <text y="30" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">权限声明</text>
+    </g>
+  <text x="146" y="252" text-anchor="middle" font-family="ui-monospace,'Cascadia Code',Consolas,monospace" font-size="15" font-weight="700" fill="#bae6fd">🖼️ photomosaic</text>
+    <text x="146" y="278" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">零权限 · 纯本机 Android 拼贴</text>
+    <text x="146" y="298" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#94a3b8">v0.0.1 · 84 个 .kt（17 个单测）</text>
 
-  <!-- 圆环 2: augmentor -->
-  <g transform="translate(600,150)">
-    <circle r="62" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="13"/>
-    <circle r="62" fill="none" stroke="url(#gPy)" stroke-width="13" stroke-linecap="round"
-            stroke-dasharray="388.53 389.56" stroke-dashoffset="389.56"
-            transform="rotate(-90)" filter="url(#soft)">
-      <animate attributeName="stroke-dashoffset" from="389.56" to="1.03" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.22 1 0.36 1"/>
-    </circle>
-    <text y="2" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="30" font-weight="700" fill="#a78bfa">99.53%</text>
-    <text y="26" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#94a3b8">行覆盖</text>
-    <text y="88" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#e2e8f0">🧪 augmentor</text>
-    <text y="106" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11" fill="#64748b">Python · 核心包</text>
-  </g>
+  <!-- 卡片 2: oa4rust -->
+  <rect x="267" y="100" width="212" height="248" rx="16" fill="#ffffff" fill-opacity="0.04" stroke="#f0874a" stroke-opacity="0.42"/>
+    <!-- 圆环 2: oa4rust shared 家族 -->
+    <g transform="translate(373,172)">
+      <circle r="48" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="9"/>
+      <circle r="48" fill="none" stroke="url(#gRust)" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="280.69 301.59" stroke-dashoffset="301.59"
+              transform="rotate(-90)" filter="url(#soft)">
+        <animate attributeName="stroke-dashoffset" from="301.59" to="20.90" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.22 1 0.36 1"/>
+      </circle>
+      <text y="8" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="24" font-weight="700" fill="#f6c453">93.07%</text>
+      <text y="29" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">行覆盖</text>
+    </g>
+  <text x="373" y="252" text-anchor="middle" font-family="ui-monospace,'Cascadia Code',Consolas,monospace" font-size="15" font-weight="700" fill="#e2e8f0">🦀 oa4rust</text>
+    <text x="373" y="278" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">shared 家族四 crate 行覆盖</text>
+    <text x="373" y="298" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#94a3b8">2026-12-18 实测 · 地板 92.5%</text>
+    <text x="373" y="316" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#64748b">现行以 CI artifact 为准</text>
 
-  <!-- 圆环 3: laiyipao -->
-  <g transform="translate(950,150)">
-    <circle r="62" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="13"/>
-    <circle r="62" fill="none" stroke="url(#gGo)" stroke-width="13" stroke-linecap="round"
-            stroke-dasharray="335.21 389.56" stroke-dashoffset="389.56"
-            transform="rotate(-90)" filter="url(#soft)">
-      <animate attributeName="stroke-dashoffset" from="389.56" to="54.35" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.22 1 0.36 1"/>
-    </circle>
-    <text y="2" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="30" font-weight="700" fill="#5eead4">85.8%</text>
-    <text y="26" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#94a3b8">语句覆盖</text>
-    <text y="88" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="13" fill="#e2e8f0">💥 laiyipao</text>
-    <text y="106" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11" fill="#64748b">Go · 合并 profile</text>
-  </g>
+  <!-- 卡片 3: laiyipao -->
+  <rect x="494" y="100" width="212" height="248" rx="16" fill="#ffffff" fill-opacity="0.04" stroke="#22d3ee" stroke-opacity="0.42"/>
+    <!-- 圆环 3: laiyipao -->
+    <g transform="translate(600,172)">
+      <circle r="48" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="9"/>
+      <circle r="48" fill="none" stroke="url(#gGo)" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="261.63 301.59" stroke-dashoffset="301.59"
+              transform="rotate(-90)" filter="url(#soft)">
+        <animate attributeName="stroke-dashoffset" from="301.59" to="39.96" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.22 1 0.36 1"/>
+      </circle>
+      <text y="8" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="24" font-weight="700" fill="#5eead4">86.75%</text>
+      <text y="29" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">语句覆盖</text>
+    </g>
+  <text x="600" y="252" text-anchor="middle" font-family="ui-monospace,'Cascadia Code',Consolas,monospace" font-size="15" font-weight="700" fill="#e2e8f0">💥 laiyipao</text>
+    <text x="600" y="278" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">全包合并 profile · 语句覆盖</text>
+    <text x="600" y="298" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#94a3b8">2026-12-18 全量重测 · 门槛 86%</text>
+    <text x="600" y="316" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#64748b">10581 / 12197 条语句</text>
 
-  <g font-family="ui-monospace,Consolas,monospace" font-size="12">
-    <rect x="46" y="272" width="252" height="38" rx="10" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
-    <text x="66" y="296" fill="#93c5fd">10551</text>
-    <text x="140" y="296" fill="#94a3b8">augmentor 单测全绿</text>
+  <!-- 卡片 4: augmentor -->
+  <rect x="721" y="100" width="212" height="248" rx="16" fill="#ffffff" fill-opacity="0.04" stroke="#a78bfa" stroke-opacity="0.42"/>
+    <!-- 圆环 4: augmentor -->
+    <g transform="translate(827,172)">
+      <circle r="48" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="9"/>
+      <circle r="48" fill="none" stroke="url(#gPy)" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="301.59 301.59" stroke-dashoffset="301.59"
+              transform="rotate(-90)" filter="url(#soft)">
+        <animate attributeName="stroke-dashoffset" from="301.59" to="0.00" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.22 1 0.36 1"/>
+      </circle>
+      <text y="8" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="24" font-weight="700" fill="#a78bfa">11341</text>
+      <text y="29" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">全量通过</text>
+    </g>
+  <text x="827" y="252" text-anchor="middle" font-family="ui-monospace,'Cascadia Code',Consolas,monospace" font-size="15" font-weight="700" fill="#e2e8f0">🧪 augmentor</text>
+    <text x="827" y="278" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">Python 全量 · 11341 passed</text>
+    <text x="827" y="298" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#94a3b8">8 skipped · 0 failed · 全绿</text>
+    <text x="827" y="316" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#64748b">2027-01-01 b1c3 提交验证</text>
 
-    <rect x="316" y="272" width="252" height="38" rx="10" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
-    <text x="336" y="296" fill="#5eead4">97</text>
-    <text x="376" y="296" fill="#94a3b8">crate · 652 个 .rs</text>
+  <!-- 卡片 5: llm-lab -->
+  <rect x="948" y="100" width="212" height="248" rx="16" fill="#ffffff" fill-opacity="0.04" stroke="#42b883" stroke-opacity="0.42"/>
+    <!-- 圆环 5: llm-lab -->
+    <g transform="translate(1054,172)">
+      <circle r="48" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="9"/>
+      <circle r="48" fill="none" stroke="url(#gLab)" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="301.59 301.59" stroke-dashoffset="301.59"
+              transform="rotate(-90)" filter="url(#soft)">
+        <animate attributeName="stroke-dashoffset" from="301.59" to="0.00" dur="1.6s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.22 1 0.36 1"/>
+      </circle>
+      <text y="8" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="28" font-weight="700" fill="#6ee7b7">172</text>
+      <text y="30" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#94a3b8">验证用例</text>
+    </g>
+  <text x="1054" y="252" text-anchor="middle" font-family="ui-monospace,'Cascadia Code',Consolas,monospace" font-size="15" font-weight="700" fill="#e2e8f0">🧠 llm-lab</text>
+    <text x="1054" y="278" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#cbd5e1">本轮实跑 · 172/172 通过</text>
+    <text x="1054" y="298" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#94a3b8">2027-01-03 · Python 3.12</text>
+    <text x="1054" y="316" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#64748b">梯度校验 · KV cache · 讲义同步</text>
 
-    <rect x="586" y="272" width="252" height="38" rx="10" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
-    <text x="606" y="296" fill="#fcd34d">13/14</text>
-    <text x="672" y="296" fill="#94a3b8">门禁检查项通过</text>
+  <!-- 底部：可复核的仓库级清点（不写随提交变化的易失读数） -->
+  <g font-family="ui-monospace,Consolas,monospace" font-size="12.5">
+    <rect x="41" y="368" width="272" height="42" rx="11" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
+    <text x="177" y="394" text-anchor="middle" fill="#94a3b8"><tspan fill="#7dd3fc" font-weight="700">5</tspan> 个独立子项目</text>
 
-    <rect x="856" y="272" width="298" height="38" rx="10" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
-    <text x="876" y="296" fill="#f9a8d4">3769</text>
-    <text x="944" y="296" fill="#94a3b8">全仓提交</text>
+    <rect x="323" y="368" width="272" height="42" rx="11" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
+    <text x="459" y="394" text-anchor="middle" fill="#94a3b8"><tspan fill="#5eead4" font-weight="700">15</tspan> 条 CI 工作流</text>
+
+    <rect x="605" y="368" width="272" height="42" rx="11" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
+    <text x="741" y="394" text-anchor="middle" fill="#94a3b8"><tspan fill="#fcd34d" font-weight="700">19</tspan> 项编译告警检查</text>
+
+    <rect x="887" y="368" width="272" height="42" rx="11" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.10"/>
+    <text x="1023" y="394" text-anchor="middle" fill="#94a3b8"><tspan fill="#f9a8d4" font-weight="700">0</tspan> 编译告警容忍度</text>
   </g>
 </svg>

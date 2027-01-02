@@ -4,15 +4,15 @@
 
 ## 目录来源
 
-五个子项目的 Markdown 文档通过 `docs/site/hugo.yaml` 里的 `module.mounts` 直接挂载，源文件归位在 `docs/projects/<project>/`，不复制：
+五个子项目的 Markdown 文档通过 `docs/site/hugo.yaml` 里的 `module.mounts` 直接挂载，源文件归位在 `docs/projects/<project>/`，不复制。下表按站点总览顺序排列（**PhotoMosaic 第一**），文档数为各项目目录内已发布 `.md` 实数、含各项目 README 总览，五项目合计 **56 篇**：
 
-| 项目 | 源目录 | 站点路径 |
-| --- | --- | --- |
-| 来一炮 | `docs/projects/laiyipao/` | `/laiyipao/` |
-| LLM 实验 | `docs/projects/llm-lab/` | `/llm-lab/` |
-| OA4Rust | `docs/projects/oa4rust/` | `/oa4rust/` |
-| Augmentor | `docs/projects/augmentor/` | `/augmentor/` |
-| PhotoMosaic | `docs/projects/photomosaic/` | `/photomosaic/` |
+| 项目 | 源目录 | 站点路径 | 文档数（含 README） |
+| --- | --- | --- | --- |
+| PhotoMosaic | `docs/projects/photomosaic/` | `/photomosaic/` | 3 |
+| OA4Rust | `docs/projects/oa4rust/` | `/oa4rust/` | 11 |
+| 来一炮 | `docs/projects/laiyipao/` | `/laiyipao/` | 16 |
+| Augmentor | `docs/projects/augmentor/` | `/augmentor/` | 13 |
+| LLM 实验 | `docs/projects/llm-lab/` | `/llm-lab/` | 13 |
 
 首页、关于页、首页数据块与样式在 `docs/site/content/`、`docs/site/data/home/`、`docs/site/assets/css/`。
 
@@ -44,4 +44,4 @@ hugo --noBuildLock --cleanDestinationDir --gc --minify --environment production
 
 ## 发布
 
-push 到 `main` 分支时，`.github/workflows/docs.yml` 会构建并发布到 GitHub Pages；也支持在 Actions 页手动触发。发布前会校验五个项目栏目页面均存在。
+push 到 `main` 分支时，`.github/workflows/docs.yml` 会构建并发布到 GitHub Pages；也支持在 Actions 页手动触发。发布前会校验五个项目栏目页面均存在、首页第一张项目卡片是 PhotoMosaic，并检查栏目索引卡片与侧栏标签/标题正常渲染。

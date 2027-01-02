@@ -1,7 +1,7 @@
 name: Docs site (Hugo + OINK)
 
-# 发布 docs/site/ 下的整站，内容来自 docs/projects/ 中四个项目的 Markdown 目录：
-#   docs/projects/augmentor/  docs/projects/laiyipao/  docs/projects/llm-lab/  docs/projects/oa4rust/
+# 发布 docs/site/ 下的整站，内容来自 docs/projects/ 中五个项目的 Markdown 目录（PhotoMosaic 排第一）：
+#   docs/projects/photomosaic/  docs/projects/oa4rust/  docs/projects/laiyipao/  docs/projects/augmentor/  docs/projects/llm-lab/
 # 由 Hugo Module 引入 OINK 主题，产物通过 GitHub Pages 官方 Actions 发布。
 # 触发：main 分支上站点/文档变更，或手动运行。
 on:
@@ -9,10 +9,11 @@ on:
     branches: [main]
     paths:
       - "docs/**"
-      - "docs/projects/augmentor/**"
-      - "docs/projects/laiyipao/**"
-      - "docs/projects/llm-lab/**"
+      - "docs/projects/photomosaic/**"
       - "docs/projects/oa4rust/**"
+      - "docs/projects/laiyipao/**"
+      - "docs/projects/augmentor/**"
+      - "docs/projects/llm-lab/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -57,22 +58,39 @@ jobs:
         working-directory: docs/site
         run: |
           set -euo pipefail
-          for p in laiyipao llm-lab oa4rust augmentor photomosaic; do
+          for p in photomosaic oa4rust laiyipao augmentor llm-lab; do
             test -f "public/$p/index.html" || { echo "::error::missing public/$p/index.html"; exit 1; }
           done
-          echo "All five project sections are present."
+          echo "All five project sections are present (photomosaic first)."
 
       - name: Verify section indexes and sidebar labels render
         working-directory: docs/site
         run: |
           set -euo pipefail
-          for p in laiyipao llm-lab oa4rust augmentor photomosaic; do
+          for p in photomosaic oa4rust laiyipao augmentor llm-lab; do
             page="public/$p/index.html"
             ! grep -q '<span></span></a>' "$page"
             grep -q 'class=cards' "$page"
           done
           ! grep -q '<h1></h1>' public/laiyipao/readme/index.html
           echo "Section cards, sidebar labels and page titles render correctly."
+
+      - name: Verify PhotoMosaic is the first project card on the homepage
+        working-directory: docs/site
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("public/index.html").read_text(encoding="utf-8")
+          hrefs = re.findall(r'class="?td-landing-card-link"?[^>]*href="?([^" >]+)', html)
+          expected = ["photomosaic", "oa4rust", "laiyipao", "augmentor", "llm-lab"]
+          got = [href.rstrip("/").rsplit("/", 1)[-1] for href in hrefs]
+          if got != expected:
+              raise SystemExit(f"homepage project cards must be {expected}, got {got}")
+          print("Homepage project cards:", " -> ".join(got))
+          PY
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

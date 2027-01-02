@@ -6,20 +6,20 @@ hero:
   title_lines:
     - words: [{ text: 五个项目 }]
     - words: [{ text: 一册文档 }]
-  lead: 从游戏到大模型，从企业 OA 到训练数据平台与纯本机 Android 应用——设计、实现、审计与讲义，按项目各归其位。
+  lead: 从纯本机 Android 照片拼贴 PhotoMosaic，到企业 OA、塔防游戏、AI 训练数据平台与大模型训练讲义——设计、实现、审计与教学，按项目各归其位。
   note: 本地全文检索 · 深浅色主题 · Markdown 与 LLMS 输出
   note_icon: fa-solid fa-circle-check
   actions:
-    - { label: 开始阅读, url: laiyipao/, icon: fa-solid fa-rocket, style: primary }
+    - { label: 开始阅读, url: photomosaic/, icon: fa-solid fa-rocket, style: primary }
     - { label: GitHub 仓库, url: 'https://github.com/annsshadow/fakeToys', external: true, style: ghost }
 
 metrics:
   eyebrow: 一页看懂
   title: 本站收录
   items:
-    - { value: '5', label: 个项目, desc: laiyipao · llm-lab · oa4rust · augmentor · photomosaic }
-    - { value: '56', label: 篇源文档, desc: 五项目精修文档，编号-中文统一 }
-    - { value: '2', label: 种语言, desc: 中文为主，英文入口同步 }
+    - { value: '5', label: 个项目, desc: photomosaic · oa4rust · laiyipao · augmentor · llm-lab }
+    - { value: '56', label: 篇源文档, desc: 含各项目 README 总览，按 docs/projects 实际 Markdown 清点 }
+    - { value: '2', label: 种语言, desc: 中文为主，英文入口与首页数据同步 }
     - { value: '0', label: 个私有依赖, desc: Hugo Module + GitHub Pages }
 
 cards:
@@ -27,38 +27,38 @@ cards:
   title: 每个项目一个入口
   columns: 2
   items:
-    - title: 来一炮 · laiyipao
-      meta: 游戏
-      icon: fa-solid fa-gamepad
-      desc: 塔防 + 元素反应 H5 游戏。玩法设计、系统架构、实现规模、审计与运维手册。
-      url: laiyipao/
-    - title: LLM 实验 · llm-lab
-      meta: 教学
-      icon: fa-solid fa-brain
-      desc: 从零手写 GPT 的 11 篇讲义：分词、注意力、Transformer、预训练、微调与推理优化。
-      url: llm-lab/
-    - title: OA4Rust
-      meta: 企业应用
-      icon: fa-solid fa-building
-      desc: Rust axum 后端 + Vue3 桌面 + uni-app 移动端，71 个 crate 的架构与维护约定。
-      url: oa4rust/
-    - title: Augmentor
-      meta: 数据平台
-      icon: fa-solid fa-wand-magic-sparkles
-      desc: 企业 AI 训练数据平台：增强、质量、版本、导出、REST API 与 Web UI。
-      url: augmentor/
     - title: PhotoMosaic
       meta: Android · 本地优先
       icon: fa-solid fa-images
-      desc: 纯本机照片拼贴应用：最高 1000 张照片拼出主图或照片墙，2K～12K 本地高清导出。
+      desc: 纯本机 Android 照片拼贴（v0.0.1）：零权限，最高 1000 张照片拼成主图拼贴或照片墙，最高 40×40 网格，2K–12K 本地高清导出。
       url: photomosaic/
+    - title: OA4Rust
+      meta: 企业应用
+      icon: fa-solid fa-building
+      desc: Rust axum 后端 + Vue3 桌面 + uni-app 移动端，76 个 crate（75 member + 根包）的架构与维护约定。
+      url: oa4rust/
+    - title: 来一炮 · laiyipao
+      meta: 游戏
+      icon: fa-solid fa-gamepad
+      desc: 塔防 + 元素反应 H5 游戏。玩法设计、系统架构、实现验证、工程约束、契约与运维手册。
+      url: laiyipao/
+    - title: Augmentor
+      meta: 数据平台
+      icon: fa-solid fa-wand-magic-sparkles
+      desc: 企业 AI 训练数据平台（v3.0.0）：增强、质量、版本、13 种导出、83 个 REST 端点与 React Web UI。
+      url: augmentor/
+    - title: LLM 实验 · llm-lab
+      meta: 教学
+      icon: fa-solid fa-brain
+      desc: 从零手写 GPT 的 12 篇中文讲义（00–11）：分词、注意力、Transformer、预训练、微调、对齐与推理优化。
+      url: llm-lab/
 
 steps:
   eyebrow: 阅读路径
   title: 第一次来，从这里开始
   items:
     - title: 选一个项目
-      text: 从上方卡片进入项目总览，侧栏按目录树展开全部分册。
+      text: 从上方卡片进入项目总览，PhotoMosaic 排在第一位；侧栏按目录树展开全部分册。
     - title: 读总览与导航
       text: 每个项目的 README 是大纲，链接到架构、实现、FAQ 等专题。
     - title: 按需深挖
@@ -69,8 +69,9 @@ timeline:
   title: 从 MkDocs 到 OINK
   items:
     - { date: '2026-11', title: 三项目时代, text: MkDocs Material 发布 laiyipao / llm-lab / oa4rust，augmentor 未纳入白名单。 }
-    - { date: '2026-12', title: 四项目合流, text: 迁至 Hugo + OINK，文档源目录通过 mounts 直接挂载，不复制。 }
-    - { date: 'now', title: 全量发布, text: 本地搜索、LLMS 索引、阅读壳与主题预设开箱即用。 }
+    - { date: '2026-12', title: 迁至 Hugo + OINK, text: 当时已接入的文档源目录通过 mounts 直接挂载，不复制。 }
+    - { date: '2027-01', title: 五项目齐全, text: PhotoMosaic 文档接入，五个项目文档源全部由 mounts 直挂；首页卡片、导航与文档索引把 PhotoMosaic 排在首位。 }
+    - { date: 'now', title: 全量发布, text: 本地搜索、LLMS 索引、阅读壳与主题预设开箱即用，五个项目文档同步更新。 }
 
 cta:
   title: 想看实现细节？

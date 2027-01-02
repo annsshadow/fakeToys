@@ -114,7 +114,7 @@ LayerNorm 的位置有两种流派：
 - **Post-LN**（原始 Transformer，2017）：`x = LN(x + F(x))`，归一化在残差相加**之后**。
 - **Pre-LN**（GPT-2 及之后几乎所有大模型）：`x = x + F(LN(x))`，归一化在子层**之前**，残差主干上没有任何归一化挡着。
 
-本项目两份实现都用 **Pre-LN**。看 `Block.forward` 里 `ln1`/`ln2` 都包在 `attn`/`mlp` 内部、`x +` 外部，残差主干 `x` 自己是"干净"的。
+本项目两份实现都用 **Pre-LN**。看 `Block.forward`：`self.attn(self.ln1(x), cache)` 与 `self.mlp(self.ln2(x))` 都是先归一化再进子层，归一化位于残差支路内部，而 `x +` 在支路外面，残差主干 `x` 自己是"干净"的。
 
 **为什么选 Pre-LN？** Post-LN 的残差通路上每层都压了一个 LayerNorm，梯度回流时被反复缩放，深层网络训练初期极不稳定，往往需要很长的 warmup 和很小的学习率才不发散。Pre-LN 让残差主干变成一条"无遮挡的高速公路"（上一节公式里的 $I$ 通路彻底畅通），梯度能干净地流到底，训练稳定得多——代价是最后需要补一个终层归一化 `ln_f`（第 2 节第 4 步），否则主干上累加的数值会越来越大。这就是为什么 `GPT` 里既有每块的 `ln1/ln2`，又在循环结束后单独来一个 `self.ln_f(x)`。
 
@@ -188,17 +188,19 @@ $$\text{GELU}(x) \approx 0.5\,x\left(1 + \tanh\!\left[\sqrt{\tfrac{2}{\pi}}\,(x 
 自注意力的数学细节另有专篇，这里只从**结构**角度点明它在 Block 里的位置和两份实现的对应关系。`minigrad` 的 `CausalSelfAttention.forward`（来源：`minigrad/nn.py`）核心是：
 
 ```python
-att = (q @ k.transpose((0, 1, 3, 2))) * (1.0 / np.sqrt(d))  # (B,H,T,T)
-mask = np.triu(np.ones((T, T)), k=1) * -1e9  # 未来位置置 -inf
-att = engine.softmax(att + Tensor(mask), axis=-1)
+T_total = k.shape[2]
+mask = _causal_mask(T, T_total)  # (T, T_total) 上三角 -1e9；整段前向时 T_total == T
+scale = (q @ k.transpose((0, 1, 3, 2))) * (1.0 / np.sqrt(d))
+att = engine.softmax(scale + Tensor(mask), axis=-1)
+self.last_att = att.data
 y = att @ v
 ```
 
 - `(B,T,C)` 先经三个独立 `Linear` 得到 Q/K/V，`reshape + transpose` 切成 `n_head` 个头。
 - `q @ kᵀ / sqrt(d)` 是缩放点积注意力分数，形状 `(B,H,T,T)`。
-- 上三角 mask 把"看向未来"的分数置为 `-1e9`，softmax 后≈0，保证位置 i 只能看 ≤ i 的 token——这就是"因果 / causal"，GPT 自回归生成的根本前提。
+- `_causal_mask(T, T_total)` 生成上三角 `-1e9` mask（同形状只读缓存最多 32 份）；整段前向 `T_total == T` 时把"看向未来"的分数置为 `-1e9`，softmax 后≈0，保证位置 i 只能看 ≤ i 的 token；增量解码时 `T_total > T`，查询只看已缓存历史加自身——这就是"因果 / causal"，GPT 自回归生成的根本前提。
 
-`torchgpt` 把 Q/K/V 合并成一个 `c_attn = nn.Linear(n_embd, 3*n_embd)` 再 `split`（更省矩阵乘），并在 PyTorch 2 上优先走 `F.scaled_dot_product_attention(..., is_causal=True)`（FlashAttention 快路径），没有则回退到和 `minigrad` 一样的手写 masked softmax。两者数学等价，`torchgpt` 版更快更省显存。
+`torchgpt` 把 Q/K/V 合并成一个 `c_attn = nn.Linear(n_embd, 3*n_embd)` 再 `split`（更省矩阵乘），并在 PyTorch 2 上优先走 `F.scaled_dot_product_attention(..., is_causal=True)`（FlashAttention 快路径），没有则回退到和 `minigrad` 一样的手写 masked softmax；当前 `forward` 还带 `kv_cache` 增量解码分支（见第 10 讲）。两者数学等价，`torchgpt` 版更快更省显存。
 
 ---
 
@@ -218,7 +220,7 @@ y = att @ v
 
 $$N \approx 12\,C^2 \cdot n\_layer + (2\cdot\text{vocab} + \text{block\_size})\cdot C$$
 
-对 `GPTConfig` 的默认 `n_layer=3, n_embd=64`（`minigrad`），主干约 $12\times64^2\times3 \approx 15$ 万参数，是个真正能在 CPU 上几十秒跑起来的玩具。真正的大模型就是把 `C` 和 `n_layer` 往上拉，参数量按 $C^2 \cdot L$ 大致平方级增长。记住这条经验公式：**Transformer 主干参数量 ≈ $12 \cdot n\_embd^2 \cdot n\_layer$**。
+对 `minigrad` 训练默认的 `n_layer=3, n_head=4, n_embd=64, block_size=32`、`vocab_size=44`（`tiny_corpus.txt` 的字符级词表），实测总参数 **157,760**：其中 `blocks` 149,952（主干近似 $12\times64^2\times3=147,456$，多出的 2,496 是各 Linear 的 bias 与每块两个 LayerNorm 的 `gamma/beta`），`wte` 2,816、`wpe` 2,048、`head` 2,816、`ln_f` 128。主干约 15 万参数，是个真正能在普通 CPU 上几十秒跑起来的玩具。真正的大模型就是把 `C` 和 `n_layer` 往上拉，参数量按 $C^2 \cdot L$ 大致平方增长。记住这条经验公式：**Transformer 主干参数量 ≈ $12 \cdot n\_embd^2 \cdot n\_layer$**。
 
 ---
 
@@ -235,7 +237,7 @@ self.transformer.wte.weight = self.lm_head.weight
 
 **为什么合理？** 输入嵌入做的是"token id → 向量"，输出头做的是"向量 → token id 的打分"，二者是一件事的两个方向，用同一张表语义上自洽（这叫 weight tying）。好处有二：一是省掉一整张 `vocab × C` 的参数（词表大时这是实打实的大头）；二是经验上让训练更稳、泛化更好。
 
-注意 `minigrad` 的 `GPT` **没有**做权重共享——它的 `wte` 和 `head` 是两套独立参数。这是两份实现刻意的差异：`minigrad` 重在把每一步讲清楚，`torchgpt` 向工程惯例对齐。读代码时留意这个区别，别以为 `minigrad` 漏了什么。
+注意 `minigrad` 的 `GPT` **没有**做权重共享——它的 `wte` 和 `head` 是两套独立参数。这是两份实现刻意的差异：`minigrad` 重在把每一步讲清楚，`torchgpt` 向工程惯例对齐。读代码时留意这个区别，别以为 `minigrad` 漏了什么。 按 `torchgpt/config.py` 的默认 `GPTConfig()`（`vocab_size=65`、`block_size=128`、`n_layer=4`、`n_head=4`、`n_embd=128`）实测总参数 **818,048**；若不做 weight tying 会多出 `vocab_size × n_embd = 65 × 128 = 8,320` 个参数（约 1.0%）。真实模型词表大得多，省下的量才成为大头。
 
 另外 `torchgpt` 的 `_init_weights` 用 `std=0.02` 的正态分布初始化所有 `Linear`/`Embedding` 权重（GPT-2 惯例）；`minigrad` 的 `Linear` 用 `1/sqrt(fan_in)` 缩放、`Embedding` 用 `std=0.02`——初始化方案不同但都遵循"小而有尺度"的原则。
 
@@ -254,7 +256,7 @@ self.transformer.wte.weight = self.lm_head.weight
 
 ## 11. 练习（基于本项目代码）
 
-1. **数参数**。给 `minigrad/nn.py` 的 `GPT` 写一小段：`sum(p.data.size for p in model.parameters())`，用默认 `GPTConfig` 跑出总参数量，再用第 8 节的公式 $12C^2L$ 手算主干部分，对比差多少、差在哪里（提示：嵌入、head、bias、LayerNorm 参数都不在 $12C^2L$ 里）。
+1. **数参数**。给 `minigrad/nn.py` 的 `GPT` 写一小段：`sum(p.data.size for p in model.parameters())`，用 `GPTConfig(vocab_size=44, block_size=32)`（`tiny_corpus.txt` 的字符级词表大小 44，也是 `train()` 的默认块长）跑出总参数量，再用第 8 节的公式 $12C^2L$ 手算主干部分，对比差多少、差在哪里（提示：嵌入、head、bias、LayerNorm 参数都不在 $12C^2L$ 里）。
 
 2. **把 Pre-LN 改成 Post-LN**。复制 `Block.forward`，改成 `x = self.ln1(x + self.attn(x))` 的 Post-LN 形式，用 `minigrad/train.py` 的 `train()` 各跑一次，比较前几十步 loss 下降的稳定性。思考：为什么 Pre-LN 初期更稳？（可同时试着调大初始学习率放大差异。）
 

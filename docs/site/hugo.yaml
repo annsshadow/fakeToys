@@ -15,29 +15,29 @@ languages:
     label: 中文
     weight: 1
     title: fakeToys 文档站
-    description: 五个子项目的工程文档：来一炮 / LLM 实验 / OA4Rust / Augmentor / PhotoMosaic
+    description: 五个子项目的工程文档：PhotoMosaic / OA4Rust / 来一炮 / Augmentor / LLM 实验
     menu:
       main:
         - { identifier: home, name: 首页, pageRef: /, weight: 10, params: { icon: house-door } }
-        - { identifier: laiyipao, name: 来一炮, pageRef: /laiyipao, weight: 20, params: { icon: controller } }
-        - { identifier: llm-lab, name: LLM 实验, pageRef: /llm-lab, weight: 30, params: { icon: cpu } }
-        - { identifier: oa4rust, name: OA4Rust, pageRef: /oa4rust, weight: 40, params: { icon: building } }
+        - { identifier: photomosaic, name: PhotoMosaic, pageRef: /photomosaic, weight: 20, params: { icon: images } }
+        - { identifier: oa4rust, name: OA4Rust, pageRef: /oa4rust, weight: 30, params: { icon: building } }
+        - { identifier: laiyipao, name: 来一炮, pageRef: /laiyipao, weight: 40, params: { icon: controller } }
         - { identifier: augmentor, name: Augmentor, pageRef: /augmentor, weight: 50, params: { icon: gear } }
-        - { identifier: photomosaic, name: PhotoMosaic, pageRef: /photomosaic, weight: 60, params: { icon: images } }
+        - { identifier: llm-lab, name: LLM 实验, pageRef: /llm-lab, weight: 60, params: { icon: cpu } }
         - { identifier: about, name: 关于, pageRef: /about, weight: 90, params: { icon: info-circle } }
   en:
     label: English
     weight: 2
     title: fakeToys Docs
-    description: Engineering docs for five projects — laiyipao / llm-lab / oa4rust / augmentor / photomosaic
+    description: Engineering docs for five projects — PhotoMosaic / OA4Rust / laiyipao / Augmentor / LLM Lab
     menu:
       main:
         - { identifier: home, name: Home, pageRef: /, weight: 10, params: { icon: house-door } }
-        - { identifier: laiyipao, name: laiyipao, pageRef: /laiyipao, weight: 20, params: { icon: controller } }
-        - { identifier: llm-lab, name: LLM Lab, pageRef: /llm-lab, weight: 30, params: { icon: cpu } }
-        - { identifier: oa4rust, name: OA4Rust, pageRef: /oa4rust, weight: 40, params: { icon: building } }
+        - { identifier: photomosaic, name: PhotoMosaic, pageRef: /photomosaic, weight: 20, params: { icon: images } }
+        - { identifier: oa4rust, name: OA4Rust, pageRef: /oa4rust, weight: 30, params: { icon: building } }
+        - { identifier: laiyipao, name: laiyipao, pageRef: /laiyipao, weight: 40, params: { icon: controller } }
         - { identifier: augmentor, name: Augmentor, pageRef: /augmentor, weight: 50, params: { icon: gear } }
-        - { identifier: photomosaic, name: PhotoMosaic, pageRef: /photomosaic, weight: 60, params: { icon: images } }
+        - { identifier: llm-lab, name: LLM Lab, pageRef: /llm-lab, weight: 60, params: { icon: cpu } }
         - { identifier: about, name: About, pageRef: /about, weight: 90, params: { icon: info-circle } }
 
 # OINK 不继承主题 markup 配置：必须显式声明，否则属性行会原样渲染
@@ -81,7 +81,7 @@ params:
 # 挂载进来的五个项目 Markdown 本身没有 frontmatter，站点级 cascade
 # 为整棵子树补上 type: docs，使每页都进入带侧边栏的 docs 阅读壳。
 cascade:
-  - target: { path: "{/laiyipao,/llm-lab,/oa4rust,/augmentor,/photomosaic}/**" }
+  - target: { path: "{/photomosaic,/oa4rust,/laiyipao,/augmentor,/llm-lab}/**" }
     type: docs
 
 module:
@@ -96,8 +96,9 @@ module:
     - { source: assets, target: assets }
     - { source: layouts, target: layouts }
     # 五个项目的源文档归位在 docs/projects/<project>/，直接挂载进内容树，不复制。
-    - { source: ../projects/augmentor, target: content/augmentor, files: ["*.md", "**/*.md"] }
+    # 挂载顺序与站点总览一致：PhotoMosaic 排第一。
     - { source: ../projects/photomosaic, target: content/photomosaic, files: ["*.md", "**/*.md"] }
+    - { source: ../projects/oa4rust, target: content/oa4rust, files: ["*.md", "**/*.md"] }
     - source: ../projects/laiyipao
       target: content/laiyipao
       # 逐轮审计/基线报告仅留在仓库，不发布；常规审计与 PROGRESS.md 仍收录。
@@ -107,5 +108,5 @@ module:
         - "! audits/baseline-*/**"
         - "*.md"
         - "**/*.md"
+    - { source: ../projects/augmentor, target: content/augmentor, files: ["*.md", "**/*.md"] }
     - { source: ../projects/llm-lab, target: content/llm-lab, files: ["*.md", "**/*.md"] }
-    - { source: ../projects/oa4rust, target: content/oa4rust, files: ["*.md", "**/*.md"] }

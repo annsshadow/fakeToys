@@ -6,16 +6,18 @@
 
 ---
 
-## 现量复核
+## 现量复核（2027-01-03）
 
-> 历史快照（已过时，仅作参考）：`docs/work/cross/ops/2026-11-14-001-current-state.md`（2026-11-15 复核）；以下数字均按该现量陈述。
+> 现量以基线 `cfa7cd65a`（main，2027-01-03）的代码与生成夹具为准。更早的 `docs/work/cross/ops/2026-11-14-001-current-state.md`（2026-11-15 复核）仅作历史参考，其中测试与迁移数字已过期。
 
 | 项 | 现量 | 依据 |
 |---|---|---|
-| 发布站点 | 站点已由 MkDocs 迁 Hugo，路径小写化；在线链接一律用小写 Hugo URL | 本页导航表 |
-| 文档构成 | 顶层 16 篇专题文档（含原系统册 8 篇，已拍平至同级），共 16 页 | 本页导航表 |
-| 后端 | Go 1.26.12 / Fiber v3 v3.8.0 / pgx v5.13.0 / goose v3.30.2；路由 136 条；迁移 42 个、建表 62 处 | `laiyipao/server/go.mod`、`routes.go`、`server/migrations/` |
-| 已知边界 | 边界条目均已分类结案；`05-已知限制.md` 条目编号是引用锚，不重排 | `docs/work/cross/ops/2026-11-14-001-current-state.md` §三 |
+| 发布站点 | 文档站为 Hugo + OINK（配置 `docs/site/hugo.yaml`），在线路径小写化；本页导航表的路径与之一致 | `docs/site/hugo.yaml`、本页导航表 |
+| 文档构成 | 本目录 16 个 Markdown 文件：1 篇总览（本页）+ 15 篇专题（01–15，含原系统册 8 篇拍平至同级） | `docs/projects/laiyipao/` |
+| 后端 | Go 1.26.12 / Fiber v3 v3.8.0 / pgx v5.14.1 / goose v3.30.2；`routes.go` 的 `Register` 注册 **136** 条（Get 77 / Post 42 / Put 13 / Delete 4；含根路径 `/healthz`、`/readyz`、条件注册的 `/metrics` 3 条，`/api/v1` 下 133 条；管理端 62 条含登录）；迁移 **44** 个（00001–00044）、`CREATE TABLE` **62** 处（62 个不同表名） | `laiyipao/server/go.mod`、`internal/httpapi/routes.go`、`server/migrations/` |
+| 内容规模 | 关卡 100 / 波次 800；敌人 21；基础技能 24 + 合成技能 18；装备 18；反应 7；地形 5 类（25 关有地形，其中 15 关为两种同类并存） | `server/testdata/smoke_levels.json`、`reaction_specs.json`（`cmd/vectors` 产出） |
+| 验证状态 | 最新可引用整轮证据为 2027-01-01 `t20`（配合 `47c5e6e4f`）：Go 22 包 `go test`/`go vet` 与 admin/miniapp 全量 test/type-check/lint 全绿；本轮文档刷新**未重跑**测试，精确用例数以带日期的实跑输出为准 | `docs/work/cross/ops/2027-01-01-testserver-deploy-laiyipao.md`、`2027-01-01-testserver-deploy-final.md` |
+| 已知边界 | 编号是历史引用锚，不重排；已在代码落地的条目在原位追加现状说明，仍开放的条目见 `05-已知限制.md` | `05-已知限制.md` |
 
 ---
 

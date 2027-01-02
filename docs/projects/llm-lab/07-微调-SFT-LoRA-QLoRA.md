@@ -13,7 +13,7 @@
 
 问题来了——全参数微调一个 7B 模型，光是 AdamW 优化器状态（动量 + 二阶矩）就要存两份 fp32 副本，加上参数本身和梯度，显存需求是参数量的十几倍。7B 模型轻松吃掉 80GB+。个人根本玩不起。
 
-**LoRA（Low-Rank Adaptation）** 的洞察是：微调对权重的改动 ΔW 其实"信息量很低"，可以用两个瘦长矩阵的乘积 B·A 来近似。原始权重 W 冻结不动（不需要优化器状态），只训练 A 和 B 这两个加起来可能只有原参数 0.1%~1% 的小矩阵。显存和存储瞬间降下来。
+**LoRA（Low-Rank Adaptation）** 的洞察是：微调对权重的改动 ΔW 其实"信息量很低"，可以用两个瘦长矩阵的乘积 B·A 来近似。原始权重 W 冻结不动（不需要优化器状态），只训练 A 和 B 这两个小矩阵；在大模型上它们加起来通常只占原参数的 0.1%~1%，本项目的玩具模型占比会高一些（见下文实测）。显存和存储瞬间降下来。
 
 **QLoRA** 更进一步：连冻结的 W 都用 4bit 存（NF4 量化），显存再砍一大截，让单张 24GB 卡微调 33B 成为可能。
 
@@ -41,6 +41,8 @@ loss = F.cross_entropy(
 注意这里 `ignore_index=-100`：凡是 label 为 `-100` 的位置都不计入损失。做 SFT 时，你只要把 prompt 段对应的 target 全部填成 `-100`，response 段填真实的下一个 token id，就实现了"只在 response 上算 loss"的 loss mask。
 
 > 顺带一提：`torchgpt/dpo.py` 里的 `sequence_logprob` 同样按 `-100` 忽略（`mask = labels != -100`），与 `model.py` 一致，都是 PyTorch 交叉熵的默认忽略值。
+
+> **范围说明**：本仓库只提供了 `-100` 忽略机制（`torchgpt/model.py`）以及 `sequence_logprob` 的掩码计算（`torchgpt/dpo.py`），**没有**实现 SFT 数据集构建、prompt/response 拼接或 SFT 训练循环；下文用 `-100` 构造 labels 属于原理说明与读者练习。
 
 ### 全参微调的显存账
 
@@ -135,7 +137,7 @@ def trainable_parameter_ratio(model):
     return trainable, total, trainable / total
 ```
 
-对本项目默认配置（`GPTConfig`：n_embd=128、n_layer=4）跑一遍，你会看到可训练占比是个很小的小数。模型越大，这个比例越小——这正是 LoRA 的卖点。
+对本项目默认配置（`torchgpt.config.GPTConfig()`：`vocab_size=65`、`block_size=128`、`n_layer=4`、`n_head=4`、`n_embd=128`）实测：原模型 **818,048** 个参数；`apply_lora(model)` 后共有 **12** 个 `LoRALinear`（每层 3 个：`attn.c_attn`、`attn.c_proj`、`mlp.c_proj`），总参数 **863,104**（818,048 个 base 参数 + **45,056** 个新增 `lora_a`/`lora_b` 参数）。注意 `apply_lora` 只冻结被替换的 12 个 `LoRALinear.base`，其余未被替换的层（embedding、LayerNorm、`lm_head`、`mlp.c_fc` 等）仍可训练，此时 `trainable_parameter_ratio(model)` 返回 `(336256, 863104, ≈0.38959)`：可训练 336,256（45,056 个 LoRA 参数 + 291,200 个尚未冻结的原参数）、冻结 526,848、总 863,104，即约 **38.96%**。再调用 `mark_only_lora_trainable(model)` 把名字不含 `lora_` 的参数全部冻结后，返回 `(45056, 863104, ≈0.05220)`：可训练 45,056（仅 LoRA 的 `lora_a`/`lora_b`）、冻结 818,048（全部 base 参数）、总 863,104，即约 **5.22%**。`trainable_parameter_ratio` 的返回值依次是 `(trainable, total, trainable / total)`；`total` 包含冻结的 base 与新增适配器，`frozen = total - trainable`。把 `n_embd` 提到 512 并在 `apply_lora` 后再调用 `mark_only_lora_trainable` 时，可训练 180,224 / 总 12,889,600 ≈ **1.40%**。可见这个玩具尺寸下占比高于大模型常见的 0.1%~1%，但模型越大比例越小——这正是 LoRA 的卖点。
 
 ### QLoRA（本项目未实现，仅讲原理）
 

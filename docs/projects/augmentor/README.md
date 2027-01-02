@@ -1,6 +1,6 @@
 # 企业级 AI 训练数据平台 — 使用指南
 
-> **现量复核**：依据 `augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/requirements-core.txt:16-17`（Python ≥ 3.12）、`augmentor/api/main.py`（83 操作 / 78 路径 / 13 tag）、`web/src/App.tsx:20-30`（11 页）、`augmentor/pytest.ini:15`（覆盖率门槛 99%）。本册是使用指南；端点逐条契约见 [03-API文档.md](03-API文档.md)，部署细节见 [10-部署指南.md](10-部署指南.md)。
+> **现量复核**（2027-01-03）：依据 `augmentor/augmentor/__init__.py:24`（版本 3.0.0）、`augmentor/requirements-core.txt:16-17`（Python ≥ 3.12）、`augmentor/api/main.py`（83 操作 / 78 路径 / 13 tag）、`web/src/App.tsx:20-30`（11 个功能页；另有 NotFound 兜底页，`web/src/pages/*.tsx` 共 12 个页面组件）、`augmentor/pytest.ini:15`（覆盖率门槛 99%）。本册是使用指南；端点逐条契约见 [03-API文档.md](03-API文档.md)，部署细节见 [10-部署指南.md](10-部署指南.md)。
 
 - [架构说明](02-架构.md)
 - [API 文档](03-API文档.md)
@@ -22,12 +22,12 @@
 | 项目 | 要求 |
 |------|------|
 | Python | **3.12+**（核心依赖下限由 `numpy>=2.5.5` 决定，见 `augmentor/requirements-core.txt:16-17`） |
-| Node.js | 18+（仅构建 Web UI 需要；前端栈 React 19 / AntD 6 / ECharts 6 / React Router 7 / Axios / Zod / Vite 8 / Vitest 5 / TypeScript 5.9） |
+| Node.js | **22.12+**（仅构建 Web UI 需要；Vite 8.4.6 要求 `^20.19.0 \|\| >=22.12.0`，Vitest 5.1.2 要求 `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0`，交集为 `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0`。前端栈锁定版本：React 19.3.1 / AntD 6.7.5 / ECharts 6.1.0 / React Router DOM 7.18.8 / Axios 1.23.0 / Zod 4.6.7 / Vite 8.4.6 / Vitest 5.1.2 / TypeScript 5.9.3） |
 | 操作系统 | Windows / Linux / macOS |
 
 ### 依赖分层
 
-`requirements.txt` 分组：核心依赖必需，可选依赖缺失时自动降级，不会导致进程崩溃。Python 侧核心包共 109 个 `.py` 文件（不含 tests）。
+`requirements.txt` 分组：核心依赖必需，可选依赖缺失时自动降级，不会导致进程崩溃。`requirements-core.txt` 当前下限：`requests>=2.34.2,<3.0.0`、`pyyaml>=6.0.5,<7.0.0`、`ruamel.yaml>=0.19.1,<1.0.0`、`numpy>=2.5.5,<3.0.0`、`pandas>=2.0.0`、`openpyxl>=3.1.0`、`psutil>=7.2.2`、`fastapi>=0.168.5,<1.0.0`、`uvicorn>=0.58.0,<1.0.0`、`pydantic>=2.14.4,<3.0.0`、`python-multipart>=0.0.37`、`httpx>=0.29.0,<1.0.0`。Python 侧核心包共 109 个 `.py` 文件（不含 tests）。
 
 ## 2. 快速开始
 
@@ -51,7 +51,7 @@ python api/main.py                     # 启动 REST + Web UI（web.host / web.p
 | CLI | `cli.py`（37 子命令 / 9 组） | 批处理、运维，见 [07-CLI.md](07-CLI.md) |
 | REST + Web UI | `augmentor/api/main.py`（83 操作 / 78 路径 / 13 tag） | 管理端与前端，见 [03-API文档.md](03-API文档.md) |
 
-Web UI 共 11 页：DataManagement、Analysis、Versions、Settings、Augmentation、Dashboard、Quality、Export、Multimodal、Security、System（依据 `web/src/App.tsx:20-30,34-90,147-159`）。
+Web UI 共 11 个功能页：DataManagement、Analysis、Versions、Settings、Augmentation、Dashboard、Quality、Export、Multimodal、Security、System（依据 `web/src/App.tsx:20-30,34-90,147-159`）；另有不在菜单中的 `NotFound` 兜底页，`web/src/pages/` 下共 12 个页面组件（`tests/unit/test_doc_contract_numbers_l200.py` 的 `page_count()` 口径）。
 
 ## 4. 典型工作流
 
@@ -66,8 +66,7 @@ Web UI 共 11 页：DataManagement、Analysis、Versions、Settings、Augmentati
 ## 5. 配置要点
 
 配置由 `augmentor/config.py` 定义。配置文件为 `config.yaml`，通过 `--config` 指定其他路径。
-**全部**配置段与逐节键清单如下——这张表不是「挑重要的写」：它与 `AppConfig` 的 `fields()`、出厂 `config.yaml` 三侧逐节全等，
-由 `tests/unit/test_config_three_side_l222.py` 常驻对账，新增键忘了同步文档会直接红。
+**全部**配置段与逐节键清单如下——这张表不是「挑重要的写」：它与 `AppConfig` 的 `fields()` 逐节逐键全等；出厂 `config.yaml` 同样由 `tests/unit/test_config_three_side_l222.py` 对账（节要么整节写全，要么整节注释列全：`logging` 在出厂文件里整节注释、默认不装配，但 `AppConfig` 与表仍含它）。新增键忘了同步文档会直接红。
 
 | 配置段 | 键清单 | 说明 |
 |--------|--------|------|

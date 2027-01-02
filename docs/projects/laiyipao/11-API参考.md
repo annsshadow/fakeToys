@@ -6,13 +6,13 @@
 
 ---
 
-## 现量复核（2026-12-22）
+## 现量复核（2027-01-03，基线 cfa7cd65a）
 
-> 现量以当前 HEAD 代码为准（2026-12-22 核对）：136 条路由（Get77/Post42/Put13/Delete4、管理端 62）、42 个 goose 迁移（00001…00042）、62 处建表；已知边界见 `05-已知限制.md`（条目编号是引用锚，不重排）。旧快照 `docs/work/cross/ops/2026-11-14-001-current-state.md` 已过时，仅作历史参考。
+> 现量以当前 HEAD 代码为准（2027-01-03 核对）：136 条路由（Get77/Post42/Put13/Delete4、管理端 62）、44 个 goose 迁移（00001…00044）、62 处建表；已知边界见 `05-已知限制.md`（条目编号是引用锚，不重排）。旧快照 `docs/work/cross/ops/2026-11-14-001-current-state.md` 已过时，仅作历史参考。
 
 | 项 | 现量 | 依据 |
 |---|---|---|
-| 微信登录端点的现量定位 | `/auth/wechat` 随小程序端移除不再是交付目标；本文保留其接口形状是因为服务端 `jscode2session` 作为既有代码仍在、不启用（未配置回 501），并非交付承诺。H5 默认走游客登录 | `docs/laiyipao/05-已知限制.md` 第 2 条、`docs/work/cross/ops/2026-11-14-001-current-state.md` §二 |
+| 微信登录端点的现量定位 | `/auth/wechat` 随小程序端移除不再是交付目标；本文保留其接口形状是因为服务端 `jscode2session` 作为既有代码仍在、不启用（未配置回 403 `forbidden`，message 明确「微信登录未启用」），并非交付承诺。H5 默认走游客登录 | `docs/laiyipao/05-已知限制.md` 第 2 条、`docs/work/cross/ops/2026-11-14-001-current-state.md` §二 |
 
 ---
 
@@ -162,13 +162,83 @@
 
 ### 2.4 未纳入历史编号的新增端点
 
-2026-11 之后 routes.go 又注册了大量端点，它们没有历史编号（编号是外部引用锚，不重排）。代表性的有：
+2026-11 之后 routes.go 又注册了大量端点，它们没有历史编号（编号是外部引用锚，不重排）。按主题归纳代表性端点如下，**61 条未编号端点的完整清单见 §2.4.1**：
 
 - 管理端导出族：`/admin/{users,battles,recomputes,orders,announcements,redeem-codes,redeem-usages,audit-logs,defense-challenges}/export`（CSV，受导出并发闸门与 413/503 约束）；
 - 管理端写族：`PUT /admin/shop/reorder`（批量重排同一分类内顺序，body `{ids:[…]}`，必须注册在 `/shop/:id` 之前）、`PUT /admin/levels/:id/waves`、`POST /admin/levels/:id/waves/rebuild`、`PUT /admin/seasons/:id`、`DELETE /admin/announcements/:id`、`PUT /admin/redeem-codes/:id/enabled`、`POST /admin/users/:id/reset-password`；
 - 玩家端：`/me/gems/:id/equip|unequip`、`/me/presets*`、`/me/challenges`、`/me/purchases`、`/me/redemptions`、`/me/orders`、`/me/offline-reward*`、`/mail*`、`/events/batch`、`/share/card/:levelID`、`/share/resolve`、`/announcements`。
 
 完整 136 条以 `server/internal/httpapi/routes.go` 为准（方法分布 Get77/Post42/Put13/Delete4）。
+
+#### 2.4.1 未编号端点全表（61 条，按 `routes.go` 注册顺序）
+
+> 编号 1–75 的历史锚点表见 §2.1–§2.3；下列 61 条没有历史编号（含根路径 `/metrics`，仅 `METRICS_ENABLED=true` 时注册），表由 `server/internal/httpapi/routes.go` 逐行解析生成。75 + 61 = **136**。`authRateLimit` 均按 `user_id` 计数、默认额度见 §5；导出端点的 413/503 见 §1.1。
+
+| 方法 | 路径 | 鉴权 | 附加限流 / 闸门 |
+|---|---|---|---|
+| GET | `/metrics` | 公开 | 仅 `METRICS_ENABLED=true` 时注册 |
+| GET | `/api/v1/me/advice/action` | 可选令牌（optionalUser） | — |
+| POST | `/api/v1/events/batch` | 玩家（requireUser） | `authRateLimit` 60/min（economyWriteLimit） |
+| GET | `/api/v1/share/card/:levelID` | 玩家（requireUser） | — |
+| POST | `/api/v1/share/resolve` | 玩家（requireUser） | — |
+| GET | `/api/v1/mail` | 玩家（requireUser） | — |
+| POST | `/api/v1/mail/:id/claim` | 玩家（requireUser） | `authRateLimit` 60/min（economyWriteLimit） |
+| GET | `/api/v1/me/recommendations` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/recommendations/impact` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/reaction-damage-impact` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/battle-efficiency` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/level-coach` | 玩家（requireUser） | — |
+| POST | `/api/v1/me/gems/:id/equip` | 玩家（requireUser） | — |
+| POST | `/api/v1/me/gems/:id/unequip` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/presets` | 玩家（requireUser） | — |
+| POST | `/api/v1/me/presets` | 玩家（requireUser） | — |
+| DELETE | `/api/v1/me/presets/:id` | 玩家（requireUser） | — |
+| POST | `/api/v1/me/presets/:id/current` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/challenges` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/defense/challenges` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/battles` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/battles/:id` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/purchases` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/redemptions` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/orders` | 玩家（requireUser） | — |
+| GET | `/api/v1/me/offline-reward` | 玩家（requireUser） | — |
+| POST | `/api/v1/me/offline-reward/claim` | 玩家（requireUser） | `authRateLimit` 60/min（economyWriteLimit） |
+| POST | `/api/v1/me/password` | 玩家（requireUser） | `authRateLimit` 10/min（passwordChangeLimit） |
+| POST | `/api/v1/me/upgrade` | 玩家（requireUser） | `authRateLimit` 10/min（accountUpgradeLimit） |
+| PUT | `/api/v1/me/nickname` | 玩家（requireUser） | `authRateLimit` 10/min（nicknameChangeLimit） |
+| DELETE | `/api/v1/defenses` | 玩家（requireUser） | — |
+| GET | `/api/v1/admin/retention` | 管理员（requireAdmin） | — |
+| GET | `/api/v1/admin/reaction-damage-impact` | 管理员（requireAdmin） | — |
+| GET | `/api/v1/admin/battle-efficiency` | 管理员（requireAdmin） | — |
+| GET | `/api/v1/admin/recommendations/:scope` | 管理员（requireAdmin） | — |
+| PUT | `/api/v1/admin/levels/:id/waves` | 管理员·写（requireWritable：admin/ops） | — |
+| POST | `/api/v1/admin/levels/:id/waves/rebuild` | 管理员·写（requireWritable：admin/ops） | — |
+| GET | `/api/v1/admin/users/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| GET | `/api/v1/admin/users/:id/flows/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| POST | `/api/v1/admin/users/:id/reset-password` | 管理员·写（requireWritable：admin/ops） | — |
+| GET | `/api/v1/admin/battles/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| GET | `/api/v1/admin/recomputes/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| GET | `/api/v1/admin/defense-challenges` | 管理员（requireAdmin） | — |
+| GET | `/api/v1/admin/defense-challenges/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| DELETE | `/api/v1/admin/defenses/:id` | 管理员·写（requireWritable：admin/ops） | — |
+| GET | `/api/v1/admin/orders` | 管理员（requireAdmin） | — |
+| GET | `/api/v1/admin/orders/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| PUT | `/api/v1/admin/shop/reorder` | 管理员·写（requireWritable：admin/ops） | — |
+| GET | `/api/v1/admin/seasons` | 管理员（requireAdmin） | — |
+| PUT | `/api/v1/admin/seasons/:id` | 管理员·写（requireWritable：admin/ops） | — |
+| GET | `/api/v1/admin/announcements/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| PUT | `/api/v1/admin/announcements/:id` | 管理员·写（requireWritable：admin/ops） | — |
+| DELETE | `/api/v1/admin/announcements/:id` | 管理员·写（requireWritable：admin/ops） | — |
+| GET | `/api/v1/admin/redeem-usages` | 管理员（requireAdmin） | — |
+| GET | `/api/v1/admin/redeem-usages/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| GET | `/api/v1/admin/redeem-codes/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+| POST | `/api/v1/admin/redeem-codes/batch` | 管理员·写（requireWritable：admin/ops） | — |
+| PUT | `/api/v1/admin/redeem-codes/:id/enabled` | 管理员·写（requireWritable：admin/ops） | — |
+| PUT | `/api/v1/admin/redeem-codes/:id` | 管理员·写（requireWritable：admin/ops） | — |
+| GET | `/api/v1/admin/reconcile` | 管理员（requireAdmin） | — |
+| GET | `/api/v1/admin/audit-logs/export` | 管理员（requireAdmin） | `withExportSlot` 导出并发闸门 |
+
+> 编号表（§2.1–§2.3）的「限流」列只标历史重点额度；未标注不等于无限流，所有写端点的 `authRateLimit`/全局桶见 §5。
 
 ## 3. 玩家端详解
 
@@ -261,7 +331,8 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `version` | string | 内容哈希（SHA-256 前 16 位 hex），只在内容变化时变 |
+| `version` | string | 内容哈希（SHA-256 前 16 位 hex / 前 8 字节），只在内容变化时变 |
+| `require_login` | bool | 当前环境是否要求账号登录（`PLAYER_LOGIN_REQUIRED`）；实例配置，不进内容哈希 |
 | `levels` | `LevelSummary[]` | **摘要**，无 `waves` |
 | `enemies` | `SeedEnemy[]` | 已应用血量 ×8 缩放 |
 | `skills` / `composite_skills` | `SeedSkill[]` | 基础 24 + 合成 18 |
@@ -274,6 +345,8 @@
 | `rating_weights` | object | 五维权重 |
 | `score_rules` | `{per_damage_unit,on_kill_normal,on_kill_boss,star_target_ratio[3],score_full_at_sec}` | **必须由服务端下发** |
 | `skill_rules` | `{max_level,coef_permille,base_cost}` | 技能升级规则 |
+| `drop_rates` | object | 掉落表（含通关返还体力等），客户端据此显示净消耗 |
+| `season` | object（可省略） | 当前启用赛季静态信息；未启用时因 `omitempty` 不下发，客户端用 `server_time` 算剩余时间 |
 | `server_time` | RFC3339 | 每次请求不同，用于校准客户端时钟 |
 
 > 实测未压缩 167,124 B，gzip 后 23,964 B（14.3%）。`levels` 占 74%。
@@ -1078,34 +1151,46 @@ PUT 是**破坏性写**（把 enforce 切成 off 等于关掉反作弊校验）�
                "target": "5", "detail": { … }, "ip": "1.2.3.4", "created_at": "…" } ] }
 ```
 
-审计动作全集：`logout` / `update_level` / `regenerate_levels` / `update_skill` /
+早期审计动作包括：`logout` / `update_level` / `regenerate_levels` / `update_skill` /
 `ban_user` / `unban_user` / `grant_currency` / `revoke_currency` / `battle_verify` /
-`update_shop_item` / `create_announcement` / `create_redeem_code` / `set_recompute_mode`。
+`update_shop_item` / `create_announcement` / `create_redeem_code` / `set_recompute_mode`；
+后续轮次已新增公告编辑/删除、兑换码编辑/启停/批量创建、单关波次编辑/重建、赛季更新、
+防线删除、玩家密码重置等写操作的审计。动作名以 `service` 的审计写入点为准
+（本文不再宣称上列为全集）；`admin_audit_logs` 无 DELETE 端点、无自动清理任务。
 
 ---
 
 ## 5. 限流
 
-| 端点 | 维度 | 额度 | 理由 |
-|---|---|---|---|
-| `POST /auth/guest` | IP | 60/min | 冷启动集中；NAT 后可能很多玩家 |
-| `POST /auth/wechat` | IP | 60/min | 同上 |
-| `POST /auth/refresh` | IP | 60/min | 一次冷启动 1 次 |
-| `POST /auth/login` | IP | 10/min | bcrypt 最贵；**且测试环境口令与超管相同**（爆破面），但共享账号要照顾整个测试组 |
-| `POST /admin/login` | IP | 5/min | bcrypt 最贵；运营人数个位数 |
-| `POST /redeem` | IP | 5/min | 挡兑换码爆破 |
-| `POST /redeem` | 用户 | 20/min | 挡「换 IP 继续试」 |
-| `POST /battle/settle` | 用户 | 60/min | 写放大路径 |
-| `POST /battle/verify` | 用户 | 20/min | 写放大路径（00017 起同人同哈希幂等） |
+限流分三层，均**进程内计数**、窗口 1 分钟；`RATE_LIMIT_SCALE`（默认 1.0）同时缩放下列所有阈值（下限 1 次/分）。超限返回 429 + `rate_limited` + `Retry-After: 60`（`perIPLimiter`/`authRateLimit`/`globalLimiter` 三种文案不同）。
 
-超限返回 429 + `rate_limited`。**限流是进程内计数**：多副本部署时实际额度是
-`N × 配置值`，上多副本前必须换共享计数器。
+| 端点 / 组 | 维度 | 额度（默认） | 依据 / 说明 |
+|---|---|---|---|
+| `POST /auth/guest` | IP + 全局 | 60/min + 1200/min | 冷启动集中；NAT 后可能很多玩家 |
+| `POST /auth/wechat` | IP + 全局 | 60/min + 1200/min | 同上 |
+| `POST /auth/refresh` | IP | 60/min | 一次冷启动 1 次 |
+| `POST /auth/login` | IP + 全局 | 10/min + 600/min | bcrypt 最贵；**且测试环境口令与超管相同**（爆破面），但共享账号要照顾整个测试组 |
+| `POST /admin/login` | IP | 5/min | bcrypt 最贵；运营人数个位数 |
+| `POST /redeem` | IP + 用户 + 全局 | 5/min + 20/min + 120/min | IP 挡单点爆破；身份挡换 IP 继续试；全局防多 IP 多账号批兑 |
+| `POST /battle/settle` | 用户 + 全局 | 60/min + 1200/min | 写放大路径；全局补「多账号各自低于单用户额度」的缺口（R72） |
+| `POST /battle/verify` | 用户 | 20/min | 写放大路径（幂等索引见 00018） |
+| `POST /battle/token` | 用户 | 120/min（`battleTokenLimit`） | 每次开战写 token + 流水，防刷量造行 |
+| 16 个经济/写端点 | 用户 | 60/min（`economyWriteLimit`） | `PUT /me/loadout`、`PUT /me/equipment`、`POST /me/skills/:id/upgrade`、`POST /me/skills/synthesize`、`POST /me/gems/:id/wash`、`POST /me/offline-reward/claim`、`POST /events/batch`、`POST /mail/:id/claim`、`POST /battle/abandon`、`POST /mastery/allocate`、`POST /mastery/reset`、`POST /tasks/:id/claim`、`POST /shop/:id/buy`、`POST /signin`、`POST /defenses/save`、`POST /defenses/:id/challenge` | 花自己的资源、写放大 |
+| `POST /me/password` | 用户 | 10/min（`passwordChangeLimit`） | 改密是旧口令爆破面 |
+| `POST /me/upgrade` | 用户 | 10/min（`accountUpgradeLimit`） | 游客转正是注册面 |
+| `PUT /me/nickname` | 用户 | 10/min（`nicknameChangeLimit`） | 防频繁改名刷存在感/干扰审计 |
+
+全局层（R72，`globalLimiter`）另有：`auth_guest` 1200/min、`auth_wechat` 1200/min、`auth_login` 600/min、`settle` 1200/min、`redeem` 120/min；它们挂在 `perIPLimiter`/`authRateLimit` **之后**，只统计已通过窄层的请求。
+
+**限流是进程内计数**（含全局限额与缓存熔断统计）：多副本部署时实际额度是 `N × 配置值`，上多副本前必须换共享计数器。
+
+未出现在上表的写端点（如 `POST /me/gems/:id/equip\|unequip`、`/me/presets*` 等）目前只受 `requireUser` 与全局网络层约束，不在上表额度内。
 
 ---
 
 ## 6. 422 结算拒绝清单
 
-以下错误统一映射为 `422 settle_rejected`（`isSettleRejection`）：
+以下错误统一映射为 `422 settle_rejected`（`httperr.IsSettleRejection`）：
 
 | 错误 | 触发条件 |
 |---|---|
