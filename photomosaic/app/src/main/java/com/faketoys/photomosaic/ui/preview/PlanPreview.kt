@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -161,6 +163,21 @@ fun PlanPreview(
                     val y = floor(dt).toInt()
                     val w = (ceil(dr).toInt() - x).coerceAtLeast(1)
                     val h = (ceil(db).toInt() - y).coerceAtLeast(1)
+                    val grade = op.colorGrade
+                    val colorFilter = if (grade == null) {
+                        null
+                    } else {
+                        ColorFilter.colorMatrix(
+                            ColorMatrix(
+                                floatArrayOf(
+                                    grade.redGain, 0f, 0f, 0f, grade.redOffset * 255f,
+                                    0f, grade.greenGain, 0f, 0f, grade.greenOffset * 255f,
+                                    0f, 0f, grade.blueGain, 0f, grade.blueOffset * 255f,
+                                    0f, 0f, 0f, 1f, 0f,
+                                ),
+                            ),
+                        )
+                    }
                     drawImage(
                         image = bitmap,
                         srcOffset = IntOffset(sl, st),
@@ -168,6 +185,7 @@ fun PlanPreview(
                         dstOffset = IntOffset(x, y),
                         dstSize = IntSize(w, h),
                         filterQuality = FilterQuality.Low,
+                        colorFilter = colorFilter,
                     )
                 } else {
                     drawRect(color = TILE_FALLBACK, topLeft = Offset(dl, dt), size = Size(dr - dl, db - dt))

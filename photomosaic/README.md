@@ -219,6 +219,10 @@ and security attributes are unchanged.
 
 ## CI
 
+## 2027-01-02 体验与画质升级
+
+马赛克引擎从单一整图平均色升级为 3×3 空间感知 Lab 匹配 + 逐格仿射色彩迁移，网格最高 40×40；编辑器的缩放控件上移到画布内悬浮胶囊，底部调整为可展开的大控件面板；导出支持 JPG/PNG、2K–12K 设备安全档位与 JPEG 质量 92/97/100。详见 [升级报告](../docs/work/photomosaic/2027-01-02-ux-upgrade-report.md)。
+
 If present, the module workflow is [`.github/workflows/photomosaic-ci.yml`](../.github/workflows/photomosaic-ci.yml)
 and is registered in `scripts/workflow-gate-contract.yml`. It runs only the same deterministic JVM
 gates as local development; device/performance acceptance remains t9 work.

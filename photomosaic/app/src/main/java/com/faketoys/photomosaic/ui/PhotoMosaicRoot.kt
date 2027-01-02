@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.faketoys.photomosaic.R
 import com.faketoys.photomosaic.contract.ExportState
+import com.faketoys.photomosaic.contract.ExportImageFormat
 import com.faketoys.photomosaic.di.AppContainer
 import com.faketoys.photomosaic.ui.components.AppDialog
 import com.faketoys.photomosaic.ui.components.ConfirmHost
@@ -127,7 +128,11 @@ fun PhotoMosaicRoot(container: AppContainer) {
     }
 
     // ---- document creation picker for "save to file" -------------------------------------------
-    val createDocumentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
+    // The MIME type follows the pending request's chosen format (image/jpeg or image/png) so SAF creates a matching
+    // .jpg/.png document; the suggested name already carries the same extension.
+    val pendingDocumentMime = pendingDocument?.options?.format?.mimeType ?: ExportImageFormat.JPEG.mimeType
+    val createDocumentContract = remember(pendingDocumentMime) { ActivityResultContracts.CreateDocument(pendingDocumentMime) }
+    val createDocumentLauncher = rememberLauncherForActivityResult(createDocumentContract) { uri ->
         vm.onDocumentPickerResult(uri?.toString())
     }
     LaunchedEffect(pendingDocument) {

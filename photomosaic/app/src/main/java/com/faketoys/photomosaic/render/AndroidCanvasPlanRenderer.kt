@@ -2,6 +2,8 @@ package com.faketoys.photomosaic.render
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
@@ -71,6 +73,24 @@ class AndroidCanvasPlanRenderer {
                 srcFloat.top.toInt().coerceIn(0, bitmap.height - 1) + 1,
             )
         }
-        canvas.drawBitmap(bitmap, src, dst, paint)
+        val grade = op.colorGrade
+        val previousFilter = paint.colorFilter
+        if (grade != null) {
+            paint.colorFilter = ColorMatrixColorFilter(
+                ColorMatrix(
+                    floatArrayOf(
+                        grade.redGain, 0f, 0f, 0f, grade.redOffset * 255f,
+                        0f, grade.greenGain, 0f, 0f, grade.greenOffset * 255f,
+                        0f, 0f, grade.blueGain, 0f, grade.blueOffset * 255f,
+                        0f, 0f, 0f, 1f, 0f,
+                    ),
+                ),
+            )
+        }
+        try {
+            canvas.drawBitmap(bitmap, src, dst, paint)
+        } finally {
+            paint.colorFilter = previousFilter
+        }
     }
 }

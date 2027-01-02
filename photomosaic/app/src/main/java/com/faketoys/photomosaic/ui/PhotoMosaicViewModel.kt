@@ -1,6 +1,8 @@
 package com.faketoys.photomosaic.ui
 
+import android.app.ActivityManager
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -12,6 +14,10 @@ import com.faketoys.photomosaic.contract.BackgroundPreset
 import com.faketoys.photomosaic.contract.Density
 import com.faketoys.photomosaic.contract.DeviceProfile
 import com.faketoys.photomosaic.contract.ExportRequest
+import com.faketoys.photomosaic.contract.EXPORT_JPEG_QUALITY_HIGH
+import com.faketoys.photomosaic.contract.ExportImageFormat
+import com.faketoys.photomosaic.contract.ExportOptions
+import com.faketoys.photomosaic.contract.ExportOptionsPolicy
 import com.faketoys.photomosaic.contract.ExportState
 import com.faketoys.photomosaic.contract.ExportTarget
 import com.faketoys.photomosaic.contract.ExportTier
@@ -30,7 +36,10 @@ import com.faketoys.photomosaic.contract.WallSpacing
 import com.faketoys.photomosaic.di.AppContainer
 import com.faketoys.photomosaic.ui.image.ImageLoaderFactory
 import com.faketoys.photomosaic.ui.state.SettingsHistory
+import com.faketoys.photomosaic.ui.state.ExportResolutionOption
 import com.faketoys.photomosaic.ui.state.exportablePlan
+import com.faketoys.photomosaic.ui.state.exportResolutionOptions as buildExportResolutionOptions
+import com.faketoys.photomosaic.ui.state.initialSelectedLongEdge
 import com.faketoys.photomosaic.ui.state.initialSelectedTier
 import com.faketoys.photomosaic.ui.state.isAtQuota
 import com.faketoys.photomosaic.ui.state.projectNameError
@@ -79,6 +88,7 @@ data class PendingDocument(
     val plan: RenderPlan,
     val tier: ExportTier,
     val suggestedName: String,
+    val options: ExportOptions = ExportOptions(),
 )
 
 data class PendingMainPick(val projectId: String, val beforePhotoIds: Set<String>)
@@ -106,6 +116,18 @@ class PhotoMosaicViewModel(
     // ------------------------------------------------------------------ global flows
 
     val deviceProfile: DeviceProfile = container.deviceProfile.current()
+
+    /** Device total RAM used only for the high-resolution option caps (null when unavailable). */
+    val deviceTotalMemBytes: Long? = runCatching {
+        val activityManager = getApplication<Application>().getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        if (activityManager == null) {
+            null
+        } else {
+            val info = ActivityManager.MemoryInfo()
+            activityManager.getMemoryInfo(info)
+            info.totalMem.takeIf { it > 0L }
+        }
+    }.getOrNull()
 
     val projects: StateFlow<List<ProjectSummary>> = repo.observeProjects()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -158,6 +180,9 @@ class PhotoMosaicViewModel(
 
     val exportSheetVisible = MutableStateFlow(false)
     val selectedTier = MutableStateFlow<ExportTier?>(null)
+    val selectedLongEdge = MutableStateFlow<Int?>(null)
+    val exportFormat = MutableStateFlow(ExportImageFormat.JPEG)
+    val exportJpegQuality = MutableStateFlow(EXPORT_JPEG_QUALITY_HIGH)
     val pendingDocumentRequest = MutableStateFlow<PendingDocument?>(null)
     val lastExportKind = MutableStateFlow<ExportTargetKind?>(null)
 
@@ -168,6 +193,16 @@ class PhotoMosaicViewModel(
         override ?: (load as? ProjectLoad.Loaded)?.record?.settings
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Device-safe resolution presets for the current frame, recomputed when the project settings change. */
+    val exportResolutionOptions: StateFlow<List<ExportResolutionOption>> =
+        combine(settings, appSettings) { s, _ ->
+            buildExportResolutionOptions(deviceProfile, deviceTotalMemBytes, s?.frame ?: FrameRatio.SQUARE)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            buildExportResolutionOptions(deviceProfile, deviceTotalMemBytes, FrameRatio.SQUARE),
+        )
+
     private val history = SettingsHistory(maxSteps = 30)
     val canUndo = MutableStateFlow(false)
     val canRedo = MutableStateFlow(false)
@@ -175,6 +210,7 @@ class PhotoMosaicViewModel(
     private var gestureBase: ProjectSettings? = null
     private var pendingMainPick: PendingMainPick? = null
     private var lastExportTierUsed: ExportTier? = null
+    private var lastExportOptionsUsed: ExportOptions? = null
 
     init {
         viewModelScope.launch {
@@ -853,10 +889,42 @@ class PhotoMosaicViewModel(
     private fun optionsForCurrentFrame(): List<com.faketoys.photomosaic.ui.state.TierOption> =
         tierOptions(deviceProfile, settings.value?.frame ?: FrameRatio.SQUARE, appSettings.value.lastExportTier)
 
+    private fun currentResolutionOptions(): List<ExportResolutionOption> {
+        val current = exportResolutionOptions.value
+        if (current.isNotEmpty()) return current
+        return buildExportResolutionOptions(deviceProfile, deviceTotalMemBytes, settings.value?.frame ?: FrameRatio.SQUARE)
+    }
+
+    /** Mirrors the exact long-edge selection into the legacy tier flow so old callers keep highlighting a row. */
+    private fun syncLegacyTier(longEdge: Int?) {
+        if (longEdge == null) {
+            selectedTier.value = null
+            return
+        }
+        val bucket = ExportOptionsPolicy.tierForLongEdge(longEdge)
+        selectedTier.value = optionsForCurrentFrame().firstOrNull { it.tier == bucket }?.tier
+    }
+
+    private fun currentExportOptions(): ExportOptions {
+        val edge = selectedLongEdge.value?.takeIf { selected -> currentResolutionOptions().any { it.longEdge == selected } }
+            ?: initialSelectedLongEdge(currentResolutionOptions())
+        return ExportOptions(
+            format = exportFormat.value,
+            jpegQuality = exportJpegQuality.value,
+            longEdge = edge,
+        )
+    }
+
     fun openExportSheet() {
-        val options = optionsForCurrentFrame()
-        if (options.none { it.tier == selectedTier.value }) {
-            selectedTier.value = initialSelectedTier(options)
+        val presets = currentResolutionOptions()
+        if (selectedLongEdge.value == null || presets.none { it.longEdge == selectedLongEdge.value }) {
+            val initialEdge = initialSelectedLongEdge(presets)
+            selectedLongEdge.value = initialEdge
+            syncLegacyTier(initialEdge)
+        }
+        val legacyOptions = optionsForCurrentFrame()
+        if (legacyOptions.none { it.tier == selectedTier.value }) {
+            selectedTier.value = initialSelectedTier(legacyOptions)
         }
         exportSheetVisible.value = true
     }
@@ -871,14 +939,45 @@ class PhotoMosaicViewModel(
 
     fun selectExportTier(tier: ExportTier) {
         if (exportState.value is ExportState.Running) return
-        if (optionsForCurrentFrame().any { it.tier == tier }) selectedTier.value = tier
+        if (optionsForCurrentFrame().any { it.tier == tier }) {
+            selectedTier.value = tier
+            val presets = currentResolutionOptions()
+            val mapped = presets.firstOrNull { it.longEdge == tier.longEdge }
+                ?: presets.firstOrNull { it.longEdge <= tier.longEdge }
+                ?: presets.lastOrNull()
+            if (mapped != null) selectedLongEdge.value = mapped.longEdge
+        }
     }
 
-    private fun launchExport(plan: RenderPlan, tier: ExportTier, target: ExportTarget, kind: ExportTargetKind): Boolean {
+    fun selectExportLongEdge(longEdge: Int) {
+        if (exportState.value is ExportState.Running) return
+        if (currentResolutionOptions().any { it.longEdge == longEdge }) {
+            selectedLongEdge.value = longEdge
+            syncLegacyTier(longEdge)
+        }
+    }
+
+    fun selectExportFormat(format: ExportImageFormat) {
+        if (exportState.value is ExportState.Running) return
+        exportFormat.value = format
+    }
+
+    fun selectExportJpegQuality(quality: Int) {
+        if (exportState.value is ExportState.Running) return
+        if (ExportOptionsPolicy.isValidJpegQuality(quality)) exportJpegQuality.value = quality
+    }
+
+    private fun launchExport(
+        plan: RenderPlan,
+        tier: ExportTier,
+        target: ExportTarget,
+        kind: ExportTargetKind,
+        options: ExportOptions,
+    ): Boolean {
         val state = exportState.value
         if (state !is ExportState.Idle && state !is ExportState.Running) runCatching { exporter.acknowledgeTerminal() }
         val ok = try {
-            exporter.startExport(ExportRequest(plan.projectId, plan, tier), target)
+            exporter.startExport(ExportRequest(plan.projectId, plan, tier, options), target)
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
@@ -886,6 +985,7 @@ class PhotoMosaicViewModel(
         }
         if (ok) {
             lastExportTierUsed = tier
+            lastExportOptionsUsed = options
             lastExportKind.value = kind
             viewModelScope.launch { runCatching { container.settings.setLastExportTier(tier) } }
         }
@@ -902,8 +1002,12 @@ class PhotoMosaicViewModel(
             messages.trySend(UiMessage(R.string.ui_export_start_failed, long = true))
             return
         }
-        val tier = selectedTier.value ?: initialSelectedTier(optionsForCurrentFrame()) ?: return
-        if (!launchExport(plan, tier, ExportTarget.Gallery, ExportTargetKind.GALLERY)) {
+        val options = currentExportOptions()
+        val tier = options.longEdge?.let { ExportOptionsPolicy.tierForLongEdge(it) }
+            ?: selectedTier.value
+            ?: initialSelectedTier(optionsForCurrentFrame())
+            ?: return
+        if (!launchExport(plan, tier, ExportTarget.Gallery, ExportTargetKind.GALLERY, options)) {
             messages.trySend(UiMessage(R.string.ui_export_start_failed, long = true))
         }
     }
@@ -918,8 +1022,18 @@ class PhotoMosaicViewModel(
             messages.trySend(UiMessage(R.string.ui_export_start_failed, long = true))
             return
         }
-        val tier = selectedTier.value ?: initialSelectedTier(optionsForCurrentFrame()) ?: return
-        pendingDocumentRequest.value = PendingDocument(plan.projectId, plan, tier, suggestExportFileName())
+        val options = currentExportOptions()
+        val tier = options.longEdge?.let { ExportOptionsPolicy.tierForLongEdge(it) }
+            ?: selectedTier.value
+            ?: initialSelectedTier(optionsForCurrentFrame())
+            ?: return
+        pendingDocumentRequest.value = PendingDocument(
+            plan.projectId,
+            plan,
+            tier,
+            suggestExportFileName(format = options.format),
+            options,
+        )
     }
 
     fun onDocumentPickerResult(uriString: String?) {
@@ -929,7 +1043,7 @@ class PhotoMosaicViewModel(
             messages.trySend(UiMessage(R.string.ui_document_picker_cancelled))
             return
         }
-        if (!launchExport(pending.plan, pending.tier, ExportTarget.Document(uriString), ExportTargetKind.DOCUMENT)) {
+        if (!launchExport(pending.plan, pending.tier, ExportTarget.Document(uriString), ExportTargetKind.DOCUMENT, pending.options)) {
             messages.trySend(UiMessage(R.string.ui_export_start_failed, long = true))
         }
     }
@@ -951,14 +1065,15 @@ class PhotoMosaicViewModel(
         val id = _editorProjectId.value ?: return
         val plan = generation.state.value.exportablePlan(id)
         val tier = lastExportTierUsed
-        if (plan == null || tier == null) {
+        val options = lastExportOptionsUsed
+        if (plan == null || tier == null || options == null) {
             messages.trySend(UiMessage(R.string.ui_export_retry_plan_changed, long = true))
             return
         }
         val kind = lastExportKind.value ?: ExportTargetKind.GALLERY
         when (kind) {
             ExportTargetKind.GALLERY -> {
-                if (!launchExport(plan, tier, ExportTarget.Gallery, ExportTargetKind.GALLERY)) {
+                if (!launchExport(plan, tier, ExportTarget.Gallery, ExportTargetKind.GALLERY, options)) {
                     messages.trySend(UiMessage(R.string.ui_export_start_failed, long = true))
                 }
             }
@@ -967,7 +1082,13 @@ class PhotoMosaicViewModel(
                     messages.trySend(UiMessage(R.string.ui_export_start_failed, long = true))
                     return
                 }
-                pendingDocumentRequest.value = PendingDocument(plan.projectId, plan, tier, suggestExportFileName())
+                pendingDocumentRequest.value = PendingDocument(
+                    plan.projectId,
+                    plan,
+                    tier,
+                    suggestExportFileName(format = options.format),
+                    options,
+                )
             }
         }
     }

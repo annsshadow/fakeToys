@@ -2,10 +2,16 @@ package com.faketoys.photomosaic.export
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import com.faketoys.photomosaic.contract.ColorGrade
+import com.faketoys.photomosaic.contract.DrawOp
+import com.faketoys.photomosaic.contract.EXPORT_JPEG_QUALITY
 import com.faketoys.photomosaic.contract.ExportErrorCode
+import com.faketoys.photomosaic.contract.ExportImageFormat
 import com.faketoys.photomosaic.contract.ExportTier
 import com.faketoys.photomosaic.contract.L3_MAX_BYTES
 import com.faketoys.photomosaic.contract.L3_MAX_ENTRIES
@@ -37,16 +43,32 @@ internal interface ExportOutput {
 
     /** JPEG-encodes the current pixels into [out]; returns false when the encoder fails. Does not close [out]. */
     fun encodeJpeg(quality: Int, out: OutputStream): Boolean
+
+    /**
+     * PNG-encodes the current pixels into [out] losslessly; returns false when the encoder fails. Does not close
+     * [out]. The default keeps legacy JVM doubles compiling; it is only exercised by PNG requests.
+     */
+    fun encodePng(out: OutputStream): Boolean = encodeJpeg(EXPORT_JPEG_QUALITY, out)
+
+    /** Encodes with the requested format and (for JPEG) quality. */
+    fun encode(format: ExportImageFormat, quality: Int, out: OutputStream): Boolean = when (format) {
+        ExportImageFormat.JPEG -> encodeJpeg(quality, out)
+        ExportImageFormat.PNG -> encodePng(out)
+    }
+
     fun recycle()
 }
 
 internal class AndroidExportOutput(private val bmp: Bitmap) : ExportOutput {
     override val width: Int get() = bmp.width
     override val height: Int get() = bmp.height
-    override val bitmap: Bitmap get() = bmp
+    override val bitmap: Bitmap? get() = bmp
 
     override fun encodeJpeg(quality: Int, out: OutputStream): Boolean =
         bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)
+
+    override fun encodePng(out: OutputStream): Boolean =
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
 
     override fun recycle() {
         if (!bmp.isRecycled) bmp.recycle()
@@ -75,10 +97,79 @@ internal interface ExportRenderer {
 }
 
 /**
- * Renders a [RenderPlan] onto the tier bitmap. Photos are decoded sequentially, one at a time, at the smallest
- * resolution that still covers their largest destination rectangle in this tier, then kept in a bounded L3 LRU
- * cache. No full-resolution source file is ever decoded here: [RenderMaterial.file] is a working copy whose short
- * edge is at most 2048 px.
+ * One decode unit for the export renderer: every cell that reuses [photoId] is drawn from a single decoded bitmap
+ * whose target size covers the largest destination rectangle among [ops].
+ */
+internal data class PhotoDrawGroup(
+    val photoId: String,
+    val ops: List<DrawOp>,
+    val targetWidth: Int,
+    val targetHeight: Int,
+)
+
+/**
+ * Groups photo ops by photoId (first-seen order) and computes one decode target per photo, so a 1000-tile mosaic
+ * decodes each material at most once per export attempt instead of once per cell. Fill ops are skipped here because
+ * the renderer paints them directly. Pure JVM code (no Android types) so the grouping policy is unit-testable.
+ */
+internal fun buildPhotoDrawGroups(
+    plan: RenderPlan,
+    materials: Map<String, RenderMaterial>,
+    canvasWidth: Int,
+    canvasHeight: Int,
+): List<PhotoDrawGroup> {
+    val order = LinkedHashMap<String, MutableList<DrawOp>>()
+    val targets = HashMap<String, IntArray>()
+    for (op in plan.ops) {
+        if (op.fillArgb != null) continue
+        val photoId = op.photoId
+            ?: throw ExportFailureException(ExportErrorCode.INVALID_REQUEST, "op_missing_content")
+        val crop = op.srcCrop
+            ?: throw ExportFailureException(ExportErrorCode.INVALID_REQUEST, "op_crop_missing")
+        val cropW = crop.right - crop.left
+        val cropH = crop.bottom - crop.top
+        if (cropW <= 0f || cropH <= 0f || crop.left < 0f || crop.top < 0f || crop.right > 1f || crop.bottom > 1f) {
+            throw ExportFailureException(ExportErrorCode.INVALID_REQUEST, "op_crop_invalid")
+        }
+        val material = materials[photoId]
+            ?: throw ExportFailureException(ExportErrorCode.MATERIAL_UNAVAILABLE, "material_missing", listOf(photoId))
+        if (material.width <= 0 || material.height <= 0) {
+            throw ExportFailureException(ExportErrorCode.MATERIAL_UNAVAILABLE, "material_invalid", listOf(photoId))
+        }
+        // Destination rectangle computed exactly like RectF(left * w, top * h, right * w, bottom * h).
+        val dstWidth = op.dst.right * canvasWidth - op.dst.left * canvasWidth
+        val dstHeight = op.dst.bottom * canvasHeight - op.dst.top * canvasHeight
+        // Smallest decode target that still covers the destination rectangle for this crop window.
+        val targetW = min(material.width, max(1, ceil(dstWidth / cropW).toInt()))
+        val targetH = min(material.height, max(1, ceil(dstHeight / cropH).toInt()))
+        order.getOrPut(photoId) { ArrayList() }.add(op)
+        val target = targets.getOrPut(photoId) { intArrayOf(1, 1) }
+        if (targetW > target[0]) target[0] = targetW
+        if (targetH > target[1]) target[1] = targetH
+    }
+    return order.map { (photoId, ops) ->
+        val target = targets.getValue(photoId)
+        PhotoDrawGroup(photoId = photoId, ops = ops, targetWidth = target[0], targetHeight = target[1])
+    }
+}
+
+/**
+ * 4x5 colour matrix for [ColorGrade]: Out_c = gain_c * in_c + offset_c (offsets normalised 0..1, matrix translation
+ * uses 0..255 units). Identical layout to AndroidCanvasPlanRenderer.drawPhoto so preview and export match.
+ */
+internal fun colorGradeMatrix(grade: ColorGrade): FloatArray = floatArrayOf(
+    grade.redGain, 0f, 0f, 0f, grade.redOffset * 255f,
+    0f, grade.greenGain, 0f, 0f, grade.greenOffset * 255f,
+    0f, 0f, grade.blueGain, 0f, grade.blueOffset * 255f,
+    0f, 0f, 0f, 1f, 0f,
+)
+
+/**
+ * Renders a [RenderPlan] onto the tier bitmap. Photo ops are grouped by photoId so each material is decoded at most
+ * once per attempt (at the smallest resolution that covers its largest destination rectangle), then kept in a bounded
+ * L3 LRU cache. No full-resolution source file is ever decoded here: [RenderMaterial.file] is a working copy whose
+ * short edge is at most 2048 px. Each cell still reports one progress callback, and an op's optional [ColorGrade] is
+ * applied through a colour-matrix filter exactly like the preview renderer.
  */
 internal class AndroidExportRenderer(
     private val decoder: WorkCopyDecodeOps = ImageDecoderWorkCopyDecoder(),
@@ -110,75 +201,77 @@ internal class AndroidExportRenderer(
         val src = Rect()
         var completed = 0
 
+        // Background / solid fills first, preserving their plan order.
         for (op in params.plan.ops) {
+            val fill = op.fillArgb ?: continue
             currentCoroutineContext().ensureActive()
-            val fill = op.fillArgb
-            if (fill != null) {
-                planRenderer.drawFill(canvas, op, width, height)
-                continue
-            }
-            val photoId = op.photoId
-                ?: throw ExportFailureException(ExportErrorCode.INVALID_REQUEST, "op_missing_content")
-            val crop = op.srcCrop
-                ?: throw ExportFailureException(ExportErrorCode.INVALID_REQUEST, "op_crop_missing")
-            val cropW = crop.right - crop.left
-            val cropH = crop.bottom - crop.top
-            if (cropW <= 0f || cropH <= 0f || crop.left < 0f || crop.top < 0f || crop.right > 1f || crop.bottom > 1f) {
-                throw ExportFailureException(ExportErrorCode.INVALID_REQUEST, "op_crop_invalid")
-            }
-            val material = materials[photoId]
-                ?: throw ExportFailureException(ExportErrorCode.MATERIAL_UNAVAILABLE, "material_missing", listOf(photoId))
-            if (material.width <= 0 || material.height <= 0) {
-                throw ExportFailureException(ExportErrorCode.MATERIAL_UNAVAILABLE, "material_invalid", listOf(photoId))
-            }
-            dst.set(
-                op.dst.left * width,
-                op.dst.top * height,
-                op.dst.right * width,
-                op.dst.bottom * height,
-            )
+            planRenderer.drawFill(canvas, op, width, height)
+        }
 
-            // Smallest decode target that still covers the destination rectangle for this crop window.
-            val targetW = min(material.width, max(1, ceil(dst.width() / cropW).toInt()))
-            val targetH = min(material.height, max(1, ceil(dst.height() / cropH).toInt()))
-            val key = DecodeKey(photoId, targetW, targetH)
-
+        // One decode per distinct photoId; every cell reusing that photo is drawn from the same bitmap.
+        val groups = buildPhotoDrawGroups(params.plan, materials, width, height)
+        for (group in groups) {
+            currentCoroutineContext().ensureActive()
+            val key = DecodeKey(group.photoId, group.targetWidth, group.targetHeight)
             var transient: Bitmap? = null
             val cached = lru.get(key)
             val decoded: Bitmap
             if (cached != null && !cached.isRecycled) {
                 decoded = cached
             } else {
+                val material = materials[group.photoId]
+                    ?: throw ExportFailureException(ExportErrorCode.MATERIAL_UNAVAILABLE, "material_missing", listOf(group.photoId))
                 val fresh = try {
-                    decoder.decodeSoftwareExact(material.file, targetW, targetH)
+                    decoder.decodeSoftwareExact(material.file, group.targetWidth, group.targetHeight)
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (oom: OutOfMemoryError) {
                     throw oom
                 } catch (t: Throwable) {
-                    throw ExportFailureException(ExportErrorCode.MATERIAL_UNAVAILABLE, "decode_failed", listOf(photoId), t)
+                    throw ExportFailureException(ExportErrorCode.MATERIAL_UNAVAILABLE, "decode_failed", listOf(group.photoId), t)
                 }
                 if (lru.put(key, fresh)) {
                     decoded = fresh
                 } else {
-                    // Larger than the whole cache budget: usable once, then released right after the draw.
+                    // Larger than the whole cache budget: usable once, then released right after this photo's cells.
                     decoded = fresh
                     transient = fresh
                 }
             }
-
-            val dw = decoded.width
-            val dh = decoded.height
-            val sl = (crop.left * dw).roundToInt().coerceIn(0, dw - 1)
-            val st = (crop.top * dh).roundToInt().coerceIn(0, dh - 1)
-            val sr = (crop.right * dw).roundToInt().coerceIn(sl + 1, dw)
-            val sb = (crop.bottom * dh).roundToInt().coerceIn(st + 1, dh)
-            src.set(sl, st, sr, sb)
-            canvas.drawBitmap(decoded, src, dst, paint)
-            transient?.let { if (!it.isRecycled) it.recycle() }
-
-            completed++
-            onProgress(completed)
+            try {
+                val dw = decoded.width
+                val dh = decoded.height
+                for (op in group.ops) {
+                    currentCoroutineContext().ensureActive()
+                    val crop = op.srcCrop
+                        ?: throw ExportFailureException(ExportErrorCode.INVALID_REQUEST, "op_crop_missing")
+                    dst.set(
+                        op.dst.left * width,
+                        op.dst.top * height,
+                        op.dst.right * width,
+                        op.dst.bottom * height,
+                    )
+                    val sl = (crop.left * dw).roundToInt().coerceIn(0, dw - 1)
+                    val st = (crop.top * dh).roundToInt().coerceIn(0, dh - 1)
+                    val sr = (crop.right * dw).roundToInt().coerceIn(sl + 1, dw)
+                    val sb = (crop.bottom * dh).roundToInt().coerceIn(st + 1, dh)
+                    src.set(sl, st, sr, sb)
+                    val grade = op.colorGrade
+                    val previousFilter = paint.colorFilter
+                    if (grade != null) {
+                        paint.colorFilter = ColorMatrixColorFilter(ColorMatrix(colorGradeMatrix(grade)))
+                    }
+                    try {
+                        canvas.drawBitmap(decoded, src, dst, paint)
+                    } finally {
+                        paint.colorFilter = previousFilter
+                    }
+                    completed++
+                    onProgress(completed)
+                }
+            } finally {
+                transient?.let { if (!it.isRecycled) it.recycle() }
+            }
         }
 
         if (completed != params.plan.cellCount) {

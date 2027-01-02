@@ -9,6 +9,7 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.annotation.RequiresApi
 import com.faketoys.photomosaic.contract.ExportErrorCode
+import com.faketoys.photomosaic.contract.ExportImageFormat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -38,6 +39,22 @@ internal interface ExportPublisher {
         onCommit: () -> Boolean = { true },
         onCommitFailed: () -> Unit = {},
     ): Publication
+
+    /**
+     * Format-aware publication used by the new export options (JPEG or PNG). The default delegates to the legacy
+     * [publish] so existing JVM doubles keep compiling; Android publishers override it to write the matching MIME type
+     * and fallback file extension.
+     */
+    suspend fun publishWithFormat(
+        sourceFile: File,
+        displayName: String,
+        width: Int,
+        height: Int,
+        format: ExportImageFormat,
+        onPendingUri: (String?) -> Unit,
+        onCommit: () -> Boolean = { true },
+        onCommitFailed: () -> Unit = {},
+    ): Publication = publish(sourceFile, displayName, width, height, onPendingUri, onCommit, onCommitFailed)
 
     /** Best-effort removal of a pending destination row/document (used on cancel and before OOM retry). */
     fun cleanupPending()
@@ -78,10 +95,30 @@ internal class GalleryPublisher(private val resolver: ContentResolver) : ExportP
         onPendingUri: (String?) -> Unit,
         onCommit: () -> Boolean,
         onCommitFailed: () -> Unit,
+    ): Publication = publishWithFormat(
+        sourceFile = jpgFile,
+        displayName = displayName,
+        width = width,
+        height = height,
+        format = ExportImageFormat.JPEG,
+        onPendingUri = onPendingUri,
+        onCommit = onCommit,
+        onCommitFailed = onCommitFailed,
+    )
+
+    override suspend fun publishWithFormat(
+        sourceFile: File,
+        displayName: String,
+        width: Int,
+        height: Int,
+        format: ExportImageFormat,
+        onPendingUri: (String?) -> Unit,
+        onCommit: () -> Boolean,
+        onCommitFailed: () -> Unit,
     ): Publication {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+            put(MediaStore.MediaColumns.MIME_TYPE, format.mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, GALLERY_RELATIVE_PATH)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -105,7 +142,7 @@ internal class GalleryPublisher(private val resolver: ContentResolver) : ExportP
         }
         try {
             val out = resolver.openOutputStream(uri) ?: throw IOException("gallery_output_stream_null")
-            out.use { stream -> copyFileSuspending(jpgFile, stream) }
+            out.use { stream -> copyFileSuspending(sourceFile, stream) }
         } catch (ce: CancellationException) {
             throw ce
         } catch (io: IOException) {
@@ -181,6 +218,26 @@ internal class DocumentPublisher(
         onPendingUri: (String?) -> Unit,
         onCommit: () -> Boolean,
         onCommitFailed: () -> Unit,
+    ): Publication = publishWithFormat(
+        sourceFile = jpgFile,
+        displayName = displayName,
+        width = width,
+        height = height,
+        format = ExportImageFormat.JPEG,
+        onPendingUri = onPendingUri,
+        onCommit = onCommit,
+        onCommitFailed = onCommitFailed,
+    )
+
+    override suspend fun publishWithFormat(
+        sourceFile: File,
+        displayName: String,
+        width: Int,
+        height: Int,
+        format: ExportImageFormat,
+        onPendingUri: (String?) -> Unit,
+        onCommit: () -> Boolean,
+        onCommitFailed: () -> Unit,
     ): Publication {
         val out: OutputStream = try {
             access.openOutputStream()
@@ -203,7 +260,7 @@ internal class DocumentPublisher(
             throw ExportFailureException(ExportErrorCode.SAVE_FAILED, "journal_failed", cause = t)
         }
         try {
-            out.use { stream -> copyFileSuspending(jpgFile, stream) }
+            out.use { stream -> copyFileSuspending(sourceFile, stream) }
         } catch (ce: CancellationException) {
             // The coordinator calls cleanupPending() during cancellation cleanup.
             throw ce
@@ -233,7 +290,7 @@ internal class DocumentPublisher(
             onCommitFailed()
             deleteDocumentBestEffort()
             throw ExportFailureException(ExportErrorCode.SAVE_FAILED, "saf_finalize_failed", cause = t)
-        } ?: documentUri.substringAfterLast('/', "export.jpg")
+        } ?: documentUri.substringAfterLast('/', "export.${format.extension}")
         pendingDocument = null
         return Publication(documentUri, resolvedName, null)
     }

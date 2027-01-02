@@ -3,6 +3,8 @@ package com.faketoys.photomosaic.ui.state
 import com.faketoys.photomosaic.contract.Density
 import com.faketoys.photomosaic.contract.DeviceProfile
 import com.faketoys.photomosaic.contract.ExportFormat
+import com.faketoys.photomosaic.contract.ExportImageFormat
+import com.faketoys.photomosaic.contract.ExportOptionsPolicy
 import com.faketoys.photomosaic.contract.ExportStage
 import com.faketoys.photomosaic.contract.ExportTier
 import com.faketoys.photomosaic.contract.ExportTierPolicy
@@ -67,15 +69,6 @@ fun pickerLimit(counts: PhotoCounts, singleSelection: Boolean): Int? {
     val remaining = remainingSlots(counts)
     if (remaining <= 0) return null
     return if (singleSelection) 1 else remaining
-}
-
-/** Target cell count used only for a pre-generation estimate in the UI. */
-fun estimatedTargetCells(mode: ProjectMode, counts: PhotoCounts): Int = when (mode) {
-    ProjectMode.WALL -> counts.ready
-    ProjectMode.MOSAIC -> {
-        val candidates = counts.ready - 1 // main excluded conservatively before resolving main
-        ((candidates.coerceAtLeast(0) * Density.FULL.numerator) / Density.FULL.denominator).coerceAtLeast(0)
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -305,6 +298,51 @@ fun tierOptions(profile: DeviceProfile, frame: FrameRatio, lastUsed: ExportTier?
 /** Picks the tier to preselect for a fresh export session. */
 fun initialSelectedTier(options: List<TierOption>): ExportTier? = options.firstOrNull { it.recommended }?.tier ?: options.firstOrNull()?.tier
 
+/** One selectable high-resolution export preset (long edge in pixels) with its frame-specific output dimensions. */
+data class ExportResolutionOption(
+    val longEdge: Int,
+    val width: Int,
+    val height: Int,
+    val recommended: Boolean,
+    val experimental: Boolean,
+)
+
+/**
+ * Device-safe resolution presets for the high-resolution export sheet, highest first. Presets above the device's
+ * RAM/heap budget are hidden; the recommended preset is always present. Low-RAM devices only see 2048.
+ */
+fun exportResolutionOptions(profile: DeviceProfile, totalMemBytes: Long?, frame: FrameRatio): List<ExportResolutionOption> {
+    val maxAllowed = ExportOptionsPolicy.maxAllowedLongEdge(profile, totalMemBytes)
+    val recommended = ExportOptionsPolicy.recommendedLongEdge(profile, totalMemBytes)
+    val options = ExportOptionsPolicy.PRESET_LONG_EDGES.asReversed()
+        .filter { it <= maxAllowed }
+        .map { edge ->
+            val size = ExportOptionsPolicy.dimensions(frame, edge)
+            ExportResolutionOption(
+                longEdge = edge,
+                width = size.width,
+                height = size.height,
+                recommended = edge == recommended,
+                experimental = edge >= 10000,
+            )
+        }
+    if (options.isNotEmpty()) return options
+    val fallback = ExportOptionsPolicy.dimensions(frame, ExportOptionsPolicy.PRESET_LONG_EDGES.first())
+    return listOf(
+        ExportResolutionOption(
+            longEdge = ExportOptionsPolicy.PRESET_LONG_EDGES.first(),
+            width = fallback.width,
+            height = fallback.height,
+            recommended = true,
+            experimental = false,
+        ),
+    )
+}
+
+/** Preselects the recommended resolution preset for a fresh export session. */
+fun initialSelectedLongEdge(options: List<ExportResolutionOption>): Int? =
+    options.firstOrNull { it.recommended }?.longEdge ?: options.firstOrNull()?.longEdge
+
 sealed interface ByteSizeValue {
     data class RawBytes(val bytes: Long) : ByteSizeValue
     data class Kilobytes(val text: String) : ByteSizeValue
@@ -343,10 +381,13 @@ fun formatDensity(density: Density): String = when (density) {
 
 fun formatFrame(frame: FrameRatio): String = "${frame.widthRatio}:${frame.heightRatio}"
 
-fun suggestExportFileName(nowMillis: Long = System.currentTimeMillis()): String {
+fun suggestExportFileName(
+    nowMillis: Long = System.currentTimeMillis(),
+    format: ExportImageFormat = ExportImageFormat.JPEG,
+): String {
     val formatter = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US)
     formatter.timeZone = TimeZone.getTimeZone("UTC")
-    return "PhotoMosaic_${formatter.format(Date(nowMillis))}.${ExportFormat.JPEG.extension}"
+    return "PhotoMosaic_${formatter.format(Date(nowMillis))}.${format.extension}"
 }
 
 fun exportFailureLabelRes(code: com.faketoys.photomosaic.contract.ExportErrorCode): Int = when (code) {

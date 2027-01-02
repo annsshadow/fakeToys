@@ -6,6 +6,8 @@ import com.faketoys.photomosaic.contract.ExportCoordinator
 import com.faketoys.photomosaic.contract.ExportErrorCode
 import com.faketoys.photomosaic.contract.ExportFailure
 import com.faketoys.photomosaic.contract.ExportFormat
+import com.faketoys.photomosaic.contract.ExportImageFormat
+import com.faketoys.photomosaic.contract.ExportOptionsPolicy
 import com.faketoys.photomosaic.contract.ExportRequest
 import com.faketoys.photomosaic.contract.ExportStage
 import com.faketoys.photomosaic.contract.ExportState
@@ -120,8 +122,30 @@ class DefaultExportCoordinator internal constructor(
 
     override fun startExport(request: ExportRequest, target: ExportTarget): Boolean {
         val profile = deviceProfile.current()
-        val attempts = ExportTierPolicy.attemptTiers(profile, request.tier)
         val plan = request.plan
+        val options = request.options
+        val legacy = options.isLegacy
+        val requestedEdge = if (legacy) request.tier.longEdge else ExportOptionsPolicy.requestedLongEdge(request)
+        val attempts: List<AttemptSpec> = if (legacy) {
+            ExportTierPolicy.attemptTiers(profile, request.tier).map { tier ->
+                val dims = ExportTierPolicy.dimensions(plan.frame, tier)
+                AttemptSpec(longEdge = tier.longEdge, tier = tier, width = dims.width, height = dims.height)
+            }
+        } else {
+            if (!ExportOptionsPolicy.isValidOptions(options)) return false
+            if (!ExportOptionsPolicy.isValidLongEdge(requestedEdge)) return false
+            val totalMem = env.deviceTotalMemBytes()
+            ExportOptionsPolicy.attemptLongEdges(profile, totalMem, requestedEdge).map { edge ->
+                val dims = ExportOptionsPolicy.dimensions(plan.frame, edge)
+                AttemptSpec(
+                    longEdge = edge,
+                    tier = ExportOptionsPolicy.tierForLongEdge(edge),
+                    width = dims.width,
+                    height = dims.height,
+                )
+            }
+        }
+        val requestedTier = if (legacy) request.tier else ExportOptionsPolicy.tierForLongEdge(requestedEdge)
         synchronized(lock) {
             if (mutableState.value is ExportState.Running) return false
             if (plan.projectId != request.projectId) return false
@@ -135,16 +159,33 @@ class DefaultExportCoordinator internal constructor(
             }
             runToken++
             val token = runToken
-            mutableState.value = ExportState.Running(
-                projectId = request.projectId,
-                requestedTier = request.tier,
-                activeTier = attempts.first(),
-                stage = ExportStage.PREPARING,
-                completedCells = 0,
-                totalCells = plan.cellCount,
-                isRetryAfterOom = false,
-            )
-            job = appScope.launch { runExport(token, request, target, attempts) }
+            val first = attempts.first()
+            mutableState.value = if (legacy) {
+                ExportState.Running(
+                    projectId = request.projectId,
+                    requestedTier = request.tier,
+                    activeTier = first.tier,
+                    stage = ExportStage.PREPARING,
+                    completedCells = 0,
+                    totalCells = plan.cellCount,
+                    isRetryAfterOom = false,
+                )
+            } else {
+                ExportState.Running(
+                    projectId = request.projectId,
+                    requestedTier = requestedTier,
+                    activeTier = first.tier,
+                    stage = ExportStage.PREPARING,
+                    completedCells = 0,
+                    totalCells = plan.cellCount,
+                    isRetryAfterOom = false,
+                    requestedLongEdge = requestedEdge,
+                    activeLongEdge = first.longEdge,
+                    outputFormat = options.format,
+                    jpegQuality = options.jpegQuality,
+                )
+            }
+            job = appScope.launch { runExport(token, request, target, attempts, requestedTier, requestedEdge) }
             return true
         }
     }
@@ -207,10 +248,17 @@ class DefaultExportCoordinator internal constructor(
         token: Long,
         request: ExportRequest,
         target: ExportTarget,
-        attempts: List<ExportTier>,
+        attempts: List<AttemptSpec>,
+        requestedTier: ExportTier,
+        requestedEdge: Int,
     ) {
         val projectId = request.projectId
         val plan = request.plan
+        val options = request.options
+        val legacy = options.isLegacy
+        val format = if (legacy) ExportImageFormat.JPEG else options.format
+        val jpegQuality = if (legacy) EXPORT_JPEG_QUALITY else options.jpegQuality
+        val extension = if (legacy) ExportFormat.JPEG.extension else format.extension
         val total = plan.cellCount
         val startedAt = env.clock()
         val dir = env.workDir
@@ -228,7 +276,7 @@ class DefaultExportCoordinator internal constructor(
         var renderer: ExportRenderer? = null
         var publisher: ExportPublisher? = null
         var partFile: File? = null
-        var jpgFile: File? = null
+        var encodedFile: File? = null
         var tempBase: String? = runId
         var displayName: String? = null
         var pendingUri: String? = null
@@ -281,11 +329,11 @@ class DefaultExportCoordinator internal constructor(
             } catch (_: Throwable) {
             }
             try {
-                jpgFile?.delete()
+                encodedFile?.delete()
             } catch (_: Throwable) {
             }
             partFile = null
-            jpgFile = null
+            encodedFile = null
         }
 
         /** OOM between attempts: free everything, keep the journal (RENDER, pendingUri=null) for the next tier. */
@@ -405,15 +453,30 @@ class DefaultExportCoordinator internal constructor(
             var success: ExportSuccess? = null
             var failure: ExportFailure? = null
 
-            for ((index, tier) in attempts.withIndex()) {
+            for ((index, attempt) in attempts.withIndex()) {
+                val tier = attempt.tier
+                val dims = attempt
                 val retryAfterOom = index > 0
-                val dims = ExportTierPolicy.dimensions(plan.frame, tier)
+                fun runningState(stage: ExportStage, completedCells: Int): ExportState.Running =
+                    if (legacy) {
+                        ExportState.Running(projectId, requestedTier, tier, stage, completedCells, total, retryAfterOom)
+                    } else {
+                        ExportState.Running(
+                            projectId,
+                            requestedTier,
+                            tier,
+                            stage,
+                            completedCells,
+                            total,
+                            retryAfterOom,
+                            requestedLongEdge = requestedEdge,
+                            activeLongEdge = attempt.longEdge,
+                            outputFormat = format,
+                            jpegQuality = jpegQuality,
+                        )
+                    }
                 stage = ExportStage.PREPARING
-                if (!emitIfCurrent(
-                        token,
-                        ExportState.Running(projectId, request.tier, tier, ExportStage.PREPARING, 0, total, retryAfterOom),
-                    )
-                ) {
+                if (!emitIfCurrent(token, runningState(ExportStage.PREPARING, 0))) {
                     throw CancellationException("superseded")
                 }
                 try {
@@ -421,7 +484,7 @@ class DefaultExportCoordinator internal constructor(
                     if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
                         throw ExportFailureException(ExportErrorCode.ENCODE_FAILED, "temp_dir_unavailable")
                     }
-                    val name = displayName ?: "PhotoMosaic_${formatExportTimestamp(startedAt)}.jpg"
+                    val name = displayName ?: "PhotoMosaic_${formatExportTimestamp(startedAt)}.$extension"
                     try {
                         journal.write(
                             ExportJournal(
@@ -455,11 +518,7 @@ class DefaultExportCoordinator internal constructor(
                     renderer = newRenderer
 
                     stage = ExportStage.RENDERING
-                    if (!emitIfCurrent(
-                            token,
-                            ExportState.Running(projectId, request.tier, tier, ExportStage.RENDERING, 0, total, retryAfterOom),
-                        )
-                    ) {
+                    if (!emitIfCurrent(token, runningState(ExportStage.RENDERING, 0))) {
                         throw CancellationException("superseded")
                     }
                     newRenderer.render(
@@ -474,23 +533,11 @@ class DefaultExportCoordinator internal constructor(
                     ) { completed ->
                         emitIfCurrent(
                             token,
-                            ExportState.Running(
-                                projectId,
-                                request.tier,
-                                tier,
-                                ExportStage.RENDERING,
-                                completed.coerceIn(0, total),
-                                total,
-                                retryAfterOom,
-                            ),
+                            runningState(ExportStage.RENDERING, completed.coerceIn(0, total)),
                         )
                     }
                     currentCoroutineContext().ensureActive()
-                    if (!emitIfCurrent(
-                            token,
-                            ExportState.Running(projectId, request.tier, tier, ExportStage.ENCODING, total, total, retryAfterOom),
-                        )
-                    ) {
+                    if (!emitIfCurrent(token, runningState(ExportStage.ENCODING, total))) {
                         throw CancellationException("superseded")
                     }
 
@@ -501,7 +548,11 @@ class DefaultExportCoordinator internal constructor(
                     val ok: Boolean = try {
                         FileOutputStream(part).use { fos ->
                             BufferedOutputStream(fos, 64 * 1024).use { buffered ->
-                                val encoded = newOutput.encodeJpeg(EXPORT_JPEG_QUALITY, buffered)
+                                val encoded = if (legacy) {
+                                    newOutput.encodeJpeg(EXPORT_JPEG_QUALITY, buffered)
+                                } else {
+                                    newOutput.encode(format, jpegQuality, buffered)
+                                }
                                 buffered.flush()
                                 encoded
                             }
@@ -530,8 +581,8 @@ class DefaultExportCoordinator internal constructor(
                     }
                     output = null
                     currentCoroutineContext().ensureActive()
-                    val jpg = File(dir, "$base.jpg")
-                    if (!part.renameTo(jpg)) {
+                    val finishedFile = File(dir, "$base.$extension")
+                    if (!part.renameTo(finishedFile)) {
                         try {
                             part.delete()
                         } catch (_: Throwable) {
@@ -540,14 +591,10 @@ class DefaultExportCoordinator internal constructor(
                         throw ExportFailureException(ExportErrorCode.ENCODE_FAILED, "rename_failed")
                     }
                     partFile = null
-                    jpgFile = jpg
+                    encodedFile = finishedFile
 
                     stage = ExportStage.SAVING
-                    if (!emitIfCurrent(
-                            token,
-                            ExportState.Running(projectId, request.tier, tier, ExportStage.SAVING, total, total, retryAfterOom),
-                        )
-                    ) {
+                    if (!emitIfCurrent(token, runningState(ExportStage.SAVING, total))) {
                         throw CancellationException("superseded")
                     }
                     val journalName = displayName!!
@@ -571,59 +618,97 @@ class DefaultExportCoordinator internal constructor(
 
                     val pub = env.createPublisher(target)
                     publisher = pub
-                    val publication = pub.publish(
-                        jpgFile = jpg,
-                        displayName = journalName,
-                        width = dims.width,
-                        height = dims.height,
-                        onPendingUri = { uri ->
-                            pendingUri = uri
-                            try {
-                                journal.write(
-                                    ExportJournal(
-                                        version = 1,
-                                        runId = runId,
-                                        projectId = projectId,
-                                        phase = PHASE_SAVING,
-                                        tempBase = base,
-                                        pendingUri = uri,
-                                        displayName = journalName,
-                                        startedAtMillis = startedAt,
-                                    ),
-                                )
-                            } catch (io: IOException) {
-                                throw io
-                            }
-                        },
-                        onCommit = { claimPublication(token) },
-                        onCommitFailed = { rollbackPublication(token) },
-                    )
-                    val byteCount = jpg.length()
+                    val onPendingUri: (String?) -> Unit = { uri ->
+                        pendingUri = uri
+                        try {
+                            journal.write(
+                                ExportJournal(
+                                    version = 1,
+                                    runId = runId,
+                                    projectId = projectId,
+                                    phase = PHASE_SAVING,
+                                    tempBase = base,
+                                    pendingUri = uri,
+                                    displayName = journalName,
+                                    startedAtMillis = startedAt,
+                                ),
+                            )
+                        } catch (io: IOException) {
+                            throw io
+                        }
+                    }
+                    val onCommit: () -> Boolean = { claimPublication(token) }
+                    val onCommitFailed: () -> Unit = { rollbackPublication(token) }
+                    val publication = if (legacy) {
+                        pub.publish(
+                            jpgFile = finishedFile,
+                            displayName = journalName,
+                            width = dims.width,
+                            height = dims.height,
+                            onPendingUri = onPendingUri,
+                            onCommit = onCommit,
+                            onCommitFailed = onCommitFailed,
+                        )
+                    } else {
+                        pub.publishWithFormat(
+                            sourceFile = finishedFile,
+                            displayName = journalName,
+                            width = dims.width,
+                            height = dims.height,
+                            format = format,
+                            onPendingUri = onPendingUri,
+                            onCommit = onCommit,
+                            onCommitFailed = onCommitFailed,
+                        )
+                    }
+                    val byteCount = finishedFile.length()
                     try {
-                        jpg.delete()
+                        finishedFile.delete()
                     } catch (_: Throwable) {
                     }
-                    jpgFile = null
+                    encodedFile = null
                     try {
                         journal.delete()
                     } catch (_: Throwable) {
                     }
                     journalOnDisk = false
                     pendingUri = null
-                    val result = ExportSuccess(
-                        projectId = projectId,
-                        outputUri = publication.outputUri,
-                        displayName = publication.displayName,
-                        relativeLocation = publication.relativeLocation,
-                        width = dims.width,
-                        height = dims.height,
-                        tier = tier,
-                        requestedTier = request.tier,
-                        autoDowngraded = tier != attempts.first(),
-                        format = ExportFormat.JPEG,
-                        byteCount = byteCount,
-                        elapsedMillis = (env.clock() - startedAt).coerceAtLeast(0L),
-                    )
+                    val elapsed = (env.clock() - startedAt).coerceAtLeast(0L)
+                    val result = if (legacy) {
+                        ExportSuccess(
+                            projectId = projectId,
+                            outputUri = publication.outputUri,
+                            displayName = publication.displayName,
+                            relativeLocation = publication.relativeLocation,
+                            width = dims.width,
+                            height = dims.height,
+                            tier = tier,
+                            requestedTier = requestedTier,
+                            autoDowngraded = tier != attempts.first().tier,
+                            format = ExportFormat.JPEG,
+                            byteCount = byteCount,
+                            elapsedMillis = elapsed,
+                        )
+                    } else {
+                        ExportSuccess(
+                            projectId = projectId,
+                            outputUri = publication.outputUri,
+                            displayName = publication.displayName,
+                            relativeLocation = publication.relativeLocation,
+                            width = dims.width,
+                            height = dims.height,
+                            tier = tier,
+                            requestedTier = requestedTier,
+                            autoDowngraded = attempt.longEdge != requestedEdge,
+                            format = ExportFormat.JPEG,
+                            byteCount = byteCount,
+                            elapsedMillis = elapsed,
+                            outputFormat = format,
+                            jpegQuality = if (format == ExportImageFormat.JPEG) jpegQuality else 0,
+                            actualLongEdge = attempt.longEdge,
+                            requestedLongEdge = requestedEdge,
+                        )
+                    }
                     success = result
                     break
                 } catch (oom: OutOfMemoryError) {
@@ -680,6 +765,9 @@ class DefaultExportCoordinator internal constructor(
 
 private const val PHASE_RENDER = "RENDER"
 private const val PHASE_SAVING = "SAVING"
+
+/** One concrete attempt in the export chain: target long edge, reported tier bucket and output dimensions. */
+private data class AttemptSpec(val longEdge: Int, val tier: ExportTier, val width: Int, val height: Int)
 
 /** `PhotoMosaic_<yyyyMMdd_HHmmss_SSS>.jpg` (the extension is appended by the caller). */
 internal fun formatExportTimestamp(millis: Long): String =

@@ -43,4 +43,19 @@ enum class ExportFormat(val mimeType: String, val extension: String) {
     JPEG("image/jpeg", "jpg")
 }
 
+/**
+ * User-selectable export encodings. Kept separate from the frozen v1.0 [ExportFormat] enum (which only lists the
+ * legacy JPEG descriptor) so existing contracts and snapshot tests remain unchanged.
+ */
+enum class ExportImageFormat(val mimeType: String, val extension: String) {
+    JPEG("image/jpeg", "jpg"),
+    PNG("image/png", "png"),
+}
+
+const val EXPORT_LONG_EDGE_MIN = 2048
+const val EXPORT_LONG_EDGE_MAX = 12288
+const val EXPORT_JPEG_QUALITY_BALANCED = 92
+const val EXPORT_JPEG_QUALITY_HIGH = 97
+const val EXPORT_JPEG_QUALITY_ULTRA = 100
+
 enum class ThemeMode { SYSTEM, LIGHT, DARK }

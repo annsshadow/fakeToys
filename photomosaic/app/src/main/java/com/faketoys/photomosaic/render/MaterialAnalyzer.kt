@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import com.faketoys.photomosaic.contract.GENERATION_DEBOUNCE_MILLIS
 import com.faketoys.photomosaic.engine.LabColor
 import com.faketoys.photomosaic.engine.MosaicSignatures
+import com.faketoys.photomosaic.engine.PerceptualMosaic
 import com.faketoys.photomosaic.engine.PixelSource
+import com.faketoys.photomosaic.engine.RegionAppearance
 import com.faketoys.photomosaic.media.ImageDecoderWorkCopyDecoder
 import com.faketoys.photomosaic.media.WorkCopyDecodeOps
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,8 +34,22 @@ internal interface MaterialAnalyzer {
     fun tileSignature(file: File): LabColor
 }
 
+/** Optional richer analysis used by the perceptual mosaic path; legacy fakes need not implement it. */
+internal interface PerceptualMaterialAnalyzer {
+    fun perceptualMainCells(
+        file: File,
+        canvasAspect: Float,
+        focalX: Float,
+        focalY: Float,
+        cols: Int,
+        rows: Int,
+    ): List<RegionAppearance>
+
+    fun perceptualTileAppearance(file: File, photoWidth: Int, photoHeight: Int, cellAspect: Float): RegionAppearance
+}
+
 /** Production analyzer: ImageDecoder software decode + [MosaicSignatures]. */
-internal class AndroidMaterialAnalyzer(private val decoder: WorkCopyDecodeOps) : MaterialAnalyzer {
+internal class AndroidMaterialAnalyzer(private val decoder: WorkCopyDecodeOps) : MaterialAnalyzer, PerceptualMaterialAnalyzer {
 
     override fun mainCellTargets(
         file: File,
@@ -60,6 +76,31 @@ internal class AndroidMaterialAnalyzer(private val decoder: WorkCopyDecodeOps) :
         }
     }
 
+    override fun perceptualMainCells(
+        file: File,
+        canvasAspect: Float,
+        focalX: Float,
+        focalY: Float,
+        cols: Int,
+        rows: Int,
+    ): List<RegionAppearance> {
+        val bitmap = decoder.decodeSoftwareFit(file, MAIN_ANALYSIS_LONG_EDGE)
+        try {
+            return PerceptualMosaic.targetCells(BitmapPixelSource(bitmap), canvasAspect, focalX, focalY, cols, rows)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    override fun perceptualTileAppearance(file: File, photoWidth: Int, photoHeight: Int, cellAspect: Float): RegionAppearance {
+        val bitmap = decoder.decodeSoftwareExact(file, PERCEPTUAL_SIGNATURE_EDGE, PERCEPTUAL_SIGNATURE_EDGE)
+        try {
+            return PerceptualMosaic.tileAppearance(BitmapPixelSource(bitmap), photoWidth, photoHeight, cellAspect)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     private class BitmapPixelSource(private val bitmap: Bitmap) : PixelSource {
         override val width: Int get() = bitmap.width
         override val height: Int get() = bitmap.height
@@ -68,6 +109,8 @@ internal class AndroidMaterialAnalyzer(private val decoder: WorkCopyDecodeOps) :
 
     private companion object {
         const val TILE_SIGNATURE_EDGE = 8
+        const val PERCEPTUAL_SIGNATURE_EDGE = 32
+        const val MAIN_ANALYSIS_LONG_EDGE = 2048
     }
 }
 

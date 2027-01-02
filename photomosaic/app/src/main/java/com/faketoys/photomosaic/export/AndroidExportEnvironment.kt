@@ -1,5 +1,6 @@
 package com.faketoys.photomosaic.export
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -25,6 +26,9 @@ internal interface ExportEnvironment {
 
     /** Best-effort deletion of a journal-recorded pending destination (MediaStore row or SAF document). */
     fun deletePendingUri(uri: String)
+
+    /** Device total RAM in bytes, or null when unavailable (used only by the new high-resolution option policy). */
+    fun deviceTotalMemBytes(): Long? = null
 }
 
 internal class AndroidExportEnvironment(context: Context) : ExportEnvironment {
@@ -34,6 +38,19 @@ internal class AndroidExportEnvironment(context: Context) : ExportEnvironment {
     override val clock: () -> Long = { System.currentTimeMillis() }
     override val newId: () -> String = { UUID.randomUUID().toString() }
     override val supportsGallery: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+    override fun deviceTotalMemBytes(): Long? = try {
+        val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        if (activityManager == null) {
+            null
+        } else {
+            val info = ActivityManager.MemoryInfo()
+            activityManager.getMemoryInfo(info)
+            info.totalMem.takeIf { it > 0L }
+        }
+    } catch (_: Throwable) {
+        null
+    }
 
     private val pendingUriDeleter = PendingUriDeleteRouter(
         deleteSafDocument = { uri ->

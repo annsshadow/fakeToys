@@ -16,7 +16,9 @@ import com.faketoys.photomosaic.contract.WorkingCopyStore
 import com.faketoys.photomosaic.engine.LabColor
 import com.faketoys.photomosaic.engine.MosaicGridPlanner
 import com.faketoys.photomosaic.engine.MosaicMatcher
+import com.faketoys.photomosaic.engine.PerceptualMosaic
 import com.faketoys.photomosaic.engine.PhotoRef
+import com.faketoys.photomosaic.engine.RegionAppearance
 import com.faketoys.photomosaic.engine.RenderPlanBuilder
 import com.faketoys.photomosaic.engine.WallGridPlanner
 import com.faketoys.photomosaic.engine.frameAspect
@@ -371,6 +373,11 @@ class DefaultGenerationCoordinator internal constructor(
                 return@onWork
             }
             val candidates = valid.filter { it.id != main.id }
+            val perceptual = env.analyzer as? PerceptualMaterialAnalyzer
+            if (perceptual != null) {
+                runPerceptualMosaic(projectId, settings, main, candidates, perceptual, myToken, previous)
+                return@onWork
+            }
             val cols = MosaicGridPlanner.plan(candidates.size, settings.frame, settings.density).cols
             val rows = MosaicGridPlanner.plan(candidates.size, settings.frame, settings.density).rows
             val g = cols * rows
@@ -446,6 +453,87 @@ class DefaultGenerationCoordinator internal constructor(
             currentCoroutineContext().ensureActive()
             completeIfCurrent(myToken, plan)
         }
+    }
+
+    /**
+     * Structure-aware mosaic path used by the production analyzer. Legacy test analyzers only implement
+     * [MaterialAnalyzer], so the frozen v1 pipeline above stays reachable and unchanged.
+     */
+    private suspend fun runPerceptualMosaic(
+        projectId: String,
+        settings: com.faketoys.photomosaic.contract.ProjectSettings,
+        main: PhotoRecord,
+        candidates: List<PhotoRecord>,
+        analyzer: PerceptualMaterialAnalyzer,
+        myToken: Long,
+        previous: RenderPlan?,
+    ) {
+        val aspect = frameAspect(settings.frame)
+        val grid = PerceptualMosaic.planGrid(candidates.size, settings.frame, settings.density)
+        val cellAspect = (aspect * grid.rows) / grid.cols
+        val targets: List<RegionAppearance> = try {
+            analyzer.perceptualMainCells(
+                workingCopies.fileFor(projectId, main.id),
+                aspect,
+                settings.mainFocalX,
+                settings.mainFocalY,
+                grid.cols,
+                grid.rows,
+            )
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            markUnavailable(projectId, main.id)
+            emitIfCurrent(myToken, GenerationState.Failed(projectId, previous, GenerationError.MaterialUnreadable(main.id)))
+            return
+        }
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent(myToken)) return
+        if (targets.size != grid.cells) {
+            emitIfCurrent(myToken, GenerationState.Failed(projectId, previous, GenerationError.Internal("generation_failed")))
+            return
+        }
+        val tileAppearances = ArrayList<RegionAppearance>(candidates.size)
+        for (candidate in candidates) {
+            currentCoroutineContext().ensureActive()
+            if (!isCurrent(myToken)) return
+            val appearance = try {
+                analyzer.perceptualTileAppearance(
+                    workingCopies.fileFor(projectId, candidate.id),
+                    candidate.width ?: 1,
+                    candidate.height ?: 1,
+                    cellAspect,
+                )
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                markUnavailable(projectId, candidate.id)
+                emitIfCurrent(myToken, GenerationState.Failed(projectId, previous, GenerationError.MaterialUnreadable(candidate.id)))
+                return
+            }
+            tileAppearances.add(appearance)
+        }
+        currentCoroutineContext().ensureActive()
+        if (!emitIfCurrent(myToken, GenerationState.Generating(projectId, previous, GenerationStage.MATCHING))) return
+        val assignment = PerceptualMosaic.assignForGrid(targets, tileAppearances, grid)
+        currentCoroutineContext().ensureActive()
+        if (!emitIfCurrent(myToken, GenerationState.Generating(projectId, previous, GenerationStage.BUILDING_PLAN))) return
+        val candidateRefs = candidates.map { PhotoRef(it.id, it.width ?: 1, it.height ?: 1) }
+        val mainRef = PhotoRef(main.id, main.width ?: 1, main.height ?: 1)
+        val plan = PerceptualMosaic.buildPlan(
+            projectId,
+            settings.frame,
+            settings.density,
+            mainRef,
+            settings.mainFocalX,
+            settings.mainFocalY,
+            candidateRefs,
+            targets,
+            assignment,
+            grid,
+        )
+        currentCoroutineContext().ensureActive()
+        completeIfCurrent(myToken, plan)
     }
 
     // ---------------------------------------------------------------- helpers

@@ -7,11 +7,26 @@ import kotlinx.coroutines.flow.StateFlow
 data class NormRect(val left: Float, val top: Float, val right: Float, val bottom: Float)
 data class SourceCrop(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
+/**
+ * Per-tile colour transfer computed by the perceptual mosaic matcher.
+ * Out_c = gain_c * in_c + offset_c, with channels normalised to [0,1].
+ * Renderers translate offsets to the 0..255 colour-matrix units they consume.
+ */
+data class ColorGrade(
+    val redGain: Float,
+    val greenGain: Float,
+    val blueGain: Float,
+    val redOffset: Float,
+    val greenOffset: Float,
+    val blueOffset: Float,
+)
+
 data class DrawOp(
     val photoId: String?,            // null 仅用于纯色填充（背景）
     val dst: NormRect,               // 相对输出画布宽高归一化 [0,1]
     val srcCrop: SourceCrop?,        // 相对方向校正后的源位图归一化 [0,1]；纯色填充为 null
-    val fillArgb: Int? = null        // 非 null 表示纯色填充
+    val fillArgb: Int? = null,       // 非 null 表示纯色填充
+    val colorGrade: ColorGrade? = null // 感知马赛克的逐格色彩迁移；旧方案为 null
 )
 
 data class RenderPlan(

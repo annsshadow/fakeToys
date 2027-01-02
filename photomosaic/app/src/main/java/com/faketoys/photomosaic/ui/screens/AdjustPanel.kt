@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +44,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -65,7 +68,6 @@ import com.faketoys.photomosaic.ui.components.HintText
 import com.faketoys.photomosaic.ui.components.SectionCard
 import com.faketoys.photomosaic.ui.state.PhotoCounts
 import com.faketoys.photomosaic.ui.state.PreviewDisplay
-import com.faketoys.photomosaic.ui.state.estimatedTargetCells
 import com.faketoys.photomosaic.ui.state.isAtQuota
 import com.faketoys.photomosaic.ui.state.mosaicCandidates
 import kotlin.math.abs
@@ -89,7 +91,6 @@ fun AdjustPanel(
     val canUndo by vm.canUndo.collectAsStateWithLifecycle()
     val canRedo by vm.canRedo.collectAsStateWithLifecycle()
 
-    val freshPlan = (display as? PreviewDisplay.Fresh)?.plan
     val mainId = settings.mosaicMainPhotoId
     val mainPhoto = if (mainId != null) photos.firstOrNull { it.id == mainId } else null
     val mainReady = mainPhoto?.state == PhotoState.READY
@@ -99,37 +100,7 @@ fun AdjustPanel(
     val frameAspect = settings.frame.widthRatio.toFloat() / settings.frame.heightRatio.toFloat()
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // ---- current grid summary ---------------------------------------------------------------
-        SectionCard(title = stringResource(R.string.ui_grid_title)) {
-            val gridText = when {
-                freshPlan != null && mode == ProjectMode.MOSAIC -> stringResource(
-                    R.string.ui_grid_mosaic_ready,
-                    freshPlan.gridCols,
-                    freshPlan.gridRows,
-                    freshPlan.usedPhotoIds.size,
-                    candidates,
-                )
-                freshPlan != null -> stringResource(
-                    R.string.ui_grid_wall_ready,
-                    freshPlan.usedPhotoIds.size,
-                    freshPlan.gridRows,
-                    freshPlan.gridCols,
-                )
-                mode == ProjectMode.MOSAIC -> stringResource(
-                    R.string.ui_grid_mosaic_pending,
-                    candidates,
-                    estimatedTargetCells(mode, counts),
-                )
-                else -> stringResource(R.string.ui_grid_wall_pending, counts.ready)
-            }
-            Text(
-                text = gridText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-
-        // ---- main photo + focal framing (mosaic only) ------------------------------------------
+        // ---- main photo + focal framing first: it is the primary control for mosaic quality -------
         if (mode == ProjectMode.MOSAIC) {
             SectionCard(title = stringResource(R.string.ui_section_main_photo)) {
                 if (mainId.isNullOrEmpty() || !mainReady) {
@@ -146,17 +117,12 @@ fun AdjustPanel(
                     Spacer(Modifier.height(8.dp))
                     HintText(stringResource(R.string.ui_main_photo_pool_hint))
                 } else {
-                    Text(
-                        text = stringResource(R.string.ui_focal_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
+                    // Large, centered framing pad capped to ~170dp tall so both sliders stay close at hand.
+                    androidx.compose.foundation.layout.BoxWithConstraints(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        contentAlignment = Alignment.Center,
                     ) {
+                        val padWidth = (170.dp * frameAspect.coerceIn(0.4f, 3f)).coerceAtMost(maxWidth)
                         FocalPad(
                             model = mainModel,
                             fx = settings.mainFocalX,
@@ -168,24 +134,25 @@ fun AdjustPanel(
                                 vm.updateSettingsLive { it.copy(mainFocalX = x, mainFocalY = y) }
                             },
                             onEnd = { vm.endSettingsGesture() },
-                            modifier = Modifier.widthIn(max = 240.dp).weight(1f),
+                            modifier = Modifier.width(padWidth),
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
-                    HintText(stringResource(R.string.ui_focal_hint))
-                    Spacer(Modifier.height(10.dp))
                     FocalSlider(
                         label = stringResource(R.string.ui_focal_horizontal),
                         value = settings.mainFocalX,
+                        tag = "focal_x",
                         onValueChange = { v -> vm.beginSettingsGesture(); vm.updateSettingsLive { it.copy(mainFocalX = v) } },
                         onValueChangeFinished = { vm.endSettingsGesture() },
                     )
                     FocalSlider(
                         label = stringResource(R.string.ui_focal_vertical),
                         value = settings.mainFocalY,
+                        tag = "focal_y",
                         onValueChange = { v -> vm.beginSettingsGesture(); vm.updateSettingsLive { it.copy(mainFocalY = v) } },
                         onValueChangeFinished = { vm.endSettingsGesture() },
                     )
+                    Spacer(Modifier.height(4.dp))
+                    HintText(stringResource(R.string.ui_focal_hint))
                     Spacer(Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -315,9 +282,6 @@ fun AdjustPanel(
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.ui_redo)) }
         }
-        HintText(stringResource(R.string.ui_undo_hint))
-        Spacer(Modifier.height(4.dp))
-        HintText(stringResource(R.string.ui_settings_saved_note))
     }
 }
 
@@ -325,9 +289,14 @@ fun AdjustPanel(
 private fun FocalSlider(
     label: String,
     value: Float,
+    tag: String,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
 ) {
+    fun stepBy(delta: Float) {
+        onValueChange((value + delta).coerceIn(0f, 1f))
+        onValueChangeFinished()
+    }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -342,13 +311,28 @@ private fun FocalSlider(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        Slider(
-            value = value.coerceIn(0f, 1f),
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            valueRange = 0f..1f,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                onClick = { stepBy(-0.05f) },
+                enabled = value > 0.001f,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.size(48.dp).testTag("${tag}_minus"),
+            ) { Text("−", style = MaterialTheme.typography.titleLarge) }
+            Slider(
+                value = value.coerceIn(0f, 1f),
+                onValueChange = onValueChange,
+                onValueChangeFinished = onValueChangeFinished,
+                valueRange = 0f..1f,
+                steps = 19,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag(tag),
+            )
+            OutlinedButton(
+                onClick = { stepBy(0.05f) },
+                enabled = value < 0.999f,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.size(48.dp).testTag("${tag}_plus"),
+            ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        }
     }
 }
 
@@ -379,7 +363,7 @@ private fun FocalPad(
         (fx.coerceIn(0f, 1f) * 100f).roundToInt(),
         (fy.coerceIn(0f, 1f) * 100f).roundToInt(),
     )
-    val markerRadiusPx = with(LocalDensity.current) { 7.dp.toPx() }
+    val markerRadiusPx = with(LocalDensity.current) { 9.dp.toPx() }
     Box(
         modifier = modifier
             .aspectRatio(frameAspect.coerceIn(0.4f, 3f))

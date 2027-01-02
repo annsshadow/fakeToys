@@ -45,15 +45,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.faketoys.photomosaic.R
+import com.faketoys.photomosaic.contract.EXPORT_JPEG_QUALITY
 import com.faketoys.photomosaic.contract.ExportErrorCode
 import com.faketoys.photomosaic.contract.ExportFailure
 import com.faketoys.photomosaic.contract.ExportFormat
+import com.faketoys.photomosaic.contract.ExportImageFormat
+import com.faketoys.photomosaic.contract.ExportOptionsPolicy
 import com.faketoys.photomosaic.contract.ExportStage
 import com.faketoys.photomosaic.contract.ExportState
 import com.faketoys.photomosaic.contract.ExportSuccess
@@ -63,6 +67,7 @@ import com.faketoys.photomosaic.contract.ProjectSettings
 import com.faketoys.photomosaic.contract.RenderPlan
 import com.faketoys.photomosaic.ui.state.ByteSizeValue
 import com.faketoys.photomosaic.ui.state.ElapsedValue
+import com.faketoys.photomosaic.ui.state.ExportResolutionOption
 import com.faketoys.photomosaic.ui.state.PreviewDisplay
 import com.faketoys.photomosaic.ui.state.TierOption
 import com.faketoys.photomosaic.ui.state.byteSizeValue
@@ -86,6 +91,49 @@ fun tierDisplayName(tier: ExportTier): String = stringResource(
         ExportTier.MEMORY_SAVER -> R.string.ui_export_tier_saver
     },
 )
+
+private fun resolutionLabel(longEdge: Int): String = when (longEdge) {
+    2048 -> "标准 2K"
+    3072 -> "清晰 3K"
+    4096 -> "高清 4K"
+    6144 -> "超清 6K"
+    8192 -> "极限 8K"
+    10000 -> "极限 10K"
+    12288 -> "极限 12K"
+    else -> "${longEdge}px"
+}
+
+private fun formatSummary(format: ExportImageFormat, jpegQuality: Int): String = when (format) {
+    ExportImageFormat.PNG -> "PNG 无损"
+    ExportImageFormat.JPEG -> "JPG（质量 $jpegQuality）"
+}
+
+@Composable
+private fun FormatChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val background = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    val foreground = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(background)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = foreground,
+        )
+    }
+}
 
 @Composable
 fun exportStageLabel(stage: ExportStage): String = stringResource(
@@ -116,10 +164,14 @@ private fun exportSummaryLine(mode: ProjectMode, settings: ProjectSettings): Str
     ProjectMode.WALL -> stringResource(R.string.ui_export_summary_wall, formatFrame(settings.frame))
 }
 
-private fun launchShare(context: Context, uriString: String): Boolean = try {
+private fun launchShare(
+    context: Context,
+    uriString: String,
+    mimeType: String = ExportImageFormat.JPEG.mimeType,
+): Boolean = try {
     val uri = Uri.parse(uriString)
     val send = Intent(Intent.ACTION_SEND).apply {
-        type = ExportFormat.JPEG.mimeType
+        type = mimeType
         putExtra(Intent.EXTRA_STREAM, uri)
         clipData = ClipData.newRawUri("", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -161,6 +213,13 @@ fun ExportSheet(
     onCancelExport: () -> Unit,
     onRetry: () -> Unit,
     onNotifyShareUnavailable: () -> Unit,
+    resolutionOptions: List<ExportResolutionOption>? = null,
+    selectedLongEdge: Int? = null,
+    outputFormat: ExportImageFormat = ExportImageFormat.JPEG,
+    jpegQuality: Int = EXPORT_JPEG_QUALITY,
+    onSelectLongEdge: ((Int) -> Unit)? = null,
+    onSelectFormat: ((ExportImageFormat) -> Unit)? = null,
+    onSelectJpegQuality: ((Int) -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
@@ -187,7 +246,11 @@ fun ExportSheet(
                 )
                 exportState is ExportState.Succeeded && exportState.result.projectId == projectId -> SuccessPanel(
                     result = exportState.result,
-                    onShare = { if (!launchShare(context, exportState.result.outputUri)) onNotifyShareUnavailable() },
+                    onShare = {
+                        if (!launchShare(context, exportState.result.outputUri, exportState.result.outputFormat.mimeType)) {
+                            onNotifyShareUnavailable()
+                        }
+                    },
                     onAgain = onRetry,
                     onBack = onDismiss,
                 )
@@ -211,6 +274,13 @@ fun ExportSheet(
                     onStartGallery = onStartGallery,
                     onStartDocument = onStartDocument,
                     onDismiss = onDismiss,
+                    resolutionOptions = resolutionOptions,
+                    selectedLongEdge = selectedLongEdge,
+                    outputFormat = outputFormat,
+                    jpegQuality = jpegQuality,
+                    onSelectLongEdge = onSelectLongEdge,
+                    onSelectFormat = onSelectFormat,
+                    onSelectJpegQuality = onSelectJpegQuality,
                 )
             }
         }
@@ -233,6 +303,13 @@ private fun OptionsPanel(
     onStartGallery: () -> Unit,
     onStartDocument: () -> Unit,
     onDismiss: () -> Unit,
+    resolutionOptions: List<ExportResolutionOption>?,
+    selectedLongEdge: Int?,
+    outputFormat: ExportImageFormat,
+    jpegQuality: Int,
+    onSelectLongEdge: ((Int) -> Unit)?,
+    onSelectFormat: ((ExportImageFormat) -> Unit)?,
+    onSelectJpegQuality: ((Int) -> Unit)?,
 ) {
     val fresh = previewDisplay.isFresh() && plan != null && plan.projectId.isNotEmpty()
     if (!fresh || plan == null) {
@@ -264,53 +341,187 @@ private fun OptionsPanel(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
-    Spacer(Modifier.height(16.dp))
-    Text(
-        text = stringResource(R.string.ui_export_tier_section),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-    Spacer(Modifier.height(6.dp))
-    Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
-        for (option in options) {
-            val label = if (option.recommended) {
-                stringResource(R.string.ui_tier_option_recommended, tierDisplayName(option.tier), option.width, option.height)
+    val highResMode = resolutionOptions != null && onSelectLongEdge != null
+    val canExport: Boolean
+    if (highResMode) {
+        val presets = resolutionOptions.orEmpty()
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "导出格式",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FormatChip(
+                label = "JPG 高清",
+                selected = outputFormat == ExportImageFormat.JPEG,
+                onClick = { onSelectFormat?.invoke(ExportImageFormat.JPEG) },
+                modifier = Modifier.weight(1f).testTag("export_format_jpeg"),
+            )
+            FormatChip(
+                label = "PNG 无损",
+                selected = outputFormat == ExportImageFormat.PNG,
+                onClick = { onSelectFormat?.invoke(ExportImageFormat.PNG) },
+                modifier = Modifier.weight(1f).testTag("export_format_png"),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        HintText(
+            if (outputFormat == ExportImageFormat.PNG) {
+                "PNG 无损：完整保留每个像素，文件体积更大、编码更慢。"
             } else {
-                stringResource(R.string.ui_tier_option_label, tierDisplayName(option.tier), option.width, option.height)
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .selectable(
-                        selected = option.tier == selectedTier,
-                        role = Role.RadioButton,
-                        onClick = { onSelectTier(option.tier) },
+                "JPG：体积小、兼容性好；质量越高细节越多。"
+            },
+        )
+
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "导出分辨率（长边像素）",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+            for (option in presets) {
+                val suffix = when {
+                    option.recommended -> "（推荐）"
+                    option.experimental -> "（实验）"
+                    else -> ""
+                }
+                val label = "${resolutionLabel(option.longEdge)} · ${option.width} × ${option.height}$suffix"
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .selectable(
+                            selected = option.longEdge == selectedLongEdge,
+                            role = Role.RadioButton,
+                            onClick = { onSelectLongEdge?.invoke(option.longEdge) },
+                        )
+                        .testTag("export_resolution_${option.longEdge}")
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = option.longEdge == selectedLongEdge, onClick = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = option.tier == selectedTier, onClick = null)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                }
             }
         }
+        val capEdge = presets.maxOfOrNull { it.longEdge } ?: ExportOptionsPolicy.PRESET_LONG_EDGES.first()
+        Spacer(Modifier.height(4.dp))
+        HintText("本机可用上限：长边 $capEdge 像素。更高档位已按设备内存与低内存标记隐藏。")
+
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "JPG 质量",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (outputFormat == ExportImageFormat.PNG) {
+            Spacer(Modifier.height(6.dp))
+            HintText("PNG 无损不支持质量档：始终无损保存，无需选择压缩质量。")
+        } else {
+            Spacer(Modifier.height(6.dp))
+            Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+                for (quality in ExportOptionsPolicy.JPEG_QUALITY_PRESETS) {
+                    val qualityLabel = when (quality) {
+                        ExportOptionsPolicy.JPEG_QUALITY_PRESETS[0] -> "均衡（$quality）"
+                        ExportOptionsPolicy.JPEG_QUALITY_PRESETS[1] -> "极高（$quality）"
+                        ExportOptionsPolicy.JPEG_QUALITY_PRESETS[2] -> "极致（$quality）"
+                        else -> "$quality"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .selectable(
+                                selected = quality == jpegQuality,
+                                role = Role.RadioButton,
+                                onClick = { onSelectJpegQuality?.invoke(quality) },
+                            )
+                            .testTag("export_quality_$quality")
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = quality == jpegQuality, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = qualityLabel,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            HintText("质量 100 仍为有损 JPEG 压缩；需要逐像素无损请选择 PNG。")
+        }
+        Spacer(Modifier.height(6.dp))
+        HintText("分辨率越高导出越慢、占用内存越大；若内存不足会自动降低档位重试。应用不添加水印，导出重新编码不含 EXIF/GPS。")
+        canExport = selectedLongEdge != null
+    } else {
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.ui_export_tier_section),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+            for (option in options) {
+                val label = if (option.recommended) {
+                    stringResource(R.string.ui_tier_option_recommended, tierDisplayName(option.tier), option.width, option.height)
+                } else {
+                    stringResource(R.string.ui_tier_option_label, tierDisplayName(option.tier), option.width, option.height)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .selectable(
+                            selected = option.tier == selectedTier,
+                            role = Role.RadioButton,
+                            onClick = { onSelectTier(option.tier) },
+                        )
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = option.tier == selectedTier, onClick = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+        // Highest available tier = widest long edge among the available options.
+        val capEdge = options.maxOfOrNull { it.tier.longEdge } ?: ExportTier.MEMORY_SAVER.longEdge
+        Spacer(Modifier.height(4.dp))
+        HintText(stringResource(R.string.ui_export_cap_note, capEdge))
+        Spacer(Modifier.height(4.dp))
+        HintText(stringResource(R.string.ui_export_format_note))
+        canExport = selectedTier != null
     }
-    // Highest available tier = widest long edge among the available options.
-    val capEdge = options.maxOfOrNull { it.tier.longEdge } ?: ExportTier.MEMORY_SAVER.longEdge
-    Spacer(Modifier.height(4.dp))
-    HintText(stringResource(R.string.ui_export_cap_note, capEdge))
-    Spacer(Modifier.height(4.dp))
-    HintText(stringResource(R.string.ui_export_format_note))
 
     Spacer(Modifier.height(20.dp))
-    val canExport = selectedTier != null
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         Button(
             onClick = onStartGallery,
@@ -397,19 +608,35 @@ private fun RunningPanel(
         color = MaterialTheme.colorScheme.onSurface,
     )
     Spacer(Modifier.height(4.dp))
-    Text(
-        text = stringResource(R.string.ui_export_progress_tier, tierDisplayName(state.activeTier), state.activeTier.longEdge),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (state.isRetryAfterOom || state.activeTier != state.requestedTier) {
+    val activeEdge = if (state.activeLongEdge > 0) state.activeLongEdge else state.activeTier.longEdge
+    val requestedEdge = if (state.requestedLongEdge > 0) state.requestedLongEdge else state.requestedTier.longEdge
+    val extended = state.activeLongEdge > 0 || state.requestedLongEdge > 0
+    if (extended) {
+        Text(
+            text = "当前分辨率：长边 $activeEdge 像素 · ${formatSummary(state.outputFormat, state.jpegQuality)}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.ui_export_progress_tier, tierDisplayName(state.activeTier), state.activeTier.longEdge),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    val downgrading = if (extended) activeEdge != requestedEdge else state.activeTier != state.requestedTier
+    if (state.isRetryAfterOom || downgrading) {
         Spacer(Modifier.height(8.dp))
         NoticeBanner(
-            text = stringResource(
-                R.string.ui_export_progress_downgrade,
-                tierDisplayName(state.requestedTier),
-                tierDisplayName(state.activeTier),
-            ),
+            text = if (extended) {
+                "内存不足，正在自动降档重试：长边 $requestedEdge → $activeEdge 像素"
+            } else {
+                stringResource(
+                    R.string.ui_export_progress_downgrade,
+                    tierDisplayName(state.requestedTier),
+                    tierDisplayName(state.activeTier),
+                )
+            },
         )
     }
     Spacer(Modifier.height(14.dp))
@@ -478,30 +705,51 @@ private fun SuccessPanel(
     }
     Text(text = location, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     Spacer(Modifier.height(6.dp))
-    Text(
-        text = stringResource(
-            R.string.ui_export_success_dims,
-            result.width,
-            result.height,
-            result.format.name,
-            tierDisplayName(result.tier),
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    val actualEdge = if (result.actualLongEdge > 0) result.actualLongEdge else result.tier.longEdge
+    val requestedEdge = if (result.requestedLongEdge > 0) result.requestedLongEdge else result.requestedTier.longEdge
+    val extended = result.actualLongEdge > 0 || result.requestedLongEdge > 0 ||
+        result.outputFormat == ExportImageFormat.PNG || result.jpegQuality != EXPORT_JPEG_QUALITY
+    if (extended) {
+        Text(
+            text = "实际尺寸：${result.width} × ${result.height} · 格式：${formatSummary(result.outputFormat, result.jpegQuality)} · 长边：$actualEdge 像素",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        Text(
+            text = stringResource(
+                R.string.ui_export_success_dims,
+                result.width,
+                result.height,
+                result.format.name,
+                tierDisplayName(result.tier),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     Text(
         text = stringResource(R.string.ui_export_success_size, byteSizeText(result.byteCount), elapsedText(result.elapsedMillis)),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (result.autoDowngraded || result.tier != result.requestedTier) {
+    val downgraded = if (extended) {
+        result.autoDowngraded || actualEdge != requestedEdge
+    } else {
+        result.autoDowngraded || result.tier != result.requestedTier
+    }
+    if (downgraded) {
         Spacer(Modifier.height(8.dp))
         NoticeBanner(
-            text = stringResource(
-                R.string.ui_export_success_downgraded,
-                tierDisplayName(result.requestedTier),
-                tierDisplayName(result.tier),
-            ),
+            text = if (extended) {
+                "因内存不足已自动降低分辨率：请求长边 $requestedEdge 像素，实际 $actualEdge 像素。"
+            } else {
+                stringResource(
+                    R.string.ui_export_success_downgraded,
+                    tierDisplayName(result.requestedTier),
+                    tierDisplayName(result.tier),
+                )
+            },
         )
     }
     Spacer(Modifier.height(16.dp))
