@@ -1,0 +1,26 @@
+# Android/Gradle local state and build outputs.
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+.externalNativeBuild/
+
+# Gradle wrapper jar is required for CI; root .gitignore ignores *.jar globally.
+!gradle/wrapper/gradle-wrapper.jar
+
+# Never commit signing material or environment files.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+*.local.keys
+keystore.properties

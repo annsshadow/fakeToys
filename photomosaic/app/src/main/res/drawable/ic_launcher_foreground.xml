@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimal mosaic glyph used by the adaptive launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFD9A066"
+        android:pathData="M32,32h20v20h-20z" />
+    <path
+        android:fillColor="#FF7A9E9F"
+        android:pathData="M56,32h20v20h-20z" />
+    <path
+        android:fillColor="#FF7A9E9F"
+        android:pathData="M32,56h20v20h-20z" />
+    <path
+        android:fillColor="#FF3E5C76"
+        android:pathData="M56,56h20v20h-20z" />
+</vector>

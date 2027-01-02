@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon background only. The four paper-like BackgroundPreset colors live in
+         contract/BackgroundPreset.argb; do not duplicate them as unreferenced resources. -->
+    <color name="ic_launcher_background">#FFFBF8F1</color>
+</resources>
