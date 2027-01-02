@@ -4,9 +4,9 @@ hero:
   align: center
   eyebrow: fakeToys 文档站 · Hugo + OINK 驱动
   title_lines:
-    - words: [{ text: 四个项目 }]
+    - words: [{ text: 五个项目 }]
     - words: [{ text: 一册文档 }]
-  lead: 从游戏到大模型，从企业 OA 到训练数据平台——设计、实现、审计与讲义，按项目各归其位。
+  lead: 从游戏到大模型，从企业 OA 到训练数据平台与纯本机 Android 应用——设计、实现、审计与讲义，按项目各归其位。
   note: 本地全文检索 · 深浅色主题 · Markdown 与 LLMS 输出
   note_icon: fa-solid fa-circle-check
   actions:
@@ -17,8 +17,8 @@ metrics:
   eyebrow: 一页看懂
   title: 本站收录
   items:
-    - { value: '4', label: 个项目, desc: laiyipao · llm-lab · oa4rust · augmentor }
-    - { value: '52', label: 篇源文档, desc: 四项目精修文档，编号-中文统一 }
+    - { value: '5', label: 个项目, desc: laiyipao · llm-lab · oa4rust · augmentor · photomosaic }
+    - { value: '56', label: 篇源文档, desc: 五项目精修文档，编号-中文统一 }
     - { value: '2', label: 种语言, desc: 中文为主，英文入口同步 }
     - { value: '0', label: 个私有依赖, desc: Hugo Module + GitHub Pages }
 
@@ -47,6 +47,11 @@ cards:
       icon: fa-solid fa-wand-magic-sparkles
       desc: 企业 AI 训练数据平台：增强、质量、版本、导出、REST API 与 Web UI。
       url: augmentor/
+    - title: PhotoMosaic
+      meta: Android · 本地优先
+      icon: fa-solid fa-images
+      desc: 纯本机照片拼贴应用：最高 1000 张照片拼出主图或照片墙，2K～12K 本地高清导出。
+      url: photomosaic/
 
 steps:
   eyebrow: 阅读路径
@@ -69,7 +74,7 @@ timeline:
 
 cta:
   title: 想看实现细节？
-  text: 四个项目的源码与文档同在 fakeToys 仓库，文档站只展示 Markdown 这一层。
+  text: 五个项目的源码与文档同在 fakeToys 仓库，文档站只展示 Markdown 这一层。
   label: 打开仓库
   url: 'https://github.com/annsshadow/fakeToys'
   style: primary

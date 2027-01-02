@@ -15,7 +15,7 @@ languages:
     label: 中文
     weight: 1
     title: fakeToys 文档站
-    description: 四个子项目的工程文档：来一炮 / LLM 实验 / OA4Rust / Augmentor
+    description: 五个子项目的工程文档：来一炮 / LLM 实验 / OA4Rust / Augmentor / PhotoMosaic
     menu:
       main:
         - { identifier: home, name: 首页, pageRef: /, weight: 10, params: { icon: house-door } }
@@ -23,12 +23,13 @@ languages:
         - { identifier: llm-lab, name: LLM 实验, pageRef: /llm-lab, weight: 30, params: { icon: cpu } }
         - { identifier: oa4rust, name: OA4Rust, pageRef: /oa4rust, weight: 40, params: { icon: building } }
         - { identifier: augmentor, name: Augmentor, pageRef: /augmentor, weight: 50, params: { icon: gear } }
+        - { identifier: photomosaic, name: PhotoMosaic, pageRef: /photomosaic, weight: 60, params: { icon: images } }
         - { identifier: about, name: 关于, pageRef: /about, weight: 90, params: { icon: info-circle } }
   en:
     label: English
     weight: 2
     title: fakeToys Docs
-    description: Engineering docs for four projects — laiyipao / llm-lab / oa4rust / augmentor
+    description: Engineering docs for five projects — laiyipao / llm-lab / oa4rust / augmentor / photomosaic
     menu:
       main:
         - { identifier: home, name: Home, pageRef: /, weight: 10, params: { icon: house-door } }
@@ -36,6 +37,7 @@ languages:
         - { identifier: llm-lab, name: LLM Lab, pageRef: /llm-lab, weight: 30, params: { icon: cpu } }
         - { identifier: oa4rust, name: OA4Rust, pageRef: /oa4rust, weight: 40, params: { icon: building } }
         - { identifier: augmentor, name: Augmentor, pageRef: /augmentor, weight: 50, params: { icon: gear } }
+        - { identifier: photomosaic, name: PhotoMosaic, pageRef: /photomosaic, weight: 60, params: { icon: images } }
         - { identifier: about, name: About, pageRef: /about, weight: 90, params: { icon: info-circle } }
 
 # OINK 不继承主题 markup 配置：必须显式声明，否则属性行会原样渲染
@@ -76,10 +78,10 @@ params:
     breadcrumb: true
     lastmod_commit: subject
 
-# 挂载进来的四个项目 Markdown 本身没有 frontmatter，站点级 cascade
+# 挂载进来的五个项目 Markdown 本身没有 frontmatter，站点级 cascade
 # 为整棵子树补上 type: docs，使每页都进入带侧边栏的 docs 阅读壳。
 cascade:
-  - target: { path: "{/laiyipao,/llm-lab,/oa4rust,/augmentor}/**" }
+  - target: { path: "{/laiyipao,/llm-lab,/oa4rust,/augmentor,/photomosaic}/**" }
     type: docs
 
 module:
@@ -93,8 +95,9 @@ module:
     - { source: data, target: data }
     - { source: assets, target: assets }
     - { source: layouts, target: layouts }
-    # 四个项目的源文档归位在 docs/projects/<project>/，直接挂载进内容树，不复制。
+    # 五个项目的源文档归位在 docs/projects/<project>/，直接挂载进内容树，不复制。
     - { source: ../projects/augmentor, target: content/augmentor, files: ["*.md", "**/*.md"] }
+    - { source: ../projects/photomosaic, target: content/photomosaic, files: ["*.md", "**/*.md"] }
     - source: ../projects/laiyipao
       target: content/laiyipao
       # 逐轮审计/基线报告仅留在仓库，不发布；常规审计与 PROGRESS.md 仍收录。

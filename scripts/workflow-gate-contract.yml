@@ -22,6 +22,11 @@ laiyipao-ci.yml:
 llm-lab-ci.yml:
   always_on: [changes]
   gated: [numpy-gate, torch-observe]
+photomosaic-ci.yml:
+  # Android 基础骨架门禁：PR 上只校验契约/gate；photomosaic/** 变化才跑 android-build。
+  # 仅 JVM/Android 构建与 lint，真机与性能实测不在本工作流。
+  always_on: [changes]
+  gated: [android-build]
 oa4rust-ci.yml:
   always_on: [changes, quality, security-regression, openapi-guard, fi002-column-scan, column-nullability-scan, limit-scan]
   # shared-coverage 的 if 是 `event_name != 'pull_request' || backend == 'true'`：

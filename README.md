@@ -6,8 +6,8 @@
 
 ### 一个装着若干「不那么玩具」的玩具箱
 
-**从 Rust 企业级 OA 后端与三端前端，到塔防元素反应 H5 游戏、AI 训练数据增强工具、大模型训练教学——**
-**四个互相独立、各自能跑的实验性项目，共处一个 monorepo。**
+**从 Rust 企业级 OA 后端与三端前端，到塔防元素反应 H5 游戏、AI 训练数据增强工具、大模型训练教学，再到纯本机 Android 照片拼贴——**
+**五个互相独立、各自能跑的实验性项目，共处一个 monorepo。**
 
 <br/>
 
@@ -48,6 +48,7 @@
 | 💥 **[laiyipao](laiyipao/)** | 塔防 + 元素反应 H5 游戏 | Go · Fiber · uni-app · Vue3 · PostgreSQL | 710 `.go` · 61 表 · 42 迁移 |
 | 🧪 **[augmentor](augmentor/)** | AI 训练数据增强工具 v3.0 | Python · FastAPI · React · Ant Design | 83 端点 · 单测 1.1 万+ |
 | 🧠 **[llm-lab](llm-lab/)** | 从零学大模型训练 | Python · NumPy · PyTorch | 12 讲义 · 172 用例 |
+| 🖼️ **[photomosaic](photomosaic/)** | Android 本地照片拼贴（主图拼贴 / 照片墙，非打码），v0.0.1 | Kotlin · Compose · Room · Gradle 9.9.4 | 文档入口：[docs/projects/photomosaic/README.md](docs/projects/photomosaic/README.md) |
 
 ---
 
@@ -86,18 +87,27 @@ graph LR
     Gate --> Go["💥 laiyipao<br/>Go · Fiber"]
     Gate --> Py["🧪 augmentor<br/>Python · FastAPI"]
     Gate --> Lab["🧠 llm-lab<br/>Python · NumPy"]
+    Mosaic["🖼️ photomosaic<br/>Kotlin · Compose · Room"]
+    DocSite["📚 docs/site<br/>Hugo + OINK 文档站"]
 
     Rust --> DB1[("PostgreSQL")]
     Go --> DB2[("PostgreSQL")]
     Rust --> FE1["Vue3 Desktop<br/>uni-app Mobile"]
     Go --> FE2["uni-app H5<br/>Vue Admin"]
     Py --> FE3["React 11 Pages"]
+    Rust --> DocSite
+    Go --> DocSite
+    Py --> DocSite
+    Lab --> DocSite
+    Mosaic --> DocSite
 
     style Gate fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#c7d2fe
     style Rust fill:#2a1a0e,stroke:#f0874a,color:#f6c453
     style Go fill:#07242a,stroke:#00b8d4,color:#5eead4
     style Py fill:#171442,stroke:#6d5efc,color:#a78bfa
     style Lab fill:#062a1e,stroke:#42b883,color:#6ee7b7
+    style Mosaic fill:#1e293b,stroke:#38bdf8,color:#bae6fd
+    style DocSite fill:#312e81,stroke:#a5b4fc,color:#e0e7ff
 ```
 
 ---
@@ -273,6 +283,23 @@ pytest tests/ -q          # 172 passed
 
 </details>
 
+<details>
+<summary><b>🖼️ photomosaic — Android 本地照片拼贴（v0.0.1）</b></summary>
+
+纯本机 Android 照片拼贴应用（包名 `com.faketoys.photomosaic`，底部标识 `@annsshadow/faketoys · v0.0.1`）：从系统相册选取最多 **1000 张**照片，在设备本地拼成主图拼贴或照片墙；是「用多张照片拼成一幅画」，不是 pixelation 打码。
+
+**核心能力**
+- 隐私边界：纯本机 Kotlin + Compose + Room，Manifest 零权限、无备份、禁止明文流量；原件只读不写
+- 主图拼贴：**3×3 空间感知 Lab 匹配 + 逐格仿射色彩迁移**，最高 **40×40** 网格；另有照片墙拼贴
+- 高清导出：2K–12K 设备安全档位，JPG 质量 92/97/100 与 PNG 无损，由用户显式保存
+
+**工具链**
+- Gradle 9.9.4 / AGP 9.5.3 / Kotlin 2.5.0 / Compose BOM 2026.12.00 / compileSdk 37.2 / minSdk 28
+
+> 详见 [photomosaic/README.md](photomosaic/README.md) 和 [docs/projects/photomosaic/README.md](docs/projects/photomosaic/README.md)
+
+</details>
+
 ---
 
 ## 🗂️ 仓库结构
@@ -283,13 +310,17 @@ fakeToys/
 ├── laiyipao/         # 💥 塔防元素反应游戏（Go server + uni-app + Vue admin）
 ├── augmentor/        # 🧪 AI 数据增强工具（Python + FastAPI + React）
 ├── llm-lab/          # 🧠 大模型训练教学（Python + NumPy/PyTorch）
+├── photomosaic/      # 🖼️ Android 本地照片拼贴（Kotlin + Compose + Room）
+│   ├── app/          # 📱 主模块（contract / data / render / export / ui）
+│   └── gradle/       # 🧩 Gradle 9.9.4 wrapper 与依赖目录
 ├── docs/             # 📚 文档站源 + 方案/评审/审计文档
-│   ├── projects/     # 📖 四个子项目的已发布文档源（Hugo 挂载点）
+│   ├── projects/     # 📖 五个子项目的已发布文档源（Hugo 挂载点）
+│   │   └── photomosaic/  # 🖼️ 照片拼贴文档源
 │   ├── site/         # ⚙️ Hugo + OINK 站点构建输入
 │   ├── shared/       # 📚 跨项目解决方案与报告
 │   └── work/         # 🗂️ 过程产物（计划/审计/ops）
 ├── scripts/          # 🛠️ 通用脚本（check-warnings.mjs 等）
-└── .github/workflows # 🤖 14 条 CI 流水线
+└── .github/workflows # 🤖 15 条 CI 流水线
 ```
 
 <a id="quickstart"></a>
@@ -304,10 +335,15 @@ fakeToys/
 | **laiyipao** | Go 1.26+、PostgreSQL 15+、Node + pnpm |
 | **augmentor** | Python 3.12+（核心依赖 numpy 2.5.5 要求 3.12+；产品码语法下限 3.10） |
 | **llm-lab** | Python 3.12+（torch 可选） |
+| **photomosaic** | JDK 17+、Android SDK 37.2、build-tools 37.0.0 |
+
+```bash
+cd photomosaic && ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
 
 ## 📖 文档站
 
-`docs/projects/` 下的 **laiyipao / llm-lab / oa4rust / augmentor** 四个目录会发布成可浏览的书页式站点（Hugo + OINK，带全文检索）：
+`docs/projects/` 下的 **laiyipao / llm-lab / oa4rust / augmentor / photomosaic** 五个目录会发布成可浏览的书页式站点（Hugo + OINK，带全文检索）：
 
 **在线地址**：<https://annsshadow.github.io/fakeToys/>
 
@@ -320,7 +356,7 @@ cd docs/site && hugo server --noBuildLock
 # 发布：push main 即由 .github/workflows/docs.yml 构建并部署到 GitHub Pages
 ```
 
-发布前 CI 会校验四个项目栏目页均存在。
+发布前 CI 会校验五个项目栏目页均存在。
 
 ## 📄 开源协议
 

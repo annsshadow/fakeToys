@@ -1,0 +1,158 @@
+# photomosaic 专属 CI 门禁（t5 基础骨架）。
+#
+# 不带 paths 过滤：PR 上的 required check 不能是 paths-filtered workflow。
+# 真正的路径过滤放在 changes job，android-build 仅在 photomosaic/** 或本门禁相关
+# 文件变化时运行；gate 汇总并执行 C24 门禁契约校验（scripts/ci-workflow-gate-contract.yml）。
+# actions 全部按仓库惯例钉住完整 commit SHA。
+name: photomosaic-ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: photomosaic-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: filter
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            android:
+              - 'photomosaic/**'
+              - '.github/workflows/photomosaic-ci.yml'
+              - 'scripts/workflow-gate-contract.yml'
+              - 'scripts/ci-workflow-gate.py'
+
+  # 仅 JVM/Android 静态与单测门禁：assembleDebug + testDebugUnitTest + lintDebug + release 构建。
+  # 真机/模拟器/性能/备份迁移实测不在本 job（t9 验收）。
+  android-build:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      # 不引入未在本仓钉住 SHA 的 setup-java；GitHub 托管 runner 预装 JDK 17 并提供
+      # JAVA_HOME_17_X64，缺省时保留 runner 默认 JDK（仍需 >= 17，字节码目标为 17）。
+      - name: Select runner JDK 17
+        run: |
+          if [ -n "${JAVA_HOME_17_X64:-}" ]; then
+            echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+            echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          fi
+          java -version
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-37.2" "build-tools;37.0.0" >/dev/null
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: photomosaic-gradle-${{ runner.os }}-${{ hashFiles('photomosaic/gradle/wrapper/gradle-wrapper.properties', 'photomosaic/gradle/libs.versions.toml', 'photomosaic/**/*.gradle.kts') }}
+          restore-keys: |
+            photomosaic-gradle-${{ runner.os }}-
+
+      - name: Build, unit tests and lint
+        working-directory: photomosaic
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --console=plain \
+            :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+
+      - name: Enforce unit-test report gate
+        working-directory: photomosaic
+        run: |
+          python3 - <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"))
+          if not files:
+              print("::error::no JUnit result files")
+              sys.exit(1)
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          for path in files:
+              root = ET.parse(path).getroot()
+              for key in totals:
+                  totals[key] += int(root.attrib.get(key, 0))
+          print("JUnit totals: " + ", ".join(f"{k}={v}" for k, v in totals.items()))
+          if totals["tests"] == 0 or totals["failures"] or totals["errors"] or totals["skipped"]:
+              print("::error::unit tests must have >0 tests and 0 failed/error/skipped")
+              sys.exit(1)
+          PY
+
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: photomosaic-reports
+          path: |
+            photomosaic/app/build/reports/tests/testDebugUnitTest
+            photomosaic/app/build/reports/lint-results-debug.*
+            photomosaic/app/build/test-results/testDebugUnitTest
+          if-no-files-found: ignore
+          retention-days: 7
+
+  gate:
+    name: photomosaic CI gate
+    needs: [changes, android-build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide gate result
+        run: |
+          set -euo pipefail
+          NEEDS_JSON='${{ toJSON(needs) }}'
+          FILTERS_JSON='{"android-build":"${{ needs.changes.outputs.android }}"}'
+          ALWAYS_ON_JSON='["changes"]'
+          GATED_JSON='["android-build"]'
+          python3 - "$NEEDS_JSON" "$FILTERS_JSON" "$ALWAYS_ON_JSON" "$GATED_JSON" <<'PY'
+          import json, sys
+
+          results = json.loads(sys.argv[1])
+          filters = json.loads(sys.argv[2]) if sys.argv[2].strip() else {}
+          always_on = set(json.loads(sys.argv[3]))
+          gated = set(json.loads(sys.argv[4]))
+          unknown = set(results) - (always_on | gated)
+          if unknown:
+              print("::error::workflow gate needs unclassified: " + ", ".join(sorted(unknown)))
+              sys.exit(1)
+
+          failures = []
+          for name, payload in results.items():
+              state = payload["result"]
+              if state in ("failure", "cancelled"):
+                  failures.append(f"{name}={state}")
+              if name in always_on and state == "skipped":
+                  failures.append(f"{name} skipped (core job)")
+              if name in gated and filters.get(name) == "true" and state == "skipped":
+                  failures.append(f"{name} skipped with matching paths")
+
+          if failures:
+              print("::error::workflow gate failed: " + "; ".join(failures))
+              sys.exit(1)
+          print("workflow gate passed")
+          PY
