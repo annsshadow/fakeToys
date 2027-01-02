@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.faketoys.photomosaic.R
 import com.faketoys.photomosaic.contract.ProjectMode
+import com.faketoys.photomosaic.ui.components.AppBrandFooter
 
 /**
  * Local "new project" chooser: pick a creation mode (photo mosaic or photo wall), then create.
@@ -64,6 +65,7 @@ fun NewProjectScreen(
                 },
             )
         },
+        bottomBar = { AppBrandFooter() },
     ) { padding ->
         Column(
             modifier = Modifier

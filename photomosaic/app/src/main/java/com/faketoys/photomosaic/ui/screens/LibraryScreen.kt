@@ -57,6 +57,7 @@ import com.faketoys.photomosaic.contract.ExportState
 import com.faketoys.photomosaic.contract.ProjectSummary
 import com.faketoys.photomosaic.contract.ThemeMode
 import com.faketoys.photomosaic.ui.components.AppDialog
+import com.faketoys.photomosaic.ui.components.AppBrandFooter
 import com.faketoys.photomosaic.ui.components.ExportStatusBanner
 import com.faketoys.photomosaic.ui.components.HintText
 import com.faketoys.photomosaic.ui.components.NoticeBanner
@@ -100,6 +101,7 @@ fun LibraryScreen(
                 },
             )
         },
+        bottomBar = { AppBrandFooter() },
         floatingActionButton = {
             if (!loading && projects.isNotEmpty()) {
                 ExtendedFloatingActionButton(onClick = onCreateProject) {

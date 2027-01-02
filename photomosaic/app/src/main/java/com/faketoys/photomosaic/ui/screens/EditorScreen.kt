@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -68,6 +69,7 @@ import com.faketoys.photomosaic.contract.ProjectSettings
 import com.faketoys.photomosaic.ui.PhotoMosaicViewModel
 import com.faketoys.photomosaic.ui.ProjectLoad
 import com.faketoys.photomosaic.ui.components.ExportSheet
+import com.faketoys.photomosaic.ui.components.AppBrandFooter
 import com.faketoys.photomosaic.ui.components.ExportStatusBanner
 import com.faketoys.photomosaic.ui.components.HintText
 import com.faketoys.photomosaic.ui.components.PhotoActionDialog
@@ -128,6 +130,7 @@ fun EditorScreen(vm: PhotoMosaicViewModel) {
                 onExport = { vm.openExportSheet() },
             )
         },
+        bottomBar = { AppBrandFooter() },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
@@ -199,10 +202,8 @@ fun EditorScreen(vm: PhotoMosaicViewModel) {
             onNotifyShareUnavailable = { vm.notifyShareUnavailable() },
             resolutionOptions = resolutionOptions,
             selectedLongEdge = selectedLongEdge,
-            outputFormat = exportFormat,
             jpegQuality = exportJpegQuality,
             onSelectLongEdge = { vm.selectExportLongEdge(it) },
-            onSelectFormat = { vm.selectExportFormat(it) },
             onSelectJpegQuality = { vm.selectExportJpegQuality(it) },
         )
     }
@@ -217,7 +218,20 @@ private fun EditorTopBar(
     onBack: () -> Unit,
     onExport: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp, shadowElevation = 1.dp) {
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+        modifier = Modifier.drawBehind {
+            drawLine(
+                color = borderColor,
+                strokeWidth = 0.5.dp.toPx(),
+                start = androidx.compose.ui.geometry.Offset(0f, size.height),
+                end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+            )
+        },
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

@@ -1,11 +1,14 @@
 package com.faketoys.photomosaic.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 private val LightColors = lightColorScheme(
     primary = Color(0xFF35685A),
@@ -79,6 +82,13 @@ fun resolveDarkTheme(mode: com.faketoys.photomosaic.contract.ThemeMode, systemDa
         com.faketoys.photomosaic.contract.ThemeMode.DARK -> true
     }
 
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+)
+
 @Composable
 fun PhotoMosaicTheme(
     darkTheme: Boolean,
@@ -86,6 +96,7 @@ fun PhotoMosaicTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
+        shapes = AppShapes,
         content = content,
     )
 }
