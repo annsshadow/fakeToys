@@ -737,6 +737,26 @@ class DefaultExportCoordinatorTest {
         }
     }
 
+    @Test
+    fun internalCancellationBeforePublication_isReportedAsFailedNotCancelled() = runTest {
+        val f = Fixture(UnconfinedTestDispatcher(testScheduler))
+        try {
+            f.env.publisherFor = {
+                FakePublisher().apply { failAfterPending = kotlinx.coroutines.CancellationException("publish_cancelled") }
+            }
+            assertTrue(f.coordinator.startExport(f.request(), ExportTarget.Gallery))
+            advanceUntilIdle()
+            val failed = f.coordinator.state.value as ExportState.Failed
+            assertEquals(ExportErrorCode.ENCODE_FAILED, failed.failure.code)
+            assertEquals("export_aborted", failed.failure.detail)
+            assertFalse(f.env.stateHistory.any { it is ExportState.Cancelled })
+            assertNull(f.journal())
+            assertEquals(emptyList<String>(), f.tempNames())
+        } finally {
+            f.close()
+        }
+    }
+
     // -------------------------------------------------------------------------------------------- cancellation
 
     @Test

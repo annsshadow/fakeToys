@@ -344,4 +344,13 @@
     <string name="ui_unit_bytes_mb">%1$s MB</string>
     <string name="ui_unit_ms">%1$d 毫秒</string>
     <string name="ui_unit_seconds">%1$s 秒</string>
+
+    <!-- Editor dock / mode distinction -->
+    <string name="ui_mode_badge_mosaic">主图马赛克 · 按主图色彩拼贴</string>
+    <string name="ui_mode_badge_wall">照片墙 · 自由排版</string>
+    <string name="ui_preview_main_reference">主图参考</string>
+    <string name="ui_dock_adjust">调整</string>
+    <string name="ui_dock_materials">素材</string>
+    <string name="ui_dock_add">添加</string>
+    <string name="ui_dock_export">导出</string>
 </resources>

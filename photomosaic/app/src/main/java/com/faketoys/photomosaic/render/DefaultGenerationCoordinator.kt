@@ -213,7 +213,10 @@ class DefaultGenerationCoordinator internal constructor(
             debounceJob = null
             runJob = null
             val previous = lastPlan?.takeIf { it.projectId == projectId }
-            mutableState.value = if (previous != null) GenerationState.Stale(projectId, previous) else GenerationState.Idle
+            // Keep the last good plan visible while debouncing: marking it Stale on every
+            // incremental import snapshot flashes "上次结果，已过期" dozens of times.
+            // Stale is reserved for explicit cancellation; a failed regeneration reports Failed.
+            mutableState.value = if (previous != null) GenerationState.Ready(previous) else GenerationState.Idle
         }
         oldDebounce?.cancel()
         oldRun?.cancel()

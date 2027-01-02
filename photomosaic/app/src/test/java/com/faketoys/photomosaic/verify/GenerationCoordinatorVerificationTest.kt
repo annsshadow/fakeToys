@@ -41,6 +41,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -100,19 +101,18 @@ class GenerationCoordinatorVerificationTest {
         assertEquals(plan0.layoutHash, again.plan.layoutHash)
         assertEquals(plan0.usedPhotoIds, again.plan.usedPhotoIds)
 
-        // Changing the frame marks the previous plan stale, debounces, then regenerates with previousPlan visible.
+        // Changing the frame keeps the previous plan visible during debounce, then regenerates with previousPlan.
         repo.project.value = repo.project.value.copy(settings = repo.project.value.settings.copy(frame = FrameRatio.PORTRAIT_4_5))
         advanceTimeBy(60)
         runCurrent()
         val mid = coordinator.state.value
-        assertTrue("within the debounce window the old plan is retained as Stale/Generating, was $mid", mid is GenerationState.Stale || (mid is GenerationState.Generating && mid.previousPlan == plan0))
+        assertTrue("within the debounce window the old plan stays Ready, was $mid", mid is GenerationState.Ready && mid.plan == plan0)
         advanceUntilIdle()
         val ready2 = coordinator.state.value as GenerationState.Ready
         assertEquals(FrameRatio.PORTRAIT_4_5, ready2.plan.frame)
         assertNotEquals("layout hash must bind the frame", plan0.layoutHash, ready2.plan.layoutHash)
-        assertTrue(states.any { it is GenerationState.Stale && it.projectId == "p1" && it.plan == plan0 })
+        assertFalse("input changes must not flash Stale", states.any { it is GenerationState.Stale })
         assertTrue(states.any { it is GenerationState.Generating && it.previousPlan == plan0 })
-        assertTrue("Ready precedes Stale", states.indexOfLast { it is GenerationState.Ready } > states.indexOfFirst { it is GenerationState.Stale })
 
         collector.cancel()
         coordinator.close()
@@ -147,6 +147,7 @@ class GenerationCoordinatorVerificationTest {
         }
         assertEquals("no Ready may be published while the input is still churning", readyBefore, states.count { it is GenerationState.Ready })
         assertEquals("no plan building may start before the debounce elapses", buildingBefore, states.count { it is GenerationState.Generating && it.stage == GenerationStage.BUILDING_PLAN })
+        assertEquals("rapid changes must not flash the stale overlay", 0, states.count { it is GenerationState.Stale })
 
         advanceUntilIdle()
         assertEquals("exactly one final Ready after ten rapid changes", readyBefore + 1, states.count { it is GenerationState.Ready })

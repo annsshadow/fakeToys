@@ -661,7 +661,13 @@ class DefaultExportCoordinator internal constructor(
             }
         } catch (ce: CancellationException) {
             withContext(NonCancellable) { cleanupAfterAbort() }
-            emitIfCurrent(token, ExportState.Cancelled(projectId))
+            // User cancellations already publish Cancelled in cancelExport() and bump runToken,
+            // so reaching here means an internal cancellation (superseded / publish gate).
+            // Reporting it as "已取消导出" hides real failures from the user.
+            emitIfCurrent(
+                token,
+                ExportState.Failed(projectId, ExportFailure(ExportErrorCode.ENCODE_FAILED, "export_aborted")),
+            )
         } catch (oom: OutOfMemoryError) {
             withContext(NonCancellable) { cleanupAfterAbort() }
             emitFailure(ExportErrorCode.OUT_OF_MEMORY, "out_of_memory")

@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.faketoys.photomosaic.R
 import com.faketoys.photomosaic.contract.AppSettings
 import com.faketoys.photomosaic.contract.ExportState
@@ -266,76 +270,202 @@ private fun EditorBody(
     val display = remember(generation, projectId) { generation.toPreviewDisplay(projectId) }
     var tab by rememberSaveable(projectId) { mutableIntStateOf(0) }
     var transform by remember(projectId) { mutableStateOf(ViewTransform()) }
-    var viewport by remember(projectId) { mutableStateOf(IntSize.Zero) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        if (!exportSheetVisible) {
-            val showBanner = when (exportState) {
-                is ExportState.Running -> true
-                is ExportState.Succeeded -> exportState.result.projectId == projectId
-                is ExportState.Failed -> exportState.projectId == projectId
-                is ExportState.Cancelled -> exportState.projectId == projectId
-                else -> false
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWide = maxWidth >= 840.dp
+        if (isWide) {
+            // Expanded width: preview and controls side by side, both visible.
+            Row(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.58f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    PreviewPane(
+                        vm = vm,
+                        projectId = projectId,
+                        projectName = projectName,
+                        mode = mode,
+                        settings = settings,
+                        photos = photos,
+                        counts = counts,
+                        display = display,
+                        exportState = exportState,
+                        exportSheetVisible = exportSheetVisible,
+                        transform = transform,
+                        onTransformChange = { transform = it },
+                        onGoMaterials = { tab = 1 },
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+                Surface(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.fillMaxHeight().width(1.dp)) {}
+                Column(modifier = Modifier.weight(0.42f).fillMaxHeight()) {
+                    ControlPane(
+                        vm = vm,
+                        projectId = projectId,
+                        mode = mode,
+                        settings = settings,
+                        photos = photos,
+                        counts = counts,
+                        importState = importState,
+                        display = display,
+                        selectionMode = selectionMode,
+                        selectedIds = selectedIds,
+                        tab = tab,
+                        onTabChange = { tab = it },
+                    )
+                }
             }
-            if (showBanner) {
-                val running = exportState as? ExportState.Running
-                ExportStatusBanner(
-                    exportState = exportState,
-                    projectName = if (running == null || running.projectId == projectId) projectName else null,
-                    onCancel = if (running != null) ({ vm.cancelExport() }) else null,
-                    onOpenProgress = if (running != null && running.projectId != projectId) null else ({ vm.openExportSheet() }),
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp),
-                )
+        } else {
+            // Compact: fixed preview above, always-visible control sheet + dock below.
+            // Controls never push the canvas off-screen or hide behind a long single-column scroll.
+            Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    PreviewPane(
+                        vm = vm,
+                        projectId = projectId,
+                        projectName = projectName,
+                        mode = mode,
+                        settings = settings,
+                        photos = photos,
+                        counts = counts,
+                        display = display,
+                        exportState = exportState,
+                        exportSheetVisible = exportSheetVisible,
+                        transform = transform,
+                        onTransformChange = { transform = it },
+                        onGoMaterials = { tab = 1 },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+                // Leave enough height above the sheet for the full preview plus zoom row.
+                val sheetHeight = (this@BoxWithConstraints.maxHeight * 0.34f).coerceIn(264.dp, 360.dp)
+                Surface(
+                    tonalElevation = 3.dp,
+                    modifier = Modifier.fillMaxWidth().height(sheetHeight),
+                ) {
+                    ControlPane(
+                        vm = vm,
+                        projectId = projectId,
+                        mode = mode,
+                        settings = settings,
+                        photos = photos,
+                        counts = counts,
+                        importState = importState,
+                        display = display,
+                        selectionMode = selectionMode,
+                        selectedIds = selectedIds,
+                        tab = tab,
+                        onTabChange = { tab = it },
+                    )
+                }
             }
         }
+    }
+}
 
-        PreviewSection(
-            vm = vm,
-            projectId = projectId,
-            mode = mode,
-            settings = settings,
-            photos = photos,
-            counts = counts,
-            display = display,
+@Composable
+private fun PreviewPane(
+    vm: PhotoMosaicViewModel,
+    projectId: String,
+    projectName: String,
+    mode: ProjectMode,
+    settings: ProjectSettings,
+    photos: List<PhotoRecord>,
+    counts: PhotoCounts,
+    display: PreviewDisplay,
+    exportState: ExportState,
+    exportSheetVisible: Boolean,
+    transform: ViewTransform,
+    onTransformChange: (ViewTransform) -> Unit,
+    onGoMaterials: () -> Unit,
+) {
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+    if (!exportSheetVisible) {
+        val showBanner = when (exportState) {
+            is ExportState.Running -> true
+            is ExportState.Succeeded -> exportState.result.projectId == projectId
+            is ExportState.Failed -> exportState.projectId == projectId
+            is ExportState.Cancelled -> exportState.projectId == projectId
+            else -> false
+        }
+        if (showBanner) {
+            val running = exportState as? ExportState.Running
+            ExportStatusBanner(
+                exportState = exportState,
+                projectName = if (running == null || running.projectId == projectId) projectName else null,
+                onCancel = if (running != null) ({ vm.cancelExport() }) else null,
+                onOpenProgress = if (running != null && running.projectId != projectId) null else ({ vm.openExportSheet() }),
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp),
+            )
+        }
+    }
+
+    PreviewSection(
+        vm = vm,
+        projectId = projectId,
+        mode = mode,
+        settings = settings,
+        photos = photos,
+        counts = counts,
+        display = display,
+        transform = transform,
+        onTransformChange = onTransformChange,
+        onViewportChanged = { viewport = it },
+        onGoMaterials = onGoMaterials,
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    val freshPlan = (display as? PreviewDisplay.Fresh)?.plan
+    if (freshPlan != null) {
+        PreviewZoomRow(
             transform = transform,
-            onTransformChange = { transform = it },
-            onViewportChanged = { viewport = it },
-            onGoMaterials = { tab = 1 },
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        val freshPlan = (display as? PreviewDisplay.Fresh)?.plan
-        if (freshPlan != null) {
-            PreviewZoomRow(
-                transform = transform,
-                viewport = viewport,
-                aspect = freshPlan.canvasAspect.coerceAtLeast(0.01f),
-                onTransformChange = { transform = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-            HintText(
-                text = stringResource(R.string.ui_preview_gesture_hint),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-            )
-        }
-
-        Spacer(Modifier.height(6.dp))
-
-        TabRow(
-            selectedTabIndex = tab,
+            viewport = viewport,
+            aspect = freshPlan.canvasAspect.coerceAtLeast(0.01f),
+            onTransformChange = onTransformChange,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        ) {
+        )
+        HintText(
+            text = stringResource(R.string.ui_preview_gesture_hint),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun ControlPane(
+    vm: PhotoMosaicViewModel,
+    projectId: String,
+    mode: ProjectMode,
+    settings: ProjectSettings,
+    photos: List<PhotoRecord>,
+    counts: PhotoCounts,
+    importState: ImportState,
+    display: PreviewDisplay,
+    selectionMode: Boolean,
+    selectedIds: Set<String>,
+    tab: Int,
+    onTabChange: (Int) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = tab, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             Tab(
                 selected = tab == 0,
-                onClick = { tab = 0 },
+                onClick = { onTabChange(0) },
                 modifier = Modifier.heightIn(min = 48.dp).testTag("editor_tab_adjust"),
                 text = { Text(stringResource(R.string.ui_panel_adjust), fontWeight = if (tab == 0) FontWeight.SemiBold else FontWeight.Normal) },
             )
             Tab(
                 selected = tab == 1,
-                onClick = { tab = 1 },
+                onClick = { onTabChange(1) },
                 modifier = Modifier.heightIn(min = 48.dp).testTag("editor_tab_materials"),
                 text = {
                     Text(
@@ -363,7 +493,7 @@ private fun EditorBody(
                         display = display,
                         counts = counts,
                     )
-                    Spacer(Modifier.height(28.dp))
+                    Spacer(Modifier.height(20.dp))
                 }
             } else {
                 MaterialsPanel(
@@ -378,6 +508,78 @@ private fun EditorBody(
                 )
             }
         }
+
+        EditorDock(
+            vm = vm,
+            activeTab = tab,
+            onTabChange = onTabChange,
+            exportEnabled = true,
+        )
+    }
+}
+
+@Composable
+private fun EditorDock(
+    vm: PhotoMosaicViewModel,
+    activeTab: Int,
+    onTabChange: (Int) -> Unit,
+    exportEnabled: Boolean,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().height(62.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DockAction(
+                label = stringResource(R.string.ui_dock_adjust),
+                active = activeTab == 0,
+                modifier = Modifier.testTag("editor_tab_adjust"),
+                onClick = { onTabChange(0) },
+            )
+            DockAction(
+                label = stringResource(R.string.ui_dock_materials),
+                active = activeTab == 1,
+                modifier = Modifier.testTag("editor_tab_materials"),
+                onClick = { onTabChange(1) },
+            )
+            DockAction(
+                label = stringResource(R.string.ui_dock_add),
+                active = false,
+                onClick = { vm.requestAddPhotos() },
+            )
+            DockAction(
+                label = stringResource(R.string.ui_dock_export),
+                active = false,
+                enabled = exportEnabled,
+                modifier = Modifier.testTag("editor_export_button"),
+                onClick = { vm.openExportSheet() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockAction(
+    label: String,
+    active: Boolean,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp).padding(horizontal = 2.dp),
+    ) {
+        Text(
+            text = label,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
@@ -458,6 +660,7 @@ private fun PreviewSection(
     val aspect = (plan?.canvasAspect ?: frameAspect.coerceIn(0.55f, 1.9f)).coerceIn(0.45f, 2.6f)
     val mainId = settings.mosaicMainPhotoId
     val mainReady = mainId != null && photos.any { it.id == mainId && it.state == PhotoState.READY }
+    val mainModel = if (mainReady && mainId != null) vm.workingCopyModel(projectId, mainId) else null
     val candidates = counts.mosaicCandidates(mainId, mainReady)
     val stageText: String? = (display as? PreviewDisplay.Updating)?.stage?.let { stringResource(generationStageLabelRes(it)) }
     val shape = RoundedCornerShape(20.dp)
@@ -520,17 +723,40 @@ private fun PreviewSection(
                         }
                         is PreviewDisplay.Fresh -> {
                             Surface(
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                                 contentColor = MaterialTheme.colorScheme.onSurface,
                                 shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
                             ) {
                                 Text(
-                                    text = stringResource(R.string.ui_preview_badge),
+                                    text = stringResource(
+                                        if (mode == ProjectMode.MOSAIC) R.string.ui_mode_badge_mosaic else R.string.ui_mode_badge_wall,
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 )
+                            }
+                            if (mode == ProjectMode.MOSAIC && mainModel != null) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                                ) {
+                                    Column(modifier = Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        AsyncImage(
+                                            model = mainModel,
+                                            contentDescription = stringResource(R.string.ui_preview_main_reference),
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)),
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.ui_preview_main_reference),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                             }
                         }
                         PreviewDisplay.Blank -> Unit
