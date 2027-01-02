@@ -815,3 +815,6 @@ docs/work/**/*.webp
 augmentor/tmp/
 oa4rust/tmp/
 oa4rust/mobile/tmp/
+
+# 本地忽略文件
+.local-keys
