@@ -27,8 +27,10 @@
     <string name="ui_library_projects_header">本地项目（%1$d）</string>
     <string name="ui_clear_all_data">清除全部数据</string>
     <string name="ui_new_project">新建项目</string>
-    <string name="ui_library_empty_title">还没有本地项目</string>
-    <string name="ui_library_empty_body">把最多 1000 张本地照片，拼成一张属于你的马赛克画。\n照片仅在本机处理与保存，应用不申请联网权限。</string>
+    <string name="ui_library_empty_title">把照片拼成一幅画</string>
+    <string name="ui_library_empty_body">选 1 张主图，最多再用 999 张照片在手机本机拼出它。</string>
+    <string name="ui_about_title">关于千图拼画</string>
+    <string name="ui_about_body">千图拼画是一款纯本机照片拼贴应用，支持主图马赛克与照片墙拼贴，最高 1000 张照片。照片仅在本机处理与保存，不申请联网权限，不上传、不备份。</string>
     <string name="ui_library_loading">正在加载本地项目…</string>
     <string name="ui_library_error">项目列表加载失败</string>
     <string name="ui_library_error_body">无法读取本地项目数据。请点击重试；如仍失败，可重启应用后再试。</string>
@@ -146,9 +148,9 @@
     <string name="ui_frame_portrait_3_4">3:4</string>
     <string name="ui_frame_landscape_16_9">16:9</string>
     <string name="ui_section_density">细节密度</string>
-    <string name="ui_density_low">疏（照片感）</string>
-    <string name="ui_density_medium">中（均衡）</string>
-    <string name="ui_density_full">密（主图感）</string>
+    <string name="ui_density_low">照片感</string>
+    <string name="ui_density_medium">均衡</string>
+    <string name="ui_density_full">主图感</string>
     <string name="ui_density_hint">密档最多 40×40 格：素材会按色彩与纹理重复参与拼贴，并自动校色贴近主图。越密越像主图，导出后放大看单格更清楚。</string>
     <string name="ui_section_spacing">间距</string>
     <string name="ui_spacing_none">紧（无间距）</string>

@@ -195,12 +195,16 @@ fun AdjustPanel(
         // ---- density (mosaic) -------------------------------------------------------------------
         if (mode == ProjectMode.MOSAIC) {
             SectionCard(title = stringResource(R.string.ui_section_density)) {
-                ChipFlow {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     for (density in Density.entries) {
                         ChoiceChip(
                             label = stringResource(densityLabelRes(density)),
                             selected = settings.density == density,
                             onClick = { vm.setDensity(density) },
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }

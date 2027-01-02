@@ -202,8 +202,10 @@ fun EditorScreen(vm: PhotoMosaicViewModel) {
             onNotifyShareUnavailable = { vm.notifyShareUnavailable() },
             resolutionOptions = resolutionOptions,
             selectedLongEdge = selectedLongEdge,
+            exportFormat = exportFormat,
             jpegQuality = exportJpegQuality,
             onSelectLongEdge = { vm.selectExportLongEdge(it) },
+            onSelectExportFormat = { vm.selectExportFormat(it) },
             onSelectJpegQuality = { vm.selectExportJpegQuality(it) },
         )
     }

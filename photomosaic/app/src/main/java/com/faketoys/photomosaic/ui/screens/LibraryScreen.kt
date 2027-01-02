@@ -89,12 +89,20 @@ fun LibraryScreen(
 ) {
     var showAppearance by rememberSaveable { mutableStateOf(false) }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<ProjectSummary?>(null) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.ui_library_title), fontWeight = FontWeight.SemiBold) },
+                title = {
+                    TextButton(
+                        onClick = { showAbout = true },
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        Text(stringResource(R.string.ui_library_title), fontWeight = FontWeight.SemiBold)
+                    }
+                },
                 actions = {
                     TextButton(onClick = { showAppearance = true }) { Text(stringResource(R.string.ui_appearance)) }
                     TextButton(onClick = { showPrivacy = true }) { Text(stringResource(R.string.ui_privacy)) }
@@ -147,6 +155,22 @@ fun LibraryScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+        }
+    }
+    if (showAbout) {
+        AppDialog(
+            onDismissRequest = { showAbout = false },
+            title = stringResource(R.string.ui_about_title),
+            confirmText = stringResource(R.string.ui_close),
+            onConfirm = { showAbout = false },
+        ) {
+            Text(
+                text = stringResource(R.string.ui_about_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(12.dp))
+            HintText(stringResource(R.string.ui_brand_footer, stringResource(R.string.app_version)))
         }
     }
     renameTarget?.let { target ->

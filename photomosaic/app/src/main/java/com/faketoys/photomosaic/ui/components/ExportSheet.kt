@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.faketoys.photomosaic.R
@@ -188,8 +190,10 @@ fun ExportSheet(
     onNotifyShareUnavailable: () -> Unit,
     resolutionOptions: List<ExportResolutionOption>? = null,
     selectedLongEdge: Int? = null,
+    exportFormat: ExportImageFormat,
     jpegQuality: Int = EXPORT_JPEG_QUALITY,
     onSelectLongEdge: ((Int) -> Unit)? = null,
+    onSelectExportFormat: (ExportImageFormat) -> Unit,
     onSelectJpegQuality: (Int) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -247,8 +251,10 @@ fun ExportSheet(
                     onDismiss = onDismiss,
                     resolutionOptions = resolutionOptions,
                     selectedLongEdge = selectedLongEdge,
+                    exportFormat = exportFormat,
                     jpegQuality = jpegQuality,
                     onSelectLongEdge = onSelectLongEdge,
+                    onSelectExportFormat = onSelectExportFormat,
                     onSelectJpegQuality = onSelectJpegQuality,
                 )
             }
@@ -274,8 +280,10 @@ private fun OptionsPanel(
     onDismiss: () -> Unit,
     resolutionOptions: List<ExportResolutionOption>?,
     selectedLongEdge: Int?,
+    exportFormat: ExportImageFormat,
     jpegQuality: Int,
     onSelectLongEdge: ((Int) -> Unit)?,
+    onSelectExportFormat: (ExportImageFormat) -> Unit,
     onSelectJpegQuality: (Int) -> Unit,
 ) {
     val fresh = previewDisplay.isFresh() && plan != null && plan.projectId.isNotEmpty()
@@ -314,13 +322,46 @@ private fun OptionsPanel(
         val presets = resolutionOptions.orEmpty()
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "JPG 高清导出",
+            text = "导出格式",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(6.dp))
-        HintText("JPG：体积小、兼容性好；质量越高细节越多。")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = exportFormat == ExportImageFormat.JPEG,
+                onClick = { onSelectExportFormat(ExportImageFormat.JPEG) },
+                modifier = Modifier.weight(1f).testTag("export_format_jpeg"),
+                label = {
+                    Text(
+                        text = "JPG 高清",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                    )
+                },
+            )
+            FilterChip(
+                selected = exportFormat == ExportImageFormat.PNG,
+                onClick = { onSelectExportFormat(ExportImageFormat.PNG) },
+                modifier = Modifier.weight(1f).testTag("export_format_png"),
+                label = {
+                    Text(
+                        text = "PNG 无损",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                    )
+                },
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        HintText(
+            if (exportFormat == ExportImageFormat.PNG) {
+                "PNG 无损：逐像素保留细节，文件体积更大、编码更慢。"
+            } else {
+                "JPG：体积小、兼容性好；质量越高细节越多。"
+            },
+        )
 
         Spacer(Modifier.height(16.dp))
         Text(
@@ -366,48 +407,50 @@ private fun OptionsPanel(
         Spacer(Modifier.height(4.dp))
         HintText("本机可用上限：长边 $capEdge 像素。更高档位已按设备内存与低内存标记隐藏。")
 
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "JPG 质量",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(6.dp))
-        Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
-            for (quality in ExportOptionsPolicy.JPEG_QUALITY_PRESETS) {
-                val qualityLabel = when (quality) {
-                    ExportOptionsPolicy.JPEG_QUALITY_PRESETS[0] -> "均衡（$quality）"
-                    ExportOptionsPolicy.JPEG_QUALITY_PRESETS[1] -> "极高（$quality）"
-                    ExportOptionsPolicy.JPEG_QUALITY_PRESETS[2] -> "极致（$quality）"
-                    else -> "$quality"
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .selectable(
-                            selected = quality == jpegQuality,
-                            role = Role.RadioButton,
-                            onClick = { onSelectJpegQuality(quality) },
+        if (exportFormat == ExportImageFormat.JPEG) {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "JPG 质量",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(6.dp))
+            Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+                for (quality in ExportOptionsPolicy.JPEG_QUALITY_PRESETS) {
+                    val qualityLabel = when (quality) {
+                        ExportOptionsPolicy.JPEG_QUALITY_PRESETS[0] -> "均衡（$quality）"
+                        ExportOptionsPolicy.JPEG_QUALITY_PRESETS[1] -> "极高（$quality）"
+                        ExportOptionsPolicy.JPEG_QUALITY_PRESETS[2] -> "极致（$quality）"
+                        else -> "$quality"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .selectable(
+                                selected = quality == jpegQuality,
+                                role = Role.RadioButton,
+                                onClick = { onSelectJpegQuality(quality) },
+                            )
+                            .testTag("export_quality_$quality")
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = quality == jpegQuality, onClick = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = qualityLabel,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
-                        .testTag("export_quality_$quality")
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = quality == jpegQuality, onClick = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = qualityLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    }
                 }
             }
+            Spacer(Modifier.height(4.dp))
+            HintText("质量 100 仍为有损 JPEG 压缩。")
         }
-        Spacer(Modifier.height(4.dp))
-        HintText("质量 100 仍为有损 JPEG 压缩。")
         Spacer(Modifier.height(6.dp))
         HintText("分辨率越高导出越慢、占用内存越大；若内存不足会自动降低档位重试。应用不添加水印，导出重新编码不含 EXIF/GPS。")
         canExport = selectedLongEdge != null
